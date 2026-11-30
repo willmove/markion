@@ -91,6 +91,9 @@ jobs:
             libxcb-xfixes0-dev \
             libvulkan-dev \
             libasound2-dev \
+            fonts-dejavu-core \
+            fonts-liberation \
+            fonts-noto-cjk \
             rpm \
             rpm2cpio \
             cpio \
@@ -163,6 +166,10 @@ jobs:
       # there). All other entries keep the native target/release layout.
       - name: Build release binary
         run: cargo build --release ${{ matrix.target == 'x86_64-apple-darwin' && '--target x86_64-apple-darwin' || '' }}
+
+      - name: Test Linux font fallback
+        if: runner.os == 'Linux'
+        run: cargo test --release --test linux_font_styles
 
       - name: Verify pinned MarkNice workspace source
         run: cargo run --release -p wechat-workspace --bin verify-bundle -- assets/marknice-workspace

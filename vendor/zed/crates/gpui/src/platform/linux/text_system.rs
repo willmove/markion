@@ -67,7 +67,7 @@ struct LoadedFont {
 impl CosmicTextSystem {
     pub(crate) fn new() -> Self {
         // todo(linux) make font loading non-blocking
-        let mut font_system = FontSystem::new();
+        let font_system = FontSystem::new();
 
         Self(RwLock::new(CosmicTextSystemState {
             font_system,
@@ -279,7 +279,7 @@ impl CosmicTextSystemState {
         for (cosmic_id, postscript_name, face_weight, face_style) in families {
             let font = self
                 .font_system
-                .get_font(cosmic_id)
+                .get_font(cosmic_id, face_weight)
                 .context("Could not load font")?;
 
             // HACK: To let the storybook run and render Windows caption icons. We should actually do better font fallback.
@@ -343,7 +343,7 @@ impl CosmicTextSystemState {
         }
         let font = self
             .font_system
-            .get_font(cosmic_id)
+            .get_font(cosmic_id, requested_weight)
             .context("Could not load font")?;
         let postscript_name = self
             .font_system
@@ -403,6 +403,7 @@ impl CosmicTextSystemState {
                     params.glyph_id.0 as u16,
                     (params.font_size * params.scale_factor).into(),
                     (subpixel_shift.x, subpixel_shift.y.trunc()),
+                    loaded.requested_weight,
                     flags,
                 )
                 .0,
@@ -445,6 +446,7 @@ impl CosmicTextSystemState {
                         params.glyph_id.0 as u16,
                         (params.font_size * params.scale_factor).into(),
                         (subpixel_shift.x, subpixel_shift.y.trunc()),
+                        loaded.requested_weight,
                         flags,
                     )
                     .0,
@@ -463,54 +465,6 @@ impl CosmicTextSystemState {
         }
     }
 
-    /// This is used when cosmic_text has chosen a fallback font instead of using the requested
-    /// font, typically to handle some unicode characters. When this happens, `loaded_fonts` may not
-    /// yet have an entry for this fallback font, and so one is added.
-    ///
-    /// Note that callers shouldn't use this `FontId` somewhere that will retrieve the corresponding
-    /// `LoadedFont.features`, as it will have an arbitrarily chosen or empty value. The only
-    /// current use of this field is for the *input* of `layout_line`, and so it's fine to use
-    /// `font_id_for_cosmic_id` when computing the *output* of `layout_line`.
-    fn font_id_for_cosmic_id(&mut self, id: cosmic_text::fontdb::ID, wants_italic: bool) -> FontId {
-        let (face_weight, face_style, postscript_name) = {
-            let face = self.font_system.db().face(id).unwrap();
-            (face.weight, face.style, face.post_script_name.clone())
-        };
-        let face_is_italic = matches!(
-            face_style,
-            cosmic_text::Style::Italic | cosmic_text::Style::Oblique
-        );
-        let fake_italic = wants_italic && !face_is_italic;
-        let requested_style = if fake_italic {
-            cosmic_text::Style::Italic
-        } else {
-            face_style
-        };
-        let key = LoadedFontVariantKey {
-            cosmic_id: id,
-            features: FontFeatures::default(),
-            requested_weight: face_weight,
-            requested_style,
-            fake_italic,
-        };
-        if let Some(&existing) = self.variant_font_ids.get(&key) {
-            existing
-        } else {
-            let font = self.font_system.get_font(id).unwrap();
-            let font_id = FontId(self.loaded_fonts.len());
-            self.loaded_fonts.push(LoadedFont {
-                font,
-                features: CosmicFontFeatures::new(),
-                is_known_emoji_font: check_is_known_emoji_font(&postscript_name),
-                requested_weight: face_weight,
-                requested_style,
-                fake_italic,
-            });
-            self.variant_font_ids.insert(key, font_id);
-            font_id
-        }
-    }
-
     #[profiling::function]
     fn layout_line(&mut self, text: &str, font_size: Pixels, font_runs: &[FontRun]) -> LineLayout {
         let mut attrs_list = AttrsList::new(&Attrs::new());
@@ -525,7 +479,7 @@ impl CosmicTextSystemState {
                     .metadata(run.font_id.0)
                     .family(Family::Name(&font.families.first().unwrap().0))
                     .stretch(font.stretch)
-                    .style(font.style)
+                    .style(loaded_font.requested_style)
                     .weight(loaded_font.requested_weight)
                     .font_features(loaded_font.features.clone()),
             );
@@ -545,29 +499,36 @@ impl CosmicTextSystemState {
             font_size.0,
             None, // We do our own wrapping
             cosmic_text::Wrap::None,
+            cosmic_text::Ellipsize::None,
             None,
             &mut layout_lines,
             None,
+            cosmic_text::Hinting::Disabled,
         );
         let layout = layout_lines.first().unwrap();
 
         let mut runs: Vec<ShapedRun> = Vec::new();
         for glyph in &layout.glyphs {
             let run_font_id = FontId(glyph.metadata);
-            let (run_cosmic_id, wants_italic) = {
-                let run_loaded = self.loaded_font(run_font_id);
-                (
-                    run_loaded.font.id(),
-                    matches!(
-                        run_loaded.requested_style,
-                        cosmic_text::Style::Italic | cosmic_text::Style::Oblique
-                    ),
-                )
-            };
-            let font_id = if run_cosmic_id != glyph.font_id {
-                self.font_id_for_cosmic_id(glyph.font_id, wants_italic)
-            } else {
+            let requested_font = self.loaded_font(run_font_id);
+            let fake_italic = glyph
+                .cache_key_flags
+                .contains(cosmic_text::CacheKeyFlags::FAKE_ITALIC);
+            let font_id = if requested_font.font.id() == glyph.font_id
+                && requested_font.fake_italic == fake_italic
+            {
                 run_font_id
+            } else {
+                // Shaping can select an upright fallback for an italic run. Keep its slant
+                // and weight in GPUI's FontId so the atlas uses the shaped glyph variant.
+                self.font_id_for_variant(
+                    glyph.font_id,
+                    &FontFeatures::default(),
+                    glyph.font_weight,
+                    requested_font.requested_style,
+                    fake_italic,
+                )
+                .expect("shaped glyph font must be available")
             };
             let loaded_font = self.loaded_font(font_id);
             let is_emoji = loaded_font.is_known_emoji_font;

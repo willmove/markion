@@ -21,6 +21,22 @@ function Invoke-Native([string]$Label, [scriptblock]$Command) {
     if ($LASTEXITCODE -ne 0) { throw "$Label failed with exit code $LASTEXITCODE" }
 }
 
+function Assert-LinuxDesktopEntry([string]$Root) {
+    $desktop = Join-Path $Root "usr/share/applications/markion.desktop"
+    $entries = Get-Content -LiteralPath $desktop
+    foreach ($entry in @("Exec=markion", "Icon=markion", "StartupWMClass=markion")) {
+        if ($entries -cnotcontains $entry) {
+            throw "Expected '$entry' in $desktop"
+        }
+    }
+    $iconHash = (Get-FileHash -LiteralPath (Join-Path $repoRoot "assets/markion.png")).Hash
+    $icon = Get-ChildItem -LiteralPath (Join-Path $Root "usr/share/icons/hicolor") -Filter "markion.png" -File -Recurse |
+        Where-Object { $_.Directory.Name -eq "apps" -and (Get-FileHash -LiteralPath $_.FullName).Hash -eq $iconHash } |
+        Select-Object -First 1
+    if (-not $icon) { throw "Packaged Markion icon is missing under $Root/usr/share/icons/hicolor" }
+    Write-Host "Verified Markion desktop entry and icon in $Format output"
+}
+
 function Assert-ExportBundleClosure([System.IO.DirectoryInfo]$BundleRoot) {
     $required = @(
         "static/export-runtime.js",
@@ -93,6 +109,11 @@ try {
             # This prevents the firejail sandbox failure seen in the AppImage
             # catalog test (https://github.com/AppImage/appimage.github.io/pull/6581).
             $squashfsRoot = Join-Path $cleanupRoot "squashfs-root"
+            $inspectionRoot = $squashfsRoot
+            $appImageEntry = Join-Path $squashfsRoot "markion.desktop"
+            if (-not (Test-Path -LiteralPath $appImageEntry -PathType Leaf)) {
+                throw "AppImage is missing its top-level desktop entry: $appImageEntry"
+            }
             Invoke-Native "AppImage permission verification" {
                 bash -c @"
 set -euo pipefail
@@ -161,6 +182,10 @@ echo 'AppImage permissions OK: AppRun and directories are world-executable, file
             if (-not $package) { throw "Pacman package not found" }
             Invoke-Native "Pacman package extraction" { bsdtar -xf $package.FullName -C $cleanupRoot }
         }
+    }
+
+    if ($Format -in @("deb", "appimage", "rpm", "pacman")) {
+        Assert-LinuxDesktopEntry $inspectionRoot
     }
 
     $manifests = @(Get-ChildItem -LiteralPath $inspectionRoot -Filter "bundle-manifest.json" -File -Recurse |

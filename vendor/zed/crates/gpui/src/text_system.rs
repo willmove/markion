@@ -358,6 +358,12 @@ impl WindowTextSystem {
         }
     }
 
+    /// Create a layout cache for testing with the platform text system in headless mode.
+    #[cfg(feature = "test-support")]
+    pub fn new_for_test(text_system: Arc<TextSystem>) -> Self {
+        Self::new(text_system)
+    }
+
     pub(crate) fn layout_index(&self) -> LineLayoutIndex {
         self.line_layout_cache.layout_index()
     }
