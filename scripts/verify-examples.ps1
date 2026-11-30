@@ -8,19 +8,8 @@ $examples = [System.IO.Path]::GetFullPath($ExamplesRoot)
 if (-not (Test-Path -LiteralPath $examples -PathType Container)) {
     throw "Example collection not found: $examples"
 }
-$indexPath = Join-Path $examples "README.md"
-if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
-    throw "Example index is missing: README.md"
-}
-
 $utf8 = [System.Text.UTF8Encoding]::new($false, $true)
-$index = [System.IO.File]::ReadAllText($indexPath, $utf8)
 $files = @(Get-ChildItem -LiteralPath $examples -File -Recurse)
-$documents = @($files | Where-Object { $_.Extension -eq ".md" })
-$templates = @($documents | Where-Object { $_.Name -match '^(1[0-9]|2[01])-' })
-if ($documents.Count -lt 18 -or $templates.Count -lt 12) {
-    throw "Example collection requires an index, five guides, and twelve templates"
-}
 
 function Assert-LocalReference([System.IO.FileInfo]$Document, [string]$Target) {
     $targetPath = $Target.Trim('<', '>')
@@ -37,6 +26,10 @@ function Assert-LocalReference([System.IO.FileInfo]$Document, [string]$Target) {
     if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) {
         throw "Broken example reference: $($Document.Name) -> $Target"
     }
+    if ([System.IO.Path]::GetExtension($resolved) -eq ".md" -and
+        [System.IO.Path]::GetDirectoryName($resolved) -ne $Document.DirectoryName) {
+        throw "Example link leaves its language edition: $($Document.FullName) -> $Target"
+    }
 }
 
 # These patterns cover the ordinary inline/reference links and HTML images used
@@ -48,22 +41,46 @@ $referenceLink = '(?m)^\[(?!\^)[^\]\r\n]+\]:\s*(?<target>\S+)'
 $htmlLink = @'
 (?i)<(?:img|a)\b[^>]*?\b(?:src|href)\s*=\s*["'](?<target>[^"']+)["']
 '@
-foreach ($document in $documents) {
-    $content = [System.IO.File]::ReadAllText($document.FullName, $utf8)
-    if ($content.Length -lt 100 -or $content -notmatch '^#\s+\S') {
-        throw "Example document is empty or lacks its title: $($document.Name)"
+function Test-ExampleEdition([string]$Directory) {
+    $indexPath = Join-Path $Directory "README.md"
+    if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) {
+        throw "Example index is missing: $indexPath"
     }
-    $relative = [System.IO.Path]::GetRelativePath($examples, $document.FullName).Replace('\', '/')
-    if ($document.FullName -ne $indexPath -and -not $index.Contains("($relative)")) {
-        throw "Example is not linked from README.md: $relative"
+    $index = [System.IO.File]::ReadAllText($indexPath, $utf8)
+    $documents = @(Get-ChildItem -LiteralPath $Directory -File -Filter "*.md")
+    $templates = @($documents | Where-Object { $_.Name -match '^(1[0-9]|2[01])-' })
+    if ($documents.Count -lt 18 -or $templates.Count -lt 12) {
+        throw "Example edition requires an index, five guides, and twelve templates: $Directory"
     }
-    $prose = [regex]::Replace($content, '(?ms)^```[^\r\n]*\r?\n.*?^```\s*$', '')
-    $prose = [regex]::Replace($prose, '`[^`\r\n]+`', '')
-    foreach ($pattern in @($inlineLink, $referenceLink, $htmlLink)) {
-        foreach ($link in [regex]::Matches($prose, $pattern)) {
-            Assert-LocalReference $document $link.Groups['target'].Value
+
+    foreach ($document in $documents) {
+        $content = [System.IO.File]::ReadAllText($document.FullName, $utf8)
+        if ($content.Length -lt 100 -or $content -notmatch '^#\s+\S') {
+            throw "Example document is empty or lacks its title: $($document.FullName)"
+        }
+        if ($document.FullName -ne $indexPath -and -not $index.Contains("($($document.Name))")) {
+            throw "Example is not linked from its edition's index: $($document.FullName)"
+        }
+        $prose = [regex]::Replace($content, '(?ms)^```[^\r\n]*\r?\n.*?^```\s*$', '')
+        $prose = [regex]::Replace($prose, '`[^`\r\n]+`', '')
+        foreach ($pattern in @($inlineLink, $referenceLink, $htmlLink)) {
+            foreach ($link in [regex]::Matches($prose, $pattern)) {
+                Assert-LocalReference $document $link.Groups['target'].Value
+            }
         }
     }
+    return $documents.Name
+}
+
+$originalNames = @(Test-ExampleEdition $examples)
+$documentCount = $originalNames.Count
+foreach ($locale in @("en", "zh-hant", "de", "es", "fr", "ja", "ko")) {
+    $localizedNames = @(Test-ExampleEdition (Join-Path $examples $locale))
+    $differences = @(Compare-Object -ReferenceObject $originalNames -DifferenceObject $localizedNames -CaseSensitive)
+    if ($differences.Count -gt 0) {
+        throw "Example edition $locale differs from the original: $($differences.InputObject -join ', ')"
+    }
+    $documentCount += $localizedNames.Count
 }
 
 if ($PackagedRoot) {
@@ -81,5 +98,5 @@ if ($PackagedRoot) {
     }
     Write-Host "Verified $($files.Count) packaged example files against $examples"
 } else {
-    Write-Host "Verified $($documents.Count) Markdown examples, index coverage, and local references in $examples"
+    Write-Host "Verified $documentCount Markdown examples, edition parity, index coverage, and local references in $examples"
 }

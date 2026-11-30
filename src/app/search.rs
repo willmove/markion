@@ -269,6 +269,9 @@ impl MarkionApp {
             return;
         }
         self.language = language;
+        if self.examples_gallery.is_some() {
+            self.load_examples_gallery();
+        }
         self.persist_preferences();
         // Native (OS) menus were installed with English labels at startup;
         // re-translate them so the menu bar matches the new language.

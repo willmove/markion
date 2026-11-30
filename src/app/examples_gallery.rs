@@ -24,9 +24,13 @@ enum ThumbnailLine {
 }
 
 impl ExamplesGallery {
-    fn load() -> io::Result<Self> {
-        let index = bundled_resource_path(PathBuf::from_iter(["assets", "examples", "README.md"]))
-            .ok_or(io::ErrorKind::NotFound)?;
+    fn load(language: Language) -> io::Result<Self> {
+        let mut index_path = PathBuf::from("assets/examples");
+        if language != Language::ZhHans {
+            index_path.push(language.code());
+        }
+        let index =
+            bundled_resource_path(index_path.join("README.md")).ok_or(io::ErrorKind::NotFound)?;
         let directory = index.parent().ok_or(io::ErrorKind::NotFound)?;
         let mut paths = fs::read_dir(directory)?
             .filter_map(Result::ok)
@@ -60,17 +64,20 @@ impl ExamplesGallery {
 
 impl ExampleCard {
     fn new(path: PathBuf) -> Self {
-        let name = path
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned()
-            .into();
         let mut lines = Vec::new();
         if let Ok(text) = fs::read_to_string(&path) {
             let document = MarkdownDocument::from_text(text);
             thumbnail_lines(&document.preview_blocks_shared(), &mut lines);
         }
+        let name = match lines.first() {
+            Some(ThumbnailLine::Title(title)) => title.clone(),
+            _ => path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+                .into(),
+        };
         Self { path, name, lines }
     }
 }
@@ -97,6 +104,17 @@ fn thumbnail_lines(blocks: &[PreviewBlock], lines: &mut Vec<ThumbnailLine>) {
 }
 
 impl MarkionApp {
+    pub(super) fn load_examples_gallery(&mut self) {
+        let gallery = ExamplesGallery::load(self.language).unwrap_or_else(|_| ExamplesGallery {
+            entries: Vec::new(),
+            guide_count: 0,
+            selected: None,
+            scroll: ScrollHandle::new(),
+            error: Some(self.tr(Msg::StatusExamplesMissing).into()),
+        });
+        self.examples_gallery = Some(gallery);
+    }
+
     pub(super) fn show_examples_templates(
         &mut self,
         _: &ShowExamplesTemplates,
@@ -105,14 +123,7 @@ impl MarkionApp {
     ) {
         self.active_menu = None;
         if self.examples_gallery.is_none() {
-            self.examples_gallery =
-                Some(ExamplesGallery::load().unwrap_or_else(|_| ExamplesGallery {
-                    entries: Vec::new(),
-                    guide_count: 0,
-                    selected: None,
-                    scroll: ScrollHandle::new(),
-                    error: Some(self.tr(Msg::StatusExamplesMissing).into()),
-                }));
+            self.load_examples_gallery();
         }
         window.focus(&self.examples_gallery_focus);
         cx.notify();
@@ -470,13 +481,40 @@ fn card_view(
 
 #[cfg(test)]
 mod tests {
+    use super::super::preview_image::PreviewImageKey;
     use super::*;
     use gpui::{Modifiers, TestAppContext};
+
+    #[test]
+    fn examples_gallery_has_localized_documents_for_every_interface_language() {
+        for &language in Language::all() {
+            let (index, daily_note) = match language {
+                Language::En => ("Markion Examples and Templates", "Daily note"),
+                Language::ZhHans => ("Markion 样例与模板", "每日笔记"),
+                Language::ZhHant => ("Markion 範例與範本", "每日筆記"),
+                Language::De => ("Beispiele und Vorlagen für Markion", "Tagesnotiz"),
+                Language::Es => ("Ejemplos y plantillas de Markion", "Nota diaria"),
+                Language::Fr => ("Exemples et modèles Markion", "Note quotidienne"),
+                Language::Ja => ("Markion のサンプルとテンプレート", "日次ノート"),
+                Language::Ko => ("Markion 예제 및 템플릿", "일일 노트"),
+            };
+            let gallery = ExamplesGallery::load(language).unwrap();
+            assert_eq!(gallery.guide_count, 6, "{language:?}");
+            assert_eq!(gallery.entries.len(), 18, "{language:?}");
+            assert_eq!(gallery.entries[0].name.as_str(), index);
+            assert!(gallery.entries[6].name.as_str().starts_with(daily_note));
+            assert!(gallery.entries.iter().all(|entry| {
+                matches!(entry.lines.first(), Some(ThumbnailLine::Title(title)) if title == &entry.name)
+                    && entry.lines.len() > 1
+            }), "{language:?}");
+        }
+    }
 
     #[gpui::test]
     fn examples_gallery_opens_drafts_and_preserves_the_existing_workspace(cx: &mut TestAppContext) {
         let (app, cx) = cx.add_window_view(|_, cx| {
             let mut app = MarkionApp::new(cx);
+            app.language = Language::ZhHans;
             app.active_tab_mut()
                 .document
                 .set_text("unsaved workspace note");
@@ -540,5 +578,117 @@ mod tests {
             assert_eq!(app.active_tab().title(), "01-getting-started.md");
             assert!(app.active_tab().path().is_none());
         });
+    }
+
+    #[gpui::test]
+    fn examples_gallery_follows_preferences_without_replacing_drafts(cx: &mut TestAppContext) {
+        let config = tempfile::tempdir().unwrap();
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.language = Language::ZhHans;
+            app.preferences_path = config.path().join("config.toml");
+            app
+        });
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle);
+            window.activate_window();
+        });
+
+        cx.dispatch_action(ShowExamplesTemplates);
+        cx.run_until_parked();
+        cx.simulate_keystrokes("tab enter");
+        cx.run_until_parked();
+        let (chinese_text, chinese_version) = app.update(cx, |app, _| {
+            let draft = app.active_tab_mut();
+            assert!(draft.document.text().starts_with("# Markion 样例与模板"));
+            draft.document.insert(0, "未保存的笔记\n\n");
+            (draft.document.text().to_owned(), draft.document.version())
+        });
+
+        cx.dispatch_action(ShowExamplesTemplates);
+        app.update(cx, |app, cx| {
+            app.apply_language(Language::Fr, cx);
+            let gallery = app.examples_gallery.as_ref().unwrap();
+            assert_eq!(gallery.guide_count, 6);
+            assert_eq!(gallery.entries.len(), 18);
+            assert!(
+                gallery
+                    .entries
+                    .iter()
+                    .all(|entry| { matches!(entry.lines.first(), Some(ThumbnailLine::Title(_))) })
+            );
+            assert!(matches!(
+                gallery.entries[0].lines.first(),
+                Some(ThumbnailLine::Title(title)) if title.as_str() == "Exemples et modèles Markion"
+            ));
+            assert!(matches!(
+                gallery.entries[6].lines.first(),
+                Some(ThumbnailLine::Title(title)) if title.as_str() == "Note quotidienne"
+            ));
+        });
+        cx.run_until_parked();
+        cx.simulate_keystrokes("tab enter");
+        cx.run_until_parked();
+        app.update(cx, |app, cx| {
+            let index = app.active_tab();
+            assert_eq!(
+                index.document.text().lines().next(),
+                Some("# Exemples et modèles Markion")
+            );
+            assert!(index.path().is_none());
+            assert_eq!(app.tabs.len(), 3);
+
+            app.activate_document_or_external_link("10-daily-note.md", cx);
+            assert!(
+                app.active_tab()
+                    .document
+                    .text()
+                    .starts_with("# Note quotidienne")
+            );
+            app.activate_document_or_external_link("README.md", cx);
+            app.activate_document_or_external_link("05-images-links-export.md", cx);
+            let guide = app.active_tab();
+            assert!(
+                guide
+                    .document
+                    .text()
+                    .starts_with("# Images, liens et exportation")
+            );
+            let blocks = guide.document.preview_blocks_shared();
+            let (url, identity) = blocks
+                .iter()
+                .find_map(|block| match block {
+                    PreviewBlock::Image { url, identity, .. } => Some((url, identity)),
+                    _ => None,
+                })
+                .expect("the French guide includes a local image");
+            let image = bundled_resource_path("assets/examples/images/markion.png").unwrap();
+            assert_eq!(
+                PreviewImageKey::from_source(url, identity, guide.resource_dir()),
+                PreviewImageKey::from_local_path(&image)
+            );
+
+            app.apply_language(Language::ZhHans, cx);
+            app.activate_document_or_external_link("README.md", cx);
+            assert!(
+                app.active_tab()
+                    .document
+                    .text()
+                    .starts_with("# Exemples et modèles Markion")
+            );
+        });
+
+        cx.dispatch_action(ShowExamplesTemplates);
+        cx.run_until_parked();
+        cx.simulate_keystrokes("tab enter");
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            let draft = app.active_tab();
+            assert_eq!(draft.document.text(), chinese_text);
+            assert_eq!(draft.document.version(), chinese_version);
+            assert!(draft.is_dirty());
+            assert_eq!(app.tabs.len(), 5);
+        });
+        assert!(cx.opened_url().is_none());
     }
 }

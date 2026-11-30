@@ -7,12 +7,12 @@ Provide installed users with discoverable, offline Markdown examples and reusabl
 ## Requirements
 
 ### Requirement: Installed offline example library
-Every supported native distribution SHALL include `assets/examples` under its application resource root. The collection SHALL contain a bilingual index, Chinese getting-started instructions, focused format exercises, and at least ten distinct reusable templates covering daily notes, meetings, weekly reports, project plans, requirements, reading notes, knowledge articles, publishing drafts, troubleshooting, and release notes. Templates SHALL include meaningful starter sections and explicit replaceable placeholders. The collection SHALL be readable without network access and without creating or modifying any user documents at launch.
+Every supported native distribution SHALL include `assets/examples` under its application resource root. Each supported interface language SHALL have an index, five getting-started and format guides, and twelve reusable writing templates. Templates SHALL include meaningful starter sections and explicit replaceable placeholders. Every edition SHALL be readable without network access and without creating or modifying any user documents at launch.
 
 #### Scenario: First installation includes useful documents
 - **WHEN** a user installs or extracts a supported Markion distribution
 - **THEN** the complete example collection is available locally under `assets/examples`
-- **AND** its index describes each guide and template and how to reuse it
+- **AND** each edition's index describes its guides and templates and how to reuse them
 
 ### Requirement: Examples teach supported formats and editing workflows
 The library SHALL demonstrate headings, paragraphs, inline emphasis/strong/strikethrough/code/highlight/subscript/superscript, quotes, separators, ordered/unordered/nested/task lists, Markdown tables, HTML tables with merged cells, supported HTML text formatting, local images, links, footnotes, fenced code, math, and supported diagrams. Guides SHALL include concrete editing exercises and explain source/split/read/visual modes, file and folder opening, save/reuse, search and replace, outline navigation, and export. Required images and relative document links SHALL resolve within the copied example directory; external links SHALL be optional references rather than required runtime resources.
@@ -62,3 +62,22 @@ Native package verification SHALL compare the packaged example collection with t
 #### Scenario: A complete package passes verification
 - **WHEN** every checked-in example document and image is present with matching contents in a supported package
 - **THEN** the example completeness check succeeds alongside existing workspace verification
+
+### Requirement: Interface language selects the matching example collection
+The gallery SHALL show the document titles and content previews from the active interface language and open the corresponding localized drafts. If the language changes while the gallery is visible, the gallery SHALL refresh to the selected edition. Open drafts SHALL keep their content and their original edition's relative links and images.
+
+#### Scenario: Browse and open a localized example
+- **WHEN** the user opens Help → Examples and Templates in any supported interface language
+- **THEN** the gallery shows matching language titles and previews for the index, guides, and templates
+- **AND** activating a thumbnail opens the corresponding localized Markdown draft
+
+#### Scenario: Switch editions with an edited draft open
+- **WHEN** the user changes the interface language after editing a bundled draft
+- **THEN** the gallery offers the newly selected edition
+- **AND** the previously edited draft retains its text and relative resources
+- **AND** the corresponding document in the newly selected edition opens or focuses a separate draft
+
+#### Scenario: Follow localized example resources offline
+- **WHEN** the user follows a relative link from a bundled index or guide
+- **THEN** the linked draft opens in the source document's edition
+- **AND** guides and templates can resolve bundled images locally
