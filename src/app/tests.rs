@@ -4578,6 +4578,7 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
     let (text, version) = app.update(cx, |app, _| {
         app.preferences_path = config_dir.path().join("config.toml");
         app.stable_visual_inline = true;
+        app.selection_toolbar_enabled = true;
         app.compact_interface = false;
         app.compact_translucency = false;
         app.set_visual_code_folding(true);
@@ -4600,6 +4601,12 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
 
     app.update(cx, |app, _| {
         assert!(!app.stable_visual_inline);
+        assert!(!app.selection_toolbar_enabled);
+        assert!(
+            !load_app_preferences(&app.preferences_path)
+                .unwrap()
+                .selection_toolbar_enabled
+        );
         assert!(app.compact_interface);
         assert!(app.compact_translucency);
         assert!(!app.visual_code_folding);
@@ -20430,8 +20437,8 @@ fn visual_selection_format_actions_live_in_the_context_menu(cx: &mut TestAppCont
     cx.run_until_parked();
 
     assert!(
-        cx.debug_bounds("visual-context-bold").is_none(),
-        "the retired floating toolbar must not render for a selection"
+        cx.debug_bounds("visual-selection-toolbar").is_none(),
+        "the floating toolbar must be off by default"
     );
     let (initial_version, initial_blocks) = app.update(cx, |app, _| {
         (
@@ -30999,34 +31006,73 @@ fn url_conversion_stays_literal_in_code_payload(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn visual_selection_toolbar_formats_near_selection_and_hides_after_edit(cx: &mut TestAppContext) {
-    let source = "selected prose";
-    let (app, cx) = cx.add_window_view(|_, cx| {
-        let mut app = MarkionApp::new(cx);
-        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
-        app.active_tab_mut().selected_range = 0..8;
-        app.view_mode = ViewMode::VisualEdit;
-        app
-    });
+    let source = "Prefix with a few words before selected prose";
+    let start = source.find("selected").unwrap();
+    let selection = start..start + "selected".len();
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     cx.simulate_resize(size(px(640.), px(480.)));
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.selection_toolbar_enabled = true;
+        app.view_mode = ViewMode::VisualEdit;
+        cx.notify();
+    });
     cx.update(|window, cx| {
         window.focus(&app.read(cx).focus_handle);
         window.activate_window();
     });
     cx.run_until_parked();
 
+    let (selected, selection_end, viewport) = app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        let text = &tab.visual_navigation_snapshots[&0].lines[0].windows[0];
+        let position = |source| {
+            let index = text.projection.display_for_source(source).unwrap();
+            text.layout.position_for_index(index).unwrap()
+        };
+        let line_height = text.layout.line_height();
+        (
+            Bounds::new(position(start), size(px(1.), line_height)),
+            position(selection.end) + point(px(0.5), line_height / 2.),
+            tab.visual_list.viewport_bounds(),
+        )
+    });
+    cx.simulate_mouse_down(selected.center(), MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(selection_end, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("visual-selection-toolbar").is_none());
+    cx.simulate_mouse_up(selection_end, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(
+        app.update(cx, |app, _| app.active_tab().selected_range.clone()),
+        selection
+    );
     let toolbar = cx
         .debug_bounds("visual-selection-toolbar")
-        .expect("exact selection should expose the toolbar");
-    let row = cx.debug_bounds("visual-document-row-0").unwrap();
-    assert!(toolbar.origin.y <= row.origin.y + row.size.height);
+        .expect("releasing an exact selection should expose the toolbar");
+    let expected_x = selected.left().min(viewport.right() - toolbar.size.width);
+    assert!(toolbar.left() > viewport.left() + px(40.));
+    assert!(
+        (toolbar.left() - expected_x).abs() <= px(1.),
+        "{toolbar:?} {selected:?}"
+    );
+    assert!(
+        (toolbar.top() - selected.bottom() - px(4.)).abs() <= px(1.),
+        "{toolbar:?} {selected:?}"
+    );
+    assert!(toolbar.right() <= viewport.right());
     let bold = cx.debug_bounds("selection-toolbar-bold").unwrap();
     cx.simulate_click(bold.center(), Modifiers::none());
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.active_tab().document.text(), "**selected** prose");
+        assert_eq!(
+            app.active_tab().document.text(),
+            "Prefix with a few words before **selected** prose"
+        );
         assert_eq!(app.active_tab().undo_stack.len(), 1);
         assert!(app.selection_toolbar_suppressed);
-        assert!(app.selection_toolbar_presentation().is_none());
+        assert!(app.selection_toolbar_target().is_none());
     });
 }
 
@@ -31037,6 +31083,7 @@ fn visual_selection_toolbar_rejects_stale_selection(cx: &mut TestAppContext) {
         let mut app = MarkionApp::new(cx);
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         app.active_tab_mut().selected_range = 0..8;
+        app.selection_toolbar_enabled = true;
         app.view_mode = ViewMode::VisualEdit;
         app
     });
@@ -31045,7 +31092,7 @@ fn visual_selection_toolbar_rejects_stale_selection(cx: &mut TestAppContext) {
     let (version, captured) = app.update(cx, |app, _| {
         (
             app.active_tab().document.version(),
-            app.selection_toolbar_presentation().unwrap().0,
+            app.selection_toolbar_target().unwrap().1,
         )
     });
     app.update(cx, |app, cx| {
@@ -31055,6 +31102,105 @@ fn visual_selection_toolbar_rejects_stale_selection(cx: &mut TestAppContext) {
         assert_eq!(app.active_tab().document.version(), version);
         assert!(app.active_tab().undo_stack.is_empty());
     });
+}
+
+#[gpui::test]
+fn visual_selection_toolbar_follows_wrapped_text_and_hides_when_scrolled_offscreen(
+    cx: &mut TestAppContext,
+) {
+    let prefix = "prefix ".repeat(48);
+    let start = prefix.len();
+    let source = format!("{prefix}chosen {}", "suffix ".repeat(160));
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    cx.simulate_resize(size(px(640.), px(480.)));
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+        app.active_tab_mut().selected_range = start..start + "chosen".len();
+        app.selection_toolbar_enabled = true;
+        app.view_mode = ViewMode::VisualEdit;
+        cx.notify();
+    });
+    cx.run_until_parked();
+
+    let toolbar = cx.debug_bounds("visual-selection-toolbar").unwrap();
+    let (selected, viewport, line_height) = app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        let text = &tab.visual_navigation_snapshots[&0].lines[0].windows[0];
+        let index = text.projection.display_for_source(start).unwrap();
+        (
+            text.layout.position_for_index(index).unwrap(),
+            tab.visual_list.viewport_bounds(),
+            text.layout.line_height(),
+        )
+    });
+    let row = cx.debug_bounds("visual-document-row-0").unwrap();
+    assert!(selected.y > row.top() + line_height, "{selected:?} {row:?}");
+    assert!(
+        (selected.y - toolbar.bottom() - px(4.)).abs() <= px(1.),
+        "{selected:?} {toolbar:?}"
+    );
+    let scroll_past_selection = selected.y + line_height * 2. - viewport.top();
+    app.update(cx, |app, cx| {
+        app.active_tab().visual_list.scroll_to(gpui::ListOffset {
+            item_ix: 0,
+            offset_in_item: scroll_past_selection,
+        });
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("visual-document-row-0").is_some());
+    assert!(cx.debug_bounds("visual-selection-toolbar").is_none());
+}
+
+#[gpui::test]
+fn visual_selection_toolbar_general_preference_toggles_and_persists(cx: &mut TestAppContext) {
+    let config_dir = tempfile::tempdir().unwrap();
+    let path = config_dir.path().join("config.toml");
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = path.clone();
+        app.preferences_panel_open = true;
+        app.preferences_tab = PreferencesTab::General;
+        app
+    });
+    cx.simulate_resize(size(px(1000.), px(800.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).preferences_panel_focus);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+
+    let button = (0..=1200)
+        .step_by(80)
+        .find_map(|offset| {
+            app.update(cx, |app, cx| {
+                app.preferences_general_scroll
+                    .set_offset(point(px(0.), px(-(offset as f32))));
+                cx.notify();
+            });
+            cx.run_until_parked();
+            let row = cx.debug_bounds("preference-selection-toolbar")?;
+            let body = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
+            let button = point(row.right() - px(24.), row.center().y);
+            body.contains(&button).then_some(button)
+        })
+        .expect("selection toolbar preference should be reachable in General");
+
+    for enabled in [true, false] {
+        cx.simulate_click(button, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(
+            app.update(cx, |app, _| app.selection_toolbar_enabled),
+            enabled
+        );
+        assert_eq!(
+            load_app_preferences(&path)
+                .unwrap()
+                .selection_toolbar_enabled,
+            enabled
+        );
+    }
 }
 
 #[gpui::test]

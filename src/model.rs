@@ -482,6 +482,8 @@ pub struct AppPreferences {
     /// When enabled, Visual Edit keeps non-empty inline syntax out of the
     /// text flow. Disabled by default, which preserves caret-triggered reveal.
     pub stable_visual_inline: bool,
+    /// Show formatting actions beside selected text in Visual Edit.
+    pub selection_toolbar_enabled: bool,
     /// Show quick block settings after an ordinary Visual Edit grip click.
     pub block_handle_menu: bool,
     /// Show quick commands for `/` and `、` queries in Visual Edit. Enabled by default.
@@ -565,6 +567,7 @@ impl Default for AppPreferences {
             sync_scroll: false,
             show_hidden_files: false,
             stable_visual_inline: false,
+            selection_toolbar_enabled: false,
             block_handle_menu: true,
             slash_commands_enabled: true,
             open_in_current_tab: true,

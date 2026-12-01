@@ -356,6 +356,7 @@ fn visual_inline_format_target(
             .is_some()
     {
         return Some(VisualSelectionFormatTarget {
+            document_instance: tab.document.instance_id(),
             document_version: tab.document.version(),
             range: selection.clone(),
             block_id: block.id,
@@ -368,6 +369,7 @@ fn visual_inline_format_target(
         });
         if block.source_island.is_none() && inside_cell {
             return Some(VisualSelectionFormatTarget {
+                document_instance: tab.document.instance_id(),
                 document_version: tab.document.version(),
                 range: selection.clone(),
                 block_id: block.id,
@@ -387,6 +389,7 @@ fn visual_inline_format_target(
         return None;
     }
     Some(VisualSelectionFormatTarget {
+        document_instance: tab.document.instance_id(),
         document_version: tab.document.version(),
         range: selection.clone(),
         block_id: block.id,
@@ -444,11 +447,7 @@ fn separate_pasted_tables(insertion: &str, line_before: &str, line_after: &str) 
 }
 
 impl MarkionApp {
-    pub(super) fn document_overlay_anchor(
-        &self,
-        block_index: Option<usize>,
-        placement: overlay::OverlayPlacement,
-    ) -> Point<Pixels> {
+    pub(super) fn document_overlay_anchor(&self, block_index: Option<usize>) -> Point<Pixels> {
         let tab = self.active_tab();
         if !matches!(self.view_mode, ViewMode::VisualEdit) {
             return tab
@@ -456,12 +455,7 @@ impl MarkionApp {
                 .and_then(|bounds| {
                     tab.layout_point_for_offset(tab.cursor_offset(), bounds, tab.line_height)
                 })
-                .map(|position| match placement {
-                    overlay::OverlayPlacement::BelowSource => {
-                        position + point(px(0.), tab.line_height)
-                    }
-                    overlay::OverlayPlacement::AboveSource => position,
-                })
+                .map(|position| position + point(px(0.), tab.line_height))
                 .unwrap_or_else(|| point(px(24.), px(62.)));
         }
         let block = block_index.and_then(|index| tab.visual_list.bounds_for_item(index));
@@ -475,45 +469,56 @@ impl MarkionApp {
                 ) == Some(index)
             })
         });
-        overlay::overlay_anchor(caret, block, tab.visual_input_bounds, placement)
+        overlay::overlay_anchor(caret, block, tab.visual_input_bounds)
             .unwrap_or_else(|| point(px(24.), px(62.)))
     }
 
-    pub(super) fn selection_toolbar_presentation(
-        &self,
-    ) -> Option<(VisualSelectionFormatTarget, Point<Pixels>)> {
-        if self.active_tab().is_image() {
-            return None;
-        }
-        if self.selection_toolbar_suppressed
-            || self.active_tab().is_selecting
+    pub(super) fn selection_toolbar_target(&self) -> Option<(usize, VisualSelectionFormatTarget)> {
+        let tab = self.active_tab();
+        if !self.selection_toolbar_enabled
+            || self.selection_toolbar_suppressed
+            || !matches!(self.view_mode, ViewMode::VisualEdit)
+            || tab.is_image()
+            || tab.is_selecting
+            || tab.structured_selection.is_some()
+            || tab.marked_range.is_some()
             || self.block_menu.is_some()
             || self.slash_commands.is_some()
+            || self.emoji_completer.is_some()
             || self.link_editor.is_some()
             || self.token_editor.is_some()
+            || self.active_menu.is_some()
+            || self.file_tree_context_menu.is_some()
             || self.editor_context_menu.is_some()
             || self.preview_context_menu.is_some()
+            || self.tab_context_menu.is_some()
             || self.visual_table_menu.is_some()
             || self.recovery_manager.is_some()
             || self.preferences_panel_open
+            || self.ai_ui.open
+            || self.workspace_switcher_open
             || self.search_visible
-            || !matches!(self.view_mode, ViewMode::VisualEdit)
+            || self.about_dialog_open
+            || self.markdown_reference_open
+            || self.examples_gallery.is_some()
+            || self.git_ui.center_open
+            || self.git_ui.settings.is_some()
+            || self.git_ui.onboarding.is_some()
+            || self.git_ui.inspection.is_some()
+            || (self.git_ui.conflict.is_some() && self.git_ui.conflict_surface_open)
         {
             return None;
         }
-        let selected = self.active_tab().safe_selected_range();
+        let selected = tab.safe_selected_range();
         if selected.is_empty() {
             return None;
         }
-        let tab = self.active_tab();
         let blocks = tab.document.visual_blocks_shared();
         let index =
             visual_block_index_for_offset(&blocks, selected.start, tab.document.text().len())?;
         let target = BlockTarget::from_block(tab.document.version(), &blocks[index]);
         let selection = visual_selection_format_target_for_block(tab, &blocks, &target)?;
-        let anchor =
-            self.document_overlay_anchor(Some(index), overlay::OverlayPlacement::AboveSource);
-        Some((selection, anchor))
+        Some((index, selection))
     }
 
     pub(super) fn activate_selection_toolbar_action(
@@ -522,7 +527,7 @@ impl MarkionApp {
         captured: VisualSelectionFormatTarget,
         cx: &mut Context<Self>,
     ) {
-        let Some((current, _)) = self.selection_toolbar_presentation() else {
+        let Some((_, current)) = self.selection_toolbar_target() else {
             cx.notify();
             return;
         };
@@ -7755,6 +7760,9 @@ impl MarkionApp {
         cx: &mut Context<Self>,
     ) {
         self.reveal_visual_code_at(range.start);
+        if self.active_tab().selected_range != range {
+            self.selection_toolbar_suppressed = false;
+        }
         let tab = self.active_tab_mut();
         tab.structured_selection = None;
         tab.selected_range = range;
@@ -7767,6 +7775,16 @@ impl MarkionApp {
         tab.visual_caret_bounds = None;
         self.center_cursor_if_typewriter();
         cx.notify();
+    }
+
+    pub(super) fn finish_visual_text_selection(&mut self, cx: &mut Context<Self>) {
+        let toolbar_enabled = self.selection_toolbar_enabled;
+        let tab = self.active_tab_mut();
+        let was_selecting = std::mem::take(&mut tab.is_selecting);
+        tab.cell_drag_anchor = None;
+        if toolbar_enabled && was_selecting && !tab.selected_range.is_empty() {
+            cx.notify();
+        }
     }
 
     pub(super) fn select_to(&mut self, offset: usize, cx: &mut Context<Self>) {

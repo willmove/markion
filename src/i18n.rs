@@ -2015,6 +2015,8 @@ pub enum Msg {
     PrefPanelMarkdownAutoPair,
     /// Show the quick-command popup when typing `/`.
     PrefPanelSlashCommands,
+    /// Toggle the automatic formatting toolbar beside selected Visual Edit text.
+    PrefPanelSelectionToolbar,
     /// "Sidebar" row label.
     PrefPanelSidebar,
     /// Outline docking side and its two choices in General preferences.
@@ -5213,6 +5215,7 @@ fn en(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "Open documents in current tab",
         Msg::PrefPanelMarkdownAutoPair => "Markdown auto-pair",
         Msg::PrefPanelSlashCommands => "Show quick commands when typing /",
+        Msg::PrefPanelSelectionToolbar => "Show formatting toolbar on text selection",
         Msg::PrefPanelSidebar => "Sidebar",
         Msg::PrefPanelOutlinePosition => "Outline position",
         Msg::PrefPanelOutlineLeft => "Left",
@@ -5952,6 +5955,7 @@ fn ja(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "現在のタブでドキュメントを開く",
         Msg::PrefPanelMarkdownAutoPair => "Markdown 自動ペア",
         Msg::PrefPanelSlashCommands => "/ 入力でクイックコマンドを表示",
+        Msg::PrefPanelSelectionToolbar => "テキスト選択時に書式ツールバーを表示",
         Msg::PrefPanelHeadingMenu => "見出しメニュー",
         Msg::PrefPanelHeadingMenuThree => "H1–H5",
         Msg::PrefPanelHeadingMenuSix => "H1–H6",
@@ -6707,6 +6711,9 @@ fn fr(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "Ouvrir les documents dans l'onglet actif",
         Msg::PrefPanelMarkdownAutoPair => "Appariement automatique Markdown",
         Msg::PrefPanelSlashCommands => "Afficher les commandes en tapant /",
+        Msg::PrefPanelSelectionToolbar => {
+            "Afficher la barre de mise en forme à la sélection de texte"
+        }
         Msg::PrefPanelHeadingMenu => "Menu des titres",
         Msg::PrefPanelHeadingMenuThree => "H1–H5",
         Msg::PrefPanelHeadingMenuSix => "H1–H6",
@@ -7448,6 +7455,7 @@ fn de(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "Dokumente im aktuellen Tab öffnen",
         Msg::PrefPanelMarkdownAutoPair => "Markdown-Autopaarung",
         Msg::PrefPanelSlashCommands => "Schnellbefehle bei Eingabe von / anzeigen",
+        Msg::PrefPanelSelectionToolbar => "Formatierungsleiste bei Textauswahl anzeigen",
         Msg::PrefPanelHeadingMenu => "Überschriftenmenü",
         Msg::PrefPanelHeadingMenuThree => "H1–H5",
         Msg::PrefPanelHeadingMenuSix => "H1–H6",
@@ -8181,6 +8189,7 @@ fn es(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "Abrir documentos en la pestaña actual",
         Msg::PrefPanelMarkdownAutoPair => "Autopareado Markdown",
         Msg::PrefPanelSlashCommands => "Mostrar comandos rápidos al escribir /",
+        Msg::PrefPanelSelectionToolbar => "Mostrar la barra de formato al seleccionar texto",
         Msg::PrefPanelHeadingMenu => "Menú de encabezados",
         Msg::PrefPanelHeadingMenuThree => "H1–H5",
         Msg::PrefPanelHeadingMenuSix => "H1–H6",
@@ -8875,6 +8884,7 @@ fn zh(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "在当前标签页打开文档",
         Msg::PrefPanelMarkdownAutoPair => "Markdown 自动配对",
         Msg::PrefPanelSlashCommands => "输入 / 显示快捷命令",
+        Msg::PrefPanelSelectionToolbar => "选中文本时显示格式工具栏",
         Msg::PrefPanelSidebar => "侧边栏",
         Msg::PrefPanelOutlinePosition => "大纲位置",
         Msg::PrefPanelOutlineLeft => "左侧",
@@ -9569,6 +9579,7 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "在目前分頁開啟文件",
         Msg::PrefPanelMarkdownAutoPair => "Markdown 自動配對",
         Msg::PrefPanelSlashCommands => "輸入 / 顯示快捷命令",
+        Msg::PrefPanelSelectionToolbar => "選取文字時顯示格式工具列",
         Msg::PrefPanelSidebar => "側邊欄",
         Msg::PrefPanelOutlinePosition => "大綱位置",
         Msg::PrefPanelOutlineLeft => "左側",
@@ -10867,6 +10878,7 @@ mod tests {
             Msg::PrefPanelOpenInCurrentTab,
             Msg::PrefPanelMarkdownAutoPair,
             Msg::PrefPanelSlashCommands,
+            Msg::PrefPanelSelectionToolbar,
             Msg::PrefPanelSidebar,
             Msg::PrefPanelOutlinePosition,
             Msg::PrefPanelOutlineLeft,

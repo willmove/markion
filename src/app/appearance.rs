@@ -158,6 +158,7 @@ impl MarkionApp {
                     app.reveal_active_tab_in_strip();
                     app.sync_scroll = preferences.sync_scroll;
                     app.stable_visual_inline = preferences.stable_visual_inline;
+                    app.selection_toolbar_enabled = preferences.selection_toolbar_enabled;
                     app.block_handle_menu = preferences.block_handle_menu;
                     app.slash_commands_enabled = preferences.slash_commands_enabled;
                     app.open_in_current_tab = preferences.open_in_current_tab;
@@ -570,6 +571,12 @@ impl MarkionApp {
             },
         )
         .into();
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    pub(super) fn toggle_selection_toolbar(&mut self, cx: &mut Context<Self>) {
+        self.selection_toolbar_enabled = !self.selection_toolbar_enabled;
         self.persist_preferences();
         cx.notify();
     }

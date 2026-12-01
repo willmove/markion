@@ -1,5 +1,5 @@
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, HashMap, HashSet, VecDeque},
     env,
     ffi::OsString,
@@ -1694,6 +1694,7 @@ struct VisualTableMenuState {
 /// Visual Edit inline-format commands from a contextual menu.
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct VisualSelectionFormatTarget {
+    document_instance: DocumentInstanceId,
     document_version: u64,
     range: Range<usize>,
     block_id: VisualBlockId,
@@ -3458,6 +3459,9 @@ struct MarkionApp {
     stable_visual_inline: bool,
     block_handle_menu: bool,
     slash_commands_enabled: bool,
+    selection_toolbar_enabled: bool,
+    /// Set only while the eligible row lays out the selection toolbar.
+    selection_toolbar_geometry: Cell<Option<SelectionToolbarGeometry>>,
     /// Presentation-only suppression after a canonical edit or until selection changes.
     selection_toolbar_suppressed: bool,
     /// Presentation-only suppression of transient block grips after typing.

@@ -10792,6 +10792,7 @@ Intro.
             sync_scroll: true,
             show_hidden_files: true,
             stable_visual_inline: true,
+            selection_toolbar_enabled: true,
             block_handle_menu: false,
             slash_commands_enabled: false,
             open_in_current_tab: false,

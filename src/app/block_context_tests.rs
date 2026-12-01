@@ -2296,12 +2296,12 @@ fn compact_context_direct_controls_match_palette_and_preserve_target(cx: &mut Te
         let caret = Bounds::new(point(px(9.), px(15.)), size(px(2.), px(20.)));
         app.active_tab_mut().visual_caret_bounds = Some(caret);
         assert_eq!(
-            app.document_overlay_anchor(Some(target_index), overlay::OverlayPlacement::BelowSource),
+            app.document_overlay_anchor(Some(target_index)),
             point(bounds.left(), bounds.bottom()),
             "settings must follow the clicked block while preserving an unrelated caret"
         );
         assert_eq!(
-            app.document_overlay_anchor(Some(0), overlay::OverlayPlacement::BelowSource),
+            app.document_overlay_anchor(Some(0)),
             point(caret.left(), caret.bottom())
         );
         assert_eq!(app.active_tab().selected_range, 1..1);

@@ -98,6 +98,8 @@ struct PreferencesFile {
     show_hidden_files: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     stable_visual_inline: bool,
+    #[serde(deserialize_with = "deserialize_bool_or_false")]
+    selection_toolbar_enabled: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
     block_handle_menu: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
@@ -565,6 +567,7 @@ impl From<&AppPreferences> for PreferencesFile {
             sync_scroll: preferences.sync_scroll,
             show_hidden_files: preferences.show_hidden_files,
             stable_visual_inline: preferences.stable_visual_inline,
+            selection_toolbar_enabled: preferences.selection_toolbar_enabled,
             block_handle_menu: preferences.block_handle_menu,
             slash_commands_enabled: preferences.slash_commands_enabled,
             open_in_current_tab: preferences.open_in_current_tab,
@@ -641,6 +644,7 @@ impl From<PreferencesFile> for AppPreferences {
             sync_scroll: file.sync_scroll,
             show_hidden_files: file.show_hidden_files,
             stable_visual_inline: file.stable_visual_inline,
+            selection_toolbar_enabled: file.selection_toolbar_enabled,
             block_handle_menu: file.block_handle_menu,
             slash_commands_enabled: file.slash_commands_enabled,
             open_in_current_tab: file.open_in_current_tab,
@@ -1612,6 +1616,17 @@ mod tests {
         let text = "theme = \"Paper\"\nstable_visual_inline = \"yes\"\n";
         let parsed = parse_app_preferences(text).unwrap();
         assert!(!parsed.stable_visual_inline);
+    }
+
+    #[test]
+    fn selection_toolbar_preference_defaults_off_and_tolerates_invalid_values() {
+        assert!(!AppPreferences::default().selection_toolbar_enabled);
+        for preference in ["", "selection_toolbar_enabled = \"true\"\n"] {
+            let parsed =
+                parse_app_preferences(&format!("theme = \"Paper\"\n{preference}")).unwrap();
+            assert!(!parsed.selection_toolbar_enabled);
+            assert_eq!(parsed.theme, "Paper");
+        }
     }
 
     #[test]

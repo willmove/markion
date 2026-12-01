@@ -636,6 +636,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::PrefPanelOpenInCurrentTab => "현재 탭에서 문서 열기",
         Msg::PrefPanelMarkdownAutoPair => "Markdown 자동 쌍 맞춤",
         Msg::PrefPanelSlashCommands => "/ 입력 시 빠른 명령 표시",
+        Msg::PrefPanelSelectionToolbar => "텍스트 선택 시 서식 도구 모음 표시",
         Msg::PrefPanelSidebar => "사이드바",
         Msg::PrefPanelOutlinePosition => "개요 위치",
         Msg::PrefPanelOutlineLeft => "왼쪽",

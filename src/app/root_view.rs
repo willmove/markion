@@ -286,7 +286,7 @@ impl Render for MarkionApp {
         ) - 32.0)
             .max(120.0)
             .min(520.0));
-        let selection_toolbar = self.selection_toolbar_presentation();
+        let selection_toolbar = self.selection_toolbar_target();
         let compact_menu_viewport = self
             .compact_interface
             .then(|| window_controls::content_viewport_size(window));
@@ -630,6 +630,7 @@ impl Render for MarkionApp {
                                     self.resolved_font_families.rendered.clone(),
                                     !self.compact_interface && document_tab_band_visible(self.tabs.len()),
                                     constrain_read_preview,
+                                    selection_toolbar,
                                     cx,
                                 )
                             } else {
@@ -1024,9 +1025,6 @@ impl Render for MarkionApp {
             })
             .when(self.tab_context_menu.is_some(), |root| {
                 root.child(tab_context_menu_view(self, cx))
-            })
-            .when_some(selection_toolbar, |root, (target, anchor)| {
-                root.child(selection_toolbar_view(self, target, anchor, cx))
             })
             .when(self.block_menu.is_some(), |root| {
                 root.child(visual_block_menu_overlay_view(
@@ -1496,7 +1494,6 @@ fn visual_block_menu_overlay_view(
 fn selection_toolbar_view(
     app: &MarkionApp,
     target: VisualSelectionFormatTarget,
-    anchor: Point<Pixels>,
     cx: &mut Context<MarkionApp>,
 ) -> impl IntoElement {
     let palette = app.palette();
@@ -1523,43 +1520,42 @@ fn selection_toolbar_view(
             "selection-toolbar-link",
         ),
     ];
-    anchored()
-        .position(anchor)
-        .offset(point(px(0.), px(-36.)))
-        .child(
+    div()
+        .id("visual-selection-toolbar")
+        .debug_selector(|| "visual-selection-toolbar".to_string())
+        .occlude()
+        .p_1()
+        .rounded_md()
+        .border_1()
+        .border_color(palette.border)
+        .bg(palette.surface_bg)
+        .shadow_md()
+        .font_family(".SystemUIFont")
+        .line_height(px(15.))
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_1()
+        .children(actions.into_iter().map(|(action, label, id)| {
+            let app_entity = app_entity.clone();
+            let target = target.clone();
             div()
-                .id("visual-selection-toolbar")
-                .debug_selector(|| "visual-selection-toolbar".to_string())
-                .occlude()
-                .p_1()
-                .rounded_md()
-                .border_1()
-                .border_color(palette.border)
-                .bg(palette.surface_bg)
-                .shadow_md()
-                .flex()
-                .items_center()
-                .gap_1()
-                .children(actions.into_iter().map(|(action, label, id)| {
-                    let app_entity = app_entity.clone();
-                    let target = target.clone();
-                    div()
-                        .id(id)
-                        .debug_selector(|| id.to_string())
-                        .px_2()
-                        .py_1()
-                        .rounded_sm()
-                        .text_size(px(11.))
-                        .cursor_pointer()
-                        .hover(move |style| style.bg(palette.active_bg))
-                        .on_mouse_up(MouseButton::Left, move |_, _, cx| {
-                            app_entity.update(cx, |app, cx| {
-                                app.activate_selection_toolbar_action(action, target.clone(), cx);
-                            });
-                        })
-                        .child(t(app.language, label))
-                })),
-        )
+                .id(id)
+                .debug_selector(|| id.to_string())
+                .flex_shrink_0()
+                .px_2()
+                .py_1()
+                .rounded_sm()
+                .text_size(px(11.))
+                .cursor_pointer()
+                .hover(move |style| style.bg(palette.active_bg))
+                .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                    app_entity.update(cx, |app, cx| {
+                        app.activate_selection_toolbar_action(action, target.clone(), cx);
+                    });
+                })
+                .child(t(app.language, label))
+        }))
 }
 
 fn completion_palette_panel(app: &MarkionApp, id: &'static str) -> Stateful<Div> {
@@ -1585,7 +1581,7 @@ fn completion_palette_anchor(app: &MarkionApp, source_offset: usize) -> Point<Pi
             )
         })
         .flatten();
-    app.document_overlay_anchor(block_index, overlay::OverlayPlacement::BelowSource)
+    app.document_overlay_anchor(block_index)
 }
 
 fn slash_command_palette_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl IntoElement {
@@ -2246,8 +2242,7 @@ fn token_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Int
         editor.source_range.start,
         app.active_tab().document.text().len(),
     );
-    let overlay_anchor =
-        app.document_overlay_anchor(source_block, overlay::OverlayPlacement::BelowSource);
+    let overlay_anchor = app.document_overlay_anchor(source_block);
     let draft = editor.draft.clone();
     let cursor = editor.cursor;
     let anchor = editor.anchor;
@@ -2550,8 +2545,7 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
             )
         })
         .flatten();
-    let overlay_anchor =
-        app.document_overlay_anchor(source_block, overlay::OverlayPlacement::BelowSource);
+    let overlay_anchor = app.document_overlay_anchor(source_block);
     anchored()
         .position(overlay_anchor)
         .offset(point(px(8.), px(8.)))
@@ -2709,6 +2703,7 @@ pub(super) fn visual_edit_surface_view(
     rendered_font_family: SharedString,
     connected_to_tab_band: bool,
     constrain_width: bool,
+    selection_toolbar: Option<(usize, VisualSelectionFormatTarget)>,
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let is_empty = items.is_empty();
@@ -2743,7 +2738,18 @@ pub(super) fn visual_edit_surface_view(
                 display_scale,
                 cx,
             ));
-        rendered_document_column(row, constrain_width).into_any_element()
+        let row = rendered_document_column(row, constrain_width).into_any_element();
+        if let Some((index, target)) = &selection_toolbar
+            && *index == ix
+        {
+            return SelectionToolbarRow {
+                app: cx.entity(),
+                row,
+                toolbar: Some(selection_toolbar_view(app, target.clone(), cx).into_any_element()),
+            }
+            .into_any_element();
+        }
+        row
     });
     div()
         .relative()
@@ -7022,6 +7028,20 @@ pub(super) fn preferences_panel_view(
                                                     },
                                                 ),
                                             ))
+                                            .child(
+                                                preference_boolean_row(
+                                                    app.tr(Msg::PrefPanelSelectionToolbar),
+                                                    app.selection_toolbar_enabled,
+                                                    app.language,
+                                                    palette,
+                                                    cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                                        app.toggle_selection_toolbar(cx);
+                                                    }),
+                                                )
+                                                .debug_selector(|| {
+                                                    "preference-selection-toolbar".to_string()
+                                                }),
+                                            )
                                             .child(preference_boolean_row(
                                                 block_grip_t(app.language, BlockGripMsg::ShowMenu),
                                                 app.block_handle_menu,

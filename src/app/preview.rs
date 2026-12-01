@@ -736,6 +736,160 @@ pub(super) fn preview_selection_paint_quads(
     quads
 }
 
+#[derive(Clone, Copy, Default)]
+pub(super) struct SelectionToolbarGeometry {
+    lines: Option<(Bounds<Pixels>, Bounds<Pixels>)>,
+}
+
+impl SelectionToolbarGeometry {
+    fn include(&mut self, bounds: Bounds<Pixels>) {
+        if bounds.size.width <= Pixels::ZERO || bounds.size.height <= Pixels::ZERO {
+            return;
+        }
+        let (mut first, mut last) = self.lines.unwrap_or((bounds, bounds));
+        if bounds.top() < first.top() {
+            first = bounds;
+        } else if bounds.top() == first.top() {
+            first = first.union(&bounds);
+        }
+        if bounds.bottom() > last.bottom() {
+            last = bounds;
+        } else if bounds.bottom() == last.bottom() {
+            last = last.union(&bounds);
+        }
+        self.lines = Some((first, last));
+    }
+
+    fn toolbar_origin(
+        &self,
+        viewport: Bounds<Pixels>,
+        toolbar: Size<Pixels>,
+    ) -> Option<Point<Pixels>> {
+        let (first, last) = self.lines?;
+        if toolbar.width > viewport.size.width || toolbar.height > viewport.size.height {
+            return None;
+        }
+        let gap = px(4.);
+        let above = first.top() - gap - toolbar.height;
+        let below = last.bottom() + gap;
+        let (line, y) = if above >= viewport.top() {
+            (first, above)
+        } else if below + toolbar.height <= viewport.bottom() {
+            (last, below)
+        } else if first == last {
+            let right = first.right() + gap;
+            let left = first.left() - gap - toolbar.width;
+            let x = if right + toolbar.width <= viewport.right() {
+                right
+            } else if left >= viewport.left() {
+                left
+            } else {
+                return None;
+            };
+            return Some(point(
+                x,
+                first.top().min(viewport.bottom() - toolbar.height),
+            ));
+        } else {
+            return None;
+        };
+        let x = line
+            .left()
+            .min(viewport.right() - toolbar.width)
+            .max(viewport.left());
+        Some(point(x, y))
+    }
+}
+
+/// Collect the visible selection from this row's text elements and draw the
+/// toolbar outside the list's layout. A list prepaint retry rebuilds both.
+pub(super) struct SelectionToolbarRow {
+    pub(super) app: Entity<MarkionApp>,
+    pub(super) row: AnyElement,
+    pub(super) toolbar: Option<AnyElement>,
+}
+
+impl IntoElement for SelectionToolbarRow {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for SelectionToolbarRow {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        (self.row.request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.app
+            .read(cx)
+            .selection_toolbar_geometry
+            .set(Some(SelectionToolbarGeometry::default()));
+        self.row.prepaint(window, cx);
+        let geometry = self
+            .app
+            .read(cx)
+            .selection_toolbar_geometry
+            .take()
+            .unwrap_or_default();
+        if geometry.lines.is_none() {
+            return;
+        }
+        let viewport = window.content_mask().bounds;
+        let Some(mut toolbar) = self.toolbar.take() else {
+            return;
+        };
+        let toolbar_size = toolbar.layout_as_root(
+            size(viewport.size.width.into(), gpui::AvailableSpace::MinContent),
+            window,
+            cx,
+        );
+        if let Some(origin) = geometry.toolbar_origin(viewport, toolbar_size) {
+            window.defer_draw(toolbar, origin, 0);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.row.paint(window, cx);
+    }
+}
+
 /// Index into shaped text for a pointer position. Falls back to the nearest
 /// boundary when the pointer is outside the glyph bounds (above/below/side).
 pub(super) fn preview_index_for_position(layout: &TextLayout, position: Point<Pixels>) -> usize {
@@ -1008,6 +1162,20 @@ struct WhitespaceCaretLayout {
 }
 
 impl VisualEditableText {
+    fn selection_display_ranges(&self) -> impl Iterator<Item = Range<usize>> + '_ {
+        self.projection.segments.iter().filter_map(|segment| {
+            let start = self.source_selection.start.max(segment.source_range.start);
+            let end = self.source_selection.end.min(segment.source_range.end);
+            (start < end).then(|| {
+                let display = &segment.display_range;
+                let source_start = segment.source_range.start;
+                let start = display.start + (start - source_start).min(display.len());
+                let end = display.start + (end - source_start).min(display.len());
+                start..end
+            })
+        })
+    }
+
     /// Resolve the same current-layout caret during prepaint and paint.
     fn caret_bounds(&self, bounds: Bounds<Pixels>) -> Option<Bounds<Pixels>> {
         if !self.caret_active {
@@ -1068,6 +1236,19 @@ impl Element for VisualEditableText {
                 .prepaint(None, inspector_id, bounds, state, window, cx);
         }
         let app = self.entity.read(cx);
+        if self.whitespace_caret.is_none()
+            && !self.source_selection.is_empty()
+            && let Some(mut geometry) = app.selection_toolbar_geometry.get()
+        {
+            let layout = self.text.layout();
+            let viewport = window.content_mask().bounds;
+            for range in self.selection_display_ranges() {
+                for quad in preview_selection_paint_quads(layout, range) {
+                    geometry.include(quad.bounds.intersect(&viewport));
+                }
+            }
+            app.selection_toolbar_geometry.set(Some(geometry));
+        }
         if app.typewriter_mode
             && matches!(app.view_mode, ViewMode::VisualEdit)
             && app
@@ -1118,21 +1299,9 @@ impl Element for VisualEditableText {
                 }
             }
         } else if let Some(layout) = layout.as_ref() {
-            for segment in &self.projection.segments {
-                let start = self.source_selection.start.max(segment.source_range.start);
-                let end = self.source_selection.end.min(segment.source_range.end);
-                if start < end {
-                    let visible_start = segment.display_range.start
-                        + start
-                            .saturating_sub(segment.source_range.start)
-                            .min(segment.display_range.len());
-                    let visible_end = segment.display_range.start
-                        + end
-                            .saturating_sub(segment.source_range.start)
-                            .min(segment.display_range.len());
-                    for quad in preview_selection_paint_quads(layout, visible_start..visible_end) {
-                        window.paint_quad(quad);
-                    }
+            for range in self.selection_display_ranges() {
+                for quad in preview_selection_paint_quads(layout, range) {
+                    window.paint_quad(quad);
                 }
             }
         }
@@ -1465,10 +1634,7 @@ impl Element for VisualEditableText {
         let entity = self.entity.clone();
         window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
             if phase == DispatchPhase::Bubble {
-                entity.update(cx, |app, _| {
-                    app.active_tab_mut().is_selecting = false;
-                    app.active_tab_mut().cell_drag_anchor = None;
-                });
+                entity.update(cx, |app, cx| app.finish_visual_text_selection(cx));
             }
         });
 
@@ -3115,8 +3281,8 @@ fn visual_math_hit_target(
         }))
         .on_mouse_up(
             MouseButton::Left,
-            cx.listener(move |app, _: &MouseUpEvent, _, _| {
-                app.active_tab_mut().is_selecting = false;
+            cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+                app.finish_visual_text_selection(cx);
             }),
         )
 }
@@ -3170,8 +3336,8 @@ fn visual_table_math_hit_target(
         }))
         .on_mouse_up(
             MouseButton::Left,
-            cx.listener(move |app, _: &MouseUpEvent, _, _| {
-                app.active_tab_mut().is_selecting = false;
+            cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+                app.finish_visual_text_selection(cx);
             }),
         )
 }
