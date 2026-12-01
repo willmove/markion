@@ -5218,9 +5218,7 @@ fn en(msg: Msg) -> &'static str {
         Msg::PrefPanelMarkdownAutoPair => "Markdown auto-pair",
         Msg::PrefPanelSlashCommands => "Show quick commands when typing /",
         Msg::PrefPanelSelectionToolbar => "Show formatting toolbar on text selection",
-        Msg::PrefPanelPunctuationAdjacentBold => {
-            "Allow bold to close after punctuation without a space"
-        }
+        Msg::PrefPanelPunctuationAdjacentBold => "Bold with punctuation (no space)",
         Msg::PrefPanelSidebar => "Sidebar",
         Msg::PrefPanelOutlinePosition => "Outline position",
         Msg::PrefPanelOutlineLeft => "Left",
@@ -5961,7 +5959,7 @@ fn ja(msg: Msg) -> &'static str {
         Msg::PrefPanelMarkdownAutoPair => "Markdown 自動ペア",
         Msg::PrefPanelSlashCommands => "/ 入力でクイックコマンドを表示",
         Msg::PrefPanelSelectionToolbar => "テキスト選択時に書式ツールバーを表示",
-        Msg::PrefPanelPunctuationAdjacentBold => "句読点の直後で太字を閉じ、空白なしで文字を続ける",
+        Msg::PrefPanelPunctuationAdjacentBold => "句読点を含む太字の空白を省略",
         Msg::PrefPanelHeadingMenu => "見出しメニュー",
         Msg::PrefPanelHeadingMenuThree => "H1–H5",
         Msg::PrefPanelHeadingMenuSix => "H1–H6",
@@ -6709,9 +6707,7 @@ fn fr(msg: Msg) -> &'static str {
         Msg::PrefPanelSyncScroll => "Défilement synchronisé",
         Msg::PrefPanelShowHiddenFiles => "Afficher les fichiers cachés",
         Msg::PrefPanelStableVisualInline => "Masquer la syntaxe en ligne",
-        Msg::PrefPanelPunctuationAdjacentBold => {
-            "Autoriser la fin du gras après une ponctuation sans espace"
-        }
+        Msg::PrefPanelPunctuationAdjacentBold => "Gras avec ponctuation sans espace",
         Msg::VisualInlineEditLink => "Modifier le lien",
         Msg::VisualInlineEditFormula => "Modifier la formule",
         Msg::VisualInlineFormulaLabel => "Formule",
@@ -7465,9 +7461,7 @@ fn de(msg: Msg) -> &'static str {
         Msg::PrefPanelMarkdownAutoPair => "Markdown-Autopaarung",
         Msg::PrefPanelSlashCommands => "Schnellbefehle bei Eingabe von / anzeigen",
         Msg::PrefPanelSelectionToolbar => "Formatierungsleiste bei Textauswahl anzeigen",
-        Msg::PrefPanelPunctuationAdjacentBold => {
-            "Fettschrift nach Satzzeichen ohne Leerzeichen beenden"
-        }
+        Msg::PrefPanelPunctuationAdjacentBold => "Fett mit Satzzeichen (ohne Leerzeichen)",
         Msg::PrefPanelHeadingMenu => "Überschriftenmenü",
         Msg::PrefPanelHeadingMenuThree => "H1–H5",
         Msg::PrefPanelHeadingMenuSix => "H1–H6",
@@ -8202,9 +8196,7 @@ fn es(msg: Msg) -> &'static str {
         Msg::PrefPanelMarkdownAutoPair => "Autopareado Markdown",
         Msg::PrefPanelSlashCommands => "Mostrar comandos rápidos al escribir /",
         Msg::PrefPanelSelectionToolbar => "Mostrar la barra de formato al seleccionar texto",
-        Msg::PrefPanelPunctuationAdjacentBold => {
-            "Permitir cerrar la negrita tras un signo de puntuación sin espacio"
-        }
+        Msg::PrefPanelPunctuationAdjacentBold => "Negrita con puntuación sin espacio",
         Msg::PrefPanelHeadingMenu => "Menú de encabezados",
         Msg::PrefPanelHeadingMenuThree => "H1–H5",
         Msg::PrefPanelHeadingMenuSix => "H1–H6",
@@ -8900,7 +8892,7 @@ fn zh(msg: Msg) -> &'static str {
         Msg::PrefPanelMarkdownAutoPair => "Markdown 自动配对",
         Msg::PrefPanelSlashCommands => "输入 / 显示快捷命令",
         Msg::PrefPanelSelectionToolbar => "选中文本时显示格式工具栏",
-        Msg::PrefPanelPunctuationAdjacentBold => "允许标点后的粗体结束标记紧接文字",
+        Msg::PrefPanelPunctuationAdjacentBold => "粗体含标点无需空格",
         Msg::PrefPanelSidebar => "侧边栏",
         Msg::PrefPanelOutlinePosition => "大纲位置",
         Msg::PrefPanelOutlineLeft => "左侧",
@@ -9596,7 +9588,7 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::PrefPanelMarkdownAutoPair => "Markdown 自動配對",
         Msg::PrefPanelSlashCommands => "輸入 / 顯示快捷命令",
         Msg::PrefPanelSelectionToolbar => "選取文字時顯示格式工具列",
-        Msg::PrefPanelPunctuationAdjacentBold => "允許標點後的粗體結束標記緊接文字",
+        Msg::PrefPanelPunctuationAdjacentBold => "粗體含標點無需空格",
         Msg::PrefPanelSidebar => "側邊欄",
         Msg::PrefPanelOutlinePosition => "大綱位置",
         Msg::PrefPanelOutlineLeft => "左側",

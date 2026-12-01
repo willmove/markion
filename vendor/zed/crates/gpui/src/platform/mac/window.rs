@@ -13,8 +13,8 @@ use cocoa::{
     appkit::{
         NSAppKitVersionNumber, NSAppKitVersionNumber12_0, NSApplication, NSBackingStoreBuffered,
         NSColor, NSEvent, NSEventModifierFlags, NSFilenamesPboardType, NSPasteboard, NSScreen,
-        NSView, NSViewHeightSizable, NSViewWidthSizable, NSVisualEffectMaterial,
-        NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowButton,
+        NSView, NSViewHeightSizable, NSViewWidthSizable, NSVisualEffectBlendingMode,
+        NSVisualEffectMaterial, NSVisualEffectState, NSVisualEffectView, NSWindow, NSWindowButton,
         NSWindowCollectionBehavior, NSWindowOcclusionState, NSWindowOrderingMode,
         NSWindowStyleMask, NSWindowTitleVisibility,
     },
@@ -1543,6 +1543,25 @@ impl PlatformWindow for MacWindow {
             })
             .detach();
     }
+
+    fn titlebar_height(&self) -> Pixels {
+        self.0.lock().titlebar_height()
+    }
+
+    fn start_window_move(&self) {
+        let this = self.0.lock();
+        if this.is_fullscreen() {
+            return;
+        }
+        let window = this.native_window;
+        unsafe {
+            let app = NSApplication::sharedApplication(nil);
+            let event: id = msg_send![app, currentEvent];
+            if !event.is_null() {
+                let _: () = msg_send![window, performWindowDragWithEvent: event];
+            }
+        }
+    }
 }
 
 impl rwh::HasWindowHandle for MacWindow {
@@ -2501,9 +2520,12 @@ unsafe fn display_id_for_screen(screen: id) -> CGDirectDisplayID {
 extern "C" fn blurred_view_init_with_frame(this: &Object, _: Sel, frame: NSRect) -> id {
     unsafe {
         let view = msg_send![super(this, class!(NSVisualEffectView)), initWithFrame: frame];
-        // Use a colorless semantic material. The default value `AppearanceBased`, though not
-        // manually set, is deprecated.
-        NSVisualEffectView::setMaterial_(view, NSVisualEffectMaterial::Selection);
+        // A window-background material whose tint and extra saturation
+        // `blurred_view_update_layer` strips, leaving only the behind-window blur.
+        // `Selection`, used before, has no `CABackdropLayer` on macOS 27, so nothing
+        // behind the window was blurred.
+        NSVisualEffectView::setMaterial_(view, NSVisualEffectMaterial::UnderWindowBackground);
+        NSVisualEffectView::setBlendingMode_(view, NSVisualEffectBlendingMode::BehindWindow);
         NSVisualEffectView::setState_(view, NSVisualEffectState::Active);
         view
     }

@@ -1747,11 +1747,16 @@ impl Window {
         self.platform_window.show_window_menu(position)
     }
 
-    /// Tells the compositor to take control of window movement (Wayland and X11)
+    /// Tells the compositor to take control of window movement (Wayland, X11, and macOS)
     ///
     /// Events may not be received during a move operation.
     pub fn start_window_move(&self) {
         self.platform_window.start_window_move()
+    }
+
+    /// Returns the height of the native platform title bar (non-zero on macOS when windowed).
+    pub fn titlebar_height(&self) -> Pixels {
+        self.platform_window.titlebar_height()
     }
 
     /// When using client side decorations, set this to the width of the invisible decorations (Wayland and X11)

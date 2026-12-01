@@ -4579,6 +4579,7 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         app.preferences_path = config_dir.path().join("config.toml");
         app.stable_visual_inline = true;
         app.selection_toolbar_enabled = true;
+        app.set_punctuation_adjacent_bold(false);
         app.compact_interface = false;
         app.compact_translucency = false;
         app.set_visual_code_folding(true);
@@ -4609,6 +4610,13 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         );
         assert!(app.compact_interface);
         assert!(app.compact_translucency);
+        assert!(app.punctuation_adjacent_bold);
+        assert!(app.active_tab().document.punctuation_adjacent_bold());
+        assert!(
+            load_app_preferences(&app.preferences_path)
+                .unwrap()
+                .punctuation_adjacent_bold
+        );
         assert!(!app.visual_code_folding);
         assert_eq!(app.paragraph_spacing, markion::DEFAULT_PARAGRAPH_SPACING);
         assert_eq!(app.line_spacing, DEFAULT_LINE_SPACING);
@@ -31244,7 +31252,7 @@ fn punctuation_adjacent_bold_preference_updates_open_preview_and_persists(cx: &m
         .expect("bold preference should be reachable in General");
 
     let version = app.update(cx, |app, _| app.active_tab().document.version());
-    for (index, enabled) in [false, true, false].into_iter().enumerate() {
+    for (index, enabled) in [true, false, true].into_iter().enumerate() {
         if index > 0 {
             cx.simulate_click(button, Modifiers::none());
             cx.run_until_parked();

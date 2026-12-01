@@ -100,7 +100,7 @@ struct PreferencesFile {
     stable_visual_inline: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     selection_toolbar_enabled: bool,
-    #[serde(deserialize_with = "deserialize_bool_or_false")]
+    #[serde(deserialize_with = "deserialize_bool_or_true")]
     punctuation_adjacent_bold: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
     block_handle_menu: bool,
@@ -1634,10 +1634,11 @@ mod tests {
     }
 
     #[test]
-    fn punctuation_adjacent_bold_defaults_off_and_round_trips() {
-        for source in ["", "punctuation_adjacent_bold = \"true\"\n"] {
+    fn punctuation_adjacent_bold_defaults_on_and_round_trips() {
+        assert!(AppPreferences::default().punctuation_adjacent_bold);
+        for source in ["", "punctuation_adjacent_bold = \"false\"\n"] {
             assert!(
-                !parse_app_preferences(source)
+                parse_app_preferences(source)
                     .unwrap()
                     .punctuation_adjacent_bold
             );

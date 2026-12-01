@@ -10840,7 +10840,7 @@ Intro.
             show_hidden_files: true,
             stable_visual_inline: true,
             selection_toolbar_enabled: true,
-            punctuation_adjacent_bold: true,
+            punctuation_adjacent_bold: false,
             block_handle_menu: false,
             slash_commands_enabled: false,
             open_in_current_tab: false,
@@ -10906,6 +10906,7 @@ Intro.
         assert!(!parsed.preview_adaptive_width);
         assert!(parsed.compact_interface);
         assert!(parsed.compact_translucency);
+        assert!(parsed.punctuation_adjacent_bold);
         assert!(parsed.markdown_auto_pair);
         assert_eq!(parsed.editor_font_size, DEFAULT_EDITOR_FONT_SIZE);
         assert_eq!(parsed.rendered_font_size, DEFAULT_RENDERED_FONT_SIZE);

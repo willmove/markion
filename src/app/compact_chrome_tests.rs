@@ -126,7 +126,12 @@ fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
         // composition state to check the fills used by the rows and tabs.
         let old_backdrop = app.compact_backdrop_applied.replace(true);
         let items = app.chrome_item_palette(theme);
-        assert_eq!(app.secondary_panel_background(theme).a, 0.82);
+        assert_eq!(
+            app.secondary_panel_background(theme).a,
+            compact_chrome::SECONDARY_PANEL_BACKDROP_ALPHA
+        );
+        #[cfg(target_os = "macos")]
+        assert!(app.secondary_panel_background(theme).a >= 0.90);
         assert_eq!(items.panel_bg.a, 0.);
         assert!(items.surface_bg.a > 0. && items.surface_bg.a < 1.);
         assert!(items.active_bg.a > 0. && items.active_bg.a < 1.);
@@ -264,4 +269,19 @@ fn standard_menu_titles_switch_an_open_dropdown_on_hover(cx: &mut TestAppContext
         click(cx, other_selector);
         assert!(app.update(cx, |app, _| app.active_menu.is_none()));
     }
+}
+
+#[test]
+fn macos_translucency_wires_transparent_titlebar_and_under_window_blur() {
+    let bootstrap = include_str!("bootstrap.rs");
+    let compact_chrome = include_str!("compact_chrome.rs");
+    let root_view = include_str!("root_view.rs");
+    let mac_window = include_str!("../../vendor/zed/crates/gpui/src/platform/mac/window.rs");
+
+    assert!(bootstrap.contains("appears_transparent: true"));
+    assert!(root_view.contains("self.macos_titlebar_row(macos_titlebar_height, cx)"));
+    assert!(compact_chrome.contains("pub(super) fn macos_titlebar_row("));
+    assert!(compact_chrome.contains(".bg(self.secondary_panel_background(palette))"));
+    assert!(mac_window.contains("NSVisualEffectMaterial::UnderWindowBackground"));
+    assert!(mac_window.contains("NSVisualEffectBlendingMode::BehindWindow"));
 }

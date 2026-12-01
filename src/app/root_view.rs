@@ -306,9 +306,14 @@ impl Render for MarkionApp {
             }
         });
 
+        let macos_titlebar_height = window_controls::macos_titlebar_inset(window);
+
         div()
             .size_full()
             .relative()
+            .flex()
+            .flex_col()
+            .font_family(".SystemUIFont")
             // The transparent resize/shadow margin: content lives inside it,
             // while the absolute grips below sit at the surface edges.
             .pt(csd_margin.top)
@@ -316,9 +321,14 @@ impl Render for MarkionApp {
             .pb(csd_margin.bottom)
             .pl(csd_margin.left)
             .children(window_controls::csd_resize_grips(cx, csd_margin))
+            .when(macos_titlebar_height > px(0.), |outer| {
+                outer.child(self.macos_titlebar_row(macos_titlebar_height, cx))
+            })
             .child(
         div()
-            .size_full()
+            .flex_1()
+            .min_h_0()
+            .w_full()
             .relative()
             .when(!self.compact_uses_window_backdrop(), |inner| inner.bg(palette.app_bg))
             // The rounded silhouette: corner pixels stay unpainted so the
@@ -2942,7 +2952,9 @@ pub(super) fn search_panel_view(
                         return;
                     };
                     let origin = clamp_search_overlay_origin(
-                        event.event.position - app.search_overlay_grab,
+                        event.event.position
+                            - app.search_overlay_grab
+                            - point(px(0.), window_controls::macos_titlebar_inset(window)),
                         bounds.size,
                         window_controls::content_viewport_size(window),
                     );

@@ -7,6 +7,25 @@ use gpui::WindowBackgroundAppearance;
 pub(super) const COMPACT_BAR_HEIGHT: f32 = 34.;
 pub(super) const COMPACT_MENU_LEFT: f32 = 8.;
 
+// On macOS, GPUI's BlurredView strips Apple's own material fill and tone layers
+// so only raw behind-window blur remains beneath our surface tint. Use a higher
+// tint opacity than Windows Desktop Acrylic so secondary chrome stays calmly
+// frosted and legible across light and dark themes.
+#[cfg(target_os = "macos")]
+pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.91;
+#[cfg(not(target_os = "macos"))]
+pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.82;
+
+#[cfg(target_os = "macos")]
+const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.68;
+#[cfg(not(target_os = "macos"))]
+const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.46;
+
+#[cfg(target_os = "macos")]
+const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.66;
+#[cfg(not(target_os = "macos"))]
+const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.56;
+
 impl MarkionApp {
     pub(super) fn compact_uses_window_backdrop(&self) -> bool {
         self.compact_backdrop_applied == Some(true)
@@ -25,7 +44,7 @@ impl MarkionApp {
     pub(super) fn secondary_panel_background(&self, palette: ThemePalette) -> Rgba {
         if self.compact_uses_window_backdrop() {
             Rgba {
-                a: 0.82,
+                a: SECONDARY_PANEL_BACKDROP_ALPHA,
                 ..palette.panel_bg
             }
         } else {
@@ -43,11 +62,11 @@ impl MarkionApp {
                     ..palette.panel_bg
                 },
                 surface_bg: Rgba {
-                    a: 0.46,
+                    a: CHROME_ITEM_SURFACE_ALPHA,
                     ..palette.surface_bg
                 },
                 active_bg: Rgba {
-                    a: 0.56,
+                    a: CHROME_ITEM_ACTIVE_ALPHA,
                     ..palette.active_bg
                 },
                 ..palette
@@ -55,6 +74,43 @@ impl MarkionApp {
         } else {
             palette
         }
+    }
+
+    /// Topmost title bar strip on macOS when `appears_transparent` extends
+    /// `contentView` behind the traffic lights. Uses the same translucent or
+    /// solid panel fill as `compact_row` so the top chrome reads as one piece.
+    pub(super) fn macos_titlebar_row(
+        &self,
+        height: Pixels,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let palette = self.palette();
+        div()
+            .id("macos-titlebar")
+            .debug_selector(|| "macos-titlebar".to_string())
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .w_full()
+            .h(height)
+            .px(px(80.))
+            .bg(self.secondary_panel_background(palette))
+            .text_size(px(13.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(palette.text)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|app, event: &MouseDownEvent, window, cx| {
+                    app.close_menu(event, window, cx);
+                    if event.click_count >= 2 {
+                        window.titlebar_double_click();
+                    } else {
+                        window.start_window_move();
+                    }
+                }),
+            )
+            .child(div().min_w_0().truncate().child(self.desired_window_title()))
     }
 
     pub(super) fn compact_row(

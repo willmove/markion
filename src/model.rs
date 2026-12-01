@@ -569,7 +569,7 @@ impl Default for AppPreferences {
             show_hidden_files: false,
             stable_visual_inline: false,
             selection_toolbar_enabled: false,
-            punctuation_adjacent_bold: false,
+            punctuation_adjacent_bold: true,
             block_handle_menu: true,
             slash_commands_enabled: true,
             open_in_current_tab: true,

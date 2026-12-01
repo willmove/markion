@@ -637,9 +637,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::PrefPanelMarkdownAutoPair => "Markdown 자동 쌍 맞춤",
         Msg::PrefPanelSlashCommands => "/ 입력 시 빠른 명령 표시",
         Msg::PrefPanelSelectionToolbar => "텍스트 선택 시 서식 도구 모음 표시",
-        Msg::PrefPanelPunctuationAdjacentBold => {
-            "문장 부호 뒤에서 굵게 표시를 닫고 공백 없이 이어 쓰기"
-        }
+        Msg::PrefPanelPunctuationAdjacentBold => "문장 부호 포함 굵게 공백 생략",
         Msg::PrefPanelSidebar => "사이드바",
         Msg::PrefPanelOutlinePosition => "개요 위치",
         Msg::PrefPanelOutlineLeft => "왼쪽",

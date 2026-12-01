@@ -145,17 +145,35 @@ pub(super) fn csd_client_inset(
     )
 }
 
-/// Viewport size minus the CSD margin: the space the visible chrome occupies.
+/// Height of the macOS transparent title bar strip rendered above the
+/// workspace container. Zero on other platforms, in test windows, and in
+/// macOS fullscreen (where the system menu bar hosts the title bar).
+pub(super) fn macos_titlebar_inset(window: &Window) -> Pixels {
+    #[cfg(target_os = "macos")]
+    if !window.is_fullscreen() {
+        let height = window.titlebar_height();
+        if height > px(0.) {
+            return height;
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = window;
+    px(0.)
+}
+
+/// Viewport size minus the CSD margin and macOS title bar strip: the space the
+/// workspace and in-window overlays occupy.
 pub(super) fn content_viewport_size(window: &Window) -> gpui::Size<Pixels> {
     let margin = csd_margin(
         window.window_decorations(),
         window.is_maximized(),
         window.is_fullscreen(),
     );
+    let titlebar = macos_titlebar_inset(window);
     let viewport = window.viewport_size();
     gpui::size(
         viewport.width - margin.left - margin.right,
-        viewport.height - margin.top - margin.bottom,
+        (viewport.height - margin.top - margin.bottom - titlebar).max(px(0.)),
     )
 }
 

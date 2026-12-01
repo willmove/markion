@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/markion-logo.svg" width="80" height="80" alt="Markion"></p>
 <h1 align="center">Markion</h1>
-<p align="center"><strong>Natürlich schreiben. Markdown behalten.</strong><br>Ein nativer Editor für Notizen, technische Dokumente und deinen nächsten Artikel. Mit Rust + GPUI entwickelt.</p>
+<p align="center"><strong>Natürlich schreiben. Dein Markdown behalten.</strong><br>Ein schneller, nativer Desktop-Markdown-Editor mit Rust + GPUI — ohne Electron, ohne eingebettete WebView, von täglichen Notizen bis zur Veröffentlichung.</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.fr.md">Français</a> · <strong>Deutsch</strong> · <a href="README.es.md">Español</a></p>
 
@@ -10,72 +10,64 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/willmove/markion?color=168a86" alt="MIT"></a>
 </p>
 
-<p align="center"><a href="#install"><strong>Herunterladen</strong></a> · <a href="#new-in-v064">Neuigkeiten</a> · <a href="#performance">Leistung</a> · <a href="docs/user-guide.md">Handbuch</a></p>
+<p align="center"><a href="#install"><strong>Herunterladen</strong></a> · <a href="#highlights">Highlights</a> · <a href="#performance">Leistung</a> · <a href="#recent-updates">Aktuelle Änderungen</a> · <a href="docs/user-guide.md">Handbuch</a></p>
 
 ![Markion unter Windows: gerendertes Markdown, Aufgaben und Tabelle zwischen Dateibaum und eigenständiger rechter Gliederung](docs/images/markion-workspace-windows.png)
 
 <p align="center"><sub>Echte Windows-Aufnahme, v0.6.0-Entwicklungsbuild · <a href="docs/images/README.md">Screenshots und Beispielordner</a></sub></p>
 
+<a id="highlights"></a>
+
 ## Warum Markion
 
-| ✍️ Ungehindert schreiben | 📁 Dateien selbst verwalten | 📤 Vom Entwurf zur Veröffentlichung |
+| ⚡ Native Rust + GPUI-Geschwindigkeit | ✍️ Echtes visuelles Bearbeiten, 4 nahtlose Modi | 📁 Lokal zuerst, immer pures Markdown |
 | --- | --- | --- |
-| Visuelles Bearbeiten blendet Syntax nach Bedarf aus. Quelltext und geteilte Vorschau sind jederzeit erreichbar. | Gewöhnliche lokale Markdown-Dateien, ohne Konto. Nativer Rust + GPUI-Editor ohne Electron oder eingebettete WebView. | Word importieren, Code, Formeln und Diagramme schreiben und als PDF, Word, HTML oder Bilder exportieren. |
+| GPU-beschleunigte native Desktop-App ohne Electron- oder WebView-Ballast. Regionale inkrementelle Updates halten Bearbeitungen bei **0,64 ms P50** auf 100 KiB und bleiben selbst bei **1 MiB** flüssig. | Direkt im gerenderten Markdown schreiben — Tabellen, Codeblöcke, LaTeX-Formeln, Mermaid-Diagramme, Aufgaben, `/`-Befehle und Blockmenüs — und jederzeit verlustfrei zu Quelltext, geteilter Vorschau oder Lesen wechseln. | Gewöhnliche lokale `.md`-Dateien ohne Konto und ohne Lock-in. Eigenständige, größenverstellbare rechte **Gliederung** neben dem **Dateibaum**, plus Klartext, JSON, YAML, TOML und eine integrierte Galerie für **Beispiele & Vorlagen**. |
 
-<a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a>
-
-## Neu in v0.6.4
-
-| Highlights | Für deinen Schreiballtag |
-| --- | --- |
-| **Code beginnt ausgeklappt** | Einklappen ist jetzt optional. Mit **Code im visuellen Editor einklappen können** unter **Einstellungen → Darstellung** (Codeblöcke) kehrt die Steuerung Code einklappen / Code ausklappen zurück. |
-| **Tabellen, die sich gut bedienen lassen** | Das Griffmenü einer Tabelle bündelt die Befehle für die ganze Tabelle, ergänzt **Spaltenbreiten angleichen** und bietet unter Darunter einfügen denselben Katalog wie Absätze. Textauswahl in hohen Tabellen scrollt die Seite nicht mehr weg. |
-| **Angezeigt wie geschrieben** | Überschriften und Bilder in Zitaten, hervorgehobene Tabellenkopfzeilen und Spaltenausrichtung, verschachteltes Fett/Kursiv sowie schließende Satzzeichen, die bei ihrem Text bleiben, erscheinen in jedem Modus korrekt. |
-| **Treuer Import und Export** | Der Word-Import erhält Listennummerierung, manuelle Zeilenumbrüche und explizite Formatierung; der LaTeX-Export erhält verschachtelte Listen und Startnummern; der Word-Export hält formatierte Links zusammen. |
-| **Standardmäßig sicherer** | Der Lesemodus ändert das Dokument nicht mehr. Das Umbenennen einer Datei oder eines Ordners wird abgelehnt, solange ein offener Tab ungespeicherte Änderungen hat, und das Wiederherstellen einer Sitzung lässt Zuletzt geöffnet unangetastet. |
-
-<p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Echtes Markion-Blockmenü: Überschriften, Listen, Blockaktionen und Inline-Formatierung"></p>
-<p align="center"><sub>v0.6.0</sub></p>
-
-[Versionshinweise](docs/release-notes/release-notes-v0.6.4.md) · [Projektstand und Prüfungen](docs/project-status.md)
+| 📄 Word-Import & integrierter Multi-Format-Export | 🎨 Gemacht für Fokus und Lesekomfort | 🔒 Datenschutzfreundliche optionale Erweiterungen |
+| --- | --- | --- |
+| Lokalen `.docx`-Import mit Struktur, Listen, Tabellen, Formatierung und in LaTeX konvertierten Word-Formeln nutzen; ohne externen Konverter direkt nach **PDF, Word (DOCX), HTML, LaTeX und PNG/JPEG** exportieren oder den lokalen **MarkNice**-Bereich für WeChat öffnen. | Eingebaute und eigene Themes, Schriftarten und Abstände je Oberfläche unter **Einstellungen → Darstellung**, Fokus- und Schreibmaschinenmodus, eigene Tastenkürzel und **8 UI-Sprachen**. | Integrierte **Git-Sicherung & Synchronisierung** mit Dateiverlauf und Konfliktwiederherstellung sowie ein optionaler **AI Agent** mit eigenem API-Schlüssel oder lokalen Modellen (**standardmäßig aus**). |
 
 <a id="install"></a>
 
 ## Herunterladen und losschreiben
 
-| Plattform | Downloads für v0.6.4 |
+| Plattform | Downloads für v0.6.5 |
 | --- | --- |
-| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.6.4/markion_0.6.4_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.6.4/markion_0.6.4_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.6.4/Markion_0.6.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.6.4/Markion_0.6.4_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.6.4/markion_0.6.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.6.4/markion_0.6.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.6.4/markion_0.6.4_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.6.4/markion-0.6.4-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.6.5/Markion_0.6.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.6.5/Markion_0.6.5_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.6.5/markion-0.6.5-1-x86_64.pkg.tar.zst) |
 
 [Alle Versionen und Prüfinformationen](https://github.com/willmove/markion/releases)
 
 - **Windows:** Installer ausführen oder ZIP entpacken. Noch keine Authenticode-Signatur; SmartScreen erfordert gegebenenfalls **Weitere Informationen → Trotzdem ausführen**.
-- **macOS.** Öffnen Sie die passende DMG für Apple Silicon oder Intel, ziehen Sie Markion in „Programme“ und starten Sie es per Doppelklick. Beide DMGs sind mit Developer ID signiert und von Apple notarisiert. [Erster Start](docs/user-guide.md#install).
-- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.6.4-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
+- **macOS:** Öffne die passende DMG für Apple Silicon oder Intel, ziehe Markion in „Programme“ und starte es per Doppelklick. Beide DMGs sind mit Developer ID signiert und von Apple notarisiert. [Erster Start](docs/user-guide.md#install).
+- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.6.5-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
 
-Eine Markdown-Datei oder einen Ordner öffnen. Vor dem Bearbeiten der Beispiele **den gesamten examples-Ordner einschließlich Bildern kopieren**. [Einstieg und Vorlagen](assets/examples/README.md).
+Öffne eine Markdown-Datei oder einen Ordner oder stöbere direkt in der App unter **Hilfe → Beispiele und Vorlagen**. Wenn du den mitgelieferten Ordner direkt auf der Platte öffnest, **kopiere vor dem Bearbeiten den gesamten examples-Ordner einschließlich Bildern**. [Einstieg und Vorlagen](assets/examples/README.md).
 
 ## Ein Dokument, vier Arbeitsweisen
 
 | Modus | Geeignet für |
 | --- | --- |
-| **Visuelles Bearbeiten** · Standard | In gerendertem Markdown schreiben und Text, Tabellen, Code und Formeln direkt bearbeiten. |
-| **Quelltext** | Die gesamte Markdown-Syntax kontrollieren. |
+| **Visuelles Bearbeiten** · Standard | In gerendertem Markdown schreiben und Text, Tabellen, Codeblöcke, Formeln und Diagramme direkt bearbeiten. |
+| **Quelltext** | Volle, exakte Kontrolle über die gesamte Markdown-Syntax. |
 | **Geteilte Vorschau** | Quelltext und Vorschau nebeneinander, optional mit synchronem Scrollen. |
-| **Lesen** | Eine ruhige Ansicht ohne Bearbeitung. |
+| **Lesen** | Eine ruhige, ablenkungsfreie Ansicht ohne Bearbeitung. |
 
-Position, Auswahl und Rückgängig-Verlauf bleiben beim Wechsel erhalten. [Tastenkürzel](docs/keyboard-shortcuts.md).
+Cursorposition, Auswahl und Rückgängig-Verlauf bleiben beim Wechsel erhalten. [Tastenkürzel](docs/keyboard-shortcuts.md).
+
+<p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Echtes Markion-Blockmenü: Überschriften, Listen, Blockaktionen und Inline-Formatierung"></p>
+<p align="center"><sub>Blockmenü im visuellen Editor · echte Windows-Aufnahme, v0.6.0</sub></p>
 
 | Vom Entwurf zur Ausgabe | Enthalten |
 | --- | --- |
-| **Technisches Schreiben** | GFM-Tabellen, Syntaxhervorhebung, LaTeX-Formeln, Mermaid, Fußnoten, Hinweisblöcke und navigierbare Gliederung. |
-| **Vorhandene Inhalte übernehmen** | Lokaler DOCX-Import und formatiertes Einfügen aus Word, Google Docs oder dem Web. [Word-Import](docs/word-import.md) |
+| **Technisches & wissenschaftliches Schreiben** | GFM-Tabellen mit Spaltenangleichung und Matrix-Einfügen, Syntaxhervorhebung mit optionalem Einklappen und Formatierung, LaTeX-Formeln, Mermaid-Diagramme, Fußnoten, Hinweisblöcke und navigierbare Gliederung. |
+| **Vorhandene Inhalte übernehmen** | Lokaler DOCX-Import (erhält Struktur, Formatierung und Formeln) und formatiertes Einfügen aus Word, Google Docs oder dem Web. [Word-Import](docs/word-import.md) |
 | **Export und Veröffentlichung** | Markdown, HTML mit/ohne Stil, LaTeX, DOCX, PDF, PNG/JPEG und lokaler MarkNice-Arbeitsbereich für WeChat. [Veröffentlichung](docs/marknice-workspace.md) |
-| **Bilder und Ressourcen** | Einfügen, Ziehen, Kopieren/Herunterladen oder Hochladen über PicGo/eigene Befehle. [Bildanleitung](docs/image-handling.md) |
-| **Individuell einrichten** | Themes, Schriftarten pro Oberfläche und Typografie unter **Einstellungen → Darstellung**; Fokus-/Schreibmaschinenmodus und eigene Tastenkürzel. |
-| **Optionale Verbindungen** | Git-basierte Sicherung und Synchronisierung; AI Agent mit eigenem Schlüssel oder lokalen Modellen. KI ist **standardmäßig ausgeschaltet**. [Synchronisierung](docs/git-sync.md) · [KI](docs/ai-agent-guide.md) |
+| **Bilder und Ressourcen** | Einfügen, Ziehen, lokal organisieren/kopieren/herunterladen oder Hochladen über PicGo und eigene Befehle. [Bildanleitung](docs/image-handling.md) |
+| **Individuell einrichten** | Themes, Schriftarten, Zeilen-/Absatzabstände und Codeblock-Optionen unter **Einstellungen → Darstellung**; Fokus-/Schreibmaschinenmodus und eigene Tastenkürzel. |
+| **Optionale Verbindungen** | Git-basierte Sicherung und Synchronisierung mit Dateiverlauf; AI Agent mit eigenem Schlüssel oder lokalen Modellen (**standardmäßig aus**). [Synchronisierung](docs/git-sync.md) · [KI](docs/ai-agent-guide.md) |
 
 <a id="performance"></a>
 
@@ -90,14 +82,30 @@ Position, Auswahl und Rückgängig-Verlauf bleiben beim Wechsel erhalten. [Taste
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Dokument betrug Eingabe-Callback → Cursor-paint **26.63 ms P50 / 33.14 ms P95**. Hardware-/OS-Übertragung und GPU-Darstellung sind ausgeschlossen. Dies sind frühere Ergebnisse, kein neuer v0.6.4-Benchmark oder Wettbewerbsranking. [Methode, Rohdaten und Reproduktion](docs/performance.md).
+Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Dokument betrug Eingabe-Callback → Cursor-paint **26.63 ms P50 / 33.14 ms P95**. Hardware-/OS-Übertragung und GPU-Darstellung sind ausgeschlossen. Dies sind frühere Ergebnisse, kein neuer v0.6.5-Benchmark oder Wettbewerbsranking. [Methode, Rohdaten und Reproduktion](docs/performance.md).
 
 ## Vor dem Start beachten
 
 - Markdown bleibt die maßgebliche Quelle. Nicht unterstützte oder auf Byte-Ebene mehrdeutige Syntax nutzt konservative Quelltextbearbeitung. Keine verbundenen GFM-Zellen oder pixelgenauen Bildzuschnitte. [Abdeckung und Lücken](docs/visual-editing-quality.md).
 - Integriertes PDF/DOCX benötigt keinen externen Konverter; optionales Pandoc fällt bei Fehlern auf den integrierten Export zurück. Die Wiedergabe unterscheidet sich je Format. Der MarkNice-Browserbereich folgt der Oberfläche seiner festgelegten Editorversion. Word-Import bleibt in der Sitzung und schreibt nicht nach Markion zurück; zur Übernahme **Copy MD** oder ausdrücklich Markdown speichern. Word und thematischer PDF-Druck im Browser unterscheiden sich vom nativen Export. Markdown-/PDF-/Bildimport und Beispielaktionen werden dort nicht angeboten.
-- Windows-Installationen und Linux-AppImages unterstützen die Installation Minisign-geprüfter Updates in der App. macOS und DEB/RPM/pacman öffnen einen Download. Diese Prüfung ist von der OS-Codesignatur getrennt.
-- **README und Oberfläche in 8 Sprachen**: Englisch, vereinfachtes/traditionelles Chinesisch, Japanisch, Koreanisch, Französisch, Deutsch und Spanisch. **한국어** in den Einstellungen wählen.
+- Der native Fenstertitel zeigt den aktiven Dateinamen hinter dem Markion-Namen an. Windows-Installationen und Linux-AppImages unterstützen Minisign-geprüfte In-App-Updates; macOS und DEB/RPM/pacman öffnen einen Download. Diese Prüfung ist von der OS-Codesignatur getrennt.
+- **README und Oberfläche in 8 Sprachen**: Englisch, vereinfachtes/traditionelles Chinesisch, Japanisch, Koreanisch, Französisch, Deutsch und Spanisch. Sprache unter **Einstellungen → Allgemein** wählen.
+
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a>
+
+## Aktuelle Änderungen
+
+Highlights der neuesten veröffentlichten Version (**v0.6.5**):
+
+| Highlight | Für deinen Schreiballtag |
+| --- | --- |
+| **Integrierte Beispiele- & Vorlagen-Galerie** | **Hilfe → Beispiele und Vorlagen** öffnet eine scrollbare Vorschaugalerie direkt in Markion; jedes Beispiel lässt sich als bearbeitbarer Tab mit funktionierenden relativen Links und Bildern öffnen, während dein Arbeitsbereich erhalten bleibt. |
+| **Akademischer Word-Import** | Überschriften-Textmarken werden zu sauberen IDs, über Textläufe geteilte Hervorhebungen bleiben intakt, Word-Formeln werden mit klarer Diagnose zu LaTeX konvertiert, formelreiche Dokumente rendern im Sichtbereich flüssig und die Gliederung fasst Formeln in Überschriften zusammen. |
+| **34 Editor- & Export-Korrekturen (#107–#140)** | Alle ersetzen per Tastatur, Fortführung nummerierter Listen und DOCX-Startnummern/Verschachtelung, Emoji-Vervollständigung, Unicode-Wortnavigation, umbenennungsbewusste Verlaufsdiffs, UTF-8-BOM und verlustfreie Bild-Serialisierung. |
+| **Zuverlässigeres visuelles Bearbeiten** | Mermaid-Diagramme bleiben in keinem Modus am Ladeplatzhalter hängen, Aufgaben-Checkboxen haben einheitliche Geometrie, gerendertes HTML behält seine Ausrichtung ohne Rahmen, abgesetzte Formeln erhalten den Blockgriff und das macOS-Blockgriff-Menü reagiert stabil bei Trackpad-Jitter. |
+| **Stabilere Starts unter Arch/Omarchy** | Das pacman-Paket bringt Lavapipe (Software-Vulkan) als Laufzeitabhängigkeit mit und wiederholt einen fehlgeschlagenen Renderer-Start automatisch per Fallback. |
+
+[Versionshinweise v0.6.5](docs/release-notes/release-notes-v0.6.5.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
 
 ## Bauen und beitragen
 
