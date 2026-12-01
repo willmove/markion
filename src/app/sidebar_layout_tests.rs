@@ -158,6 +158,37 @@ fn outline_position_docks_beside_every_document_mode_and_keeps_files_left(cx: &m
     );
 }
 
+fn click_general_preference(
+    app: &Entity<MarkionApp>,
+    cx: &mut VisualTestContext,
+    selector: &'static str,
+) {
+    let button_center = |cx: &mut VisualTestContext| {
+        cx.debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{selector} should render"))
+            .center()
+    };
+    let center = button_center(cx);
+    let viewport = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
+    // GPUI also reports debug bounds for controls clipped by the scroll viewport.
+    if !viewport.contains(&center) {
+        app.update(cx, |app, cx| {
+            let scroll = &app.preferences_general_scroll;
+            let mut offset = scroll.offset();
+            offset.y = (offset.y + viewport.center().y - center.y)
+                .clamp(-scroll.max_offset().height, px(0.));
+            scroll.set_offset(offset);
+            cx.notify();
+        });
+        cx.run_until_parked();
+    }
+    let center = button_center(cx);
+    let viewport = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
+    assert!(viewport.contains(&center), "{selector} should be visible");
+    cx.simulate_click(center, Modifiers::none());
+    cx.run_until_parked();
+}
+
 #[gpui::test]
 fn right_outline_and_files_have_independent_visibility_controls(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
@@ -245,18 +276,18 @@ fn right_outline_and_files_have_independent_visibility_controls(cx: &mut TestApp
 
     app.update(cx, |app, cx| {
         app.preferences_panel_open = true;
-        app.preferences_general_scroll
-            .set_offset(point(px(0.), px(-250.)));
         cx.notify();
     });
     cx.run_until_parked();
-    for selector in ["preferences-files-visible", "preferences-outline-visible"] {
-        let control = cx.debug_bounds(selector).unwrap();
-        cx.simulate_click(control.center(), Modifiers::none());
-        cx.run_until_parked();
+    for (selector, outline_visible) in [
+        ("preferences-files-visible", true),
+        ("preferences-outline-visible", false),
+    ] {
+        click_general_preference(&app, cx, selector);
+        let saved = markion::load_app_preferences(&preferences_path).unwrap();
+        assert!(!saved.sidebar_visible);
+        assert_eq!(saved.outline_visible, outline_visible);
     }
-    let saved = markion::load_app_preferences(&preferences_path).unwrap();
-    assert!(!saved.sidebar_visible && !saved.outline_visible);
     app.update(cx, |app, cx| {
         app.set_outline_position(OutlinePosition::Left, cx);
         app.set_outline_position(OutlinePosition::Right, cx);
@@ -303,34 +334,11 @@ fn outline_position_controls_persist_and_preserve_document_state(cx: &mut TestAp
             tab.document.is_dirty(),
         )
     });
-    // Preference rows above Outline position vary with the selected layout.
-    // Use the scroll viewport and the rendered control rather than a fixed offset.
-    for offset in (0..=1200).step_by(80) {
-        app.update(cx, |app, cx| {
-            app.preferences_general_scroll
-                .set_offset(point(px(0.), px(-(offset as f32))));
-            cx.notify();
-        });
-        cx.run_until_parked();
-        let viewport = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
-        if cx
-            .debug_bounds("preferences-outline-position-right")
-            .is_some_and(|control| viewport.contains(&control.center()))
-        {
-            break;
-        }
-    }
     for (position, selector) in [
         (OutlinePosition::Right, "preferences-outline-position-right"),
         (OutlinePosition::Left, "preferences-outline-position-left"),
     ] {
-        let control = cx
-            .debug_bounds(selector)
-            .expect("position choice should render");
-        let viewport = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
-        assert!(viewport.contains(&control.center()));
-        cx.simulate_click(control.center(), Modifiers::none());
-        cx.run_until_parked();
+        click_general_preference(&app, cx, selector);
         assert_eq!(
             markion::load_app_preferences(&path)
                 .unwrap()
