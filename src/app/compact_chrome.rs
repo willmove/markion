@@ -12,17 +12,17 @@ pub(super) const COMPACT_MENU_LEFT: f32 = 8.;
 // tint opacity than Windows Desktop Acrylic so secondary chrome stays calmly
 // frosted and legible across light and dark themes.
 #[cfg(target_os = "macos")]
-pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.91;
+pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.85;
 #[cfg(not(target_os = "macos"))]
 pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.82;
 
 #[cfg(target_os = "macos")]
-const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.68;
+const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.56;
 #[cfg(not(target_os = "macos"))]
 const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.46;
 
 #[cfg(target_os = "macos")]
-const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.66;
+const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.58;
 #[cfg(not(target_os = "macos"))]
 const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.56;
 

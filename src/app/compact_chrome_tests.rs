@@ -131,7 +131,10 @@ fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
             compact_chrome::SECONDARY_PANEL_BACKDROP_ALPHA
         );
         #[cfg(target_os = "macos")]
-        assert!(app.secondary_panel_background(theme).a >= 0.90);
+        assert!(
+            app.secondary_panel_background(theme).a > 0.82
+                && app.secondary_panel_background(theme).a < 0.90
+        );
         assert_eq!(items.panel_bg.a, 0.);
         assert!(items.surface_bg.a > 0. && items.surface_bg.a < 1.);
         assert!(items.active_bg.a > 0. && items.active_bg.a < 1.);
