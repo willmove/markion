@@ -356,22 +356,13 @@ fn context_empty_paragraph_insert_actions_settings_and_undo(cx: &mut TestAppCont
                     if matches!(
                         action,
                         BlockMenuItem::Insert(
-                            SlashPaletteCommand::Link
-                                | SlashPaletteCommand::Formula
-                                | SlashPaletteCommand::Image
+                            SlashPaletteCommand::Link | SlashPaletteCommand::Image
                         )
                     ) {
-                        let range = app
-                            .link_editor
-                            .as_ref()
-                            .map(|editor| editor.source_range.clone())
-                            .or_else(|| {
-                                app.token_editor
-                                    .as_ref()
-                                    .map(|editor| editor.source_range.clone())
-                            })
-                            .unwrap();
-                        assert_eq!(range, offset..offset);
+                        assert_eq!(
+                            app.link_editor.as_ref().unwrap().source_range,
+                            offset..offset
+                        );
                         assert_eq!(app.active_tab().document.text(), source);
                         assert_eq!(app.active_tab().document.version(), version);
                         assert!(Arc::ptr_eq(
@@ -379,7 +370,6 @@ fn context_empty_paragraph_insert_actions_settings_and_undo(cx: &mut TestAppCont
                             &app.active_tab().document.visual_blocks_shared()
                         ));
                         app.cancel_link_editor(cx);
-                        app.cancel_token_editor(cx);
                         assert!(app.active_tab().undo_stack.is_empty());
                     } else {
                         assert!(app.block_menu.is_none());
@@ -388,7 +378,13 @@ fn context_empty_paragraph_insert_actions_settings_and_undo(cx: &mut TestAppCont
                             1,
                             "{source:?}: {action:?}"
                         );
-                        assert!(app.active_tab().selected_range.is_empty());
+                        let tab = app.active_tab();
+                        if action == BlockMenuItem::InsertDisplayMath {
+                            assert!(app.token_editor.is_none());
+                            assert_eq!(&tab.document.text()[tab.selected_range.clone()], "x");
+                        } else {
+                            assert!(tab.selected_range.is_empty());
+                        }
                         let inserted = app.active_tab().document.text().to_string();
                         app.undo(&Undo, window, cx);
                         assert_eq!(app.active_tab().document.text(), source);
@@ -1710,7 +1706,7 @@ fn combined_context_keeps_clicked_block_commands_and_selection_formats(cx: &mut 
                 BlockMenuItem::Transform(BlockTransform::CodeBlock),
                 BlockMenuItem::AddDividerBelow,
                 BlockMenuItem::AddTableBelow,
-                BlockMenuItem::Insert(SlashPaletteCommand::Formula),
+                BlockMenuItem::InsertDisplayMath,
                 BlockMenuItem::MoveUp,
                 BlockMenuItem::MoveDown,
                 BlockMenuItem::Delete,
@@ -2102,11 +2098,7 @@ fn combined_context_table_pointer_keyboard_and_guards(cx: &mut TestAppContext) {
 #[gpui::test]
 fn editing_context_settings_follow_selection_owner(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
-    for command in [
-        SlashPaletteCommand::Link,
-        SlashPaletteCommand::Formula,
-        SlashPaletteCommand::Image,
-    ] {
+    for command in [SlashPaletteCommand::Link, SlashPaletteCommand::Image] {
         for selection in [1..4, 2..2] {
             app.update_in(cx, |app, window, cx| {
                 app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(
@@ -2126,19 +2118,8 @@ fn editing_context_settings_follow_selection_owner(cx: &mut TestAppContext) {
                     Some(window),
                     cx,
                 );
-                let range = app
-                    .link_editor
-                    .as_ref()
-                    .map(|editor| editor.source_range.clone())
-                    .or_else(|| {
-                        app.token_editor
-                            .as_ref()
-                            .map(|editor| editor.source_range.clone())
-                    })
-                    .unwrap();
-                assert_eq!(range, selection);
+                assert_eq!(app.link_editor.as_ref().unwrap().source_range, selection);
                 app.cancel_link_editor(cx);
-                app.cancel_token_editor(cx);
                 assert_eq!(app.active_tab().selected_range, selection);
                 assert_eq!(app.active_tab().document.text(), "first\n\nsecond");
                 assert!(app.active_tab().undo_stack.is_empty());

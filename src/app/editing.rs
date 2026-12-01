@@ -1762,6 +1762,7 @@ impl MarkionApp {
         match item {
             BlockMenuItem::Submenu(page) => self.open_visual_context_submenu(page, true, cx),
             BlockMenuItem::Insert(SlashPaletteCommand::Block(_))
+            | BlockMenuItem::InsertDisplayMath
             | BlockMenuItem::InsertCallout(_)
             | BlockMenuItem::AddDividerBelow
             | BlockMenuItem::AddTableBelow => {
@@ -1800,6 +1801,13 @@ impl MarkionApp {
                             )
                         }
                     }
+                    BlockMenuItem::InsertDisplayMath => markion::block_edit::insert_display_math(
+                        tab.document.text(),
+                        tab.document.version(),
+                        &blocks,
+                        &target,
+                        empty_offset,
+                    ),
                     BlockMenuItem::InsertCallout(kind) => {
                         if let Some(offset) = empty_offset {
                             markion::block_edit::insert_callout_at_empty_paragraph(

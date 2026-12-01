@@ -6194,7 +6194,9 @@ pub(super) fn block_menu_item_element_id(item: BlockMenuItem) -> &'static str {
             "visual-selection-format-link"
         }
         BlockMenuItem::Insert(SlashPaletteCommand::Link) => "visual-block-insert-link",
-        BlockMenuItem::Insert(SlashPaletteCommand::Formula) => "visual-block-insert-formula",
+        BlockMenuItem::Insert(SlashPaletteCommand::Formula) | BlockMenuItem::InsertDisplayMath => {
+            "visual-block-insert-formula"
+        }
         BlockMenuItem::Insert(SlashPaletteCommand::Image) => "visual-block-insert-image",
         BlockMenuItem::Insert(SlashPaletteCommand::Block(command)) => match command {
             SlashCommand::Text => "visual-block-insert-paragraph",
@@ -6285,6 +6287,9 @@ fn block_menu_item_label(
             t(language, Msg::ItemParagraph).into()
         }
         BlockMenuItem::Insert(command) => slash_command_label(language, command),
+        BlockMenuItem::InsertDisplayMath => {
+            slash_command_label(language, SlashPaletteCommand::Formula)
+        }
         BlockMenuItem::InsertCallout(kind) => callout_menu_label(language, kind).into(),
         BlockMenuItem::CodeBlockFormat => {
             markion::code_format_t(language, markion::CodeFormatMsg::FormatCodeBlock).to_string()
@@ -6369,7 +6374,9 @@ fn block_menu_item_icon(item: BlockMenuItem) -> crate::ui::icon::Icon {
         BlockMenuItem::Delete | BlockMenuItem::DeleteSelection => Icon::Trash,
         BlockMenuItem::Insert(SlashPaletteCommand::Link)
         | BlockMenuItem::SelectionFormat(SelectionFormatAction::Link) => Icon::Link,
-        BlockMenuItem::Insert(SlashPaletteCommand::Formula) => Icon::Sigma,
+        BlockMenuItem::Insert(SlashPaletteCommand::Formula) | BlockMenuItem::InsertDisplayMath => {
+            Icon::Sigma
+        }
         BlockMenuItem::Insert(SlashPaletteCommand::Block(command)) => {
             block_menu_item_icon(BlockMenuItem::Transform(command.transform()))
         }

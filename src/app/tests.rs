@@ -20719,6 +20719,68 @@ fn flow_neutral_hover_focus_and_menu_leave_wrapped_geometry_and_state_unchanged(
 }
 
 #[gpui::test]
+fn visual_context_inserts_display_formula_after_the_clicked_paragraph(cx: &mut TestAppContext) {
+    let source = "原有选区\r\n\r\nClicked paragraph\r\nwith two lines\r\n\r\nAfter";
+    let original_selection = 0.."原有选区".len();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.active_tab_mut().selected_range = original_selection.clone();
+        app.view_mode = ViewMode::VisualEdit;
+        app
+    });
+    cx.simulate_resize(size(px(1000.), px(760.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+
+    let clicked = app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        let blocks = tab.document.visual_blocks_shared();
+        visual_block_index_for_offset(&blocks, source.find("Clicked").unwrap(), source.len())
+            .unwrap()
+    });
+    let row = debug_bounds_for(cx, format!("visual-block-row-{clicked}"));
+    cx.simulate_event(MouseUpEvent {
+        button: MouseButton::Right,
+        position: row.center(),
+        modifiers: Modifiers::none(),
+        click_count: 1,
+    });
+    cx.run_until_parked();
+    let trigger = cx.debug_bounds("visual-context-insert").unwrap();
+    cx.simulate_click(trigger.center(), Modifiers::none());
+    cx.run_until_parked();
+    let formula = cx.debug_bounds("visual-block-insert-formula").unwrap();
+    cx.simulate_click(formula.center(), Modifiers::none());
+    cx.run_until_parked();
+
+    app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        let text = tab.document.text();
+        let blocks = tab.document.preview_blocks_shared();
+        assert_eq!(blocks.len(), 4, "{text:?}");
+        assert!(matches!(&blocks[2], PreviewBlock::MathBlock { latex, .. } if latex.trim() == "x"));
+        let formula_range = blocks[2].source_range().clone();
+        assert_eq!(&text[formula_range.clone()], "$$\r\nx\r\n$$");
+        assert!(text[..formula_range.start].ends_with("with two lines\r\n\r\n"));
+        assert!(text[formula_range.end..].starts_with("\r\n\r\n"));
+        assert_eq!(&text[blocks[3].source_range().clone()], "After");
+        assert_eq!(&text[tab.selected_range.clone()], "x");
+        assert!(app.token_editor.is_none());
+        assert_eq!(tab.undo_stack.len(), 1);
+    });
+    cx.dispatch_action(Undo);
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source);
+        assert_eq!(app.active_tab().selected_range, original_selection);
+    });
+}
+
+#[gpui::test]
 fn visual_block_context_targeting_preserves_non_caret_selection_and_rejects_stale(
     cx: &mut TestAppContext,
 ) {
@@ -21615,6 +21677,77 @@ fn link_editor_click_places_the_caret_where_the_pointer_lands(cx: &mut TestAppCo
             "typed text follows the click, got {}",
             app.link_editor.as_ref().unwrap().url
         );
+    });
+}
+
+#[gpui::test]
+fn floating_formula_editor_wraps_and_scrolls_multiline_unicode_draft(cx: &mut TestAppContext) {
+    let source = "Energy $E=mc^2$ stays.";
+    let draft = format!(
+        "{}\n{}",
+        "\\text{计算成本}".repeat(32),
+        "\\alpha + ".repeat(100)
+    );
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.view_mode = ViewMode::VisualEdit;
+        app.stable_visual_inline = true;
+        app
+    });
+    cx.simulate_resize(size(px(380.), px(300.)));
+    app.update(cx, |app, cx| {
+        app.open_inline_math_editor(7..15, cx);
+        let editor = app.token_editor.as_mut().unwrap();
+        editor.draft = draft.clone();
+        editor.cursor = 0;
+        editor.anchor = 0;
+    });
+    cx.run_until_parked();
+
+    let panel = cx.debug_bounds("document-token-editor").unwrap();
+    let field = cx.debug_bounds("token-editor-scroll").unwrap();
+    let text = cx.debug_bounds("token-editor-text").unwrap();
+    assert!(panel.right() <= px(380.));
+    assert!(panel.bottom() <= px(300.));
+    assert!(text.right() <= field.right());
+    assert!(text.size.height > field.size.height);
+
+    let start = text.origin + point(px(1.), px(3.));
+    cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(
+        start + point(px(1.), px(36.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    cx.simulate_mouse_up(
+        start + point(px(1.), px(36.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        let editor = app.token_editor.as_ref().unwrap();
+        assert_eq!(editor.anchor, 0);
+        assert!(editor.cursor > "\\text{计算成本}".len());
+        assert!(draft.is_char_boundary(editor.cursor));
+    });
+
+    cx.simulate_event(ScrollWheelEvent {
+        position: field.center(),
+        delta: ScrollDelta::Pixels(point(px(0.), px(-2000.))),
+        ..Default::default()
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("token-editor-text").unwrap().top() < text.top());
+    cx.simulate_click(field.center(), Modifiers::none());
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        let editor = app.token_editor.as_ref().unwrap();
+        assert!(editor.cursor > draft.find('\n').unwrap());
+        assert!(draft.is_char_boundary(editor.cursor));
+        assert_eq!(editor.draft, draft);
+        assert_eq!(app.active_tab().document.text(), source);
     });
 }
 

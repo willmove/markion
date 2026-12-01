@@ -1052,7 +1052,7 @@ impl Render for MarkionApp {
                 root.child(link_editor_view(self, cx))
             })
             .when(self.token_editor.is_some(), |root| {
-                root.child(token_editor_view(self, cx))
+                root.child(token_editor_view(self, window, cx))
             })
             .when(self.slash_commands.is_some(), |root| {
                 root.child(slash_command_palette_view(self, cx))
@@ -2238,7 +2238,11 @@ fn recovery_manager_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Div 
         )
 }
 
-fn token_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl IntoElement {
+fn token_editor_view(
+    app: &MarkionApp,
+    window: &Window,
+    cx: &mut Context<MarkionApp>,
+) -> impl IntoElement {
     let palette = app.palette();
     let editor = app.token_editor.as_ref().expect("token editor visible");
     let title = match editor.kind {
@@ -2255,17 +2259,17 @@ fn token_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Int
         app.active_tab().document.text().len(),
     );
     let overlay_anchor = app.document_overlay_anchor(source_block);
-    let draft = editor.draft.clone();
-    let cursor = editor.cursor;
-    let anchor = editor.anchor;
+    let viewport = window_controls::content_viewport_size(window);
+    let field_height = (viewport.height - px(140.)).clamp(px(18.), px(144.));
     anchored()
         .position(overlay_anchor)
         .offset(point(px(8.), px(8.)))
+        .snap_to_window_with_margin(px(8.))
         .child(
             div()
                 .id("document-token-editor")
                 .debug_selector(|| "document-token-editor".to_string())
-                .w(px(420.))
+                .w((viewport.width - px(16.)).clamp(px(1.), px(420.)))
                 .p_3()
                 .rounded_md()
                 .border_1()
@@ -2303,18 +2307,7 @@ fn token_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Int
                                 .text_color(palette.muted)
                                 .child(field_label),
                         )
-                        .child(overlay_caret_value(
-                            "token-editor-text",
-                            &draft,
-                            cursor,
-                            anchor,
-                            true,
-                            OverlayTextDrag::Token,
-                            |app, offset, extend, clicks, cx| {
-                                app.place_token_editor_caret(offset, extend, clicks, cx);
-                            },
-                            cx,
-                        )),
+                        .child(token_editor_value(editor, field_height, cx)),
                 )
                 .child(
                     div()
@@ -2345,6 +2338,114 @@ fn token_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Int
         )
 }
 
+fn token_editor_value(
+    editor: &TokenEditorState,
+    max_height: Pixels,
+    cx: &mut Context<MarkionApp>,
+) -> Stateful<Div> {
+    let cursor = editor.cursor;
+    let selection = cursor.min(editor.anchor)..cursor.max(editor.anchor);
+    let show_caret = selection.is_empty();
+    // Give the empty draft a line for the caret and hit testing.
+    let draft = if editor.draft.is_empty() {
+        " ".into()
+    } else {
+        editor.draft.clone()
+    };
+    let text = StyledText::new(draft).with_highlights((!show_caret).then_some((
+        selection,
+        HighlightStyle {
+            background_color: Some(rgba(0x2563eb30).into()),
+            ..Default::default()
+        },
+    )));
+    let layout = text.layout().clone();
+    let click_layout = layout.clone();
+    let entity = cx.entity();
+    div()
+        .id("token-editor-scroll")
+        .debug_selector(|| "token-editor-scroll".to_string())
+        .mt_1()
+        .w_full()
+        .max_h(max_height)
+        .overflow_x_hidden()
+        .overflow_y_scroll()
+        .child(
+            div()
+                .id("token-editor-text")
+                .debug_selector(|| "token-editor-text".to_string())
+                .relative()
+                .w_full()
+                .pr(px(2.))
+                .text_size(px(13.))
+                .line_height(px(18.))
+                .cursor(CursorStyle::IBeam)
+                .child(text)
+                .child(
+                    canvas(
+                        |_, _, _| (),
+                        move |_, _, window, _| {
+                            if show_caret && let Some(origin) = layout.position_for_index(cursor) {
+                                window.paint_quad(fill(
+                                    Bounds::new(origin, size(px(1.5), layout.line_height())),
+                                    rgb(0x2563eb),
+                                ));
+                            }
+                            let drag_entity = entity.clone();
+                            let drag_layout = layout.clone();
+                            window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                                if phase == DispatchPhase::Bubble && event.dragging() {
+                                    drag_entity.update(cx, |app, cx| {
+                                        if app.overlay_text_drag == Some(OverlayTextDrag::Token) {
+                                            let offset = preview_index_for_position(
+                                                &drag_layout,
+                                                event.position,
+                                            );
+                                            app.drag_overlay_caret(
+                                                OverlayTextDrag::Token,
+                                                offset,
+                                                cx,
+                                            );
+                                        }
+                                    });
+                                }
+                            });
+                            let up_entity = entity.clone();
+                            window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+                                if phase == DispatchPhase::Bubble
+                                    && event.button == MouseButton::Left
+                                {
+                                    up_entity.update(cx, |app, _| {
+                                        if app.overlay_text_drag == Some(OverlayTextDrag::Token) {
+                                            app.overlay_text_drag = None;
+                                        }
+                                    });
+                                }
+                            });
+                        },
+                    )
+                    .absolute()
+                    .size_full(),
+                )
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |app, event: &MouseDownEvent, window, cx| {
+                        cx.stop_propagation();
+                        window.focus(&app.focus_handle);
+                        app.overlay_text_drag =
+                            (event.click_count < 2).then_some(OverlayTextDrag::Token);
+                        let offset = preview_index_for_position(&click_layout, event.position);
+                        app.place_token_editor_caret(
+                            offset,
+                            event.modifiers.shift,
+                            event.click_count,
+                            cx,
+                        );
+                    }),
+                ),
+        )
+}
+
 /// One line of an overlay editor: the value, a caret or selection, and a click
 /// that maps the pointer to a byte offset in that value.
 fn overlay_caret_value(
@@ -2353,10 +2454,11 @@ fn overlay_caret_value(
     cursor: usize,
     anchor: usize,
     active: bool,
-    drag: OverlayTextDrag,
+    field: LinkEditorField,
     on_place: impl Fn(&mut MarkionApp, usize, bool, usize, &mut Context<MarkionApp>) + 'static,
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
+    let drag = OverlayTextDrag::Link(field);
     let selection = if active {
         let cursor = cursor.min(value.len());
         let anchor = anchor.min(value.len());
@@ -2416,26 +2518,18 @@ fn overlay_caret_value(
                                         if app.overlay_text_drag != Some(drag) {
                                             return;
                                         }
-                                        let buffer = match drag {
-                                            OverlayTextDrag::Token => app
-                                                .token_editor
-                                                .as_ref()
-                                                .map(|editor| editor.draft.clone())
-                                                .unwrap_or_default(),
-                                            OverlayTextDrag::Link(field) => app
-                                                .link_editor
-                                                .as_ref()
-                                                .map(|editor| match field {
-                                                    LinkEditorField::Label => editor.label.clone(),
-                                                    LinkEditorField::Url => editor.url.clone(),
-                                                    LinkEditorField::Title => editor.title.clone(),
-                                                })
-                                                .unwrap_or_default(),
+                                        let Some(editor) = &app.link_editor else {
+                                            return;
+                                        };
+                                        let buffer = match field {
+                                            LinkEditorField::Label => &editor.label,
+                                            LinkEditorField::Url => &editor.url,
+                                            LinkEditorField::Title => &editor.title,
                                         };
                                         let offset = search_field_offset_at(
                                             window,
                                             &font,
-                                            &buffer,
+                                            buffer,
                                             event.position.x - bounds.left(),
                                             px(13.),
                                         );
@@ -2541,7 +2635,7 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
                 if active { editor.cursor } else { value.len() },
                 if active { editor.anchor } else { value.len() },
                 active,
-                OverlayTextDrag::Link(kind),
+                kind,
                 move |app, offset, extend, clicks, cx| {
                     app.place_link_editor_caret(kind, offset, extend, clicks, cx);
                 },

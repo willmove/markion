@@ -932,6 +932,43 @@ pub fn insert_content_below(
     )
 }
 
+pub fn insert_display_math(
+    source: &str,
+    current_version: u64,
+    blocks: &[VisualBlock],
+    target: &BlockTarget,
+    empty_offset: Option<usize>,
+) -> Result<BlockEdit, BlockEditError> {
+    let ending = preferred_line_ending(source);
+    let payload = "x";
+    let template = format!("$${ending}{payload}{ending}$$");
+    let payload_start = 2 + ending.len();
+    let mut edit = if let Some(offset) = empty_offset {
+        insert_template_at_empty_paragraph(
+            source,
+            current_version,
+            blocks,
+            target,
+            offset,
+            &template,
+            payload_start,
+            false,
+        )?
+    } else {
+        insert_template_below(
+            source,
+            current_version,
+            blocks,
+            target,
+            &template,
+            payload_start,
+            false,
+        )?
+    };
+    edit.selection_after.end += payload.len();
+    Ok(edit)
+}
+
 fn callout_template(source: &str, kind: crate::AlertKind) -> String {
     format!(
         "> [!{}]{}> ",
@@ -2630,6 +2667,32 @@ mod tests {
             Err(BlockEditError::Stale)
         );
         assert!(block_can_transform(first));
+    }
+
+    #[test]
+    fn insert_display_math_reuses_the_captured_empty_paragraph() {
+        for (source, offset, expected) in [
+            ("", 0, "$$\nx\n$$\n"),
+            (
+                "Before\r\n \r\nAfter",
+                8,
+                "Before\r\n\r\n$$\r\nx\r\n$$\r\n\r\nAfter",
+            ),
+        ] {
+            let doc = MarkdownDocument::from_text(source);
+            let blocks = doc.visual_blocks_shared();
+            let row = blocks
+                .iter()
+                .find(|block| empty_paragraph_range(source, block, offset).is_some())
+                .unwrap();
+            let target = BlockTarget::from_block(doc.version(), row);
+            let edit =
+                insert_display_math(source, doc.version(), &blocks, &target, Some(offset)).unwrap();
+            let mut result = source.to_string();
+            result.replace_range(edit.range, &edit.replacement);
+            assert_eq!(result, expected);
+            assert_eq!(&result[edit.selection_after], "x");
+        }
     }
 
     #[test]

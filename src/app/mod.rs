@@ -1739,6 +1739,7 @@ enum BlockMenuItem {
     AddTableBelow,
     SelectionFormat(SelectionFormatAction),
     Insert(SlashPaletteCommand),
+    InsertDisplayMath,
     InsertCallout(AlertKind),
     Transform(BlockTransform),
     Submenu(BlockContextSubmenu),
@@ -1984,7 +1985,11 @@ impl BlockMenuState {
                 );
                 items.extend([
                     BlockMenuItem::Insert(SlashPaletteCommand::Link),
-                    BlockMenuItem::Insert(SlashPaletteCommand::Formula),
+                    if self.is_table_block_menu() {
+                        BlockMenuItem::Insert(SlashPaletteCommand::Formula)
+                    } else {
+                        BlockMenuItem::InsertDisplayMath
+                    },
                     BlockMenuItem::Insert(SlashPaletteCommand::Image),
                 ]);
             }
@@ -2106,6 +2111,7 @@ impl BlockMenuItem {
             Self::InsertCallout(_) => BlockMenuGroup::InsertCallouts,
             Self::Transform(BlockTransform::Table)
             | Self::Insert(_)
+            | Self::InsertDisplayMath
             | Self::EqualizeTableColumns
             | Self::ImageProperties
             | Self::ImageReplace
@@ -2172,6 +2178,7 @@ impl BlockMenuPresentation {
             BlockMenuItem::Submenu(_) => true,
             BlockMenuItem::Paste => self.can_paste,
             BlockMenuItem::Insert(SlashPaletteCommand::Block(_))
+            | BlockMenuItem::InsertDisplayMath
             | BlockMenuItem::InsertCallout(_)
             | BlockMenuItem::AddDividerBelow
             | BlockMenuItem::AddTableBelow => self.can_insert_block,
