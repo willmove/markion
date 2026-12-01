@@ -110,7 +110,12 @@ impl MarkionApp {
                     }
                 }),
             )
-            .child(div().min_w_0().truncate().child(self.desired_window_title()))
+            .child(
+                div()
+                    .min_w_0()
+                    .truncate()
+                    .child(self.desired_window_title()),
+            )
     }
 
     pub(super) fn compact_row(
