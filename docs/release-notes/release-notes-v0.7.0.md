@@ -14,7 +14,7 @@ This release introduces a calmer Compact interface, gets writing and restored se
 
 **Downloads:** Windows x64 (NSIS/ZIP), macOS arm64/x64 (DMG), Linux x86_64 (DEB/RPM/AppImage/pacman `.pkg.tar.zst`); see the attached assets. On Arch/Omarchy, run `sudo pacman -U markion-0.7.0-1-x86_64.pkg.tar.zst`.
 
-**Verification:** Automated release checks and native CI results are recorded in the [verification record](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.0-preflight.md). Real OS IME/browser/Word interoperability and previous-version signed upgrade chains were not executed and are not claimed as passing.
+**Verification:** Windows workspace tests passed (**2,461 passed / 0 failed / 5 ignored**), as did all four native packaging jobs, AppImage smoke, updater signing, both macOS signing/notarization pipelines and the Intel installed-app smoke. The final arm64 DMG and packaged app passed local signature/notarization checks and native callback replay. GitHub did not assign an arm64 runner to the tag smoke job in three attempts, so the Release was published manually from the successful tag artifacts; the tag workflow is not claimed as fully green. Real OS IME/browser/Word interoperability and previous-version signed upgrade chains were not executed. [Details](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.0-preflight.md).
 
 **Full comparison:** https://github.com/willmove/markion/compare/v0.6.5...v0.7.0
 
@@ -36,6 +36,6 @@ This release introduces a calmer Compact interface, gets writing and restored se
 
 **下载：** Windows x64（NSIS/ZIP）、macOS arm64/x64（DMG）、Linux x86_64（DEB/RPM/AppImage/pacman `.pkg.tar.zst`），见附件。Arch/Omarchy 运行 `sudo pacman -U markion-0.7.0-1-x86_64.pkg.tar.zst` 安装。
 
-**验证：** 自动化发布检查与原生 CI 结果详见[验证记录](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.0-preflight.md)。真实操作系统 IME/浏览器/Word 互操作与旧版本签名升级链未执行，不声明为通过。
+**验证：** Windows 工作区测试通过（**2461 passed / 0 failed / 5 ignored**），四个原生打包作业、AppImage 冒烟、更新签名、两个 macOS 签名/公证流程及 Intel 安装启动均通过。最终 arm64 DMG 与打包应用通过本地签名/公证检查和原生回调回放。GitHub 三次均未给标签冒烟作业分配 arm64 runner，因此本 Release 使用成功的标签产物手动发布，不声明标签工作流全部通过。真实操作系统 IME/浏览器/Word 互操作与旧版本签名升级链未执行，详见[验证记录](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.0-preflight.md)。
 
 **完整变更对比：** https://github.com/willmove/markion/compare/v0.6.5...v0.7.0

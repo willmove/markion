@@ -32,17 +32,17 @@
 
 ## ダウンロードして書き始める
 
-| 環境 | v0.6.5のダウンロード |
+| 環境 | v0.7.0のダウンロード |
 | --- | --- |
-| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.6.5/Markion_0.6.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.6.5/Markion_0.6.5_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.6.5/markion-0.6.5-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.0/markion-0.7.0-1-x86_64.pkg.tar.zst) |
 
 [全リリースと検証情報](https://github.com/willmove/markion/releases)
 
 - **Windows：**インストーラーを実行、またはZIPを展開します。Authenticode署名は未対応のため、SmartScreenで**詳細情報 → 実行**が必要な場合があります。
 - **macOS：**お使いのMacに合ったApple SiliconまたはIntel用のDMGを開き、Markionを「アプリケーション」へドラッグしてダブルクリックします。どちらのDMGもDeveloper IDで署名済みかつAppleの公証を受けています。[初回起動](docs/user-guide.md#install)。
-- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.6.5-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
+- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.7.0-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
 
 Markdownファイルかフォルダーを開くだけで始められ、アプリ内の**ヘルプ → サンプルとテンプレート**からすぐに試すこともできます。ディスク上の同梱フォルダーを直接編集する場合は、**画像を含むexamplesフォルダー全体をコピーしてから編集してください**。[入門とテンプレート](assets/examples/README.md)。
 
@@ -82,7 +82,7 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-別の1 MiB文書で**1080回のシステムキー入力**を測定した結果、アプリの入力コールバック → キャレットpaintは**P50 26.63 ms / P95 33.14 ms**でした。ハードウェア/OSの入力伝達とGPU表示は除きます。既存の記録であり、v0.6.5の新規測定や競合順位ではありません。[方法・生データ・再現手順](docs/performance.md)。
+別の1 MiB文書で**1080回のシステムキー入力**を測定した結果、アプリの入力コールバック → キャレットpaintは**P50 26.63 ms / P95 33.14 ms**でした。ハードウェア/OSの入力伝達とGPU表示は除きます。既存の記録であり、v0.7.0の新規測定や競合順位ではありません。[方法・生データ・再現手順](docs/performance.md)。
 
 ## 使い始める前に
 
@@ -91,21 +91,21 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 - ネイティブウィンドウのタイトルバーにはMarkionブランド名に続けて現在のファイル名が表示されます。Windowsインストール版とLinux AppImageはMinisign検証後のアプリ内更新に対応し、macOSとDEB/RPM/pacmanはダウンロードを開きます。更新検証とOSのコード署名は別です。
 - **READMEとUIは8言語**：英語、簡体字/繁体字中国語、日本語、韓国語、フランス語、ドイツ語、スペイン語。**設定 → 一般**から切り替えられます。
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>
 
 ## 最近の更新
 
-最新公開バージョン **v0.6.5** の主な変更点：
+最新公開バージョン **v0.7.0** の主な変更点：
 
 | 注目ポイント | 書きやすくなる変化 |
 | --- | --- |
-| **アプリ内のサンプル＆テンプレートギャラリー** | **ヘルプ → サンプルとテンプレート**でスクロール可能なサムネイル一覧をアプリ内に表示。現在のワークスペースを保ったまま、任意のサンプルを相対リンク・画像付きの編集タブで開けます。 |
-| **学術Word文書の忠実な取り込み** | 見出しブックマークを識別子へ変換し、分割ラン間の強調やWord数式（LaTeX変換と未対応診断）を保持。数式が多い文書でもビューポート近傍から滑らかに描画し、アウトラインで見出し数式を要約します。 |
-| **エディター・書き出しの34件の修正（#107–#140）** | キーボードでのすべて置換、番号付きリスト継続・DOCXリスト開始番号と入れ子、絵文字ショートコード補完、Unicode単語移動、名前変更を考慮した履歴差分、UTF-8 BOM、画像URL/タイトルの無損失出力などを改善。 |
-| **ビジュアル編集とmacOS操作の安定化** | すべての描画モードでMermaid図の読み込み停止を解消、タスクチェックボックスの形状統一、枠なしの整列HTML表示、ディスプレイ数式のブロックグリップ対応、macOSのトラックパッド揺れに強いブロックメニューを実現。 |
-| **Arch/Omarchyの起動安定化** | pacmanパッケージにLavapipeソフトウェアVulkan依存を含め、レンダラー起動失敗時に自動フォールバック再試行します。 |
+| **すっきりしたコンパクトUI** | 明示的なレイアウト保存がなければコンパクトモードが既定に。メニュー、タブ、サイドバー操作、アウトライン、設定を1行にまとめ、柔らかなタブ形状とmacOSの半透明タイトルバー/パネルで視覚負荷を抑えます。 |
+| **すぐに書き始められる起動** | 空白の編集可能な下書きからギャラリー/ツアーへアクセス。単一ファイル起動ではFilesを隠し、セッション復元はアクティブなタブを先に表示して残りを保存順に非同期読み込みします。 |
+| **Mermaid図のフィットと拡大** | 文書幅に図を合わせ、ホバーの虫眼鏡からスクロール可能な大きな表示を開けます。ビューポート駆動の描画と可視キャッシュ保持で読み込み表示へのちらつきを防ぎます。 |
+| **インライン編集の制御性向上** | 句読点隣接の太字を既定で有効化し、選択書式ツールバーはオプトインで選択位置に追従。ディスプレイ数式の挿入とUnicode文字横のアスタリスク入力クラッシュを修正しました。 |
+| **多言語サンプルとLinux改善** | 付属ガイド/テンプレートが全8 UI言語に対応。Ubuntuで実行ウィンドウとMarkionアイコンを正しく関連付け、LinuxのCJK斜体/オブリークもフォントフォールバックと合成斜体で読みやすく表示します。 |
 
-[v0.6.5 リリースノート](docs/release-notes/release-notes-v0.6.5.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
+[v0.7.0 リリースノート](docs/release-notes/release-notes-v0.7.0.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
 
 ## ビルドと貢献
 

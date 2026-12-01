@@ -1,6 +1,6 @@
 # Markion v0.7.0 release verification
 
-**Status: PREPARATION. Final tag artifacts and publication checks remain PENDING. Unrun native/manual checks remain BLOCKED/NOT_RUN, not PASS.**
+**Status: PUBLISHED AND PUBLIC ASSETS VERIFIED through the disclosed manual publication path. The tag workflow is not fully green because its arm64 smoke job could not be scheduled. Unrun native/manual checks remain BLOCKED/NOT_RUN, not PASS.**
 
 The comparison base is tag `v0.6.5`. The release scope is the complete `v0.6.5..1aa6948` commit set; see the [curated bilingual release notes](../release-notes/release-notes-v0.7.0.md) for the user-facing summary.
 
@@ -44,4 +44,20 @@ The maintainer requested publication of `v0.7.0` and post-release README synchro
 
 ## Final tagged artifact and publication evidence
 
-PENDING. This section must be updated from the actual tag workflow, GitHub Release and OSS objects before final publication is reported.
+- Release documentation commit `fb86e32`; dedicated release commit `7ac5f92220ba3ece62ea7614f4f83503d9cd4436`; annotated tag `v0.7.0` object `6e6c61952bd920fe84b7285f5b81dab1f0a2ff02` resolves to the release commit. The public tag has never been moved or recreated.
+- [Tag workflow 46702180720](https://github.com/willmove/markion/actions/runs/46702180720), attempt 1: all four native build/package jobs, both Developer ID/notarization pipelines, the no-GPU AppImage smoke, updater signing, and the Intel installed-app smoke succeeded. The arm64 installed-app job never started: it was cancelled after its 15-minute job timeout elapsed while queued. GitHub publication and OSS mirroring were therefore skipped, and no Release existed. Failed-job rerun attempt 2 reused the successful artifacts but again spent 15 minutes unassigned (`runner_id: 0`) and was cancelled without executing a step. Attempt 3 also remained queued for 15 minutes without a runner and was cancelled without executing a step. All three attempts are retained on the same run URL; the tag workflow is not claimed as fully green.
+- Tag-artifact DMGs before publication: arm64 SHA-256 `2a06a574f98171a7eab389e47825a0ae6ca65badd40bbc659ed315ac5382f264`; Intel SHA-256 `e0d5d506aaa2dc077b2ae8e57280fd815ef2dd21f029165facc82e6fe91d6a00`. Both passed the complete `scripts/verify-macos-release.sh` check on this Gatekeeper-enabled Mac: Developer ID Application signature, hardened runtime and timestamp, stapled notarization ticket on DMG and app, correct thin architecture, and `source=Notarized Developer ID` assessments.
+- Final arm64 packaged app, launched directly from the verified DMG copy with isolated HOME/configuration/cache: native visual CALLBACK_REPLAY PASS — real GPUI window/renderer, `passed: true`, 9 observations, version `0.7.0`; report SHA-256 `79158e8f866b12707384787dd652856f0857f360807dfdfff3f78b166548feaf`. Two `/usr/bin/open` attempts returned local LaunchServices error `-10810`; they are not relabelled as passing visible-window checks. The direct packaged-app replay passed independently.
+- Tag updater metadata artifact: version `0.7.0`, exactly Windows NSIS and Linux AppImage entries, GitHub `v0.7.0` asset URLs, and embedded signatures equal to both `.sig` files.
+- [GitHub Release v0.7.0](https://github.com/willmove/markion/releases/tag/v0.7.0): manually created from the 11 successful tag artifacts at `2026-12-01T18:32:41Z`, stable and non-draft, title `Markion v0.7.0`, curated bilingual notes and full comparison link. Every public asset's GitHub SHA-256 digest equals the local successful tag-artifact digest. This manual publication path was required only by the unscheduled arm64 CI smoke job; no artifacts were rebuilt or altered.
+- [OSS mirror repair run 46716018187](https://github.com/willmove/markion/actions/runs/46716018187) with `mirror_tag=v0.7.0`: PASS. All 14 public objects return HTTP 200: eight packages, two signatures, `update.json`, `packager.toml`, `manifest.json` and `sha256sums.txt`. Both manifests report `0.7.0`; the OSS updater URLs use the OSS host while GitHub's use the GitHub asset URLs, with identical signatures. Every OSS package checksum equals both the corresponding public GitHub asset digest and the successful local tag-artifact digest.
+- GitHub `releases/latest` resolves to `Markion v0.7.0`; the Release is stable, non-draft and non-prerelease, with 11 assets and the curated bilingual notes/full comparison link.
+
+## Final publication checklist
+
+- [x] Complete Windows workspace suite: 2,461 passed / 0 failed / 5 ignored; local macOS results retain the disclosed single platform-specific test failure.
+- [x] Four native packaging jobs, AppImage smoke, updater signing, both macOS signing/notarization pipelines and Intel installed-app smoke.
+- [x] Final arm64 DMG and packaged app local signature/notarization verification and native callback replay; three unscheduled CI attempts and local LaunchServices failures retained above.
+- [x] Eleven public GitHub assets with exact successful-tag-artifact digests, stable metadata and curated bilingual notes.
+- [x] Fourteen OSS objects with verified versions, platform URLs, signatures and package hashes.
+- [ ] Previous-version signed upgrades, real OS IME/browser/Word interop and other unavailable manual environments remain NOT_RUN/BLOCKED as listed; they are not claimed as passing.

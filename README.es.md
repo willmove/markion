@@ -32,17 +32,17 @@
 
 ## Descarga y empieza a escribir
 
-| Plataforma | Descargas v0.6.5 |
+| Plataforma | Descargas v0.7.0 |
 | --- | --- |
-| **Windows x64** | [Instalador](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x64-setup.exe) · [ZIP portátil](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.6.5/Markion_0.6.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.6.5/Markion_0.6.5_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.6.5/markion_0.6.5_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.6.5/markion-0.6.5-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Instalador](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-setup.exe) · [ZIP portátil](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.0/markion-0.7.0-1-x86_64.pkg.tar.zst) |
 
 [Todas las versiones y verificaciones](https://github.com/willmove/markion/releases)
 
 - **Windows:** ejecuta el instalador o extrae el ZIP. Aún no hay firma Authenticode; SmartScreen puede requerir **Más información → Ejecutar de todas formas**.
 - **macOS:** abre el DMG de Apple Silicon o Intel según tu Mac, arrastra Markion a Aplicaciones y haz doble clic para abrirlo. Ambos DMG están firmados con Developer ID y notarizados por Apple. [Primer inicio](docs/user-guide.md#install).
-- **Linux:** permite ejecutar el AppImage (`chmod +x markion*.AppImage`) y ábrelo, o instala DEB/RPM/pacman. En Arch Linux y Omarchy, ejecuta `sudo pacman -U markion-0.6.5-1-x86_64.pkg.tar.zst`. Sin FUSE, usa `--appimage-extract-and-run`.
+- **Linux:** permite ejecutar el AppImage (`chmod +x markion*.AppImage`) y ábrelo, o instala DEB/RPM/pacman. En Arch Linux y Omarchy, ejecuta `sudo pacman -U markion-0.7.0-1-x86_64.pkg.tar.zst`. Sin FUSE, usa `--appimage-extract-and-run`.
 
 Abre un archivo o carpeta Markdown para empezar, o explora **Ayuda → Ejemplos y plantillas** dentro de la app. Si abres directamente la carpeta de ejemplos en disco, **copia toda la carpeta examples, incluidas las imágenes, antes de editar**. [Primeros pasos y plantillas](assets/examples/README.md).
 
@@ -82,7 +82,7 @@ Al cambiar se conservan el cursor, la selección y el historial de deshacer. [At
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-En otra prueba con **1080 eventos de teclado del sistema** sobre 1 MiB, el tiempo desde el callback de entrada hasta el paint del cursor fue de **26.63 ms P50 / 33.14 ms P95**. Excluye el transporte del hardware/OS y la presentación GPU. Son registros anteriores, no una nueva prueba de v0.6.5 ni una clasificación de competidores. [Método, datos originales y reproducción](docs/performance.md).
+En otra prueba con **1080 eventos de teclado del sistema** sobre 1 MiB, el tiempo desde el callback de entrada hasta el paint del cursor fue de **26.63 ms P50 / 33.14 ms P95**. Excluye el transporte del hardware/OS y la presentación GPU. Son registros anteriores, no una nueva prueba de v0.7.0 ni una clasificación de competidores. [Método, datos originales y reproducción](docs/performance.md).
 
 ## Antes de empezar
 
@@ -91,21 +91,21 @@ En otra prueba con **1080 eventos de teclado del sistema** sobre 1 MiB, el tiemp
 - El título nativo de la ventana muestra el nombre del archivo activo después de la marca Markion. Las instalaciones Windows y los AppImage Linux permiten instalar actualizaciones verificadas con Minisign dentro de la app; macOS y DEB/RPM/pacman abren una descarga. La verificación de actualización es distinta de la firma de código del sistema.
 - **README e interfaz en 8 idiomas**: inglés, chino simplificado/tradicional, japonés, coreano, francés, alemán y español. Elige el idioma en **Preferencias → General**.
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>
 
 ## Actualizaciones recientes
 
-Aspectos destacados de la última versión publicada (**v0.6.5**):
+Aspectos destacados de la última versión publicada (**v0.7.0**):
 
 | Destacado | Para tu escritura |
 | --- | --- |
-| **Galería integrada de Ejemplos y plantillas** | **Ayuda → Ejemplos y plantillas** abre una galería de miniaturas dentro de Markion: abre cualquier muestra en una pestaña editable con enlaces relativos e imágenes sin salir de tu espacio de trabajo. |
-| **Importación académica de Word** | Los marcadores de encabezado pasan a identificadores limpios, el énfasis dividido entre segmentos se conserva, las ecuaciones de Word se convierten a LaTeX con diagnósticos claros, los documentos con muchas fórmulas se renderizan cerca de la vista y el esquema resume fórmulas en encabezados. |
-| **34 correcciones de edición y exportación (#107–#140)** | Reemplazar todo por teclado, continuación de listas ordenadas y numeración/anidación DOCX, autocompletado de emojis, navegación por palabra Unicode, diffs de historial conscientes de renombrados, BOM UTF-8 y serialización de imágenes sin pérdida. |
-| **Edición visual y macOS más fiables** | Los diagramas Mermaid dejan de quedarse en el marcador de carga en todos los modos, las casillas de tareas mantienen geometría uniforme, el HTML renderizado conserva alineación sin marco, las fórmulas en bloque tienen asa y el menú rápido de macOS resiste la vibración del trackpad. |
-| **Arranques más estables en Arch/Omarchy** | El paquete pacman incluye la dependencia de Vulkan por software Lavapipe y reintenta automáticamente el renderizado si la pila Vulkan del sistema falla al iniciar. |
+| **Espacio Compact más despejado** | Compact es el modo predeterminado si no guardaste una distribución explícita. Menús, pestañas, controles laterales, esquema y preferencias comparten una línea; pestañas suaves y barra de título/paneles translúcidos de macOS reducen el ruido visual. |
+| **Empieza a escribir antes** | Un borrador vacío editable ofrece acceso a galería/recorrido. Files puede ocultarse al abrir un solo archivo; la pestaña activa se restaura primero y las demás cargan de forma asíncrona en el orden guardado. |
+| **Diagramas Mermaid ajustados y ampliados** | Se adaptan a la columna del documento y la lupa abre una vista completa desplazable. El renderizado según el área visible y la retención de caché evitan volver de repente al estado de carga. |
+| **Más control de edición en línea** | La negrita junto a puntuación está activa por defecto y la barra opcional de formato sigue la selección. Se corrigieron la inserción de fórmulas en bloque y el fallo al escribir asteriscos junto a caracteres Unicode. |
+| **Ejemplos localizados y Linux** | Las guías/plantillas integradas cubren los ocho idiomas de la interfaz. Ubuntu asocia la ventana con el icono de Markion y el CJK cursiva/oblicua en Linux sigue legible con fuentes alternativas e inclinación sintetizada. |
 
-[Notas de versión v0.6.5](docs/release-notes/release-notes-v0.6.5.md) · [Todas las versiones](https://github.com/willmove/markion/releases) · [Estado del proyecto y verificaciones](docs/project-status.md)
+[Notas de versión v0.7.0](docs/release-notes/release-notes-v0.7.0.md) · [Todas las versiones](https://github.com/willmove/markion/releases) · [Estado del proyecto y verificaciones](docs/project-status.md)
 
 ## Compilar y contribuir
 

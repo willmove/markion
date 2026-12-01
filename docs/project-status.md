@@ -1,9 +1,10 @@
 # Project status / 项目进展
 
-Updated / 更新：2026-12-01。This snapshot describes repository implementation and recorded evidence; publication is tracked separately below. 本页区分代码实现、已有证据与发布状态，不以任务勾选数代替验收结果。
+Updated / 更新：2026-12-02。This snapshot describes repository implementation and recorded evidence; publication is tracked separately below. 本页区分代码实现、已有证据与发布状态，不以任务勾选数代替验收结果。
 
 ## Release state / 发布状态
 
+- v0.7.0 published / 已发布：默认紧凑界面与 macOS 半透明标题栏/面板、空白草稿和活动标签优先的异步会话恢复、Mermaid 适配/放大与缓存稳定性、行内编辑偏好和公式/Unicode 修复、八语言示例及 Linux 图标/CJK 字体改进。Windows 工作区测试 **2,461 passed / 0 failed / 5 ignored**；四个原生打包、AppImage 冒烟、更新签名、两个 macOS 签名/公证流程及 Intel 安装启动通过。arm64 标签冒烟连续三次未分配到 runner，故 Release 由成功的 11 个标签产物手动发布，标签工作流不声明全绿；最终 arm64 DMG 与应用通过本地签名/公证和原生回放。GitHub 11 资产、OSS 14 对象、双清单与全部 SHA-256 已核验；未执行的人工项见 [v0.7.0 preflight](verification/release-v0.7.0-preflight.md)。
 - v0.6.5 published / 已发布：应用内示例与模板浏览画廊、学术 Word 文档格式与公式导入、34 项 GitHub 报告问题修复（#107–#140）、Mermaid/任务框/HTML 可视化渲染与 macOS 块手柄菜单可靠性改进，以及 Arch/Omarchy pacman 启动器 Lavapipe 回退。最终工作区测试 **2,434 passed / 5 ignored / 0 failed**；标签工作流全部作业成功，八包、两签名、双清单与 OSS 哈希完成核验；未执行的原生人工项按 V065-EX-01 一次性例外披露，见 [v0.6.5 preflight](verification/release-v0.6.5-preflight.md)。
 - v0.6.4 published / 已发布：表格选择与引用内表格、表格手柄菜单与均分列宽、渲染保真（引用块子元素、表头强调与列对齐、嵌套粗斜体、标点跟随、公式基线、Linux 字体回退）、可选的 Visual Edit 代码折叠，以及 Word 导入／LaTeX／Word／HTML 导出保真与一批编辑安全修复。最终工作区测试 **2,384 passed / 5 ignored / 0 failed**；发布预检中发现并修复了紧凑列表“复制块”插入空行的回归（未随任何版本发布）。标签工作流全部作业成功，八包、两签名、双清单与 OSS 哈希完成核验；未执行的原生人工项按 V064-EX-01 一次性例外披露，见 [v0.6.4 preflight](verification/release-v0.6.4-preflight.md)。
 - v0.6.3 published / 已发布：新增 Arch/Omarchy 兼容 pacman 包、代码块格式化、表格公式渲染与主题一致性改进。最终工作区测试通过；标签工作流十个作业全部成功，八包、两签名、双清单与 OSS 哈希均完成核验，两个 macOS 架构通过签名、公证和安装启动检查。未执行的原生人工项按 V063-EX-01 一次性例外披露，见 [v0.6.3 preflight](verification/release-v0.6.3-preflight.md)。
@@ -13,8 +14,8 @@ Updated / 更新：2026-12-01。This snapshot describes repository implementatio
 
 - v0.6.0 published / 已发布：紧凑上下文菜单、表格与图片属性、斜杠/emoji 补全、独立右侧大纲及离线样例库；Windows workspace **2,216 passed / 5 ignored / 0 failed**。四个平台打包、AppImage 冒烟、签名、发布、镜像及哈希验证均完成；未验证人工项按维护者授权明确跳过，见 [v0.6.0 preflight](verification/release-v0.6.0-preflight.md)。
 
-- Latest verified public stable tag / 当前公开稳定版本：[`v0.6.5`](https://github.com/willmove/markion/releases/tag/v0.6.5).
-- Published comparison / 本次完整对比：[`v0.6.4...v0.6.5`](https://github.com/willmove/markion/compare/v0.6.4...v0.6.5).
+- Latest verified public stable tag / 当前公开稳定版本：[`v0.7.0`](https://github.com/willmove/markion/releases/tag/v0.7.0).
+- Published comparison / 本次完整对比：[`v0.6.5...v0.7.0`](https://github.com/willmove/markion/compare/v0.6.5...v0.7.0).
 - Previous v0.5.3 preflight / 上一版本记录: **2136 passed / 5 ignored / 0 failed**, bundle verification and build/lint/spec checks pass; the tag packaging/signing/publication/mirror workflow and Windows repository quality gate passed. 本次全量回归、标签构建/签名/发布/镜像及 Windows 仓库质量检查已通过；缺少环境的人工项按维护者授权记录为跳过；详见 [v0.5.3 preflight](verification/release-v0.5.3-preflight.md)。
 - Follow the [release process](release-process.md). A prepared version or successful build alone does not establish publication: native packages, updater signatures and manifests, the AppImage smoke test, OSS mirror, release notes, and required manual evidence must be verified. 准备版本号或构建成功不等于发布完成；安装包、签名、元数据、冒烟测试、镜像与人工验证均须核实。
 
