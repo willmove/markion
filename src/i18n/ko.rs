@@ -696,6 +696,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::StatusShortcutUpdated => "단축키 설정됨: {0}",
         Msg::StatusShortcutReset => "단축키를 기본값으로 복원했습니다",
         Msg::DiagramLoading => "다이어그램 렌더링 중…",
+        Msg::DiagramZoomHint => "클릭하여 확대",
         Msg::DiagramUnsupported => "이 다이어그램 형식은 지원하지 않습니다.",
         Msg::DiagramInputTooLarge => "다이어그램 소스가 크기 제한을 초과합니다.",
         Msg::DiagramInvalidSource => "다이어그램 소스가 유효하지 않습니다.",

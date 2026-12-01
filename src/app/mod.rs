@@ -3633,6 +3633,7 @@ struct MarkionApp {
     highlight_cache: HighlightCache,
     /// Shared across tabs and frames; pending entries are never evicted.
     diagram_cache: DiagramCache,
+    diagram_zoom: Option<DiagramZoom>,
     /// Decoded Markdown preview images owned by Markion (not GPUI loading_assets).
     preview_image_cache: PreviewImageCache,
     /// SHA-256 identities of data-URI destinations whose decode failed.

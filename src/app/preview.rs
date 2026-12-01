@@ -7723,43 +7723,28 @@ fn visual_diagram_editor(
 ) -> Div {
     let palette = app.palette();
     let typography = app.typography_metrics();
-    let entry = app.diagram_entry(language, source);
-    let forced = !matches!(entry, Some(DiagramCacheEntry::Ready(_, _)));
+    let (entry, marker) = app.diagram_presentation(language, source).unzip();
+    let forced = !matches!(entry, Some((_, DiagramCacheEntry::Ready(_, _))));
     let presentation = match entry {
-        Some(DiagramCacheEntry::Ready(image, size)) => {
-            // Match Split Preview: pin intrinsic width so the supersampled
-            // raster is presented at 1x, and let wide diagrams scroll
-            // horizontally instead of being cropped or stretched. The scroll
-            // wrapper needs an interactive id, matching the preview-math-scroll
-            // pattern at `preview_block_view`.
-            div().w_full().py_2().flex().justify_center().child(
-                div()
-                    .id(ElementId::from((
-                        "visual-diagram-scroll",
-                        block.id.as_u64(),
-                    )))
-                    .debug_selector(move || format!("visual-diagram-ready-{block_index}"))
-                    .w_full()
-                    .overflow_x_scroll()
-                    .child(
-                        div()
-                            .min_w(size.width)
-                            .flex()
-                            .justify_center()
-                            .child(img(ImageSource::Render(image)).w(size.width).max_w_full()),
-                    ),
-            )
-        }
-        Some(DiagramCacheEntry::Pending) | None => div()
+        Some((key, DiagramCacheEntry::Ready(image, size))) => div()
+            .debug_selector(move || format!("visual-diagram-ready-{block_index}"))
+            .w_full()
+            .py_2()
+            .flex()
+            .justify_center()
+            .child(diagram_inline_view(key, image, size, block_index, app, cx)),
+        Some((_, DiagramCacheEntry::Pending)) | None => div()
             .w_full()
             .py_2()
             .text_color(app.palette().muted)
             .child(t(app.language, Msg::DiagramLoading)),
-        Some(DiagramCacheEntry::Error(error)) => div()
-            .w_full()
-            .py_2()
-            .text_color(rgb(0xb91c1c))
-            .child(app.diagram_error_message(&error)),
+        Some((_, entry @ (DiagramCacheEntry::Error(_) | DiagramCacheEntry::NeedsSpace(_)))) => {
+            div()
+                .w_full()
+                .py_2()
+                .text_color(rgb(0xb91c1c))
+                .child(app.diagram_error_message(&entry))
+        }
     };
     let payload_editor = move |cx: &mut Context<MarkionApp>| {
         let text = app.active_tab().document.text();
@@ -7791,17 +7776,20 @@ fn visual_diagram_editor(
             ))
             .into_any_element()
     };
-    div().child(visual_collapsible_source_block(
-        app,
-        block.id,
-        payload,
-        forced,
-        true,
-        false,
-        presentation.into_any_element(),
-        payload_editor,
-        cx,
-    ))
+    div()
+        .relative()
+        .children(marker)
+        .child(visual_collapsible_source_block(
+            app,
+            block.id,
+            payload,
+            forced,
+            true,
+            false,
+            presentation.into_any_element(),
+            payload_editor,
+            cx,
+        ))
 }
 
 /// Shared source chrome for non-image math, diagrams, HTML and front matter.
@@ -10213,23 +10201,17 @@ pub(super) fn preview_block_view(
                         "preview-code-format",
                     )
                 });
-            match app.diagram_entry(language.as_deref(), code) {
-                Some(DiagramCacheEntry::Ready(image, size)) => div()
+            let (entry, marker) = app.diagram_presentation(language.as_deref(), code).unzip();
+            let block = match entry {
+                Some((key, DiagramCacheEntry::Ready(image, size))) => div()
                     .mb_3()
                     .p_3()
                     .rounded_md()
                     .border_1()
                     .border_color(rgb(0xcbd5e1))
                     .bg(rgb(0xffffff))
-                    .overflow_hidden()
-                    // The raster is supersampled, and `RenderImage::scale_factor`
-                    // can't say so, so an auto-sized element would resolve to the
-                    // raw pixel count and draw at double size. Pinning the
-                    // intrinsic width and leaving height auto cancels the factor
-                    // out. A wider-than-column diagram still reserves its
-                    // intrinsic height; see the change's design.md.
-                    .child(img(ImageSource::Render(image)).w(size.width).max_w_full()),
-                Some(DiagramCacheEntry::Pending) => div()
+                    .child(diagram_inline_view(key, image, size, block_index, app, cx)),
+                Some((_, DiagramCacheEntry::Pending)) => div()
                     .mb_3()
                     .p_3()
                     .rounded_md()
@@ -10254,7 +10236,10 @@ pub(super) fn preview_block_view(
                         None,
                         cx,
                     )),
-                Some(DiagramCacheEntry::Error(error)) => div()
+                Some((
+                    _,
+                    entry @ (DiagramCacheEntry::Error(_) | DiagramCacheEntry::NeedsSpace(_)),
+                )) => div()
                     .mb_3()
                     .p_3()
                     .rounded_md()
@@ -10265,7 +10250,7 @@ pub(super) fn preview_block_view(
                         div()
                             .mb_2()
                             .text_color(rgb(0xb91c1c))
-                            .child(app.diagram_error_message(&error)),
+                            .child(app.diagram_error_message(&entry)),
                     )
                     .child(code_block_view(
                         app,
@@ -10291,7 +10276,8 @@ pub(super) fn preview_block_view(
                     split_format_target,
                     cx,
                 ),
-            }
+            };
+            block.when_some(marker, |block, marker| block.relative().child(marker))
         }
         PreviewBlock::MathBlock {
             latex,

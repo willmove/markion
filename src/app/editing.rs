@@ -501,6 +501,7 @@ impl MarkionApp {
             || self.workspace_switcher_open
             || self.search_visible
             || self.about_dialog_open
+            || self.diagram_zoom.is_some()
             || self.markdown_reference_open
             || self.examples_gallery.is_some()
             || self.git_ui.center_open

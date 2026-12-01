@@ -340,7 +340,7 @@ impl MemoryFootprint for DiagramCache {
                     ready += 1;
                     raster_bytes = raster_bytes.saturating_add(render_image_bytes(image));
                 }
-                DiagramCacheEntry::Error(_) => {}
+                DiagramCacheEntry::Error(_) | DiagramCacheEntry::NeedsSpace(_) => {}
             }
         }
         // Key source strings are also retained.
@@ -566,7 +566,7 @@ impl MarkionApp {
         let active = self.active_tab;
         self.refresh_tab_image_claims(active, &preview, &visual, document_dir.as_deref(), cx);
         self.ensure_preview_images(&preview, &visual, document_dir.as_deref(), cx);
-        self.ensure_diagram_renders(&preview, &visual, cx);
+        self.warm_diagram_renders(&preview, &visual, cx);
     }
 
     /// Assemble a complete per-site retained-memory report.
@@ -768,7 +768,7 @@ mod tests {
             source: "A --> B".into(),
             theme: DiagramTheme::Light,
         };
-        assert!(diagram.reserve_pending(key.clone()));
+        assert!(diagram.reserve_pending(key.clone(), &mut Vec::new()));
         let pending_site = &diagram.memory_sites()[0];
         assert_eq!(pending_site.counts[0].1, 1);
         assert_eq!(

@@ -60,7 +60,7 @@ Markion SHALL register an in-process Mermaid backend and SHALL present a fenced 
 - **THEN** it follows the existing ordinary code-block highlighting/fallback behavior
 
 ### Requirement: Diagram rendering is asynchronous, theme-aware, and memoized
-Preview diagram rendering and rasterization SHALL execute outside the GPUI frame path and SHALL use a bounded application-level cache keyed by backend identifier, authored source, and light/dark diagram theme. Entries SHALL distinguish pending, ready, and error states; a ready entry SHALL carry the rasterized image together with the presentation size used to display it. The cache SHALL bound both the number of entries and the total completed raster bytes; when completing a ready entry would exceed the byte budget, least-recently-completed ready entries SHALL be evicted until the new entry fits, or the result SHALL be rejected as too large if a single raster exceeds the budget. Concurrent requests for the same key SHALL share one render; completed results MAY be reused across tabs and document versions. Pending entries MUST NOT be evicted solely to admit new work. Diagram rendering, rasterization, and theme switching SHALL NOT mutate document text, increment the document version, invalidate Markdown-derived caches, or reparse the document.
+Preview diagram rendering and rasterization SHALL execute outside the GPUI frame path and SHALL use a bounded application-level cache keyed by backend identifier, authored source, and light/dark diagram theme. Entries SHALL distinguish pending, ready, and error states; a ready entry SHALL carry the rasterized image together with the presentation size used to display it. The cache SHALL bound both the number of entries and the total completed raster bytes; least-recently-completed offscreen entries SHALL be eligible for eviction to make room. Visual Edit, Split Preview, and Read mode SHALL schedule diagram renders for blocks visible in the rendered viewport and protect visible completed entries from eviction. If a single raster exceeds the total budget, the result SHALL be rejected. A raster that fits the total budget but cannot fit alongside the visible rasters SHALL show a localized fallback with its authored source and retry when sufficient space becomes available. Concurrent requests for the same key SHALL share one render; completed results MAY be reused across tabs and document versions. Pending entries MUST NOT be evicted solely to admit new work. Diagram rendering, rasterization, and theme switching SHALL NOT mutate document text, increment the document version, invalidate Markdown-derived caches, or reparse the document.
 
 #### Scenario: Repeated frame reuses completed diagram
 - **WHEN** multiple frames present the same backend, source, and theme without a document edit
@@ -85,8 +85,18 @@ Preview diagram rendering and rasterization SHALL execute outside the GPUI frame
 
 #### Scenario: Completed raster byte budget is enforced
 - **WHEN** completing a diagram raster would push total completed raster bytes over the configured budget
-- **THEN** older ready entries are evicted until the new raster fits, or the completion is rejected if the single raster exceeds the budget
+- **THEN** older offscreen entries can be evicted to make room, and the completion is rejected if the single raster exceeds the budget
 - **AND** pending entries remain resident
+
+#### Scenario: A long document exceeds the raster budget
+- **WHEN** an unchanged document contains diagrams whose combined raster size exceeds the cache budget
+- **THEN** repeated frames retain the displayed diagram and do not re-render offscreen diagrams to refill the cache
+- **AND** scrolling a missing diagram into the viewport schedules it for rendering
+
+#### Scenario: Simultaneous visible diagrams exhaust the raster budget
+- **WHEN** a result fits the total raster budget but cannot fit alongside the other currently visible rasters
+- **THEN** the visible rasters remain available and the result has a stable source fallback
+- **AND** repeated frames do not schedule it again until enough space becomes available
 
 ### Requirement: Diagram failures preserve authored source
 The diagram layer SHALL return typed, non-localized errors for unsupported backends, excessive input, invalid source, unsafe output, and backend failures. Preview SHALL map those categories through Markion localization and display an actionable error together with the authored diagram source. While a result is pending, preview SHALL display a localized loading placeholder. Failure or pending presentation SHALL preserve the block's source range and SHALL NOT modify the document.
@@ -140,7 +150,7 @@ Visual Edit SHALL present a recognized diagram fence as a rendered static diagra
 #### Scenario: Wide diagram scales down without distortion in Visual Edit
 - **WHEN** a rendered diagram's intrinsic width exceeds the available Visual Edit column width
 - **THEN** the diagram scales down to the available width with its aspect ratio preserved and remains fully visible
-- **AND** horizontal scrolling is available for diagrams wider than the column, matching Split Preview behavior
+- **AND** the fitted diagram can be enlarged using the same interaction as Split Preview and Read mode
 
 #### Scenario: Visual Edit diagram render reuses the shared cache
 - **WHEN** the same backend, source, and theme has already been rendered for Split Preview, Read mode, or another Visual Edit tab
@@ -164,3 +174,23 @@ Visual Edit, Split Preview, and Read mode SHALL share the rendering result of th
 - **WHEN** a supported diagram fence with LF or CRLF line endings or Markdown container indentation finishes rendering
 - **THEN** Visual Edit shows the resulting diagram instead of the loading placeholder
 - **AND** switching between rendered modes reuses the same completed result for that fence and theme
+
+### Requirement: Fitted diagrams can be enlarged from the document
+
+Rendered modes SHALL fit each diagram to the document column and show the entire image at its intrinsic aspect ratio. Hovering a reduced diagram SHALL reveal a magnifier with a localized label. Clicking the reduced image SHALL open the cached image at intrinsic size in a dismissible dialog with scrolling on both axes as needed.
+
+#### Scenario: Wide diagram is fully visible in the document
+- **WHEN** a ready diagram is wider than the document column
+- **THEN** the inline diagram retains its proportions and shows the whole drawing within that column
+- **AND** resizing the column recomputes the fit without rerendering the diagram
+
+#### Scenario: Reduced diagram opens in the enlargement dialog
+- **WHEN** the pointer hovers a reduced diagram
+- **THEN** the magnifier appears
+- **AND** clicking the image opens it at intrinsic size with scrolling as needed
+- **AND** dismissal through Escape, the close button, or the backdrop returns focus to the document surface
+- **AND** opening and dismissal preserve document text, version, selection, and undo history
+
+#### Scenario: A diagram fits at intrinsic size
+- **WHEN** the ready diagram fits in the column at its intrinsic width
+- **THEN** it stays at that size and has no enlargement control

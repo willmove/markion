@@ -416,6 +416,10 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.diagram_zoom.is_some() {
+            self.close_diagram_zoom(window, cx);
+            return;
+        }
         if self.compact_interface && self.dismiss_application_menu() {
             cx.notify();
             return;

@@ -506,6 +506,7 @@ impl MarkionApp {
             preview_probes_in_flight: HashSet::new(),
             highlight_cache: RefCell::new(HashMap::new()),
             diagram_cache: DiagramCache::new(DIAGRAM_CACHE_CAPACITY),
+            diagram_zoom: None,
             preview_image_cache: PreviewImageCache::new(PREVIEW_IMAGE_CACHE_CAPACITY),
             failed_data_uri_fingerprints: std::collections::HashSet::new(),
             #[cfg(test)]

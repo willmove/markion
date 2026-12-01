@@ -9980,6 +9980,234 @@ fn visual_edit_displays_mermaid_and_shares_the_raster_across_modes(cx: &mut Test
 }
 
 #[gpui::test]
+fn visual_edit_renders_diagrams_on_scroll_without_cache_flicker(cx: &mut TestAppContext) {
+    // Different keys with identical dimensions. Limit the cache to one raster,
+    // then move between the diagrams in a document taller than the viewport.
+    let first = "flowchart LR\nA[Start] --> B[End]";
+    let second = "flowchart LR\nX[Start] --> Y[End]";
+    let spacer = "A paragraph between diagrams.\n\n".repeat(60);
+    let source = format!("```mermaid\n{first}\n```\n\n{spacer}```mermaid\n{second}\n```\n");
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source.clone()))];
+        app.view_mode = ViewMode::VisualEdit;
+        app
+    });
+    cx.run_until_parked();
+
+    let (version, indices) = app.update(cx, |app, _| {
+        assert_eq!(
+            app.diagram_cache.len(),
+            1,
+            "offscreen diagram stays unscheduled"
+        );
+        let bytes = app.diagram_cache.completed_bytes();
+        assert!(bytes > 0);
+        app.diagram_cache.max_completed_bytes = bytes;
+        let document = &app.active_tab().document;
+        let indices = document
+            .visual_blocks_shared()
+            .iter()
+            .enumerate()
+            .filter_map(|(index, block)| {
+                matches!(
+                    block.kind,
+                    VisualBlockKind::CodeBlock {
+                        diagram_source: Some(_),
+                        ..
+                    }
+                )
+                .then_some(index)
+            })
+            .collect::<Vec<_>>();
+        (document.version(), indices)
+    });
+    assert_eq!(indices.len(), 2);
+
+    for diagram in [0, 1, 0] {
+        let index = indices[diagram];
+        app.update(cx, |app, cx| {
+            app.active_tab().visual_list.scroll_to(gpui::ListOffset {
+                item_ix: index,
+                offset_in_item: px(0.),
+            });
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let body = [first, second][diagram];
+        let raster = app.update(cx, |app, _| {
+            let Some(DiagramCacheEntry::Ready(raster, _)) =
+                app.diagram_entry(Some("mermaid"), body)
+            else {
+                panic!("the scrolled-to diagram should render");
+            };
+            raster
+        });
+        for _ in 0..3 {
+            cx.update(|window, cx| {
+                window.refresh();
+                let _ = window.draw(cx);
+            });
+            assert!(
+                cx.debug_bounds(test_debug_selector(format!("visual-diagram-ready-{index}")))
+                    .is_some()
+            );
+            cx.run_until_parked();
+            app.update(cx, |app, _| {
+                assert_eq!(app.diagram_cache.len(), 1);
+                assert!(matches!(app.diagram_entry(Some("mermaid"), body),
+                    Some(DiagramCacheEntry::Ready(image, _)) if Arc::ptr_eq(&image, &raster)));
+                assert_eq!(app.active_tab().document.version(), version);
+                assert_eq!(app.active_tab().document.text(), source);
+            });
+        }
+    }
+}
+
+#[gpui::test]
+fn rendered_diagrams_fit_and_enlarge_without_editing(cx: &mut TestAppContext) {
+    cx.update(|cx| bind_app_keys(cx, &BTreeMap::new()));
+    let wide = "flowchart LR\nA[Planning and request collection] --> B[Scheduling and resource assignment] --> C[Processing and validation] --> D[Review and delivery] --> E[Archival and follow-up] --> F[Continuous improvement] --> G[Long-term monitoring]";
+    let small = "flowchart LR\nA --> B";
+    let source = format!("# Diagrams\n\n```mermaid\n{wide}\n```\n\n```mermaid\n{small}\n```\n");
+    let bounds = |cx: &mut gpui::VisualTestContext, prefix: &str, index| {
+        cx.debug_bounds(test_debug_selector(format!("{prefix}-{index}")))
+    };
+    for mode in [ViewMode::VisualEdit, ViewMode::Split, ViewMode::Read] {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source.clone()))];
+            app.view_mode = mode;
+            app
+        });
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle);
+            window.activate_window();
+        });
+        cx.run_until_parked();
+        let (indices, rasters, version, selection, undo_len, dirty) = app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let indices = if mode == ViewMode::VisualEdit {
+                tab.document.visual_blocks_shared().iter().enumerate().filter_map(|(index, block)| {
+                    matches!(block.kind, VisualBlockKind::CodeBlock { diagram_source: Some(_), .. }).then_some(index)
+                }).collect::<Vec<_>>()
+            } else {
+                tab.document.preview_blocks_shared().iter().enumerate().filter_map(|(index, block)| {
+                    matches!(block, PreviewBlock::CodeBlock { language: Some(language), .. } if language == "mermaid").then_some(index)
+                }).collect::<Vec<_>>()
+            };
+            let rasters = [wide, small].map(|body| {
+                let Some(DiagramCacheEntry::Ready(image, intrinsic)) = app.diagram_entry(Some("mermaid"), body)
+                else {
+                    panic!("diagram should be ready in {mode:?}");
+                };
+                (image, intrinsic)
+            });
+            (indices, rasters, tab.document.version(), tab.selected_range.clone(), tab.undo_stack.len(), tab.is_dirty())
+        });
+        let [wide_index, small_index] = indices[..] else {
+            panic!("expected two diagram blocks");
+        };
+        let wide_bounds =
+            bounds(cx, "diagram-inline-image", wide_index).expect("wide diagram image");
+        let small_bounds =
+            bounds(cx, "diagram-inline-image", small_index).expect("small diagram image");
+        let row_name = if mode == ViewMode::VisualEdit {
+            "visual-block-content"
+        } else {
+            "preview-block-row"
+        };
+        let row = bounds(cx, row_name, wide_index).expect("wide diagram row");
+        let (image, intrinsic) = &rasters[0];
+        assert!(
+            wide_bounds.size.width < intrinsic.width,
+            "{mode:?}: {wide_bounds:?} vs {intrinsic:?}"
+        );
+        assert!(wide_bounds.left() >= row.left() && wide_bounds.right() <= row.right() + px(1.));
+        let expected_height = intrinsic.height * (wide_bounds.size.width / intrinsic.width);
+        assert!(
+            (f32::from(wide_bounds.size.height - expected_height)).abs() <= 1.,
+            "{mode:?} inline ratio: {wide_bounds:?}, expected height {expected_height:?}"
+        );
+        assert!((f32::from(small_bounds.size.width - rasters[1].1.width)).abs() <= 1.);
+        assert!((f32::from(small_bounds.size.height - rasters[1].1.height)).abs() <= 1.);
+        assert!(bounds(cx, "diagram-zoom-trigger", small_index).is_none());
+
+        let position = bounds(cx, "diagram-zoom-trigger", wide_index)
+            .expect("wide diagram zoom target")
+            .center();
+        cx.simulate_mouse_move(position, None, Modifiers::default());
+        cx.simulate_click(position, Modifiers::default());
+        cx.run_until_parked();
+        let modal = cx
+            .debug_bounds("diagram-zoom-image")
+            .expect("enlarged diagram");
+        let scroll = cx
+            .debug_bounds("diagram-zoom-scroll")
+            .expect("enlargement viewport");
+        assert!(modal.size.width > wide_bounds.size.width);
+        assert!((f32::from(modal.size.width - intrinsic.width)).abs() <= 1.);
+        assert!((f32::from(modal.size.height - intrinsic.height)).abs() <= 1.);
+        if mode == ViewMode::VisualEdit {
+            assert!(modal.size.width > scroll.size.width);
+            cx.simulate_event(ScrollWheelEvent {
+                position: scroll.center(),
+                delta: ScrollDelta::Pixels(point(px(-180.), px(0.))),
+                ..Default::default()
+            });
+            cx.run_until_parked();
+            assert!(cx.debug_bounds("diagram-zoom-image").unwrap().left() < modal.left());
+        }
+
+        cx.update(|window, cx| {
+            assert!(
+                !app.read(cx).focus_handle.is_focused(window),
+                "{mode:?}: diagram dialog should take focus"
+            )
+        });
+        match mode {
+            ViewMode::VisualEdit => cx.simulate_keystrokes("escape"),
+            ViewMode::Split => {
+                let close = cx.debug_bounds("diagram-zoom-close").unwrap().center();
+                cx.simulate_click(close, Modifiers::default());
+            }
+            ViewMode::Read => {
+                let backdrop =
+                    cx.debug_bounds("diagram-zoom-overlay").unwrap().origin + point(px(4.), px(4.));
+                cx.simulate_click(backdrop, Modifiers::default());
+            }
+            ViewMode::Edit => unreachable!(),
+        }
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert!(
+                app.diagram_zoom.is_none(),
+                "{mode:?}: dialog should dismiss"
+            )
+        });
+        cx.update(|window, cx| assert!(app.read(cx).focus_handle.is_focused(window)));
+        if mode == ViewMode::VisualEdit {
+            cx.simulate_resize(size(px(600.), px(650.)));
+            cx.run_until_parked();
+            let resized = bounds(cx, "diagram-inline-image", wide_index).expect("resized diagram");
+            assert!(resized.size.width < wide_bounds.size.width);
+            let expected = intrinsic.height * (resized.size.width / intrinsic.width);
+            assert!(f32::from(resized.size.height - expected).abs() <= 1.);
+        }
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            assert_eq!(tab.document.text(), source);
+            assert_eq!(tab.document.version(), version);
+            assert_eq!(tab.selected_range, selection);
+            assert_eq!(tab.undo_stack.len(), undo_len);
+            assert_eq!(tab.is_dirty(), dirty);
+            assert!(matches!(app.diagram_entry(Some("mermaid"), wide),
+                Some(DiagramCacheEntry::Ready(current, _)) if Arc::ptr_eq(image, &current)));
+        });
+    }
+}
+
+#[gpui::test]
 fn visual_direct_math_editor_keeps_invalid_payload_ime_and_one_undo(cx: &mut TestAppContext) {
     let source = "$$\n\\frac{1}{2}\n$$";
     let document = MarkdownDocument::from_text(source);

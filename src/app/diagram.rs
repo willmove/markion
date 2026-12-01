@@ -1,6 +1,7 @@
-use std::sync::LazyLock;
+use std::{cell::RefCell, sync::LazyLock};
 
 use super::*;
+use crate::ui::icon::{Icon, icon};
 use gpui::{RenderImage, Size};
 use markion_diagram::{DiagramError, DiagramErrorKind, DiagramRender, DiagramTheme};
 
@@ -101,6 +102,8 @@ pub(super) enum DiagramCacheEntry {
     /// sanitized intrinsic size rather than the supersampled pixel count.
     Ready(Arc<RenderImage>, Size<Pixels>),
     Error(Arc<DiagramError>),
+    /// Fits the total budget, but other visible rasters are using the space.
+    NeedsSpace(usize),
 }
 
 pub(super) struct DiagramCache {
@@ -109,6 +112,8 @@ pub(super) struct DiagramCache {
     pub(super) completed_bytes: usize,
     pub(super) entries: HashMap<DiagramCacheKey, DiagramCacheEntry>,
     completed_order: VecDeque<DiagramCacheKey>,
+    visible: HashSet<DiagramCacheKey>,
+    painted: Rc<RefCell<Vec<DiagramCacheKey>>>,
 }
 
 impl DiagramCache {
@@ -123,18 +128,26 @@ impl DiagramCache {
             completed_bytes: 0,
             entries: HashMap::new(),
             completed_order: VecDeque::new(),
+            visible: HashSet::new(),
+            painted: Rc::default(),
         }
     }
 
-    /// Reserves a render exactly once. If all capacity is occupied by work in
-    /// flight, the caller can retry on the next notified frame.
-    pub(super) fn reserve_pending(&mut self, key: DiagramCacheKey) -> bool {
-        if self.entries.contains_key(&key) || self.capacity == 0 {
-            return false;
-        }
-        while self.entries.len() >= self.capacity {
-            if self.evict_oldest_completed().is_none() {
-                return false;
+    /// Deduplicates in-flight work and retries a blocked key once it can fit.
+    pub(super) fn reserve_pending(
+        &mut self,
+        key: DiagramCacheKey,
+        dropped: &mut Vec<Arc<RenderImage>>,
+    ) -> bool {
+        match self.entries.get(&key) {
+            Some(DiagramCacheEntry::NeedsSpace(bytes)) if self.fits_with_visible(*bytes) => {
+                self.completed_order.retain(|completed| completed != &key);
+            }
+            Some(_) => return false,
+            None => {
+                if self.entries.len() >= self.capacity && !self.evict_oldest_completed(dropped) {
+                    return false;
+                }
             }
         }
         self.entries.insert(key, DiagramCacheEntry::Pending);
@@ -150,83 +163,72 @@ impl DiagramCache {
         if !matches!(self.entries.get(key), Some(DiagramCacheEntry::Pending)) {
             return dropped;
         }
-        let result = match result {
+        let entry = match result {
             Ok((image, size)) => {
                 let byte_len = render_image_byte_len(&image);
                 if byte_len > self.max_completed_bytes {
-                    Err(DiagramError::new(
-                        DiagramErrorKind::RenderFailed,
+                    DiagramCacheEntry::Error(Arc::new(raster_failure(
                         "diagram raster exceeds the total diagram cache memory bound",
-                    ))
+                    )))
+                } else if !self.make_raster_space(byte_len, &mut dropped) {
+                    DiagramCacheEntry::NeedsSpace(byte_len)
                 } else {
-                    Ok((image, size, byte_len))
+                    self.completed_bytes += byte_len;
+                    DiagramCacheEntry::Ready(image, size)
                 }
             }
-            Err(error) => Err(error),
+            Err(error) => DiagramCacheEntry::Error(Arc::new(error)),
         };
-        match result {
-            Ok((image, size, byte_len)) => {
-                while self.completed_bytes.saturating_add(byte_len) > self.max_completed_bytes {
-                    match self.evict_oldest_completed() {
-                        Some(Some(old)) => dropped.push(old),
-                        Some(None) => {}
-                        None => break,
-                    }
-                }
-                if self.completed_bytes.saturating_add(byte_len) > self.max_completed_bytes {
-                    self.entries.insert(
-                        key.clone(),
-                        DiagramCacheEntry::Error(Arc::new(DiagramError::new(
-                            DiagramErrorKind::RenderFailed,
-                            "diagram raster exceeds the total diagram cache memory bound",
-                        ))),
-                    );
-                    self.completed_order.push_back(key.clone());
-                    dropped.push(image);
-                    return dropped;
-                }
-                self.completed_bytes = self.completed_bytes.saturating_add(byte_len);
-                self.entries
-                    .insert(key.clone(), DiagramCacheEntry::Ready(image, size));
-                self.completed_order.push_back(key.clone());
-            }
-            Err(error) => {
-                self.entries
-                    .insert(key.clone(), DiagramCacheEntry::Error(Arc::new(error)));
-                self.completed_order.push_back(key.clone());
+        self.entries.insert(key.clone(), entry);
+        self.completed_order.push_back(key.clone());
+        dropped
+    }
+
+    fn make_raster_space(&mut self, bytes: usize, dropped: &mut Vec<Arc<RenderImage>>) -> bool {
+        if self.completed_bytes + bytes <= self.max_completed_bytes {
+            return true;
+        }
+        if !self.fits_with_visible(bytes) {
+            return false;
+        }
+        while self.completed_bytes + bytes > self.max_completed_bytes {
+            if !self.evict_oldest_completed(dropped) {
+                return false;
             }
         }
-        dropped
+        true
+    }
+
+    fn fits_with_visible(&self, bytes: usize) -> bool {
+        let visible_bytes: usize = self
+            .visible
+            .iter()
+            .filter_map(|key| match self.entries.get(key) {
+                Some(DiagramCacheEntry::Ready(image, _)) => Some(render_image_byte_len(image)),
+                _ => None,
+            })
+            .sum();
+        bytes <= self.max_completed_bytes.saturating_sub(visible_bytes)
     }
 
     pub(super) fn get(&self, key: &DiagramCacheKey) -> Option<DiagramCacheEntry> {
         self.entries.get(key).cloned()
     }
 
-    /// Evicts the oldest completed entry.
-    ///
-    /// Returns `Some(Some(image))` when a ready raster was removed, `Some(None)`
-    /// when an error entry was removed, and `None` when nothing could be evicted.
-    fn evict_oldest_completed(&mut self) -> Option<Option<Arc<RenderImage>>> {
-        while let Some(oldest) = self.completed_order.pop_front() {
-            let Some(entry) = self.entries.get(&oldest) else {
-                continue;
-            };
-            if matches!(entry, DiagramCacheEntry::Pending) {
-                continue;
-            }
-            match self.entries.remove(&oldest) {
-                Some(DiagramCacheEntry::Ready(image, _)) => {
-                    self.completed_bytes = self
-                        .completed_bytes
-                        .saturating_sub(render_image_byte_len(&image));
-                    return Some(Some(image));
-                }
-                Some(DiagramCacheEntry::Error(_)) => return Some(None),
-                _ => {}
-            }
+    fn evict_oldest_completed(&mut self, dropped: &mut Vec<Arc<RenderImage>>) -> bool {
+        let Some(index) = self
+            .completed_order
+            .iter()
+            .position(|key| !self.visible.contains(key))
+        else {
+            return false;
+        };
+        let key = self.completed_order.remove(index).unwrap();
+        if let Some(DiagramCacheEntry::Ready(image, _)) = self.entries.remove(&key) {
+            self.completed_bytes -= render_image_byte_len(&image);
+            dropped.push(image);
         }
-        None
+        true
     }
 
     #[cfg(test)]
@@ -255,7 +257,283 @@ fn render_image_byte_len(image: &RenderImage) -> usize {
     total
 }
 
+pub(super) struct DiagramZoom {
+    key: DiagramCacheKey,
+    focus: FocusHandle,
+    previous_focus: Option<FocusHandle>,
+}
+
+pub(super) fn diagram_inline_view(
+    key: DiagramCacheKey,
+    image: Arc<RenderImage>,
+    intrinsic: Size<Pixels>,
+    block_index: usize,
+    app: &MarkionApp,
+    cx: &mut Context<MarkionApp>,
+) -> impl IntoElement {
+    let palette = app.palette();
+    let label: SharedString = app.tr(Msg::DiagramZoomHint).into();
+    let hover_group = format!("diagram-zoom-{block_index}");
+    let zoom_trigger = div()
+        .id(("diagram-zoom-trigger", block_index))
+        .debug_selector(move || format!("diagram-zoom-trigger-{block_index}"))
+        .absolute()
+        .inset_0()
+        .group(hover_group.clone())
+        .cursor_pointer()
+        .tooltip(move |_, cx| {
+            cx.new(|_| SearchTooltip {
+                palette,
+                label: label.clone(),
+            })
+            .into()
+        })
+        .on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|_, _: &MouseDownEvent, _, cx| cx.stop_propagation()),
+        )
+        .on_click(cx.listener(move |app, _: &ClickEvent, window, cx| {
+            app.open_diagram_zoom(&key, window, cx);
+        }))
+        .child(
+            div()
+                .id(("diagram-zoom-icon", block_index))
+                .absolute()
+                .top_2()
+                .left_2()
+                .p_1()
+                .bg(palette.control_bg)
+                .border_1()
+                .border_color(palette.control_border)
+                .rounded_md()
+                .opacity(0.)
+                .group_hover(hover_group, |style| style.opacity(1.))
+                .child(icon(Icon::ZoomIn, 16., palette.control_text)),
+        )
+        .into_any_element();
+
+    InlineDiagram {
+        image,
+        intrinsic,
+        block_index,
+        zoom_trigger: Some(zoom_trigger),
+    }
+}
+
+struct InlineDiagram {
+    image: Arc<RenderImage>,
+    intrinsic: Size<Pixels>,
+    block_index: usize,
+    zoom_trigger: Option<AnyElement>,
+}
+
+impl IntoElement for InlineDiagram {
+    type Element = Self;
+
+    fn into_element(self) -> Self {
+        self
+    }
+}
+
+impl Element for InlineDiagram {
+    type RequestLayoutState = ();
+    type PrepaintState = AnyElement;
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        // Keep height automatic so a narrower column constrains both
+        // dimensions. Img's own layout fills in a fixed height too early.
+        let mut frame = div().w(self.intrinsic.width).max_w_full();
+        frame.style().aspect_ratio = Some(self.intrinsic.width / self.intrinsic.height);
+        (frame.into_any_element().request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let block_index = self.block_index;
+        let mut frame = div()
+            .relative()
+            .size_full()
+            .child(
+                img(ImageSource::Render(self.image.clone()))
+                    .debug_selector(move || format!("diagram-inline-image-{block_index}"))
+                    .size_full(),
+            )
+            .when(
+                bounds.size.width + px(0.5) < self.intrinsic.width,
+                |frame| frame.children(self.zoom_trigger.take()),
+            )
+            .into_any_element();
+        frame.prepaint_as_root(
+            bounds.origin,
+            size(bounds.size.width.into(), bounds.size.height.into()),
+            window,
+            cx,
+        );
+        frame
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&gpui::InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        frame: &mut AnyElement,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        frame.paint(window, cx);
+    }
+}
+
 impl MarkionApp {
+    fn open_diagram_zoom(
+        &mut self,
+        key: &DiagramCacheKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.diagram_zoom.is_some()
+            || !matches!(
+                self.diagram_cache.get(key),
+                Some(DiagramCacheEntry::Ready(_, _))
+            )
+        {
+            return;
+        }
+        let focus = cx.focus_handle();
+        let previous_focus = window.focused(cx);
+        window.focus(&focus);
+        self.diagram_zoom = Some(DiagramZoom {
+            key: key.clone(),
+            focus,
+            previous_focus,
+        });
+        cx.notify();
+    }
+
+    pub(super) fn close_diagram_zoom(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(zoom) = self.diagram_zoom.take() {
+            window.focus(zoom.previous_focus.as_ref().unwrap_or(&self.focus_handle));
+            cx.notify();
+        }
+    }
+
+    pub(super) fn diagram_zoom_view(
+        &self,
+        cx: &mut Context<Self>,
+    ) -> Option<impl IntoElement + use<>> {
+        let zoom = self.diagram_zoom.as_ref()?;
+        let DiagramCacheEntry::Ready(image, intrinsic) = self.diagram_cache.get(&zoom.key)? else {
+            return None;
+        };
+        let palette = self.palette();
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .id("diagram-zoom-overlay")
+                .debug_selector(|| "diagram-zoom-overlay".into())
+                .occlude()
+                .bg(rgba(0x00000055))
+                .p_4()
+                .child(
+                    div()
+                        .id("diagram-zoom-backdrop")
+                        .absolute()
+                        .inset_0()
+                        .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
+                            app.close_diagram_zoom(window, cx);
+                        })),
+                )
+                .child(
+                    div()
+                        .id("diagram-zoom-panel")
+                        .debug_selector(|| "diagram-zoom-panel".into())
+                        .track_focus(&zoom.focus)
+                        .occlude()
+                        .size_full()
+                        .rounded_lg()
+                        .border_1()
+                        .border_color(palette.border)
+                        .bg(palette.panel_bg)
+                        .shadow_lg()
+                        .overflow_hidden()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div().flex().flex_none().justify_end().p_2().child(
+                                div()
+                                    .id("diagram-zoom-close")
+                                    .debug_selector(|| "diagram-zoom-close".into())
+                                    .flex()
+                                    .items_center()
+                                    .gap_1()
+                                    .rounded_md()
+                                    .px_2()
+                                    .py_1()
+                                    .text_size(px(12.))
+                                    .cursor_pointer()
+                                    .hover(move |style| style.bg(palette.control_hover_bg))
+                                    .child(icon(Icon::Close, 14., palette.control_text))
+                                    .child(self.tr(Msg::ExamplesGalleryClose))
+                                    .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
+                                        app.close_diagram_zoom(window, cx);
+                                    })),
+                            ),
+                        )
+                        .child(
+                            div()
+                                .id("diagram-zoom-scroll")
+                                .debug_selector(|| "diagram-zoom-scroll".into())
+                                .flex_1()
+                                .min_h_0()
+                                .min_w_0()
+                                .overflow_scroll()
+                                .bg(palette.surface_bg)
+                                .child(
+                                    div()
+                                        .min_w_full()
+                                        .min_h_full()
+                                        .w(intrinsic.width)
+                                        .h(intrinsic.height)
+                                        .flex()
+                                        .items_center()
+                                        .justify_center()
+                                        .child(
+                                            img(ImageSource::Render(image))
+                                                .debug_selector(|| "diagram-zoom-image".into())
+                                                .flex_none()
+                                                .w(intrinsic.width)
+                                                .h(intrinsic.height),
+                                        ),
+                                ),
+                        ),
+                ),
+        )
+    }
+
     pub(super) fn diagram_theme(&self) -> DiagramTheme {
         if self.active_theme_definition().is_dark {
             DiagramTheme::Dark
@@ -264,6 +542,53 @@ impl MarkionApp {
         }
     }
 
+    pub(super) fn diagram_presentation(
+        &self,
+        language: Option<&str>,
+        source: &str,
+    ) -> Option<(
+        (DiagramCacheKey, DiagramCacheEntry),
+        impl IntoElement + use<>,
+    )> {
+        let key = DiagramCacheKey::new(language, source, self.diagram_theme())?;
+        let entry = self
+            .diagram_cache
+            .get(&key)
+            .unwrap_or(DiagramCacheEntry::Pending);
+        let painted = self.diagram_cache.painted.clone();
+        let painted_key = key.clone();
+        // List layout also builds offscreen rows for measurement. Only paint
+        // inside the list's content mask contributes to the working set.
+        let marker = canvas(
+            |_, _, _| (),
+            move |bounds, (), window, _| {
+                if bounds.intersects(&window.content_mask().bounds) {
+                    painted.borrow_mut().push(painted_key);
+                }
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full();
+        Some(((key, entry), marker))
+    }
+
+    pub(super) fn finish_diagram_viewport_after_draw(&self, cx: &mut Context<Self>) {
+        let app = cx.weak_entity();
+        cx.defer(move |cx| {
+            let _ = app.update(cx, |app, cx| {
+                let keys = std::mem::take(&mut *app.diagram_cache.painted.borrow_mut());
+                app.diagram_cache.visible = keys.iter().cloned().collect();
+                if let Some(zoom) = &app.diagram_zoom {
+                    app.diagram_cache.visible.insert(zoom.key.clone());
+                }
+                app.schedule_diagram_renders(keys, cx);
+            });
+        });
+    }
+
+    #[cfg(test)]
     pub(super) fn diagram_entry(
         &self,
         language: Option<&str>,
@@ -277,26 +602,20 @@ impl MarkionApp {
         )
     }
 
-    pub(super) fn ensure_diagram_renders(
+    #[cfg(test)]
+    pub(super) fn warm_diagram_renders(
         &mut self,
         blocks: &[PreviewBlock],
         visual: &[VisualBlock],
         cx: &mut Context<Self>,
     ) {
-        // Dedupe across preview and visual passes: a diagram fence shown in
-        // Split Preview and Visual Edit at different times must reuse one
-        // cache entry, not trigger two backend renders for the same key.
-        // Theme is folded into every key, so resolve it once up front to
-        // avoid re-borrowing `self` while we also borrow `self.diagram_cache`.
         let theme = self.diagram_theme();
         let mut missing = Vec::new();
         for block in blocks {
             let PreviewBlock::CodeBlock { language, code, .. } = block else {
                 continue;
             };
-            if let Some(key) = DiagramCacheKey::new(language.as_deref(), code, theme)
-                && self.diagram_cache.reserve_pending(key.clone())
-            {
+            if let Some(key) = DiagramCacheKey::new(language.as_deref(), code, theme) {
                 missing.push(key);
             }
         }
@@ -308,14 +627,23 @@ impl MarkionApp {
             else {
                 continue;
             };
-            if let Some(key) = DiagramCacheKey::new(language.as_deref(), source, theme)
-                && self.diagram_cache.reserve_pending(key.clone())
-            {
+            if let Some(key) = DiagramCacheKey::new(language.as_deref(), source, theme) {
                 missing.push(key);
             }
         }
 
-        for key in missing {
+        self.schedule_diagram_renders(missing, cx);
+    }
+
+    fn schedule_diagram_renders(&mut self, keys: Vec<DiagramCacheKey>, cx: &mut Context<Self>) {
+        let mut dropped = Vec::new();
+        for key in keys {
+            if !self
+                .diagram_cache
+                .reserve_pending(key.clone(), &mut dropped)
+            {
+                continue;
+            }
             let registry = builtin_diagram_registry();
             let render_key = key.clone();
             cx.spawn(async move |this, cx| {
@@ -335,15 +663,22 @@ impl MarkionApp {
             })
             .detach();
         }
+        for image in dropped {
+            cx.drop_image(image, None);
+        }
     }
 
-    pub(super) fn diagram_error_message(&self, error: &DiagramError) -> &'static str {
-        let message = match error.kind() {
-            DiagramErrorKind::UnsupportedBackend => Msg::DiagramUnsupported,
-            DiagramErrorKind::InputTooLarge => Msg::DiagramInputTooLarge,
-            DiagramErrorKind::InvalidSource => Msg::DiagramInvalidSource,
-            DiagramErrorKind::UnsafeOutput => Msg::DiagramUnsafeOutput,
-            DiagramErrorKind::RenderFailed => Msg::DiagramRenderFailed,
+    pub(super) fn diagram_error_message(&self, entry: &DiagramCacheEntry) -> &'static str {
+        let message = match entry {
+            DiagramCacheEntry::Error(error) => match error.kind() {
+                DiagramErrorKind::UnsupportedBackend => Msg::DiagramUnsupported,
+                DiagramErrorKind::InputTooLarge => Msg::DiagramInputTooLarge,
+                DiagramErrorKind::InvalidSource => Msg::DiagramInvalidSource,
+                DiagramErrorKind::UnsafeOutput => Msg::DiagramUnsafeOutput,
+                DiagramErrorKind::RenderFailed => Msg::DiagramRenderFailed,
+            },
+            DiagramCacheEntry::NeedsSpace(_) => Msg::DiagramRenderFailed,
+            _ => unreachable!("only failed diagram states have an error message"),
         };
         t(self.language, message)
     }
@@ -464,10 +799,10 @@ mod tests {
     fn identical_pending_and_completed_keys_are_shared() {
         let key = key("A --> B", DiagramTheme::Light);
         let mut cache = DiagramCache::new(2);
-        assert!(cache.reserve_pending(key.clone()));
-        assert!(!cache.reserve_pending(key.clone()));
+        assert!(cache.reserve_pending(key.clone(), &mut Vec::new()));
+        assert!(!cache.reserve_pending(key.clone(), &mut Vec::new()));
         cache.complete(&key, Ok(image(1)));
-        assert!(!cache.reserve_pending(key.clone()));
+        assert!(!cache.reserve_pending(key.clone(), &mut Vec::new()));
         assert!(matches!(
             cache.get(&key),
             Some(DiagramCacheEntry::Ready(_, _))
@@ -480,10 +815,10 @@ mod tests {
         let completed = key("completed", DiagramTheme::Light);
         let replacement = key("replacement", DiagramTheme::Light);
         let mut cache = DiagramCache::new(2);
-        assert!(cache.reserve_pending(pending.clone()));
-        assert!(cache.reserve_pending(completed.clone()));
+        assert!(cache.reserve_pending(pending.clone(), &mut Vec::new()));
+        assert!(cache.reserve_pending(completed.clone(), &mut Vec::new()));
         cache.complete(&completed, Ok(image(2)));
-        assert!(cache.reserve_pending(replacement.clone()));
+        assert!(cache.reserve_pending(replacement.clone(), &mut Vec::new()));
         assert_eq!(cache.len(), 2);
         assert!(matches!(
             cache.get(&pending),
@@ -497,10 +832,10 @@ mod tests {
         let light = key("A --> B", DiagramTheme::Light);
         let dark = key("A --> B", DiagramTheme::Dark);
         let mut cache = DiagramCache::new(2);
-        assert!(cache.reserve_pending(light.clone()));
+        assert!(cache.reserve_pending(light.clone(), &mut Vec::new()));
         cache.complete(&light, Ok(image(1)));
-        assert!(cache.reserve_pending(dark));
-        assert!(!cache.reserve_pending(light));
+        assert!(cache.reserve_pending(dark, &mut Vec::new()));
+        assert!(!cache.reserve_pending(light, &mut Vec::new()));
     }
 
     #[test]
@@ -509,11 +844,11 @@ mod tests {
         let old = key("old", DiagramTheme::Light);
         let newer = key("newer", DiagramTheme::Light);
         let mut cache = DiagramCache::with_limits(8, 4);
-        assert!(cache.reserve_pending(pending.clone()));
-        assert!(cache.reserve_pending(old.clone()));
+        assert!(cache.reserve_pending(pending.clone(), &mut Vec::new()));
+        assert!(cache.reserve_pending(old.clone(), &mut Vec::new()));
         cache.complete(&old, Ok(image(1)));
         assert_eq!(cache.completed_bytes(), 4);
-        assert!(cache.reserve_pending(newer.clone()));
+        assert!(cache.reserve_pending(newer.clone(), &mut Vec::new()));
         cache.complete(&newer, Ok(image(2)));
         assert!(matches!(
             cache.get(&pending),
@@ -528,10 +863,47 @@ mod tests {
     }
 
     #[test]
+    fn visible_raster_survives_pressure_and_waiting_key_retries_when_space_opens() {
+        let first = key("first", DiagramTheme::Light);
+        let second = key("second", DiagramTheme::Light);
+        let third = key("third", DiagramTheme::Light);
+        let mut cache = DiagramCache::with_limits(2, 4);
+        let mut dropped = Vec::new();
+        cache.visible = HashSet::from([first.clone(), second.clone()]);
+        assert!(cache.reserve_pending(first.clone(), &mut dropped));
+        assert!(cache.reserve_pending(second.clone(), &mut dropped));
+
+        let (raster, size) = image(1);
+        cache.complete(&first, Ok((raster.clone(), size)));
+        assert!(cache.complete(&second, Ok(image(2))).is_empty());
+        assert!(matches!(
+            cache.get(&second),
+            Some(DiagramCacheEntry::NeedsSpace(4))
+        ));
+        assert!(!cache.reserve_pending(second.clone(), &mut dropped));
+        assert!(!cache.reserve_pending(third, &mut dropped));
+        assert!(
+            matches!(cache.get(&first), Some(DiagramCacheEntry::Ready(image, _))
+            if Arc::ptr_eq(&image, &raster))
+        );
+
+        cache.visible.remove(&first);
+        assert!(cache.reserve_pending(second.clone(), &mut dropped));
+        let evicted = cache.complete(&second, Ok(image(3)));
+        assert!(Arc::ptr_eq(&evicted[0], &raster));
+        assert!(cache.get(&first).is_none());
+        assert!(matches!(
+            cache.get(&second),
+            Some(DiagramCacheEntry::Ready(_, _))
+        ));
+        assert_eq!(cache.completed_bytes(), 4);
+    }
+
+    #[test]
     fn single_raster_larger_than_budget_becomes_error() {
         let oversized = key("huge", DiagramTheme::Light);
         let mut cache = DiagramCache::with_limits(8, 2);
-        assert!(cache.reserve_pending(oversized.clone()));
+        assert!(cache.reserve_pending(oversized.clone(), &mut Vec::new()));
         // 1x1 BGRA = 4 bytes > 2-byte budget.
         cache.complete(&oversized, Ok(image(9)));
         assert!(matches!(
@@ -546,8 +918,8 @@ mod tests {
         let old = key("A --> B", DiagramTheme::Light);
         let edited = key("A --> C", DiagramTheme::Light);
         let mut cache = DiagramCache::new(4);
-        assert!(cache.reserve_pending(old.clone()));
-        assert!(cache.reserve_pending(edited.clone()));
+        assert!(cache.reserve_pending(old.clone(), &mut Vec::new()));
+        assert!(cache.reserve_pending(edited.clone(), &mut Vec::new()));
 
         let closed_tab = EditorTab::new(MarkdownDocument::from_text("```mermaid\nA --> B\n```"));
         let mut live_tab = EditorTab::new(MarkdownDocument::from_text("# Live\n\nbody"));

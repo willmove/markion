@@ -11,6 +11,7 @@ impl Focusable for MarkionApp {
 
 impl Render for MarkionApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.finish_diagram_viewport_after_draw(cx);
         if self.update_state.installing {
             // Remove editor input/action handlers during the final handoff.
             let palette = self.palette();
@@ -160,9 +161,6 @@ impl Render for MarkionApp {
                 document_dir.as_deref(),
                 cx,
             );
-            // Diagram cache warming needs both the preview blocks (Split/Read)
-            // and the visual blocks (Visual Edit).
-            self.ensure_diagram_renders(&preview_blocks, &visual_blocks, cx);
         }
         // Source-mapped Split Preview coupling runs after the list reflects the
         // current debounced blocks and before scrollbar thumbs read offsets.
@@ -391,7 +389,7 @@ impl Render for MarkionApp {
             .on_action(cx.listener(Self::next_tab))
             .on_action(cx.listener(Self::prev_tab))
             .on_action(cx.listener(Self::report_memory))
-            .when(!active_is_image, |root| {
+            .when(!active_is_image && self.diagram_zoom.is_none(), |root| {
                 root.on_action(cx.listener(Self::save_document))
                     .on_action(cx.listener(Self::save_document_as))
                     .on_action(cx.listener(Self::export_markdown))
@@ -1075,6 +1073,7 @@ impl Render for MarkionApp {
             .when_some(self.examples_gallery.as_ref(), |root, gallery| {
                 root.child(examples_gallery::gallery_view(self, gallery, window, cx))
             })
+            .children(self.diagram_zoom_view(cx))
             // Hairline window outline, painted above the chrome. No id and no
             // listeners, so it registers no hitbox and stays input-transparent.
             .when(csd_decorated, |root| {

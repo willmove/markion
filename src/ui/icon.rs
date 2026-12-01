@@ -70,6 +70,7 @@ icon_set! {
     TriangleAlert => "triangle-alert",
     OctagonAlert => "octagon-alert",
     Close => "x",
+    ZoomIn => "zoom-in",
     Minus => "minus",
     Plus => "plus",
     Menu => "menu",
