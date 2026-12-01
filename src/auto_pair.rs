@@ -73,21 +73,21 @@ pub fn auto_pair_action(text: &str, range: Range<usize>, new_text: &str) -> Opti
         return None;
     }
     if range.is_empty() {
-        if typed == ' ' && next_char(text, range.end) == Some('*') {
-            let opener_start = range.start.saturating_sub(1);
-            let line_start = text[..opener_start]
-                .rfind('\n')
-                .map_or(0, |index| index + 1);
-            let prefix = &text[line_start..opener_start];
-            if range.start > 0
-                && text.get(opener_start..range.end) == Some("*")
-                && prefix
-                    .chars()
-                    .all(|character| character.is_whitespace() || character == '>')
+        // Strip the opener from a valid UTF-8 prefix before using its offset.
+        if typed == ' '
+            && next_char(text, range.end) == Some('*')
+            && let Some(before_opener) = text[..range.start].strip_suffix('*')
+        {
+            let line_prefix = before_opener
+                .rsplit_once('\n')
+                .map_or(before_opener, |(_, line)| line);
+            if line_prefix
+                .chars()
+                .all(|character| character.is_whitespace() || character == '>')
             {
-                let caret = opener_start + 2;
+                let caret = range.end + 1;
                 return Some(AutoPairAction::Replace {
-                    range: opener_start..range.end + 1,
+                    range: before_opener.len()..caret,
                     replacement: "* ".to_string(),
                     selection_after: caret..caret,
                 });
@@ -291,7 +291,28 @@ mod tests {
                 selection_after: 4..4,
             })
         );
+        let quote_prefix = "标题\r\n>   ";
+        let start = quote_prefix.len();
+        assert_eq!(
+            insert(&format!("{quote_prefix}**"), start + 1, " "),
+            Some(AutoPairAction::Replace {
+                range: start..start + 2,
+                replacement: "* ".into(),
+                selection_after: start + 2..start + 2,
+            }),
+        );
         assert_eq!(insert("text **", 5, " "), None);
+        assert_eq!(insert("传统**", "传统*".len(), " "), None);
+    }
+
+    #[test]
+    fn space_before_asterisk_after_unicode_stays_literal() {
+        for prefix in ["", "传统", "é", "e\u{301}", "😀", "\u{2003}"] {
+            for suffix in ["*", "**微凸点**", "***"] {
+                let source = format!("{prefix}{suffix}");
+                assert_eq!(insert(&source, prefix.len(), " "), None, "{source:?}");
+            }
+        }
     }
 
     #[test]

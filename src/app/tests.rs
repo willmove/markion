@@ -30859,6 +30859,56 @@ fn contextual_bullet_and_url_input_use_one_exact_mutation(cx: &mut TestAppContex
 }
 
 #[gpui::test]
+fn space_before_inline_asterisks_preserves_unicode_source_and_caret(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.markdown_auto_pair = true;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+
+    for mode in [ViewMode::VisualEdit, ViewMode::Edit] {
+        for (prefix, suffix) in [
+            (
+                "- **工艺**\r\n  - **SoIC-P**：采用传统",
+                "**微凸点（Microbump） **热压键合",
+            ),
+            (
+                "- **工艺**\n  - SoIC-P：采用传统",
+                "**微凸点（Microbump）**热压键合",
+            ),
+            ("测试😀", "*斜体*"),
+            ("Cafe\u{301}", "**粗体**"),
+        ] {
+            let source = format!("{prefix}{suffix}");
+            let caret = prefix.len();
+            app.update(cx, |app, cx| {
+                app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+                app.view_mode = mode;
+                app.move_to(caret, cx);
+            });
+            cx.run_until_parked();
+            cx.simulate_keystrokes("space");
+            app.update(cx, |app, _| {
+                let tab = app.active_tab();
+                assert_eq!(tab.document.text(), format!("{prefix} {suffix}"));
+                assert_eq!(tab.selected_range, caret + 1..caret + 1);
+                assert_eq!(tab.undo_stack.len(), 1);
+            });
+            cx.dispatch_action(Undo);
+            app.update(cx, |app, _| {
+                let tab = app.active_tab();
+                assert_eq!(tab.document.text(), source);
+                assert_eq!(tab.selected_range, caret..caret);
+            });
+        }
+    }
+}
+
+#[gpui::test]
 fn issue_60_data_file_typing_stays_literal_with_markdown_control(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let yaml = dir.path().join("settings.yaml");

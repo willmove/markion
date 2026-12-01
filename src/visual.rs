@@ -6983,17 +6983,27 @@ mod tests {
 
     #[test]
     fn projection_mapping_round_trips_utf8_and_revealed_markers() {
-        let source = "α **世界** omega";
-        let doc = MarkdownDocument::from_text(source);
-        let blocks = doc.visual_blocks_shared();
-        let block = &blocks[0];
-        let marker_cursor = source.find("**").unwrap();
-        let projection =
-            build_visual_projection(source, block, marker_cursor..marker_cursor, marker_cursor);
+        for (source, marked) in [
+            ("α **世界** omega", "**世界**"),
+            (
+                "传统😀 **微凸点（Microbump）** Cafe\u{301}",
+                "**微凸点（Microbump）**",
+            ),
+        ] {
+            let doc = MarkdownDocument::from_text(source);
+            let blocks = doc.visual_blocks_shared();
+            let marker_cursor = source.find(marked).unwrap();
+            let projection = build_visual_projection(
+                source,
+                &blocks[0],
+                marker_cursor..marker_cursor,
+                marker_cursor,
+            );
 
-        for segment in &projection.segments {
-            for source_offset in segment.source_range.clone() {
-                if source.is_char_boundary(source_offset) {
+            for segment in &projection.segments {
+                for source_offset in (segment.source_range.start..=segment.source_range.end)
+                    .filter(|&offset| source.is_char_boundary(offset))
+                {
                     let display = projection.display_for_source(source_offset).unwrap();
                     assert_eq!(
                         projection.source_for_display(display),
@@ -7002,13 +7012,8 @@ mod tests {
                     );
                 }
             }
-            let source_end = segment.source_range.end;
-            if source.is_char_boundary(source_end) {
-                let display = projection.display_for_source(source_end).unwrap();
-                assert_eq!(projection.source_for_display(display), source_end);
-            }
+            assert!(projection.text.contains(marked));
         }
-        assert!(projection.text.contains("**世界**"));
     }
 
     #[test]
