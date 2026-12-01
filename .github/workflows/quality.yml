@@ -12,8 +12,6 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  TEMP: ${{ runner.temp }}
-  TMP: ${{ runner.temp }}
 
 jobs:
   repository-gates:
@@ -41,4 +39,7 @@ jobs:
 
       - name: Run repository quality gate
         shell: pwsh
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
         run: ./scripts/check-quality.ps1
