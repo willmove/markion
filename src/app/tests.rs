@@ -16311,6 +16311,37 @@ fn tab_bar_strip_scrolls_and_pins_actions_instead_of_clipping() {
 }
 
 #[gpui::test]
+fn adjacent_document_tabs_share_edges_in_both_layouts(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = ["First", "Second", "Third"]
+            .map(|text| EditorTab::new(MarkdownDocument::from_text(text)))
+            .into();
+        app.active_tab = 1;
+        app
+    });
+
+    for compact in [true, false] {
+        app.update(cx, |app, cx| {
+            app.compact_interface = compact;
+            cx.notify();
+        });
+        cx.run_until_parked();
+
+        app.read_with(cx, |app, _| {
+            let scroll = &app.tab_bar_scroll;
+            for index in 0..2 {
+                let tab = scroll.bounds_for_item(index).expect("document tab");
+                let next_tab = scroll
+                    .bounds_for_item(index + 1)
+                    .expect("adjacent document tab");
+                assert_eq!(tab.right(), next_tab.left(), "Compact mode {compact}");
+            }
+        });
+    }
+}
+
+#[gpui::test]
 fn tab_activation_paths_request_strip_reveal_of_new_active_tab(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
 

@@ -1,5 +1,7 @@
 use std::ops::Range;
 
+use gpui::PathBuilder;
+
 use super::*;
 use crate::ui::icon::{Icon, icon};
 
@@ -6896,10 +6898,7 @@ impl MarkionApp {
         }
     }
 
-    /// Horizontal tab bar shown only when more than one tab is open. Each tab
-    /// shows the file name (+ `*` when dirty), the active tab is highlighted,
-    /// clicking switches to it, and the `×` button closes it. Styled to match
-    /// the existing `menu_title_button` idiom (GPUI 0.2.2 has no native tab bar).
+    /// Scrollable document tabs shared by the Compact row and Standard band.
     pub(super) fn tab_bar_view(&self, cx: &mut Context<Self>) -> Div {
         let palette = self.palette();
         let item_palette = self.chrome_item_palette(palette);
@@ -6920,7 +6919,6 @@ impl MarkionApp {
             .px_2()
             .flex()
             .items_end()
-            .gap_1()
             .overflow_x_scroll()
             .track_scroll(&self.tab_bar_scroll);
         let document_bar =
@@ -6935,28 +6933,6 @@ impl MarkionApp {
                 let tooltip_path: Option<SharedString> =
                     tab.path().map(|path| path.display().to_string().into());
                 let tooltip_palette = palette;
-                // Theme-driven so tabs stay legible on dark palettes (the previous
-                // hard-coded light hexes rendered white tabs with light text).
-                let bg = if is_active {
-                    item_palette.surface_bg
-                } else {
-                    item_palette.panel_bg
-                };
-                let text_color = if is_active {
-                    palette.active_text
-                } else {
-                    palette.muted
-                };
-                let border = if is_active {
-                    palette.active_text
-                } else {
-                    palette.border
-                };
-                let hover_bg = if is_active {
-                    item_palette.surface_bg
-                } else {
-                    item_palette.active_bg
-                };
                 div()
                     .id(ElementId::named_usize("document-tab", index))
                     .tooltip(move |_, cx| {
@@ -6969,20 +6945,28 @@ impl MarkionApp {
                     })
                     .max_w(px(DOCUMENT_TAB_MAX_WIDTH))
                     .min_w(px(DOCUMENT_TAB_MIN_WIDTH))
+                    .h(px(27.))
                     .flex_shrink()
-                    .px_2()
-                    .py_1()
-                    .rounded_t_md()
-                    .border_1()
-                    .when(is_active, |style| {
-                        style.border_t_2().border_b_0().mb(px(-1.))
+                    .px_3()
+                    .relative()
+                    .when(is_active, |tab_view| {
+                        tab_view
+                            .text_color(palette.text)
+                            .child(active_document_tab_background(
+                                item_palette.surface_bg,
+                                palette.border,
+                            ))
                     })
-                    .border_color(border)
-                    .bg(bg)
-                    .text_color(text_color)
+                    .when(!is_active, |tab_view| {
+                        tab_view
+                            .rounded(px(7.))
+                            .text_color(palette.muted)
+                            .hover(move |style| {
+                                style.bg(item_palette.active_bg).text_color(palette.text)
+                            })
+                    })
                     .text_size(px(12.))
                     .cursor_pointer()
-                    .hover(move |style| style.bg(hover_bg))
                     .flex()
                     .items_center()
                     .gap_1()
@@ -7033,22 +7017,19 @@ impl MarkionApp {
                     .when(dirty, |tab_view| {
                         // Unsaved state gets its own non-shrinking element so
                         // label truncation can never hide it.
-                        tab_view.child(
-                            div()
-                                .flex_shrink_0()
-                                .text_size(px(10.))
-                                .text_color(text_color)
-                                .child("•"),
-                        )
+                        tab_view.child(div().flex_shrink_0().text_size(px(10.)).child("•"))
                     })
                     .child(
                         div()
                             .ml_1()
-                            .px_1()
+                            .size(px(18.))
                             .flex_shrink_0()
-                            .text_size(px(11.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(5.))
                             .cursor_pointer()
-                            .hover(move |style| style.bg(border))
+                            .hover(move |style| style.bg(palette.border))
                             .on_mouse_up(
                                 MouseButton::Left,
                                 cx.listener(move |app, _: &MouseUpEvent, window, cx| {
@@ -7059,7 +7040,7 @@ impl MarkionApp {
                                     }
                                 }),
                             )
-                            .child("×"),
+                            .child(icon(Icon::Close, 12., palette.muted)),
                     )
             }));
 
@@ -7070,8 +7051,7 @@ impl MarkionApp {
             .when(!self.compact_interface, |strip| {
                 strip
                     .h(px(document_tab_band_height(self.tabs.len())))
-                    .border_b_1()
-                    .border_color(palette.border)
+                    .relative()
                     .bg(palette.panel_bg)
             })
             .flex()
@@ -7118,6 +7098,46 @@ impl MarkionApp {
                             .when(!self.compact_interface, |button| button.child("+")),
                     ),
             )
+            .when(!self.compact_interface, |strip| {
+                strip.child(self.document_tab_divider(palette.border))
+            })
+    }
+
+    pub(super) fn document_tab_divider(&self, color: Rgba) -> impl IntoElement {
+        let scroll = self.tab_bar_scroll.clone();
+        let active = self.active_tab;
+        canvas(
+            |_, _, _| (),
+            move |bounds, _, window, _| {
+                if let Some(tab) = scroll.bounds_for_item(active) {
+                    // Item bounds precede the scroll offset. Keep the opening
+                    // inside the viewport so it never reaches pinned controls.
+                    let viewport = scroll.bounds();
+                    let offset = scroll.offset().x;
+                    let left = (tab.left() + offset - DOCUMENT_TAB_SHOULDER)
+                        .max(viewport.left())
+                        .max(bounds.left());
+                    let right = (tab.right() + offset + DOCUMENT_TAB_SHOULDER)
+                        .min(viewport.right())
+                        .min(bounds.right());
+                    if left < right {
+                        let before =
+                            Bounds::from_corners(bounds.origin, point(left, bounds.bottom()));
+                        let after =
+                            Bounds::from_corners(point(right, bounds.top()), bounds.bottom_right());
+                        window.paint_quad(fill(before, color));
+                        window.paint_quad(fill(after, color));
+                        return;
+                    }
+                }
+                window.paint_quad(fill(bounds, color));
+            },
+        )
+        .absolute()
+        .left_0()
+        .right_0()
+        .bottom_0()
+        .h(px(1.))
     }
 
     pub(super) fn cursor_offset(&self) -> usize {
@@ -7854,6 +7874,50 @@ fn code_language_label(
         CodeLanguage::Python => markion::CodeFormatMsg::LangPython,
     };
     markion::code_format_t(language, msg)
+}
+
+const DOCUMENT_TAB_SHOULDER: Pixels = px(4.);
+
+fn active_document_tab_background(background: Rgba, border: Rgba) -> impl IntoElement {
+    canvas(
+        |_, _, _| (),
+        move |bounds, _, window, _| {
+            let radius = px(9.);
+            let half_border = px(0.5);
+            let left = bounds.left() + half_border;
+            let right = bounds.right() - half_border;
+            let top = bounds.top() + half_border;
+            let bottom = bounds.bottom() - half_border;
+            // Paint the lower curves past the body so adjacent tab edges can meet.
+            let left_foot = bounds.left() - DOCUMENT_TAB_SHOULDER;
+            let right_foot = bounds.right() + DOCUMENT_TAB_SHOULDER;
+            let shoulder_top = bottom - DOCUMENT_TAB_SHOULDER;
+            let trace = |mut path: PathBuilder| {
+                path.move_to(point(left_foot, bottom));
+                path.curve_to(point(left, shoulder_top), point(left, bottom));
+                path.line_to(point(left, top + radius));
+                path.curve_to(point(left + radius, top), point(left, top));
+                path.line_to(point(right - radius, top));
+                path.curve_to(point(right, top + radius), point(right, top));
+                path.line_to(point(right, shoulder_top));
+                path.curve_to(point(right_foot, bottom), point(right, bottom));
+                path
+            };
+
+            let mut fill = trace(PathBuilder::fill());
+            fill.line_to(point(right_foot, bounds.bottom()));
+            fill.line_to(point(left_foot, bounds.bottom()));
+            fill.close();
+            if let Ok(path) = fill.build() {
+                window.paint_path(path, background);
+            }
+            if let Ok(path) = trace(PathBuilder::stroke(px(1.))).build() {
+                window.paint_path(path, border);
+            }
+        },
+    )
+    .absolute()
+    .inset_0()
 }
 
 /// Hover tooltip for a document tab: restores the full title (and the full

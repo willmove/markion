@@ -51,6 +51,8 @@ impl Render for MarkionApp {
             tab.visual_last_caret_paint = None;
         }
         let active_is_image = self.active_tab().is_image();
+        let connected_to_tab_strip =
+            self.compact_interface || document_tab_band_visible(self.tabs.len());
         if active_is_image {
             self.slash_commands = None;
             self.dismissed_slash_query = None;
@@ -593,7 +595,7 @@ impl Render for MarkionApp {
                                 |column| column.child(pending_name_prompt_view(self, cx)),
                             )
                             .when(active_is_image, |column| {
-                                column.child(image_tab_view(self, palette))
+                                column.child(image_tab_view(self, palette, connected_to_tab_strip))
                             })
                             .when(!active_is_image, |column| {
                                 column.child(
@@ -638,7 +640,7 @@ impl Render for MarkionApp {
                                     window.scale_factor(),
                                     typography,
                                     self.resolved_font_families.rendered.clone(),
-                                    !self.compact_interface && document_tab_band_visible(self.tabs.len()),
+                                    connected_to_tab_strip,
                                     constrain_read_preview,
                                     selection_toolbar,
                                     self.language,
@@ -656,10 +658,7 @@ impl Render for MarkionApp {
                                             .p(px(PANE_INNER_PADDING))
                                             .bg(palette.surface_bg)
                                             .border_1()
-                                            .when(
-                                                !self.compact_interface && document_tab_band_visible(self.tabs.len()),
-                                                |style| style.border_t_0(),
-                                            )
+                                            .when(connected_to_tab_strip, |style| style.border_t_0())
                                             .border_color(palette.border)
                                             .line_height(px(typography.editor_line_height))
                                             .text_size(px(typography.editor_font_size))
@@ -773,10 +772,7 @@ impl Render for MarkionApp {
                                                 self.resolved_font_families.rendered.clone(),
                                             )
                                             .border_1()
-                                            .when(
-                                                !self.compact_interface && document_tab_band_visible(self.tabs.len()),
-                                                |style| style.border_t_0(),
-                                            )
+                                            .when(connected_to_tab_strip, |style| style.border_t_0())
                                             .border_color(palette.border)
                                             .on_mouse_up(
                                                 MouseButton::Right,
@@ -1412,7 +1408,11 @@ fn about_link_row(
         )
 }
 
-fn image_tab_view(app: &MarkionApp, palette: ThemePalette) -> impl IntoElement {
+fn image_tab_view(
+    app: &MarkionApp,
+    palette: ThemePalette,
+    connected_to_tab_strip: bool,
+) -> impl IntoElement {
     let image_tab = app
         .active_tab()
         .image()
@@ -1461,6 +1461,7 @@ fn image_tab_view(app: &MarkionApp, palette: ThemePalette) -> impl IntoElement {
         .min_w_0()
         .m(px(PANE_OUTER_PADDING))
         .border_1()
+        .when(connected_to_tab_strip, |surface| surface.border_t_0())
         .border_color(palette.border)
         .bg(palette.surface_bg)
         .overflow_x_scroll()

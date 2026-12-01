@@ -135,8 +135,7 @@ impl MarkionApp {
             .pl(px(COMPACT_MENU_LEFT))
             .when(csd_controls.is_none(), |row| row.pr_2())
             .gap_1()
-            .border_b_1()
-            .border_color(palette.border)
+            .relative()
             .rounded_tl(csd_radii.top_left)
             .rounded_tr(csd_radii.top_right)
             .bg(self.secondary_panel_background(palette))
@@ -191,6 +190,7 @@ impl MarkionApp {
             ))
             .when_some(csd_drag, |row, drag| row.child(drag.flex_none().w(px(30.))))
             .when_some(csd_controls, |row, controls| row.child(controls))
+            .child(self.document_tab_divider(palette.border))
     }
 
     pub(super) fn outline_toggle_button(&self, cx: &mut Context<Self>) -> Stateful<Div> {
