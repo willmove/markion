@@ -641,6 +641,8 @@ impl Render for MarkionApp {
                                     !self.compact_interface && document_tab_band_visible(self.tabs.len()),
                                     constrain_read_preview,
                                     selection_toolbar,
+                                    self.language,
+                                    self.active_tab().path().is_none() && !is_dirty && self.active_tab().document.text().is_empty(),
                                     cx,
                                 )
                             } else {
@@ -2714,6 +2716,8 @@ pub(super) fn visual_edit_surface_view(
     connected_to_tab_band: bool,
     constrain_width: bool,
     selection_toolbar: Option<(usize, VisualSelectionFormatTarget)>,
+    language: Language,
+    show_examples: bool,
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let is_empty = items.is_empty();
@@ -2837,7 +2841,7 @@ pub(super) fn visual_edit_surface_view(
                                     app.move_to(0, cx);
                                 }),
                             )
-                            .child("Type Markdown here..."),
+                            .child(t(language, Msg::EmptyDraftPrompt)),
                     )
                 })
                 .when(!is_empty, move |surface| {
@@ -2867,6 +2871,27 @@ pub(super) fn visual_edit_surface_view(
                 .left(px(0.))
                 .child(input_bridge),
         )
+        .when(show_examples, |surface| {
+            surface.child(
+                div()
+                    .id("blank-draft-examples")
+                    .debug_selector(|| "blank-draft-examples".into())
+                    .absolute()
+                    .bottom_3()
+                    .left_3()
+                    .rounded_md()
+                    .px_2()
+                    .py_1()
+                    .text_size(px(12.))
+                    .text_color(palette.muted)
+                    .cursor_pointer()
+                    .hover(move |style| style.bg(palette.active_bg).text_color(palette.text))
+                    .child(t(language, Msg::ItemExamplesTemplates))
+                    .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
+                        app.show_examples_templates(&ShowExamplesTemplates, window, cx);
+                    })),
+            )
+        })
         .child(list_pane_scrollbar_view(
             "visual-pane-scrollbar",
             &scrollbar_list,

@@ -23,7 +23,7 @@ Markion is a native desktop Markdown editor built with Rust and GPUI. It combine
 
 ## Project progress (2026-11-17)
 
-Visual Edit now has compact block controls, hover flyouts, exact selection clipboard actions, table row/column menus, in-cell Shift+Enter breaks, and bounded image Properties. Slash completion has compact H1–H5 controls and an optional popup; emoji completion shares its styling and shows up to 36 candidates. The outline can remain on the left or become an independent resizable right panel alongside Files. **Help → Examples and Templates** reveals five offline guides and twelve reusable templates; copy the whole collection before editing. See [project status](project-status.md), [examples](../assets/examples/README.md), and the [release process](release-process.md) for current behavior, evidence, and remaining checks.
+Visual Edit now has compact block controls, hover flyouts, exact selection clipboard actions, table row/column menus, in-cell Shift+Enter breaks, and bounded image Properties. Slash completion has compact H1–H5 controls and an optional popup; emoji completion shares its styling and shows up to 36 candidates. The outline can remain on the left or become an independent resizable right panel alongside Files. A fresh launch opens a blank draft. Click **Examples and Templates** on the sheet or in Help to browse the writing tour, five localized guides and twelve templates. With automatic sidebar layout, opening a file leaves more space for writing and opening a folder shows Files. A manual sidebar toggle is remembered. See [project status](project-status.md), [examples](../assets/examples/README.md), and the [release process](release-process.md) for current behavior, evidence, and remaining checks.
 
 Find the published build at [latest stable release](https://github.com/willmove/markion/releases/latest); version preparation and publication follow the [release process](release-process.md).
 
@@ -276,7 +276,7 @@ Markion 是一款使用 Rust 和 GPUI 构建的原生桌面 Markdown 编辑器�
 
 ## 项目进展（2026-11-17）
 
-可视化编辑现已提供紧凑块操作、悬停子菜单、精确选区剪贴板操作、表格行列菜单、单元格 Shift+Enter 换行及有界图片属性编辑。斜杠补全采用 H1–H5 紧凑控件，可在偏好设置中关闭自动弹出；emoji 补全统一外观，最多显示 36 个候选。大纲可放在左侧，或作为可独立缩放的右侧面板与文件树同时显示。通过**帮助 → 样例与模板**可找到 5 篇离线指南与 12 份模板；编辑前请先复制整个目录。实现、证据与待验证项见[项目进展](project-status.md)、[样例索引](../assets/examples/README.md)和[发布流程](release-process.md)。
+可视化编辑现已提供紧凑块操作、悬停子菜单、精确选区剪贴板操作、表格行列菜单、单元格 Shift+Enter 换行及有界图片属性编辑。斜杠补全采用 H1–H5 紧凑控件，可在偏好设置中关闭自动弹出；emoji 补全统一外观，最多显示 36 个候选。大纲可放在左侧，或作为可独立缩放的右侧面板与文件树同时显示。首次启动会打开空白草稿。点击草稿内或帮助菜单中的**样例与模板**，可查看写作示例、5 篇本地化指南和 12 份模板。侧栏自动布局会在打开单个文件时收起，在打开文件夹时展开。手动切换侧栏后，Markion 会记住你的选择。实现、证据与待验证项见[项目进展](project-status.md)、[样例索引](../assets/examples/README.md)和[发布流程](release-process.md)。
 
 已发布版本见[最新稳定版](https://github.com/willmove/markion/releases/latest)；版本准备与发布按[发布流程](release-process.md)执行。
 

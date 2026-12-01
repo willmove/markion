@@ -152,6 +152,7 @@ impl MarkionApp {
             },
         )
         .into();
+        self.sidebar_visibility_override = Some(self.sidebar_visible);
         self.persist_preferences();
         self.active_menu = None;
         cx.notify();
@@ -196,6 +197,9 @@ impl MarkionApp {
         )
         .into();
         if changed {
+            if tab == SidebarTab::Files || self.outline_position == OutlinePosition::Left {
+                self.sidebar_visibility_override = Some(self.sidebar_visible);
+            }
             self.persist_preferences();
         }
         cx.notify();
@@ -267,6 +271,7 @@ impl MarkionApp {
             self.outline_visible = self.sidebar_visible;
         } else if !self.sidebar_visible && self.outline_visible {
             self.sidebar_visible = true;
+            self.sidebar_visibility_override = Some(true);
             self.sidebar_tab = SidebarTab::Outline;
         }
         self.outline_position = position;
@@ -334,6 +339,7 @@ impl MarkionApp {
             self.set_sidebar_tab(SidebarTab::Outline, cx);
             self.status = t(self.language, Msg::StatusOutlineShown).into();
         }
+        self.sidebar_visibility_override = Some(self.sidebar_visible);
         self.persist_preferences();
         self.active_menu = None;
         cx.notify();
@@ -359,6 +365,7 @@ impl MarkionApp {
                 },
             )
             .into();
+            self.sidebar_visibility_override = Some(self.sidebar_visible);
             self.persist_preferences();
             self.active_menu = None;
             cx.notify();
@@ -377,6 +384,7 @@ impl MarkionApp {
             }
             self.status = t(self.language, Msg::StatusFileTreeShown).into();
         }
+        self.sidebar_visibility_override = Some(self.sidebar_visible);
         self.persist_preferences();
         self.active_menu = None;
         cx.notify();

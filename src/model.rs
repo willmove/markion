@@ -499,7 +499,8 @@ pub struct AppPreferences {
     /// When enabled, typing a Markdown opener (`*`, `_`, `` ` ``, `$`, `(`,
     /// `[`, `{`, `"`, `'`) inserts the matching closer. Enabled by default.
     pub markdown_auto_pair: bool,
-    pub sidebar_visible: bool,
+    /// None follows the launch context. A saved toggle takes precedence.
+    pub sidebar_visible: Option<bool>,
     pub sidebar_tab: SidebarTab,
     /// Side of the document workspace used while the Outline tab is active.
     /// Files always remains on the left.
@@ -574,7 +575,7 @@ impl Default for AppPreferences {
             slash_commands_enabled: true,
             open_in_current_tab: true,
             markdown_auto_pair: true,
-            sidebar_visible: true,
+            sidebar_visible: None,
             sidebar_tab: SidebarTab::default(),
             outline_position: OutlinePosition::default(),
             outline_visible: true,

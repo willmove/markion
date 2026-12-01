@@ -8175,10 +8175,13 @@ mod tests {
     fn welcome_prose_stays_visual_outside_the_focused_block() {
         let doc = MarkdownDocument::from_text(crate::DEFAULT_WELCOME_MARKDOWN);
         let blocks = doc.visual_blocks();
-        assert!(crate::DEFAULT_WELCOME_MARKDOWN.starts_with("# Welcome to Markion\n"));
+        assert_eq!(
+            crate::DEFAULT_WELCOME_MARKDOWN.lines().next(),
+            Some("# Welcome to Markion")
+        );
         for marker in [
             "**bold**",
-            "![Markion logo](assets/markion.png",
+            "![Markion logo](../images/markion.png",
             "- [ ] Export when ready",
             "| Syntax | Example | Purpose |",
             "<table",

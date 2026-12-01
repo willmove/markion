@@ -285,7 +285,7 @@ fn right_outline_and_files_have_independent_visibility_controls(cx: &mut TestApp
     ] {
         click_general_preference(&app, cx, selector);
         let saved = markion::load_app_preferences(&preferences_path).unwrap();
-        assert!(!saved.sidebar_visible);
+        assert_eq!(saved.sidebar_visible, Some(false));
         assert_eq!(saved.outline_visible, outline_visible);
     }
     app.update(cx, |app, cx| {

@@ -250,14 +250,6 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
     ]);
 }
 
-/// Shortcut overrides loaded from `config.toml` before the window exists, so
-/// the very first keymap already honours customized bindings. Preferences are
-/// loaded again by `MarkionApp::new`; this early read only feeds keybinding.
-fn startup_shortcut_overrides() -> BTreeMap<String, String> {
-    let preferences = load_app_preferences(default_preferences_path()).unwrap_or_default();
-    sanitized_shortcut_overrides(&preferences.shortcut_overrides)
-}
-
 /// Build one registry/override keybinding through the platform keyboard
 /// mapper. `KeyBinding::new` uses a dummy mapper, which leaves symbol
 /// shortcuts written in the conventional form (`ctrl-shift-]`) unmatchable:
@@ -594,12 +586,10 @@ fn run_application(startup_intent: StartupOpenIntent) {
             tracing::error!(%error, "failed to initialize HTTP client; remote images are disabled");
         }
 
-        // Bind the full keymap with any customized shortcuts from config.toml.
-        bind_app_keys(cx, &startup_shortcut_overrides());
-        // Install the native menu once with the default language; the window
-        // hook below re-installs it after the saved language preference has
-        // been loaded, so the OS menu bar honours the user's choice on launch.
-        install_menus(Language::default(), DEFAULT_HEADING_MENU_MAX_LEVEL, cx);
+        let preferences = load_app_preferences(default_preferences_path()).unwrap_or_default();
+        let shortcuts = sanitized_shortcut_overrides(&preferences.shortcut_overrides);
+        bind_app_keys(cx, &shortcuts);
+        install_menus(Language::from_code(&preferences.language), preferences.heading_menu_max_level, cx);
 
         let session = load_session_state(default_session_path()).unwrap_or_default();
         let window_bounds = startup_window_bounds(&session.layout, cx);
@@ -617,7 +607,14 @@ fn run_application(startup_intent: StartupOpenIntent) {
                     window_decorations: window_controls::requested_decorations(),
                     ..Default::default()
                 },
-                |_, cx| cx.new(MarkionApp::new),
+                |window, cx| cx.new(|cx| {
+                    let mut app = MarkionApp::from_startup_state(preferences, session, cx);
+                    app.apply_launch_layout(&startup_intent);
+                    // GPUI paints once inside open_window. Its text input handler
+                    // must already own focus when that first frame is painted.
+                    window.focus(&app.focus_handle);
+                    app
+                }),
             )
             .expect("failed to open the Markion main window");
         #[cfg(target_os = "linux")]
@@ -628,10 +625,6 @@ fn run_application(startup_intent: StartupOpenIntent) {
             .update(cx, |app, window, cx| {
                 install_window_close_guard(window, cx.entity(), cx);
                 app.install_layout_persistence(window, cx);
-                window.focus(&app.focus_handle(cx));
-                // Re-translate the native menu now that the saved language
-                // preference has been loaded by `MarkionApp::new`.
-                install_menus(app.language, app.heading_menu_max_level, cx);
                 app.apply_startup_open_intent(startup_intent.clone(), cx);
                 app.restore_session_on_startup(&startup_intent, cx);
                 app.check_recovery_on_startup(window, cx);

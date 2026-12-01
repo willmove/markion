@@ -1892,7 +1892,6 @@ fn startup_application_flow_reuses_existing_open_behaviour() {
     assert!(apply_fn.contains("app.update_workspace_root_from_document(cx);"));
     assert!(apply_fn.contains("background_spawn"));
     assert!(apply_fn.contains("self.set_workspace_root(path, cx);"));
-    assert!(apply_fn.contains("self.sidebar_visible = true;"));
     assert!(apply_fn.contains("self.sidebar_tab = SidebarTab::Files;"));
     assert!(apply_fn.contains("self.schedule_file_tree_scan(Some(display_path), cx);"));
     assert!(apply_fn.contains("Msg::StatusOpened"));
@@ -2037,7 +2036,7 @@ fn startup_installs_http_client_before_building_ui() {
         .find("network::install_http_client(cx)")
         .expect("HTTP client installation");
     let bind_keys = bootstrap_source
-        .find("bind_app_keys(cx, &startup_shortcut_overrides())")
+        .find("bind_app_keys(cx, &shortcuts)")
         .expect("key bindings");
 
     assert!(install < bind_keys);
@@ -18699,8 +18698,121 @@ fn default_heading_menu_exposes_h4_and_h5() {
     );
 }
 
-#[test]
-fn session_restore_skips_missing_paths_and_untitled_tabs() {
+#[gpui::test]
+fn blank_launch_accepts_typing_and_offers_the_gallery(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|window, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.apply_launch_layout(&StartupOpenIntent::None);
+        window.focus(&app.focus_handle);
+        app
+    });
+    cx.run_until_parked();
+    let writing_width = cx
+        .debug_bounds("document-workspace-column")
+        .unwrap()
+        .size
+        .width;
+    cx.dispatch_action(ToggleSidebar);
+    cx.run_until_parked();
+    let sidebar_width = cx
+        .debug_bounds("document-workspace-column")
+        .unwrap()
+        .size
+        .width;
+    assert_eq!(
+        writing_width - sidebar_width,
+        px(DEFAULT_SIDEBAR_WIDTH + 1.)
+    );
+    cx.dispatch_action(ToggleSidebar);
+    cx.run_until_parked();
+
+    let button = cx
+        .debug_bounds("blank-draft-examples")
+        .expect("blank draft gallery link");
+    cx.simulate_click(button.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert!(app.examples_gallery.is_some());
+        assert!(app.active_tab().document.text().is_empty());
+        assert!(!app.active_tab().is_dirty());
+        assert!(!app.sidebar_visible);
+    });
+    cx.dispatch_action(ClearFileTreeSearch);
+    cx.simulate_keystrokes("h i");
+    cx.run_until_parked();
+    assert_eq!(
+        app.update(cx, |app, _| app.active_tab().document.text().to_owned()),
+        "hi"
+    );
+    // Hit-test the previous location after typing. The test renderer can retain
+    // selector bounds from earlier frames even when an element is gone.
+    cx.simulate_click(button.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert!(app.examples_gallery.is_none());
+        assert_eq!(app.active_tab().document.text(), "hi");
+    });
+}
+
+#[gpui::test]
+fn startup_visibility_follows_intent_until_manually_set(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let note = dir.path().join("note.md");
+    fs::write(&note, "point").unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    for (intent, manual, expected) in [
+        (StartupOpenIntent::File(note.clone()), None, false),
+        (StartupOpenIntent::Folder(dir.path().into()), None, true),
+        (StartupOpenIntent::File(note), Some(true), true),
+        (
+            StartupOpenIntent::Folder(dir.path().into()),
+            Some(false),
+            false,
+        ),
+    ] {
+        app.update(cx, |app, cx| {
+            app.sidebar_visibility_override = manual;
+            app.apply_launch_layout(&intent);
+            app.apply_startup_open_intent(intent, cx);
+            assert_eq!(app.sidebar_visible, expected);
+            assert_eq!(app.current_preferences().sidebar_visible, manual);
+        });
+        cx.run_until_parked();
+    }
+}
+
+#[gpui::test]
+fn startup_restore_preserves_intervening_input_and_workspace_change(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let note = dir.path().join("previous.md");
+    fs::write(&note, "from disk").unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    app.update(cx, |app, cx| {
+        app.session.workspace_root = Some(dir.path().to_owned());
+        app.session.open_files = vec![note.clone()];
+        app.restore_session_on_startup(&StartupOpenIntent::None, cx);
+        app.active_tab_mut()
+            .document
+            .set_text("typed before restore");
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(app.active_tab().document.text(), "typed before restore");
+        assert!(app.tabs.iter().any(|t| t.path() == Some(&note)));
+        app.restore_session_on_startup(&StartupOpenIntent::None, cx);
+        app.switch_to_workspace(other.path().into(), cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.workspace_root, comparable_document_path(other.path()));
+        assert_eq!(app.active_tab().document.text(), "typed before restore");
+        assert!(!app.tabs.iter().any(|t| t.path() == Some(&note)));
+    });
+}
+
+#[gpui::test]
+fn session_restore_skips_missing_paths_and_untitled_tabs(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let existing = dir.path().join("notes.md");
     fs::write(&existing, "# hi\n").unwrap();
@@ -18720,10 +18832,17 @@ fn session_restore_skips_missing_paths_and_untitled_tabs() {
         recent_files: Vec::new(),
         layout: SessionLayout::default(),
     };
-    let (root, open_files, active) = filter_restorable_session(&session);
-    assert_eq!(root.as_deref(), Some(workspace.as_path()));
-    assert_eq!(open_files, vec![existing.clone()]);
-    assert!(active.is_none());
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    app.update(cx, |app, cx| {
+        app.session = session;
+        app.restore_session_on_startup(&StartupOpenIntent::None, cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.workspace_root, comparable_document_path(&workspace));
+        assert_eq!(app.tabs.len(), 1);
+        assert_eq!(app.active_tab().path(), Some(existing.as_path()));
+    });
 
     assert!(session_open_files_from_paths([None, Some(existing.as_path())]).len() == 1);
     assert!(session_open_files_from_paths([None::<&Path>, None]).is_empty());
@@ -18832,8 +18951,8 @@ fn session_snapshot_keeps_only_in_root_paths() {
     );
 }
 
-#[test]
-fn filter_restorable_session_accepts_text_and_images() {
+#[gpui::test]
+fn startup_restore_accepts_text_and_images_in_saved_order(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("ws");
     fs::create_dir_all(&root).unwrap();
@@ -18871,10 +18990,22 @@ fn filter_restorable_session_accepts_text_and_images() {
         recent_files: Vec::new(),
         layout: SessionLayout::default(),
     };
-    let (restored_root, open_files, active) = filter_restorable_session(&session);
-    assert_eq!(restored_root.as_deref(), Some(root.as_path()));
-    assert_eq!(open_files, vec![md, txt.clone(), png, json, toml]);
-    assert_eq!(active, Some(txt));
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    app.update(cx, |app, cx| {
+        app.session = session;
+        app.restore_session_on_startup(&StartupOpenIntent::None, cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.workspace_root, comparable_document_path(&root));
+        let paths: Vec<_> = app
+            .tabs
+            .iter()
+            .filter_map(|tab| tab.path().map(Path::to_owned))
+            .collect();
+        assert_eq!(paths, vec![md, txt.clone(), png, json, toml]);
+        assert_eq!(app.active_tab().path(), Some(txt.as_path()));
+    });
 }
 
 /// The session/workspace restore open path accepts every openable text kind

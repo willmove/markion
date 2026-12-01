@@ -52,9 +52,12 @@ impl ExamplesGallery {
             (is_template(a), a != &index, a).cmp(&(is_template(b), b != &index, b))
         });
         let guide_count = paths.iter().take_while(|path| !is_template(path)).count();
+        let tour = bundled_resource_path("assets/examples/tours/welcome.md")
+            .ok_or(io::ErrorKind::NotFound)?;
+        paths.insert(guide_count, tour);
         Ok(Self {
             entries: paths.into_iter().map(ExampleCard::new).collect(),
-            guide_count,
+            guide_count: guide_count + 1,
             selected: None,
             scroll: ScrollHandle::new(),
             error: None,
@@ -499,10 +502,10 @@ mod tests {
                 Language::Ko => ("Markion 예제 및 템플릿", "일일 노트"),
             };
             let gallery = ExamplesGallery::load(language).unwrap();
-            assert_eq!(gallery.guide_count, 6, "{language:?}");
-            assert_eq!(gallery.entries.len(), 18, "{language:?}");
+            assert_eq!(gallery.guide_count, 7, "{language:?}");
+            assert_eq!(gallery.entries.len(), 19, "{language:?}");
             assert_eq!(gallery.entries[0].name.as_str(), index);
-            assert!(gallery.entries[6].name.as_str().starts_with(daily_note));
+            assert!(gallery.entries[7].name.as_str().starts_with(daily_note));
             assert!(gallery.entries.iter().all(|entry| {
                 matches!(entry.lines.first(), Some(ThumbnailLine::Title(title)) if title == &entry.name)
                     && entry.lines.len() > 1
@@ -530,8 +533,8 @@ mod tests {
         cx.run_until_parked();
         app.update(cx, |app, _| {
             let gallery = app.examples_gallery.as_ref().unwrap();
-            assert_eq!(gallery.guide_count, 6);
-            assert_eq!(gallery.entries.len(), 18);
+            assert_eq!(gallery.guide_count, 7);
+            assert_eq!(gallery.entries.len(), 19);
             assert!(gallery.entries.iter().all(|entry| !entry.lines.is_empty()));
             assert_eq!(app.tabs.len(), 1);
             assert!(app.active_tab().is_dirty());
@@ -609,8 +612,8 @@ mod tests {
         app.update(cx, |app, cx| {
             app.apply_language(Language::Fr, cx);
             let gallery = app.examples_gallery.as_ref().unwrap();
-            assert_eq!(gallery.guide_count, 6);
-            assert_eq!(gallery.entries.len(), 18);
+            assert_eq!(gallery.guide_count, 7);
+            assert_eq!(gallery.entries.len(), 19);
             assert!(
                 gallery
                     .entries
@@ -622,7 +625,7 @@ mod tests {
                 Some(ThumbnailLine::Title(title)) if title.as_str() == "Exemples et modèles Markion"
             ));
             assert!(matches!(
-                gallery.entries[6].lines.first(),
+                gallery.entries[7].lines.first(),
                 Some(ThumbnailLine::Title(title)) if title.as_str() == "Note quotidienne"
             ));
         });

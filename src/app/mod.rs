@@ -3245,6 +3245,7 @@ mod save_dialog;
 mod search;
 mod shortcuts;
 mod startup_alert;
+mod startup_restore;
 mod state;
 mod status_bar;
 mod structured_editing;
@@ -3372,6 +3373,7 @@ struct MarkionApp {
     session_path: PathBuf,
     /// Last workspace root, open saved tabs, and recent files.
     session: SessionState,
+    startup_restore: Option<startup_restore::StartupRestore>,
     theme: AppTheme,
     custom_theme: Option<ThemeDefinition>,
     custom_themes: Vec<ThemeDefinition>,
@@ -3488,6 +3490,7 @@ struct MarkionApp {
     // Left placement shares tabs; Right placement keeps Files on the left
     // and renders an independently visible and resizable Outline on the right.
     sidebar_visible: bool,
+    sidebar_visibility_override: Option<bool>,
     sidebar_tab: SidebarTab,
     outline_position: OutlinePosition,
     outline_visible: bool,

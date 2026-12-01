@@ -164,7 +164,8 @@ impl MarkionApp {
                     app.slash_commands_enabled = preferences.slash_commands_enabled;
                     app.open_in_current_tab = preferences.open_in_current_tab;
                     app.markdown_auto_pair = preferences.markdown_auto_pair;
-                    app.sidebar_visible = preferences.sidebar_visible;
+                    app.sidebar_visibility_override = preferences.sidebar_visible;
+                    app.sidebar_visible = app.file_tree.is_some();
                     app.sidebar_tab = preferences.sidebar_tab;
                     app.outline_position = preferences.outline_position;
                     app.outline_visible = preferences.outline_visible;

@@ -110,7 +110,8 @@ struct PreferencesFile {
     open_in_current_tab: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
     markdown_auto_pair: bool,
-    sidebar_visible: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sidebar_visible: Option<bool>,
     /// "files" or "outline"; unknown values fall back to Files like the
     /// legacy format did.
     sidebar_tab: String,
@@ -663,7 +664,10 @@ impl From<PreferencesFile> for AppPreferences {
                 _ => SidebarTab::Files,
             },
             outline_position: OutlinePosition::from_config(&file.outline_position),
-            outline_visible: file.outline_visible.unwrap_or(file.sidebar_visible),
+            outline_visible: file
+                .outline_visible
+                .or(file.sidebar_visible)
+                .unwrap_or(true),
             auto_save: AutoSavePreferences {
                 enabled: file.auto_save.enabled,
                 silent_save: file.auto_save.silent_save,
@@ -787,7 +791,7 @@ pub fn parse_legacy_app_preferences(text: &str) -> io::Result<AppPreferences> {
                 preferences.sync_scroll = parse_preference_bool(value.trim())?;
             }
             "sidebar_visible" => {
-                preferences.sidebar_visible = parse_preference_bool(value.trim())?;
+                preferences.sidebar_visible = Some(parse_preference_bool(value.trim())?);
             }
             "sidebar_tab" => {
                 preferences.sidebar_tab = match value.trim().to_ascii_lowercase().as_str() {
@@ -1218,7 +1222,7 @@ mod tests {
             for outline_visible in [false, true] {
                 let preferences = AppPreferences {
                     outline_position: OutlinePosition::Right,
-                    sidebar_visible: files_visible,
+                    sidebar_visible: Some(files_visible),
                     outline_visible,
                     ..AppPreferences::default()
                 };
@@ -1233,7 +1237,7 @@ mod tests {
                 ))
                 .unwrap();
                 assert_eq!(parsed.outline_visible, files_visible);
-                assert_eq!(parsed.sidebar_visible, files_visible);
+                assert_eq!(parsed.sidebar_visible, Some(files_visible));
             }
         }
     }

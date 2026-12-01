@@ -250,8 +250,17 @@ pub(super) fn run_autosave(recovery_dir: &Path, request: AutosaveRequest) -> Aut
 }
 
 impl MarkionApp {
+    #[cfg(test)]
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
-        let mut document = MarkdownDocument::from_text(markion::DEFAULT_WELCOME_MARKDOWN);
+        Self::from_startup_state(AppPreferences::default(), SessionState::default(), cx)
+    }
+
+    pub(super) fn from_startup_state(
+        preferences: AppPreferences,
+        session: SessionState,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let mut document = MarkdownDocument::new();
         let workspace_root = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         // Defer the file tree scan out of the window-creation path. Scanning the
         // workspace synchronously here freezes the first frame (and the whole UI)
@@ -259,12 +268,6 @@ impl MarkionApp {
         // background scan (scheduled by the caller) populate it once ready.
         let file_tree = None;
         let preferences_path = default_preferences_path();
-        // Unit tests must not read/write the developer's real config.toml.
-        let preferences = if cfg!(test) {
-            AppPreferences::default()
-        } else {
-            load_app_preferences(&preferences_path).unwrap_or_default()
-        };
         let git_operations = GitOperationRegistry::default();
         if !cfg!(test)
             && let Ok(policies) = PolicyStore::new(default_git_sync_policy_path()).load()
@@ -274,12 +277,6 @@ impl MarkionApp {
             }
         }
         let session_path = default_session_path();
-        // Unit tests must not read/write the developer's real session.toml.
-        let session = if cfg!(test) {
-            SessionState::default()
-        } else {
-            load_session_state(&session_path).unwrap_or_default()
-        };
         let editor_split_ratio = session.layout.normalized_split_ratio();
         let sidebar_width = session.layout.normalized_sidebar_width();
         let outline_width = session.layout.normalized_outline_width();
@@ -356,6 +353,7 @@ impl MarkionApp {
             csd_drag: None,
             preferences_path,
             session_path,
+            startup_restore: None,
             session,
             theme: AppTheme::from_name(&preferences.theme).unwrap_or(AppTheme::Paper),
             custom_theme,
@@ -432,7 +430,8 @@ impl MarkionApp {
             layout_bounds_subscription: None,
             layout_persist_generation: 0,
             file_tree,
-            sidebar_visible: preferences.sidebar_visible,
+            sidebar_visibility_override: preferences.sidebar_visible,
+            sidebar_visible: preferences.sidebar_visible.unwrap_or(true),
             sidebar_tab: preferences.sidebar_tab,
             outline_position: preferences.outline_position,
             outline_visible: preferences.outline_visible,
@@ -904,6 +903,17 @@ impl MarkionApp {
         }
     }
 
+    pub(super) fn apply_launch_layout(&mut self, intent: &StartupOpenIntent) {
+        let has_workspace =
+            self.session.workspace_root.is_some() || self.session.current_workspace().is_some();
+        let show_files = match intent {
+            StartupOpenIntent::Folder(_) => true,
+            StartupOpenIntent::None => has_workspace,
+            _ => false,
+        };
+        self.sidebar_visible = self.sidebar_visibility_override.unwrap_or(show_files);
+    }
+
     pub(super) fn apply_startup_open_intent(
         &mut self,
         intent: StartupOpenIntent,
@@ -961,8 +971,9 @@ impl MarkionApp {
             StartupOpenIntent::Folder(path) => {
                 let display_path = path.display().to_string();
                 self.set_workspace_root(path, cx);
-                self.sidebar_visible = true;
-                self.sidebar_tab = SidebarTab::Files;
+                if self.sidebar_visibility_override.is_none() {
+                    self.sidebar_tab = SidebarTab::Files;
+                }
                 self.active_menu = None;
                 self.persist_preferences();
                 self.schedule_file_tree_scan(Some(display_path), cx);
@@ -1382,6 +1393,15 @@ impl MarkionApp {
     }
 
     pub(super) fn set_workspace_root(&mut self, root: PathBuf, cx: &mut Context<Self>) {
+        if self.startup_restore.is_some()
+            && workspace_root_needs_reset(&self.workspace_root, self.file_tree.is_some(), &root)
+        {
+            self.startup_restore = None;
+        }
+        self.install_workspace_root(root, cx);
+    }
+
+    pub(super) fn install_workspace_root(&mut self, root: PathBuf, cx: &mut Context<Self>) {
         let root = comparable_document_path(&root);
         let root_changed =
             workspace_root_needs_reset(&self.workspace_root, self.file_tree.is_some(), &root);
@@ -1644,6 +1664,9 @@ impl MarkionApp {
     }
 
     pub(super) fn open_tab_in_new_tab(&mut self, tab: EditorTab, cx: &mut Context<Self>) {
+        if let (Some(restore), Some(path)) = (&mut self.startup_restore, tab.path()) {
+            restore.consume(path);
+        }
         self.dismiss_document_editing_overlays();
         let previous = self.active_tab;
         let opening_image = tab.is_image();
@@ -1716,7 +1739,10 @@ impl MarkionApp {
         self.replace_active_with_tab(tab, cx);
     }
 
-    fn replace_active_with_tab(&mut self, tab: EditorTab, cx: &mut Context<Self>) {
+    pub(super) fn replace_active_with_tab(&mut self, tab: EditorTab, cx: &mut Context<Self>) {
+        if let (Some(restore), Some(path)) = (&mut self.startup_restore, tab.path()) {
+            restore.consume(path);
+        }
         self.dismiss_document_editing_overlays();
         let active = self.active_tab;
         self.release_tab_image_claims(active, cx);
@@ -2520,7 +2546,7 @@ impl MarkionApp {
             slash_commands_enabled: self.slash_commands_enabled,
             open_in_current_tab: self.open_in_current_tab,
             markdown_auto_pair: self.markdown_auto_pair,
-            sidebar_visible: self.sidebar_visible,
+            sidebar_visible: self.sidebar_visibility_override,
             sidebar_tab: self.sidebar_tab,
             outline_position: self.outline_position,
             outline_visible: self.outline_visible,
@@ -2636,13 +2662,16 @@ impl MarkionApp {
     pub(super) fn sync_and_persist_session(&mut self) {
         if self.file_tree.is_some() {
             let root = comparable_document_path(&self.workspace_root);
-            let open_files: Vec<PathBuf> = self
+            let mut open_files: Vec<PathBuf> = self
                 .tabs
                 .iter()
                 .filter_map(|tab| tab.path())
                 .map(comparable_document_path)
                 .filter(|path| path_is_within_workspace(&root, path))
                 .collect();
+            if let Some(restore) = &self.startup_restore {
+                restore.include_pending(&root, &mut open_files);
+            }
             let active_file = self
                 .active_tab()
                 .path()
@@ -2670,75 +2699,6 @@ impl MarkionApp {
     pub(super) fn record_recent_path(&mut self, path: &Path) {
         let path = comparable_document_path(path);
         self.session.touch_recent(path);
-        self.sync_and_persist_session();
-    }
-
-    /// Restore workspace root and saved tabs from the loaded session when there
-    /// is no CLI open intent. Missing paths are skipped.
-    pub(super) fn restore_session_on_startup(
-        &mut self,
-        intent: &StartupOpenIntent,
-        cx: &mut Context<Self>,
-    ) {
-        if !should_restore_session(intent) {
-            return;
-        }
-
-        // Filter and probe paths on the background executor first; existence
-        // checks can stall on a dead network path recorded in session.toml.
-        let session = self.session.clone();
-        cx.spawn(async move |this, cx| {
-            let (workspace_root, open_files, active_file) = cx
-                .background_spawn(async move { filter_restorable_session(&session) })
-                .await;
-            let _ = this.update(cx, |app, cx| {
-                app.finish_session_restore(open_files, workspace_root, active_file, cx);
-            });
-        })
-        .detach();
-    }
-
-    /// UI-thread half of session restore / workspace switch: open surviving
-    /// snapshot paths through existing document/image APIs.
-    fn finish_session_restore(
-        &mut self,
-        open_files: Vec<PathBuf>,
-        workspace_root: Option<PathBuf>,
-        active_file: Option<PathBuf>,
-        cx: &mut Context<Self>,
-    ) {
-        let mut opened_any = false;
-        let mut replaced_initial = false;
-        for path in open_files {
-            match self.open_restored_snapshot_path(path.clone(), &mut replaced_initial, cx) {
-                Ok(()) => {
-                    opened_any = true;
-                }
-                Err(err) => {
-                    tracing::warn!(path = ?path, error = %err, "session restore skipped file");
-                }
-            }
-        }
-
-        if !opened_any {
-            if let Some(root) = workspace_root {
-                self.set_workspace_root(root, cx);
-                self.schedule_file_tree_scan(None, cx);
-            }
-            return;
-        }
-
-        if let Some(active) = active_file.as_ref() {
-            let _ = self.focus_existing_tab_for_path(active, cx);
-        }
-
-        if let Some(root) = workspace_root {
-            self.set_workspace_root(root, cx);
-            self.schedule_file_tree_scan(None, cx);
-        } else {
-            self.update_workspace_root_from_document(cx);
-        }
-
         self.sync_and_persist_session();
     }
 
@@ -2803,6 +2763,7 @@ impl MarkionApp {
 
         self.sync_and_persist_session();
 
+        self.startup_restore = None;
         let snapshot = self
             .session
             .workspaces
