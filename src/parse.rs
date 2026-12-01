@@ -3326,10 +3326,12 @@ fn is_autolink_boundary(text: &str, start: usize) -> bool {
 pub(crate) fn coalesced_offset_events<'a>(
     body: &'a str,
     options: Options,
+    punctuation_adjacent_bold: bool,
 ) -> Vec<(Event<'a>, Range<usize>)> {
     let mut protected = Vec::new();
     let events = typune_markdown::coalesce_contiguous_text_events(
         Parser::new_ext(body, options)
+            .with_punctuation_adjacent_bold(punctuation_adjacent_bold)
             .into_offset_iter()
             .inspect(|(event, range)| {
                 collect_emoji_definition_marker(body, event, range, &mut protected);
@@ -3354,6 +3356,7 @@ pub(crate) fn coalesced_offset_events<'a>(
         let mut additional = Vec::new();
         let events = typune_markdown::coalesce_contiguous_text_events(
             Parser::new_ext(guarded_text, options)
+                .with_punctuation_adjacent_bold(punctuation_adjacent_bold)
                 .into_offset_iter()
                 .map(|(event, range)| {
                     collect_emoji_definition_marker(body, &event, &range, &mut additional);

@@ -1,0 +1,90 @@
+# Vendored from the published pulldown-cmark 0.13.4 library package.
+
+[package]
+edition = "2021"
+rust-version = "1.71.1"
+name = "pulldown-cmark"
+version = "0.13.4"
+authors = [
+    "Raph Levien <raph.levien@gmail.com>",
+    "Marcus Klaas de Vries <mail@marcusklaas.nl>",
+]
+build = "build.rs"
+exclude = [
+    "/third_party/**/*",
+    "/tools/**/*",
+    "/specs/**/*",
+    "/azure-pipelines.yml",
+]
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "A pull parser for CommonMark"
+readme = "README.md"
+keywords = [
+    "markdown",
+    "commonmark",
+]
+categories = ["text-processing"]
+license = "MIT"
+repository = "https://github.com/raphlinus/pulldown-cmark"
+
+[features]
+default = [
+    "getopts",
+    "html",
+]
+gen-tests = []
+html = ["pulldown-cmark-escape"]
+simd = ["pulldown-cmark-escape?/simd"]
+
+[lib]
+name = "pulldown_cmark"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pulldown-cmark"
+path = "src/main.rs"
+doc = false
+required-features = ["getopts"]
+
+[dependencies.bitflags]
+version = "2"
+
+[dependencies.getopts]
+version = "0.2"
+optional = true
+
+[dependencies.memchr]
+version = "2.5"
+
+[dependencies.pulldown-cmark-escape]
+version = "0.11"
+optional = true
+
+[dependencies.serde]
+version = "1.0"
+features = ["derive"]
+optional = true
+
+[dependencies.unicase]
+version = "2.6"
+
+[dev-dependencies.bincode]
+version = "1.3.1"
+
+[dev-dependencies.lazy_static]
+version = "1.4"
+
+[dev-dependencies.regex]
+version = "1.6"
+
+[dev-dependencies.serde_json]
+version = "1.0.61"
+
+[lints.rust.unexpected_cfgs]
+level = "warn"
+priority = 0
+check-cfg = ["cfg(rustbuild)"]

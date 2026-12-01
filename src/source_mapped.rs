@@ -148,6 +148,7 @@ struct CachedRegion {
 pub(crate) struct SourceMappedCache {
     pub version: u64,
     pub source: Arc<str>,
+    punctuation_adjacent_bold: bool,
     regions: Vec<CachedRegion>,
     blocks: RefCell<Option<Arc<Vec<PreviewBlock>>>>,
     pub headings: Vec<Heading>,
@@ -185,14 +186,27 @@ impl SourceMappedCache {
         (total, self.regions.len())
     }
 
-    pub fn derive_full(source: &str, version: u64) -> Self {
-        let (blocks, headings) = MarkdownDocument::derive_preview_and_outline(source);
-        Self::seed_from_full(source, version, blocks, headings, 1)
+    pub fn derive_full(source: &str, version: u64, punctuation_adjacent_bold: bool) -> Self {
+        let (blocks, headings) = MarkdownDocument::derive_preview_and_outline_with_bold(
+            source,
+            punctuation_adjacent_bold,
+        );
+        let mut cache = Self::from_cached_full(
+            source,
+            version,
+            punctuation_adjacent_bold,
+            Arc::new(blocks),
+            headings,
+        );
+        cache.counters.parsed_regions = 1;
+        cache.counters.full_fallbacks = 1;
+        cache
     }
 
     pub fn from_cached_full(
         source: &str,
         version: u64,
+        punctuation_adjacent_bold: bool,
         blocks: Arc<Vec<PreviewBlock>>,
         headings: Vec<Heading>,
     ) -> Self {
@@ -207,6 +221,7 @@ impl SourceMappedCache {
         Self {
             version,
             source: Arc::from(source),
+            punctuation_adjacent_bold,
             regions,
             blocks: RefCell::new(Some(blocks)),
             headings,
@@ -221,6 +236,7 @@ impl SourceMappedCache {
     }
 
     pub fn update(previous: &Self, source: &str, version: u64, edits: &[SourceEdit]) -> Self {
+        let punctuation_adjacent_bold = previous.punctuation_adjacent_bold;
         if edits.is_empty() && previous.version == version && previous.source.as_ref() == source {
             return previous.clone();
         }
@@ -231,18 +247,21 @@ impl SourceMappedCache {
             || requires_full_parse(previous.source.as_ref())
             || requires_full_parse(source)
         {
-            return Self::full_fallback(source, version, previous.counters);
+            return previous.full_fallback(source, version, previous.counters);
         }
 
         let parts = split_regions(source);
         if parts.is_empty() {
-            return Self::seed_from_full(
+            let mut cache = Self::from_cached_full(
                 source,
                 version,
+                punctuation_adjacent_bold,
+                Arc::new(Vec::new()),
                 Vec::new(),
-                Vec::new(),
-                previous.counters.full_fallbacks,
             );
+            cache.counters.parsed_regions = 1;
+            cache.counters.full_fallbacks = previous.counters.full_fallbacks;
+            return cache;
         }
 
         let mut prefix = 0usize;
@@ -279,7 +298,7 @@ impl SourceMappedCache {
                 regions.push(region);
             } else {
                 counters.parsed_regions += 1;
-                regions.push(parse_region(part));
+                regions.push(parse_region(part, punctuation_adjacent_bold));
             }
         }
 
@@ -288,7 +307,7 @@ impl SourceMappedCache {
             for heading in region.headings.iter() {
                 let mut heading = heading.clone();
                 if shift_heading(&mut heading, offset as isize).is_none() {
-                    return Self::full_fallback(source, version, counters);
+                    return previous.full_fallback(source, version, counters);
                 }
                 headings.push(heading);
             }
@@ -299,23 +318,30 @@ impl SourceMappedCache {
         #[cfg(debug_assertions)]
         {
             let Some((blocks, _)) = assemble_regions(&regions, &parts) else {
-                return Self::full_fallback(source, version, counters);
+                return previous.full_fallback(source, version, counters);
             };
-            let full = MarkdownDocument::derive_preview_and_outline(source);
+            let full = MarkdownDocument::derive_preview_and_outline_with_bold(
+                source,
+                punctuation_adjacent_bold,
+            );
             if blocks != full.0 || headings != full.1 {
-                return Self::seed_from_full(
+                let mut cache = Self::from_cached_full(
                     source,
                     version,
-                    full.0,
+                    punctuation_adjacent_bold,
+                    Arc::new(full.0),
                     full.1,
-                    counters.full_fallbacks + 1,
                 );
+                cache.counters.parsed_regions = 1;
+                cache.counters.full_fallbacks = counters.full_fallbacks + 1;
+                return cache;
             }
         }
 
         Self {
             version,
             source: Arc::from(source),
+            punctuation_adjacent_bold,
             regions,
             blocks: RefCell::new(None),
             headings,
@@ -349,7 +375,13 @@ impl SourceMappedCache {
             .collect();
         let blocks = assemble_regions(&self.regions, &parts)
             .map(|(blocks, _)| blocks)
-            .unwrap_or_else(|| MarkdownDocument::derive_preview_and_outline(&self.source).0);
+            .unwrap_or_else(|| {
+                MarkdownDocument::derive_preview_and_outline_with_bold(
+                    &self.source,
+                    self.punctuation_adjacent_bold,
+                )
+                .0
+            });
         let blocks = Arc::new(blocks);
         *self.blocks.borrow_mut() = Some(blocks.clone());
         blocks
@@ -422,6 +454,7 @@ impl SourceMappedCache {
             let blocks = crate::visual::build_visual_blocks(
                 &self.source,
                 &self.blocks(),
+                self.punctuation_adjacent_bold,
                 crate::VisualBlockId::fresh,
             );
             let rebuilt = blocks.len();
@@ -463,6 +496,7 @@ impl SourceMappedCache {
                 let mut local = crate::visual::build_visual_blocks(
                     &region.text,
                     &region.blocks,
+                    self.punctuation_adjacent_bold,
                     crate::VisualBlockId::fresh,
                 );
                 // Only the document's final region owns an EOF insertion row.
@@ -503,6 +537,7 @@ impl SourceMappedCache {
             let full = crate::visual::build_visual_blocks(
                 &self.source,
                 &self.blocks(),
+                self.punctuation_adjacent_bold,
                 crate::VisualBlockId::fresh,
             );
             let equivalent = blocks.len() == full.len()
@@ -525,45 +560,12 @@ impl SourceMappedCache {
         self.visual = Some(blocks);
     }
 
-    fn full_fallback(source: &str, version: u64, mut counters: DerivationCounters) -> Self {
-        counters.full_fallbacks += 1;
-        let (blocks, headings) = MarkdownDocument::derive_preview_and_outline(source);
-        let mut cache =
-            Self::seed_from_full(source, version, blocks, headings, counters.full_fallbacks);
+    fn full_fallback(&self, source: &str, version: u64, counters: DerivationCounters) -> Self {
+        let mut cache = Self::derive_full(source, version, self.punctuation_adjacent_bold);
+        cache.counters.full_fallbacks = counters.full_fallbacks + 1;
         cache.counters.parsed_regions = counters.parsed_regions;
         cache.counters.reused_regions = counters.reused_regions;
         cache
-    }
-
-    fn seed_from_full(
-        source: &str,
-        version: u64,
-        blocks: Vec<PreviewBlock>,
-        headings: Vec<Heading>,
-        full_fallbacks: usize,
-    ) -> Self {
-        let parts = split_regions(source);
-        let regions = partition_full_derivation(&parts, &blocks, &headings).unwrap_or_else(|| {
-            vec![CachedRegion {
-                text: Arc::from(source),
-                blocks: Arc::new(blocks.clone()),
-                headings: Arc::new(headings.clone()),
-            }]
-        });
-        Self {
-            version,
-            source: Arc::from(source),
-            regions,
-            blocks: RefCell::new(Some(Arc::new(blocks))),
-            headings,
-            visual: None,
-            visual_regions: Vec::new(),
-            counters: DerivationCounters {
-                parsed_regions: 1,
-                reused_regions: 0,
-                full_fallbacks,
-            },
-        }
     }
 }
 
@@ -600,8 +602,9 @@ fn valid_edit_chain(
     len == source.len()
 }
 
-fn parse_region(text: &str) -> CachedRegion {
-    let (blocks, headings) = MarkdownDocument::derive_preview_and_outline(text);
+fn parse_region(text: &str, punctuation_adjacent_bold: bool) -> CachedRegion {
+    let (blocks, headings) =
+        MarkdownDocument::derive_preview_and_outline_with_bold(text, punctuation_adjacent_bold);
     CachedRegion {
         text: Arc::from(text),
         blocks: Arc::new(blocks),
@@ -1208,6 +1211,59 @@ mod tests {
     use crate::VisualBlockId;
 
     #[test]
+    fn punctuation_adjacent_bold_keeps_exact_incremental_visual_ranges() {
+        let source =
+            "开头\n\n负责**模拟电路、PCIe / HBM 接口（PHY）**以及部分**SRAM 缓存**。\n\n结束";
+        let mut document = MarkdownDocument::from_text(source);
+        let disabled_preview = document.preview_blocks_shared();
+        document.visual_blocks_shared();
+        let version = document.version();
+        document.set_punctuation_adjacent_bold(true);
+        assert_eq!(document.version(), version);
+        assert_eq!(document.text(), source);
+        assert!(!document.is_dirty());
+        assert_ne!(document.preview_blocks_shared(), disabled_preview);
+        assert!(document.render_html_fragment().contains(
+            "<strong>模拟电路、PCIe / HBM 接口（PHY）</strong>以及部分<strong>SRAM 缓存</strong>"
+        ));
+
+        let visual = document.visual_blocks_shared();
+        let paragraph = visual
+            .iter()
+            .find(|block| block.reveal_groups.len() == 2)
+            .unwrap();
+        let group = &paragraph.reveal_groups[0];
+        assert_eq!(group.kind, crate::VisualRevealKind::Strong);
+        assert_eq!(
+            &source[group.source_range.clone()],
+            "**模拟电路、PCIe / HBM 接口（PHY）**"
+        );
+        assert_eq!(
+            &source[group.content_ranges[0].clone()],
+            "模拟电路、PCIe / HBM 接口（PHY）"
+        );
+        let closing = group.source_range.end - 2..group.source_range.end;
+        assert!(paragraph.marker_ranges.contains(&closing));
+        assert!(
+            paragraph
+                .editable_runs
+                .iter()
+                .any(|run| run.visible_text == "以及部分" && !run.style.bold)
+        );
+
+        let start = source.find("模拟电路").unwrap();
+        document.replace_range(start..start + "模拟电路".len(), "高速 SerDes");
+        let incremental = document.visual_blocks();
+        let full = document.clone().visual_blocks();
+        assert_eq!(incremental.len(), full.len());
+        for (mut block, expected) in incremental.into_iter().zip(full) {
+            block.id = expected.id;
+            assert_eq!(block, expected);
+        }
+        assert!(document.source_mapped_derivation_counters().reused_regions > 0);
+    }
+
+    #[test]
     fn local_visual_edit_rebuilds_only_the_changed_region() {
         let text: String = (0..500)
             .map(|index| format!("Paragraph {index} with **bold** and 中文.\n\n"))
@@ -1310,10 +1366,11 @@ mod tests {
             let full = MarkdownDocument::derive_preview_and_outline(source);
             let cached_blocks = Arc::new(full.0);
             for cache in [
-                SourceMappedCache::derive_full(source, 1),
+                SourceMappedCache::derive_full(source, 1, false),
                 SourceMappedCache::from_cached_full(
                     source,
                     1,
+                    false,
                     cached_blocks.clone(),
                     full.1.clone(),
                 ),
@@ -1406,7 +1463,7 @@ mod tests {
     #[test]
     fn incremental_regions_equal_full_derivation_and_reuse_suffix() {
         let old = "# One\n\nFirst paragraph.\n\nSecond paragraph.\n";
-        let previous = SourceMappedCache::derive_full(old, 10);
+        let previous = SourceMappedCache::derive_full(old, 10, false);
         let start = old.find("First").unwrap();
         let mut current = old.to_string();
         current.replace_range(start..start + 5, "Changed");
@@ -1421,7 +1478,7 @@ mod tests {
     #[test]
     fn global_constructs_force_full_fallback() {
         let old = "See [site][ref].\n\n[ref]: https://example.com\n";
-        let previous = SourceMappedCache::derive_full(old, 20);
+        let previous = SourceMappedCache::derive_full(old, 20, false);
         let mut current = old.to_string();
         current.insert_str(0, "Now ");
         let edit = SourceEdit::new(old, 0..0, 4, 20, 21).unwrap();

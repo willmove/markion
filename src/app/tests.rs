@@ -31204,6 +31204,74 @@ fn visual_selection_toolbar_general_preference_toggles_and_persists(cx: &mut Tes
 }
 
 #[gpui::test]
+fn punctuation_adjacent_bold_preference_updates_open_preview_and_persists(cx: &mut TestAppContext) {
+    let config_dir = tempfile::tempdir().unwrap();
+    let path = config_dir.path().join("config.toml");
+    let source = "**高速接口（PHY）**以及缓存";
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![
+            app.editor_tab_for_document(MarkdownDocument::from_text(source)),
+            app.editor_tab_for_document(MarkdownDocument::from_text(source)),
+        ];
+        app.preferences_path = path.clone();
+        app.preferences_panel_open = true;
+        app.preferences_tab = PreferencesTab::General;
+        app.view_mode = ViewMode::Read;
+        app
+    });
+    cx.simulate_resize(size(px(1000.), px(800.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).preferences_panel_focus);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+
+    let button = (0..=1200)
+        .step_by(80)
+        .find_map(|offset| {
+            app.update(cx, |app, cx| {
+                app.preferences_general_scroll
+                    .set_offset(point(px(0.), px(-(offset as f32))));
+                cx.notify();
+            });
+            cx.run_until_parked();
+            let row = cx.debug_bounds("preference-punctuation-adjacent-bold")?;
+            let body = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
+            let button = point(row.right() - px(24.), row.center().y);
+            body.contains(&button).then_some(button)
+        })
+        .expect("bold preference should be reachable in General");
+
+    let version = app.update(cx, |app, _| app.active_tab().document.version());
+    for (index, enabled) in [false, true, false].into_iter().enumerate() {
+        if index > 0 {
+            cx.simulate_click(button, Modifiers::none());
+            cx.run_until_parked();
+            assert_eq!(
+                load_app_preferences(&path)
+                    .unwrap()
+                    .punctuation_adjacent_bold,
+                enabled
+            );
+        }
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let [PreviewBlock::Paragraph { text, .. }] = tab.preview_list_blocks.as_slice() else {
+                panic!("expected a rendered paragraph");
+            };
+            assert_eq!(text.spans.iter().any(|span| span.style.bold), enabled);
+            assert_eq!(tab.document.text(), source);
+            assert_eq!(tab.document.version(), version);
+            assert!(!tab.document.is_dirty());
+            assert_eq!(app.tabs[1].document.punctuation_adjacent_bold(), enabled);
+            let new_tab = app.editor_tab_for_document(MarkdownDocument::from_text(source));
+            assert_eq!(new_tab.document.punctuation_adjacent_bold(), enabled);
+        });
+    }
+}
+
+#[gpui::test]
 fn slash_and_inline_editors_anchor_near_the_source(cx: &mut TestAppContext) {
     let source = "/h2";
     let (app, cx) = cx.add_window_view(|_, cx| {

@@ -251,7 +251,7 @@ pub(super) fn run_autosave(recovery_dir: &Path, request: AutosaveRequest) -> Aut
 
 impl MarkionApp {
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
-        let document = MarkdownDocument::from_text(markion::DEFAULT_WELCOME_MARKDOWN);
+        let mut document = MarkdownDocument::from_text(markion::DEFAULT_WELCOME_MARKDOWN);
         let workspace_root = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         // Defer the file tree scan out of the window-creation path. Scanning the
         // workspace synchronously here freezes the first frame (and the whole UI)
@@ -290,6 +290,7 @@ impl MarkionApp {
             preferences.code_font_size,
             preferences.line_spacing,
         );
+        document.set_punctuation_adjacent_bold(preferences.punctuation_adjacent_bold);
         let mut initial_tab = EditorTab::new(document);
         initial_tab.line_height = px(typography.editor_line_height);
         let themes_dir = default_themes_dir();
@@ -410,6 +411,7 @@ impl MarkionApp {
             show_hidden_files: preferences.show_hidden_files,
             stable_visual_inline: preferences.stable_visual_inline,
             selection_toolbar_enabled: preferences.selection_toolbar_enabled,
+            punctuation_adjacent_bold: preferences.punctuation_adjacent_bold,
             selection_toolbar_geometry: Cell::new(None),
             block_handle_menu: preferences.block_handle_menu,
             slash_commands_enabled: preferences.slash_commands_enabled,
@@ -1686,7 +1688,8 @@ impl MarkionApp {
         cx.notify();
     }
 
-    pub(super) fn editor_tab_for_document(&self, document: MarkdownDocument) -> EditorTab {
+    pub(super) fn editor_tab_for_document(&self, mut document: MarkdownDocument) -> EditorTab {
+        document.set_punctuation_adjacent_bold(self.punctuation_adjacent_bold);
         let mut tab = EditorTab::new(document);
         tab.line_height = px(self.typography_metrics().editor_line_height);
         tab
@@ -1828,12 +1831,16 @@ impl MarkionApp {
     pub(super) fn spawn_preview_parse(&mut self, version: u64, cx: &mut Context<Self>) {
         let task_id = next_preview_parse_id();
         let text = self.active_tab().document.text().to_string();
+        let punctuation_adjacent_bold = self.active_tab().document.punctuation_adjacent_bold();
         self.active_tab_mut().preview_parse_inflight = Some(task_id);
         cx.spawn(async move |this, cx| {
             let (blocks, headings) = cx
-                .background_spawn(
-                    async move { MarkdownDocument::derive_preview_and_outline(&text) },
-                )
+                .background_spawn(async move {
+                    MarkdownDocument::derive_preview_and_outline_with_bold(
+                        &text,
+                        punctuation_adjacent_bold,
+                    )
+                })
                 .await;
             let _ = this.update(cx, |app, cx| {
                 let Some(tab) = app
@@ -2508,6 +2515,7 @@ impl MarkionApp {
             show_hidden_files: self.show_hidden_files,
             stable_visual_inline: self.stable_visual_inline,
             selection_toolbar_enabled: self.selection_toolbar_enabled,
+            punctuation_adjacent_bold: self.punctuation_adjacent_bold,
             block_handle_menu: self.block_handle_menu,
             slash_commands_enabled: self.slash_commands_enabled,
             open_in_current_tab: self.open_in_current_tab,

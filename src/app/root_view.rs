@@ -6995,6 +6995,21 @@ pub(super) fn preferences_panel_view(
                                                 ),
                                             ))
                                             .child(preference_heading_menu_row(app, palette, cx))
+                                            .child(
+                                                preference_boolean_row(
+                                                    app.tr(Msg::PrefPanelPunctuationAdjacentBold),
+                                                    app.punctuation_adjacent_bold,
+                                                    app.language,
+                                                    palette,
+                                                    cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                                        app.toggle_punctuation_adjacent_bold(cx);
+                                                    }),
+                                                )
+                                                .debug_selector(|| {
+                                                    "preference-punctuation-adjacent-bold"
+                                                        .to_string()
+                                                }),
+                                            )
                                             .child(preference_boolean_row(
                                                 app.tr(Msg::PrefPanelSyncScroll),
                                                 app.sync_scroll,

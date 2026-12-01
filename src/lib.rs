@@ -779,6 +779,7 @@ pub struct MarkdownDocument {
     /// Content identity captured at open or the last successful save. This is
     /// persistence metadata only and never participates in derived caches.
     disk_identity: Option<DiskIdentity>,
+    punctuation_adjacent_bold: bool,
     // --- Derived-state cache (lazily computed, invalidated on text change) ---
     // Parsing markdown is the dominant per-frame cost during typing: a single
     // render used to trigger up to five full pulldown-cmark passes plus a
@@ -812,6 +813,7 @@ impl Clone for MarkdownDocument {
             path: self.path.clone(),
             dirty: self.dirty,
             disk_identity: self.disk_identity.clone(),
+            punctuation_adjacent_bold: self.punctuation_adjacent_bold,
             text_version: self.text_version,
             cached_preview_blocks: std::cell::RefCell::new(None),
             cached_visual_blocks: std::cell::RefCell::new(None),
@@ -945,6 +947,7 @@ impl MarkdownDocument {
             path,
             dirty,
             disk_identity: None,
+            punctuation_adjacent_bold: false,
             text_version: Self::next_text_version(),
             cached_preview_blocks: std::cell::RefCell::new(None),
             cached_visual_blocks: std::cell::RefCell::new(None),
@@ -1701,6 +1704,18 @@ impl MarkdownDocument {
         self.clear_derived_caches();
     }
 
+    pub fn punctuation_adjacent_bold(&self) -> bool {
+        self.punctuation_adjacent_bold
+    }
+
+    /// Invalidate parsed state without recording a Markdown edit.
+    pub fn set_punctuation_adjacent_bold(&mut self, enabled: bool) {
+        if self.punctuation_adjacent_bold != enabled {
+            self.punctuation_adjacent_bold = enabled;
+            self.clear_derived_caches();
+        }
+    }
+
     fn clear_derived_caches(&mut self) {
         *self.cached_preview_blocks.borrow_mut() = None;
         *self.cached_visual_blocks.borrow_mut() = None;
@@ -2142,6 +2157,7 @@ impl MarkdownDocument {
                     &self.text,
                     &self.visual_blocks_shared(),
                     range.clone(),
+                    self.punctuation_adjacent_bold,
                 ) else {
                     return range;
                 };
@@ -3279,7 +3295,7 @@ impl MarkdownDocument {
     pub fn render_html_fragment(&self) -> String {
         let body = self.body_text();
         let events = parse::protect_html_extension_escapes(
-            coalesced_offset_events(body, markdown_options()),
+            coalesced_offset_events(body, markdown_options(), self.punctuation_adjacent_bold),
             body,
         );
         let parser_events = render::rewrite_html_alerts(events, body);
@@ -3318,7 +3334,9 @@ impl MarkdownDocument {
             fragment.push_str(definition);
             fragment.push('\n');
         }
-        MarkdownDocument::from_text(fragment).render_html_fragment()
+        let mut document = MarkdownDocument::from_text(fragment);
+        document.set_punctuation_adjacent_bold(self.punctuation_adjacent_bold);
+        document.render_html_fragment()
     }
 
     pub fn render_html_document(&self) -> String {
@@ -3617,7 +3635,10 @@ impl MarkdownDocument {
         {
             (cache.blocks(), cache.headings.clone())
         } else {
-            let (blocks, headings) = Self::derive_preview_and_outline(&self.text);
+            let (blocks, headings) = Self::derive_preview_and_outline_with_bold(
+                &self.text,
+                self.punctuation_adjacent_bold,
+            );
             (std::sync::Arc::new(blocks), headings)
         };
         let version = self.text_version;
@@ -3752,11 +3773,18 @@ impl MarkdownDocument {
                 previous.clone()
             }
             _ => current_cached_full.map_or_else(
-                || source_mapped::SourceMappedCache::derive_full(&self.text, self.text_version),
+                || {
+                    source_mapped::SourceMappedCache::derive_full(
+                        &self.text,
+                        self.text_version,
+                        self.punctuation_adjacent_bold,
+                    )
+                },
                 |(blocks, headings)| {
                     source_mapped::SourceMappedCache::from_cached_full(
                         &self.text,
                         self.text_version,
+                        self.punctuation_adjacent_bold,
                         blocks,
                         headings,
                     )
@@ -4195,10 +4223,22 @@ impl MarkdownDocument {
     /// a snapshot of the document; the result is folded back into the caches
     /// via [`Self::install_derived`].
     pub fn derive_preview_and_outline(text: &str) -> (Vec<PreviewBlock>, Vec<Heading>) {
-        with_image_identity_interner(|| Self::derive_preview_and_outline_inner(text))
+        Self::derive_preview_and_outline_with_bold(text, false)
     }
 
-    fn derive_preview_and_outline_inner(text: &str) -> (Vec<PreviewBlock>, Vec<Heading>) {
+    pub fn derive_preview_and_outline_with_bold(
+        text: &str,
+        punctuation_adjacent_bold: bool,
+    ) -> (Vec<PreviewBlock>, Vec<Heading>) {
+        with_image_identity_interner(|| {
+            Self::derive_preview_and_outline_inner(text, punctuation_adjacent_bold)
+        })
+    }
+
+    fn derive_preview_and_outline_inner(
+        text: &str,
+        punctuation_adjacent_bold: bool,
+    ) -> (Vec<PreviewBlock>, Vec<Heading>) {
         let (body, body_offset) = markdown_body_and_offset(text);
         let mut blocks = Vec::new();
         let mut headings: Vec<Heading> = Vec::new();
@@ -4222,7 +4262,9 @@ impl MarkdownDocument {
         // ones feed it through their own paragraphs.
         let mut definition: Option<(Vec<InlineSpan>, std::ops::Range<usize>)> = None;
 
-        for (event, range) in coalesced_offset_events(body, markdown_options()) {
+        for (event, range) in
+            coalesced_offset_events(body, markdown_options(), punctuation_adjacent_bold)
+        {
             let source_range = body_offset + range.start..body_offset + range.end;
             // A nested non-paragraph block ends the definition's own text:
             // emit it now (so it precedes the nested block) with a range that
@@ -5022,7 +5064,9 @@ impl MarkdownDocument {
         let mut definitions = Vec::new();
         let mut current_definition: Option<(String, String)> = None;
 
-        for event in Parser::new_ext(self.body_text(), markdown_options()) {
+        for event in Parser::new_ext(self.body_text(), markdown_options())
+            .with_punctuation_adjacent_bold(self.punctuation_adjacent_bold)
+        {
             match event {
                 Event::FootnoteReference(label) => {
                     *references.entry(label.to_string()).or_insert(0) += 1;
@@ -5120,7 +5164,10 @@ impl MarkdownDocument {
         let mut headings = Vec::new();
         let mut current = None::<OutlineHeadingDraft>;
 
-        for (event, range) in Parser::new_ext(body, markdown_options()).into_offset_iter() {
+        for (event, range) in Parser::new_ext(body, markdown_options())
+            .with_punctuation_adjacent_bold(self.punctuation_adjacent_bold)
+            .into_offset_iter()
+        {
             match event {
                 Event::Start(Tag::Heading { level, id, .. }) => {
                     current = Some(OutlineHeadingDraft::new(
@@ -10793,6 +10840,7 @@ Intro.
             show_hidden_files: true,
             stable_visual_inline: true,
             selection_toolbar_enabled: true,
+            punctuation_adjacent_bold: true,
             block_handle_menu: false,
             slash_commands_enabled: false,
             open_in_current_tab: false,

@@ -3460,6 +3460,7 @@ struct MarkionApp {
     block_handle_menu: bool,
     slash_commands_enabled: bool,
     selection_toolbar_enabled: bool,
+    punctuation_adjacent_bold: bool,
     /// Set only while the eligible row lays out the selection toolbar.
     selection_toolbar_geometry: Cell<Option<SelectionToolbarGeometry>>,
     /// Presentation-only suppression after a canonical edit or until selection changes.

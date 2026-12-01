@@ -159,6 +159,7 @@ impl MarkionApp {
                     app.sync_scroll = preferences.sync_scroll;
                     app.stable_visual_inline = preferences.stable_visual_inline;
                     app.selection_toolbar_enabled = preferences.selection_toolbar_enabled;
+                    app.set_punctuation_adjacent_bold(preferences.punctuation_adjacent_bold);
                     app.block_handle_menu = preferences.block_handle_menu;
                     app.slash_commands_enabled = preferences.slash_commands_enabled;
                     app.open_in_current_tab = preferences.open_in_current_tab;
@@ -579,6 +580,31 @@ impl MarkionApp {
         self.selection_toolbar_enabled = !self.selection_toolbar_enabled;
         self.persist_preferences();
         cx.notify();
+    }
+
+    pub(super) fn toggle_punctuation_adjacent_bold(&mut self, cx: &mut Context<Self>) {
+        self.set_punctuation_adjacent_bold(!self.punctuation_adjacent_bold);
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    pub(super) fn set_punctuation_adjacent_bold(&mut self, enabled: bool) {
+        if self.punctuation_adjacent_bold == enabled {
+            return;
+        }
+        self.punctuation_adjacent_bold = enabled;
+        for tab in self.tabs.iter_mut().filter_map(EditorTab::document_tab_mut) {
+            tab.document.set_punctuation_adjacent_bold(enabled);
+            // The text version is unchanged, so explicitly discard work for
+            // the old parser setting and bypass preview debounce on repaint.
+            tab.preview_parse_inflight = None;
+            tab.preview_reflects_version = None;
+            tab.clear_preview_selection();
+        }
+        if self.search_visible && matches!(self.rendered_view_mode(), ViewMode::Read) {
+            self.search_generation = None;
+            self.refresh_search_matches();
+        }
     }
 
     pub(super) fn toggle_block_handle_menu(&mut self, cx: &mut Context<Self>) {

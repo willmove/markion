@@ -1410,7 +1410,8 @@ impl MarkionApp {
         self.release_tab_image_claims(index, cx);
         match &mut self.tabs[index] {
             WorkspaceTab::Document(tab) => {
-                if let Ok(document) = MarkdownDocument::open(new_path) {
+                if let Ok(mut document) = MarkdownDocument::open(new_path) {
+                    document.set_punctuation_adjacent_bold(self.punctuation_adjacent_bold);
                     tab.undo_stack.clear();
                     tab.redo_stack.clear();
                     tab.undo_capture = None;

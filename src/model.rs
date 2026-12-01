@@ -484,6 +484,7 @@ pub struct AppPreferences {
     pub stable_visual_inline: bool,
     /// Show formatting actions beside selected text in Visual Edit.
     pub selection_toolbar_enabled: bool,
+    pub punctuation_adjacent_bold: bool,
     /// Show quick block settings after an ordinary Visual Edit grip click.
     pub block_handle_menu: bool,
     /// Show quick commands for `/` and `、` queries in Visual Edit. Enabled by default.
@@ -568,6 +569,7 @@ impl Default for AppPreferences {
             show_hidden_files: false,
             stable_visual_inline: false,
             selection_toolbar_enabled: false,
+            punctuation_adjacent_bold: false,
             block_handle_menu: true,
             slash_commands_enabled: true,
             open_in_current_tab: true,

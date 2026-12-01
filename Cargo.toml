@@ -4,7 +4,7 @@
 # commands and the release pipeline keep targeting it unchanged.
 [workspace]
 members = ["crates/*"]
-exclude = ["vendor/zed/crates/gpui", "vendor/zed-xim"]
+exclude = ["vendor/zed/crates/gpui", "vendor/zed-xim", "vendor/pulldown-cmark"]
 
 # Shared metadata for workspace members (crates absorbed from Typune inherit
 # these via `version.workspace = true` / `edition.workspace = true`). The root
@@ -17,7 +17,8 @@ edition = "2024"
 # match Typune @ 0b9e313 except pulldown-cmark, unified on 0.13 for the whole
 # workspace (openspec change unify-pulldown-cmark; was 0.11 for members).
 [workspace.dependencies]
-pulldown-cmark = "0.13"
+# Keep Cargo updates on the version with the local emphasis extension below.
+pulldown-cmark = "=0.13.4"
 tree-sitter = "0.22"
 syntect = "5.2"
 serde = { version = "1.0", features = ["derive", "rc"] }
@@ -165,6 +166,8 @@ zed-xim = { path = "vendor/zed-xim" }
 # cc-rs's parallel feature is unified in through libgit2-sys. The local patch
 # avoids MSVC 19.44's reproducible C1056 object timestamp failures.
 cc = { path = "vendor/cc-rs" }
+# Keep the locked CommonMark parser with Markion's opt-in strong closing rule.
+pulldown-cmark = { path = "vendor/pulldown-cmark" }
 
 # Signed in-app updater: Windows verifies and launches the passive NSIS
 # installer, Linux verifies and replaces the running AppImage in place. macOS

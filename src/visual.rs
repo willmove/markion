@@ -690,6 +690,7 @@ struct VisualLeaf<'a> {
 pub(crate) fn build_visual_blocks(
     text: &str,
     preview: &[PreviewBlock],
+    punctuation_adjacent_bold: bool,
     mut allocate_id: impl FnMut() -> VisualBlockId,
 ) -> Vec<VisualBlock> {
     if text.is_empty() {
@@ -942,6 +943,7 @@ pub(crate) fn build_visual_blocks(
             range.clone(),
             quote_context,
             &reference_definitions,
+            punctuation_adjacent_bold,
             &mut allocate_id,
         );
         let overlaps_same_quote_group = block.quote_context.as_ref().is_some_and(|quote| {
@@ -1470,6 +1472,7 @@ fn visual_block_from_preview(
     source_range: Range<usize>,
     quote_context: Option<VisualQuoteContext>,
     reference_definitions: &str,
+    punctuation_adjacent_bold: bool,
     allocate_id: &mut impl FnMut() -> VisualBlockId,
 ) -> VisualBlock {
     let (kind, mut source_island) = match block {
@@ -1593,7 +1596,12 @@ fn visual_block_from_preview(
         // the view layer) for editing raw HTML.
         (Vec::new(), Vec::new(), false)
     } else {
-        inline_runs(text, inline_source_range, reference_definitions)
+        inline_runs(
+            text,
+            inline_source_range,
+            reference_definitions,
+            punctuation_adjacent_bold,
+        )
     };
     // Unquoted list item rows end at their own line separator (see
     // `trim_list_item_blank_tail`), so their tail is at most horizontal
@@ -2256,6 +2264,7 @@ fn inline_runs(
     text: &str,
     block_range: Range<usize>,
     reference_definitions: &str,
+    punctuation_adjacent_bold: bool,
 ) -> (Vec<VisualInlineRun>, Vec<VisualRevealGroup>, bool) {
     let source = &text[block_range.clone()];
     // Reference-style links resolve against document-scoped definitions that
@@ -2303,7 +2312,11 @@ fn inline_runs(
     let mut previous_leaf_end = 0usize;
     let mut image_open: Option<(String, Option<String>, Range<usize>, String)> = None;
 
-    for (event, relative_range) in coalesced_offset_events(parse_input, visual_markdown_options()) {
+    for (event, relative_range) in coalesced_offset_events(
+        parse_input,
+        visual_markdown_options(),
+        punctuation_adjacent_bold,
+    ) {
         if relative_range.start >= source.len() {
             break;
         }
@@ -3705,6 +3718,7 @@ pub(crate) fn clear_inline_formatting(
     text: &str,
     blocks: &[VisualBlock],
     selection: Range<usize>,
+    punctuation_adjacent_bold: bool,
 ) -> Option<(Range<usize>, String, Range<usize>)> {
     let mut edits = Vec::new();
     for block in blocks {
@@ -3717,7 +3731,12 @@ pub(crate) fn clear_inline_formatting(
                 let range = &cell.field.source_range;
                 range.start <= selection.start && selection.end <= range.end
             }) {
-                let (_, groups, _) = inline_runs(text, cell.field.source_range.clone(), "");
+                let (_, groups, _) = inline_runs(
+                    text,
+                    cell.field.source_range.clone(),
+                    "",
+                    punctuation_adjacent_bold,
+                );
                 collect_inline_style_edits(text, &groups, &selection, &mut edits);
             }
         } else {
@@ -4962,7 +4981,7 @@ mod tests {
                 source_range: 6..(source.len() + 8),
             },
         ];
-        let blocks = build_visual_blocks(source, &preview, VisualBlockId::fresh);
+        let blocks = build_visual_blocks(source, &preview, false, VisualBlockId::fresh);
         assert_eq!(blocks.first().unwrap().source_range.start, 0);
         assert_eq!(blocks.last().unwrap().source_range.end, source.len());
         assert!(
@@ -5000,7 +5019,7 @@ mod tests {
             alert_title: None,
             source_range: 9..source.len(),
         }];
-        let blocks = build_visual_blocks(source, &preview, VisualBlockId::fresh);
+        let blocks = build_visual_blocks(source, &preview, false, VisualBlockId::fresh);
         assert_eq!(blocks.first().unwrap().source_range.start, 0);
         assert_eq!(blocks.last().unwrap().source_range.end, source.len());
         assert!(
@@ -5586,9 +5605,11 @@ mod tests {
         assert_eq!(html.matches('\u{1}').count(), 1, "guard leaked: {html:?}");
         assert!(html.contains("&amp;"), "{html}");
         assert!(html.contains("“smart”"), "{html}");
-        for (event, range) in
-            crate::parse::coalesced_offset_events(source, crate::parse::visual_markdown_options())
-        {
+        for (event, range) in crate::parse::coalesced_offset_events(
+            source,
+            crate::parse::visual_markdown_options(),
+            false,
+        ) {
             assert!(
                 source.get(range).is_some(),
                 "invalid source mapping for {event:?}"
