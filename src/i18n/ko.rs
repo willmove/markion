@@ -134,7 +134,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::ItemExportDocx => "DOCX 내보내기",
         Msg::ItemExportPng => "PNG 내보내기",
         Msg::ItemExportJpeg => "JPEG 내보내기",
-        Msg::ItemPublishWechat => "WeChat용으로 발행 (MarkNice)",
+        Msg::ItemPublishWechat => "발행 및 내보내기 (MarkNice)",
         Msg::ItemOrganizeLocalImages => "로컬 이미지 정리…",
 
         Msg::ItemPreferences => "환경 설정",

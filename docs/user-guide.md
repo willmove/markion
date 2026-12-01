@@ -187,7 +187,7 @@ page-layout fidelity are outside this workflow. See
 [`docs/word-import.md`](word-import.md) for the supported semantic subset,
 limits, diagnostics and cleanup behavior.
 
-Choose **Export → Publish for WeChat (MarkNice)** to open the active in-memory
+Choose **Export → Publish & Export (MarkNice)** to open the active in-memory
 document in a private loopback workspace in your default browser. The bundled
 editor skin tracks the pinned MarkNice editor section (dual cards, traffic-light
 headers, SVG toolbar, 375px phone frame) as closely as a local, non-marketing
@@ -430,7 +430,7 @@ PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出�
 
 选择 **文件 → 导入 Word（.docx）**，可以完全在本地把一份 DOCX 转换为新的已保存 Markdown 文档。Markion 会先显示转换报告，再打开保存对话框；如果可能丢失内容，必须明确选择继续。支持的内嵌图片保存在 Markdown 旁的 `<文件名>.assets/` 中，移动或复制时请让它与 `.md` 文件同行。导入过程有资源上限、可取消、无需联网，而且不会覆盖已有 Markdown 或资源目录。修订按“接受后的视图”导入；Word 标题层级会得到更准确的保留，粗体与后续文字的边界会规范化为兼容性更好的 Markdown。旧版 `.doc`、`.docm`、加密文件、PDF/OCR 和页面版式复刻不在此流程范围内。支持的语义子集、限制、诊断和清理行为详见 [`docs/word-import.md`](word-import.md)。
 
-选择 **导出 → 发布到微信公众号（MarkNice）** 可在默认浏览器中将当前内存文档打开到一个私有的本地回环工作区。内置编辑器外观尽量贴近固定版本的 MarkNice 编辑区（双卡片、红绿灯标题栏、SVG 工具栏、375px 手机框），而不会带入营销站点。主题、渲染器、数学公式排版和应用脚本全部离线可用；公式以自包含的内联 SVG（MathJax）渲染，粘贴到公众号草稿时不会被清洗破坏，也不会出现重复。浏览器中的编辑仅保留在该标签页内，永远不会写回 Markion。浏览器工作区里的 **导入 Word** 只在当前浏览器会话中把 `.docx` 转成 Markdown；若要带回 Markion，请使用 **复制 MD** 或自行另存会话中的 Markdown。托管的本地图可以预览，但复制时会显式排除它们，因为本地 blob 无法发布到微信；远程图片仍可能访问其原始主机。工作区还可以复制当前 Markdown、将主题化预览存为 HTML、存为浏览器生成的 Word，或通过打印对话框 **存为 PDF**（打印的是当前主题化、已消毒的 MarkNice 预览）。浏览器 Word/PDF 与 Markion 原生/Pandoc 导出不同。工作区不提供导入 Markdown、导入 PDF、导入本地图片或示例文档。如果剪贴板权限或两小时会话过期，请重新授权或从 Markion 重新启动。
+选择 **导出 → 发布与导出（MarkNice）** 可在默认浏览器中将当前内存文档打开到一个私有的本地回环工作区。内置编辑器外观尽量贴近固定版本的 MarkNice 编辑区（双卡片、红绿灯标题栏、SVG 工具栏、375px 手机框），而不会带入营销站点。主题、渲染器、数学公式排版和应用脚本全部离线可用；公式以自包含的内联 SVG（MathJax）渲染，粘贴到公众号草稿时不会被清洗破坏，也不会出现重复。浏览器中的编辑仅保留在该标签页内，永远不会写回 Markion。浏览器工作区里的 **导入 Word** 只在当前浏览器会话中把 `.docx` 转成 Markdown；若要带回 Markion，请使用 **复制 MD** 或自行另存会话中的 Markdown。托管的本地图可以预览，但复制时会显式排除它们，因为本地 blob 无法发布到微信；远程图片仍可能访问其原始主机。工作区还可以复制当前 Markdown、将主题化预览存为 HTML、存为浏览器生成的 Word，或通过打印对话框 **存为 PDF**（打印的是当前主题化、已消毒的 MarkNice 预览）。浏览器 Word/PDF 与 Markion 原生/Pandoc 导出不同。工作区不提供导入 Markdown、导入 PDF、导入本地图片或示例文档。如果剪贴板权限或两小时会话过期，请重新授权或从 Markion 重新启动。
 
 ## 性能
 

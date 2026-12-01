@@ -2,7 +2,7 @@
 
 ## User workflow
 
-Open a Markdown document and choose **Export → Publish for WeChat (MarkNice)**.
+Open a Markdown document and choose **Export → Publish & Export (MarkNice)**.
 Markion takes one immutable snapshot of the active in-memory text—including
 unsaved edits—and opens a private loopback URL in the default browser. The URL
 contains a one-time capability in its fragment; the page removes it immediately
