@@ -1,6 +1,20 @@
 use super::*;
 
 impl MarkionApp {
+    pub(super) fn toggle_compact_translucency(&mut self, cx: &mut Context<Self>) {
+        self.compact_translucency = !self.compact_translucency;
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    pub(super) fn toggle_compact_interface(&mut self, cx: &mut Context<Self>) {
+        self.compact_interface = !self.compact_interface;
+        self.dismiss_application_menu();
+        self.reveal_active_tab_in_strip();
+        self.persist_preferences();
+        cx.notify();
+    }
+
     pub(super) fn cycle_theme(&mut self, _: &CycleTheme, _: &mut Window, cx: &mut Context<Self>) {
         // Cycle through the full combined list (built-ins + user themes) so the
         // shortcut visits every theme the Preferences panel exposes.
@@ -139,6 +153,9 @@ impl MarkionApp {
                     app.recompute_resolved_font_families();
                     app.refresh_typography_measurements(true, true);
                     app.heading_menu_max_level = preferences.heading_menu_max_level;
+                    app.compact_interface = preferences.compact_interface;
+                    app.compact_translucency = preferences.compact_translucency;
+                    app.reveal_active_tab_in_strip();
                     app.sync_scroll = preferences.sync_scroll;
                     app.stable_visual_inline = preferences.stable_visual_inline;
                     app.block_handle_menu = preferences.block_handle_menu;

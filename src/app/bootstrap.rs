@@ -141,11 +141,43 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             ],
         },
         Menu {
+            name: t(language, Msg::MenuParagraph).into(),
+            items: vec![MenuItem::action(t(language, Msg::ItemParagraph), Paragraph)]
+                .into_iter()
+                .chain(heading_native_menu_items(language, heading_menu_max_level))
+                .chain([
+                    MenuItem::separator(),
+                    MenuItem::action(t(language, Msg::ItemBullets), UnorderedList),
+                    MenuItem::action(t(language, Msg::ItemNumbers), OrderedList),
+                    MenuItem::action(t(language, Msg::ItemTask), TaskList),
+                    MenuItem::action(t(language, Msg::ItemQuote), BlockQuote),
+                    MenuItem::action(t(language, Msg::ItemCodeFence), CodeFence),
+                    MenuItem::action(
+                        markion::code_format_t(language, markion::CodeFormatMsg::FormatCodeBlock),
+                        FormatCodeBlock,
+                    ),
+                    MenuItem::separator(),
+                    MenuItem::action(t(language, Msg::ItemFormatTable), FormatTable),
+                    MenuItem::action(t(language, Msg::ItemAddTableRow), TableAddRow),
+                    MenuItem::action(t(language, Msg::ItemDeleteTableRow), TableDeleteRow),
+                    MenuItem::action(t(language, Msg::ItemMoveRowUp), TableMoveRowUp),
+                    MenuItem::action(t(language, Msg::ItemMoveRowDown), TableMoveRowDown),
+                    MenuItem::action(t(language, Msg::ItemAddTableColumn), TableAddColumn),
+                    MenuItem::action(t(language, Msg::ItemDeleteTableColumn), TableDeleteColumn),
+                ])
+                .collect(),
+        },
+        Menu {
             name: t(language, Msg::MenuFormat).into(),
             items: vec![
                 MenuItem::action(t(language, Msg::ItemBold), Bold),
                 MenuItem::action(t(language, Msg::ItemItalic), Italic),
+                MenuItem::action(t(language, Msg::ItemUnderline), Underline),
+                MenuItem::action(t(language, Msg::ItemStrikethrough), Strikethrough),
                 MenuItem::action(t(language, Msg::ItemInlineCode), InlineCode),
+                MenuItem::action(t(language, Msg::ItemInlineMath), InlineMath),
+                MenuItem::action(t(language, Msg::ItemSuperscript), Superscript),
+                MenuItem::action(t(language, Msg::ItemSubscript), Subscript),
                 MenuItem::action(t(language, Msg::ItemLink), InsertLink),
                 MenuItem::submenu(Menu {
                     name: image_t(language, ImageMsg::Tab).into(),
@@ -174,31 +206,8 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
                     ],
                 }),
                 MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemParagraph), Paragraph),
-            ]
-            .into_iter()
-            .chain(heading_native_menu_items(language, heading_menu_max_level))
-            .chain([
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemBullets), UnorderedList),
-                MenuItem::action(t(language, Msg::ItemNumbers), OrderedList),
-                MenuItem::action(t(language, Msg::ItemTask), TaskList),
-                MenuItem::action(t(language, Msg::ItemQuote), BlockQuote),
-                MenuItem::action(t(language, Msg::ItemCodeFence), CodeFence),
-                MenuItem::action(
-                    markion::code_format_t(language, markion::CodeFormatMsg::FormatCodeBlock),
-                    FormatCodeBlock,
-                ),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemFormatTable), FormatTable),
-                MenuItem::action(t(language, Msg::ItemAddTableRow), TableAddRow),
-                MenuItem::action(t(language, Msg::ItemDeleteTableRow), TableDeleteRow),
-                MenuItem::action(t(language, Msg::ItemMoveRowUp), TableMoveRowUp),
-                MenuItem::action(t(language, Msg::ItemMoveRowDown), TableMoveRowDown),
-                MenuItem::action(t(language, Msg::ItemAddTableColumn), TableAddColumn),
-                MenuItem::action(t(language, Msg::ItemDeleteTableColumn), TableDeleteColumn),
-            ])
-            .collect(),
+                MenuItem::action(t(language, Msg::ItemClearFormatting), ClearFormatting),
+            ],
         },
         Menu {
             name: t(language, Msg::MenuExport).into(),

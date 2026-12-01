@@ -1,0 +1,267 @@
+use super::*;
+use gpui::{
+    Modifiers, ScrollDelta, ScrollWheelEvent, TestAppContext, TouchPhase, VisualTestContext,
+};
+
+fn click(cx: &mut VisualTestContext, selector: &'static str) {
+    let bounds = cx
+        .debug_bounds(selector)
+        .unwrap_or_else(|| panic!("missing {selector}"));
+    cx.simulate_click(bounds.center(), Modifiers::none());
+    cx.run_until_parked();
+}
+
+fn hover(cx: &mut VisualTestContext, selector: &'static str) {
+    let bounds = cx.debug_bounds(selector).unwrap();
+    cx.simulate_mouse_move(bounds.center(), None, Modifiers::none());
+    cx.run_until_parked();
+}
+
+#[gpui::test]
+fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
+    cx: &mut TestAppContext,
+) {
+    let config_dir = tempfile::tempdir().unwrap();
+    let config = config_dir.path().join("config.toml");
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        assert!(app.compact_interface);
+        app.preferences_path = config.clone();
+        app.compact_interface = false;
+        app.sidebar_visible = true;
+        app.outline_position = OutlinePosition::Right;
+        app.outline_visible = true;
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("# Test\n"))];
+        app.active_tab = 0;
+        app
+    });
+    cx.simulate_resize(size(px(740.), px(600.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    click(cx, "outline-toggle-button");
+    assert!(app.update(cx, |app, _| app.sidebar_visible
+        && !app.outline_panel_visible()));
+    click(cx, "outline-toggle-button");
+    assert!(app.update(cx, |app, _| app.sidebar_visible
+        && app.outline_panel_visible()));
+    cx.dispatch_action(ShowPreferences);
+    cx.run_until_parked();
+    let row = cx.debug_bounds("preference-compact-interface").unwrap();
+    cx.simulate_click(
+        point(row.right() - px(24.), row.center().y),
+        Modifiers::none(),
+    );
+    cx.run_until_parked();
+    let saved = load_app_preferences(&config).unwrap();
+    assert!(saved.compact_interface && saved.compact_translucency);
+    #[cfg(windows)]
+    app.update(cx, |app, _| {
+        assert!(!app.compact_uses_window_backdrop());
+        assert_eq!(app.secondary_panel_background(app.palette()).a, 1.);
+    });
+    let row = cx.debug_bounds("preference-compact-translucency").unwrap();
+    cx.simulate_click(
+        point(row.right() - px(24.), row.center().y),
+        Modifiers::none(),
+    );
+    cx.run_until_parked();
+    assert!(!load_app_preferences(&config).unwrap().compact_translucency);
+    cx.dispatch_action(ClearFileTreeSearch);
+    cx.run_until_parked();
+
+    let chrome = cx.debug_bounds("compact-chrome-row").unwrap();
+    let menu = cx.debug_bounds("compact-menu-button").unwrap();
+    let tabs = cx.debug_bounds("document-tab-scroll-strip").unwrap();
+    let new_tab = cx.debug_bounds("new-tab-button").unwrap();
+    let preferences = cx.debug_bounds("compact-preferences-button").unwrap();
+    assert!(menu.right() < tabs.left() && tabs.right() <= new_tab.left());
+    assert!(new_tab.right() < preferences.left());
+    for bounds in [menu, tabs, new_tab, preferences] {
+        assert!(bounds.top() >= chrome.top() && bounds.bottom() <= chrome.bottom());
+    }
+    let workspace = cx.debug_bounds("document-workspace-column").unwrap();
+    click(cx, "compact-sidebar-button");
+    assert!(cx.debug_bounds("document-workspace-column").unwrap().left() < workspace.left());
+    assert!(app.update(cx, |app, _| !app.sidebar_visible && app.outline_visible));
+    click(cx, "compact-sidebar-button");
+    assert_eq!(
+        cx.debug_bounds("document-workspace-column").unwrap(),
+        workspace
+    );
+
+    click(cx, "outline-toggle-button");
+    assert!(app.update(cx, |app, _| app.sidebar_visible
+        && !app.outline_panel_visible()));
+    click(cx, "outline-toggle-button");
+    assert!(app.update(cx, |app, _| app.sidebar_visible
+        && app.outline_panel_visible()));
+    app.update(cx, |app, cx| {
+        app.set_outline_position(OutlinePosition::Left, cx)
+    });
+    cx.run_until_parked();
+    click(cx, "outline-toggle-button");
+    assert!(app.update(cx, |app, _| app.outline_panel_visible()));
+    click(cx, "outline-toggle-button");
+    assert!(app.update(cx, |app, _| !app.sidebar_visible));
+    click(cx, "outline-toggle-button");
+    assert!(app.update(cx, |app, _| app.outline_panel_visible()));
+    click(cx, "new-tab-button");
+    click(cx, "compact-preferences-button");
+    app.update(cx, |app, _| {
+        assert_eq!(app.tabs.len(), 2);
+        assert!(app.preferences_panel_open);
+        assert_eq!(app.preferences_tab, PreferencesTab::General);
+        assert_eq!(app.secondary_panel_background(app.palette()).a, 1.);
+        assert!(!app.compact_uses_window_backdrop());
+        assert_eq!(app.palette().app_bg.a, 1.);
+        assert_eq!(app.palette().surface_bg.a, 1.);
+        let theme = app.palette();
+        let solid = app.chrome_item_palette(theme);
+        assert_eq!(solid.panel_bg.a, 1.);
+        assert_eq!(solid.active_bg.a, 1.);
+
+        // Test windows have no native backdrop. Model the successful
+        // composition state to check the fills used by the rows and tabs.
+        let old_backdrop = app.compact_backdrop_applied.replace(true);
+        let items = app.chrome_item_palette(theme);
+        assert_eq!(app.secondary_panel_background(theme).a, 0.82);
+        assert_eq!(items.panel_bg.a, 0.);
+        assert!(items.surface_bg.a > 0. && items.surface_bg.a < 1.);
+        assert!(items.active_bg.a > 0. && items.active_bg.a < 1.);
+        assert_eq!(items.text, theme.text);
+        assert_eq!(items.active_text, theme.active_text);
+        app.compact_backdrop_applied = old_backdrop;
+    });
+}
+
+#[gpui::test]
+fn compact_menus_fit_the_viewport_and_keep_nested_actions_reachable(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.compact_interface = true;
+        app.sidebar_visible = false;
+        app.outline_visible = false;
+        app
+    });
+    cx.simulate_resize(size(px(320.), px(360.)));
+    cx.update(|window, cx| {
+        bind_app_keys(cx, &BTreeMap::new());
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+
+    click(cx, "compact-menu-button");
+    let categories = cx.debug_bounds("compact-menu-categories").unwrap();
+    let menu_button = cx.debug_bounds("compact-menu-button").unwrap();
+    assert_eq!(categories.left(), menu_button.left());
+
+    hover(cx, "compact-menu-category-4");
+    assert!(app.update(cx, |app, _| app.active_menu == Some(AppMenu::Format)));
+    let format = cx.debug_bounds("application-menu-panel").unwrap();
+    assert!(format.left() >= categories.right() && format.right() <= px(320.));
+    click(cx, "format-menu-images");
+    let images = cx.debug_bounds("app-submenu-format-images").unwrap();
+    assert!(images.right() <= px(320.) && images.bottom() <= px(360.));
+    click(cx, "compact-menu-back");
+    assert!(app.update(cx, |app, _| {
+        app.active_menu == Some(AppMenu::Format) && !app.format_images_submenu_open
+    }));
+
+    hover(cx, "compact-menu-category-3");
+    assert!(app.update(cx, |app, _| app.active_menu == Some(AppMenu::Paragraph)));
+    let paragraph = cx.debug_bounds("application-menu-panel").unwrap();
+    assert!(paragraph.bottom() <= px(360.));
+    let first = cx.debug_bounds("paragraph-menu-first-command").unwrap();
+    cx.simulate_event(ScrollWheelEvent {
+        position: paragraph.center(),
+        delta: ScrollDelta::Pixels(point(px(0.), px(-14.))),
+        modifiers: Modifiers::none(),
+        touch_phase: TouchPhase::Moved,
+    });
+    cx.run_until_parked();
+    assert!(
+        cx.debug_bounds("paragraph-menu-first-command")
+            .unwrap()
+            .top()
+            < first.top()
+    );
+    cx.simulate_keystrokes("escape");
+    assert!(app.update(cx, |app, _| app.active_menu.is_none()));
+
+    click(cx, "compact-menu-button");
+    click(cx, "compact-menu-button");
+    assert!(app.update(cx, |app, _| app.active_menu.is_none()));
+    click(cx, "compact-menu-button");
+    cx.simulate_click(point(px(310.), px(340.)), Modifiers::none());
+    cx.run_until_parked();
+    assert!(app.update(cx, |app, _| app.active_menu.is_none()));
+}
+
+#[gpui::test]
+fn format_actions_use_the_document_undo_history(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.view_mode = ViewMode::Edit;
+        let mut tab = EditorTab::new(MarkdownDocument::from_text("plain 世界"));
+        tab.selected_range = "plain ".len().."plain 世界".len();
+        app.tabs = vec![tab];
+        app.active_tab = 0;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    cx.dispatch_action(Underline);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "plain <u>世界</u>");
+    });
+    cx.dispatch_action(ClearFormatting);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "plain 世界");
+    });
+    cx.dispatch_action(Undo);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "plain <u>世界</u>");
+    });
+    cx.dispatch_action(Undo);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "plain 世界");
+    });
+}
+
+#[gpui::test]
+fn standard_menu_titles_switch_an_open_dropdown_on_hover(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.compact_interface = false;
+        app
+    });
+    cx.simulate_resize(size(px(850.), px(600.)));
+    cx.run_until_parked();
+    for (menu, _) in MENU_BAR_CATEGORIES {
+        let selector = Box::leak(format!("standard-menu-title-{}", menu.index()).into_boxed_str());
+        let bounds = cx.debug_bounds(selector).unwrap();
+        cx.simulate_mouse_move(bounds.center(), None, Modifiers::none());
+        assert!(app.update(cx, |app, _| app.active_menu.is_none()));
+        click(cx, selector);
+        assert_eq!(app.update(cx, |app, _| app.active_menu), Some(menu));
+        let panel = cx.debug_bounds("application-menu-panel").unwrap();
+        assert_eq!(panel.left(), bounds.left(), "{menu:?} dropdown anchor");
+        let other = if menu == AppMenu::Paragraph {
+            AppMenu::Format
+        } else {
+            AppMenu::Paragraph
+        };
+        let other_selector =
+            Box::leak(format!("standard-menu-title-{}", other.index()).into_boxed_str());
+        let other_bounds = cx.debug_bounds(other_selector).unwrap();
+        cx.simulate_mouse_move(other_bounds.center(), None, Modifiers::none());
+        assert_eq!(app.update(cx, |app, _| app.active_menu), Some(other));
+        click(cx, other_selector);
+        assert!(app.update(cx, |app, _| app.active_menu.is_none()));
+    }
+}

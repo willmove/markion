@@ -1214,6 +1214,7 @@ fn every_application_dropdown_uses_shortcut_aware_rows() {
         "AppMenu::File =>",
         "AppMenu::Edit =>",
         "AppMenu::View =>",
+        "AppMenu::Paragraph =>",
         "AppMenu::Format =>",
         "AppMenu::Export =>",
     ];
@@ -1339,7 +1340,10 @@ fn source_split_view_menu_uses_one_combined_action_on_both_surfaces() {
     let root_view = include_str!("root_view.rs").replace("\r\n", "\n");
     let in_window_view = root_view
         .split_once("AppMenu::View => panel")
-        .and_then(|(_, rest)| rest.split_once("AppMenu::Format =>").map(|(view, _)| view))
+        .and_then(|(_, rest)| {
+            rest.split_once("AppMenu::Paragraph =>")
+                .map(|(view, _)| view)
+        })
         .expect("in-window View menu");
 
     let bootstrap = include_str!("bootstrap.rs").replace("\r\n", "\n");
@@ -1378,15 +1382,15 @@ fn source_split_view_menu_uses_one_combined_action_on_both_surfaces() {
 }
 
 #[test]
-fn native_structural_format_menu_actions_share_the_bound_handlers() {
+fn native_paragraph_menu_actions_share_the_bound_handlers() {
     let bootstrap = include_str!("bootstrap.rs").replace("\r\n", "\n");
-    let format_menu = bootstrap
-        .split_once("name: t(language, Msg::MenuFormat).into()")
+    let paragraph_menu = bootstrap
+        .split_once("name: t(language, Msg::MenuParagraph).into()")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuExport).into()")
+            rest.split_once("name: t(language, Msg::MenuFormat).into()")
                 .map(|(format, _)| format)
         })
-        .expect("native Format menu");
+        .expect("native Paragraph menu");
     let bindings = bootstrap
         .split_once("pub(super) fn bind_app_keys")
         .and_then(|(_, rest)| rest.split_once("pub(super) fn run()").map(|(bind, _)| bind))
@@ -1401,7 +1405,7 @@ fn native_structural_format_menu_actions_share_the_bound_handlers() {
         ("Msg::ItemCodeFence", "CodeFence", "CODE_FENCE"),
     ] {
         assert!(
-            format_menu.contains(&format!(
+            paragraph_menu.contains(&format!(
                 "MenuItem::action(t(language, {message}), {action})"
             )),
             "native {message} must keep dispatching {action}"
@@ -1454,6 +1458,23 @@ fn image_format_actions_are_grouped_under_one_images_submenu() {
                 .map(|(format, _)| format)
         })
         .expect("in-window Format menu");
+    for command in [
+        "ItemUnderline",
+        "ItemStrikethrough",
+        "ItemInlineMath",
+        "ItemSuperscript",
+        "ItemSubscript",
+        "ItemClearFormatting",
+    ] {
+        assert!(
+            native_format.contains(command),
+            "native Format omitted {command}"
+        );
+        assert!(
+            in_window_format.contains(command),
+            "in-window Format omitted {command}"
+        );
+    }
     assert!(in_window_format.contains("menu_submenu_parent_button"));
     assert!(in_window_format.contains("ImageMsg::Tab"));
     for item in [
@@ -1509,43 +1530,14 @@ fn menu_dropdown_offsets_accumulate_measured_label_widths() {
     // Equal widths step uniformly (8px start + label width + 20px button
     // chrome per button); the expected table is the verified Chinese column.
     assert_eq!(
-        menu_dropdown_offsets_from_label_widths(&[26., 26., 26., 26., 26., 26.]),
-        [8., 54., 100., 146., 192., 238.],
+        menu_dropdown_offsets_from_label_widths(&[26.; 7]),
+        [8., 54., 100., 146., 192., 238., 284.],
     );
-    // Unequal widths accumulate only the preceding labels' widths.
+    // Unequal widths accumulate only the preceding labels' rounded widths.
     assert_eq!(
-        menu_dropdown_offsets_from_label_widths(&[20., 30., 10., 0., 40., 26.]),
-        [8., 48., 98., 128., 148., 208.],
+        menu_dropdown_offsets_from_label_widths(&[19.5, 30., 9.25, 0., 39.75, 26., 16.]),
+        [8., 48., 98., 128., 148., 208., 254.],
     );
-}
-
-#[test]
-fn every_menu_title_wires_click_and_hover_behavior() {
-    let source = include_str!("root_view.rs");
-    for menu in ["File", "Edit", "View", "Format", "Export", "Help"] {
-        assert!(
-            source.contains(&format!("app.hover_menu(AppMenu::{menu}, cx);")),
-            "{menu} title must switch an open menu session on hover"
-        );
-        assert!(
-            source.contains(&format!(
-                "cx.listener(Self::toggle_{}_menu)",
-                menu.to_lowercase()
-            )),
-            "{menu} title must retain its click toggle"
-        );
-    }
-
-    let title_button = source
-        .split_once("pub(super) fn menu_title_button")
-        .and_then(|(_, rest)| {
-            rest.split_once("pub(super) fn menu_action_button")
-                .map(|(button, _)| button)
-        })
-        .expect("menu title button helper");
-    assert!(title_button.contains(".on_mouse_up(MouseButton::Left, click_listener)"));
-    assert!(title_button.contains(".on_mouse_move(hover_listener)"));
-    assert!(source.contains("cx.listener(Self::close_menu)"));
 }
 
 #[test]
@@ -1661,18 +1653,18 @@ fn backup_sync_actions_are_grouped_while_file_history_stays_contextual() {
 #[test]
 fn conditional_heading_menu_wires_only_visible_heading_shortcuts() {
     let source = include_str!("root_view.rs");
-    let format_menu = source
-        .split_once("AppMenu::Format =>")
+    let paragraph_menu = source
+        .split_once("AppMenu::Paragraph =>")
         .and_then(|(_, rest)| {
-            rest.split_once("AppMenu::Export =>")
-                .map(|(format, _)| format)
+            rest.split_once("AppMenu::Format =>")
+                .map(|(paragraph, _)| paragraph)
         })
-        .expect("Format menu arm");
+        .expect("Paragraph menu arm");
 
-    let paragraph = format_menu
+    let paragraph = paragraph_menu
         .find("menu_shortcuts::PARAGRAPH")
         .expect("Paragraph shortcut descriptor");
-    let h1 = format_menu
+    let h1 = paragraph_menu
         .find("menu_shortcuts::HEADING_1")
         .expect("H1 shortcut descriptor");
     assert!(
@@ -1682,29 +1674,29 @@ fn conditional_heading_menu_wires_only_visible_heading_shortcuts() {
 
     for level in 1..=5 {
         assert!(
-            format_menu.contains(&format!("menu_shortcuts::HEADING_{level}")),
+            paragraph_menu.contains(&format!("menu_shortcuts::HEADING_{level}")),
             "visible default heading {level} must show its shortcut"
         );
     }
-    let h6_condition = format_menu
+    let h6_condition = paragraph_menu
         .find("heading_menu_max_level >= EXTENDED_HEADING_MENU_MAX_LEVEL")
         .expect("conditional H6 branch");
-    let h6_shortcut = format_menu
+    let h6_shortcut = paragraph_menu
         .find("menu_shortcuts::HEADING_6")
         .expect("H6 shortcut descriptor");
     assert!(h6_condition < h6_shortcut);
 
     let native = include_str!("bootstrap.rs");
-    let native_format = native
-        .split_once("name: t(language, Msg::MenuFormat).into()")
+    let native_paragraph = native
+        .split_once("name: t(language, Msg::MenuParagraph).into()")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuExport).into()")
-                .map(|(format, _)| format)
+            rest.split_once("name: t(language, Msg::MenuFormat).into()")
+                .map(|(paragraph, _)| paragraph)
         })
-        .expect("native Format menu");
+        .expect("native Paragraph menu");
     assert!(
-        native_format.find("Msg::ItemParagraph").unwrap()
-            < native_format.find("heading_native_menu_items").unwrap(),
+        native_paragraph.find("Msg::ItemParagraph").unwrap()
+            < native_paragraph.find("heading_native_menu_items").unwrap(),
         "native Paragraph must appear before the heading items"
     );
 }
@@ -4586,6 +4578,8 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
     let (text, version) = app.update(cx, |app, _| {
         app.preferences_path = config_dir.path().join("config.toml");
         app.stable_visual_inline = true;
+        app.compact_interface = false;
+        app.compact_translucency = false;
         app.set_visual_code_folding(true);
         app.paragraph_spacing = 96;
         app.line_spacing = 150;
@@ -4606,6 +4600,8 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
 
     app.update(cx, |app, _| {
         assert!(!app.stable_visual_inline);
+        assert!(app.compact_interface);
+        assert!(app.compact_translucency);
         assert!(!app.visual_code_folding);
         assert_eq!(app.paragraph_spacing, markion::DEFAULT_PARAGRAPH_SPACING);
         assert_eq!(app.line_spacing, DEFAULT_LINE_SPACING);

@@ -2097,6 +2097,11 @@ impl MarkdownDocument {
                 | MarkdownFormat::Italic
                 | MarkdownFormat::InlineCode
                 | MarkdownFormat::Strikethrough
+                | MarkdownFormat::Underline
+                | MarkdownFormat::InlineMath
+                | MarkdownFormat::Superscript
+                | MarkdownFormat::Subscript
+                | MarkdownFormat::ClearFormatting
                 | MarkdownFormat::Link
         );
         if let Some(table_range) = self.table_range_at(range.start) {
@@ -2125,7 +2130,24 @@ impl MarkdownDocument {
         match format {
             MarkdownFormat::Bold => self.wrap_inline(range, "**", "**", "bold"),
             MarkdownFormat::Italic => self.wrap_inline(range, "*", "*", "italic"),
+            MarkdownFormat::Underline => self.wrap_single_line_style(range, "<u>", "</u>", "text"),
             MarkdownFormat::InlineCode => self.wrap_inline_code(range),
+            MarkdownFormat::InlineMath => self.wrap_single_line_style(range, "$", "$", "x"),
+            MarkdownFormat::Superscript => {
+                self.wrap_single_line_style(range, "<sup>", "</sup>", "2")
+            }
+            MarkdownFormat::Subscript => self.wrap_single_line_style(range, "<sub>", "</sub>", "2"),
+            MarkdownFormat::ClearFormatting => {
+                let Some((source_range, replacement, selection)) = visual::clear_inline_formatting(
+                    &self.text,
+                    &self.visual_blocks_shared(),
+                    range.clone(),
+                ) else {
+                    return range;
+                };
+                self.apply_current_range(MutationOrigin::MarkdownFormat, source_range, replacement);
+                selection
+            }
             MarkdownFormat::Strikethrough => self.wrap_inline(range, "~~", "~~", "text"),
             MarkdownFormat::Link => self.wrap_link(range, false),
             MarkdownFormat::Image => self.wrap_link(range, true),
@@ -2605,6 +2627,28 @@ impl MarkdownDocument {
         let inner_end = inner_start + inner.len();
         self.apply_current_range(MutationOrigin::MarkdownFormat, range, &replacement);
         inner_start..inner_end
+    }
+
+    fn wrap_single_line_style(
+        &mut self,
+        range: Range<usize>,
+        open: &str,
+        close: &str,
+        placeholder: &str,
+    ) -> Range<usize> {
+        let selected = &self.text[range.clone()];
+        if selected.contains(['\r', '\n']) {
+            return range;
+        }
+        if selected.is_empty() {
+            return self.wrap_inline(range, open, close, placeholder);
+        }
+        let content = selected.trim();
+        if content.is_empty() {
+            return range;
+        }
+        let start = range.start + selected.len() - selected.trim_start().len();
+        self.wrap_inline(start..start + content.len(), open, close, placeholder)
     }
 
     fn wrap_inline(
@@ -10676,6 +10720,51 @@ Intro.
     }
 
     #[test]
+    fn additional_inline_commands_wrap_source_and_select_the_payload() {
+        for (action, open, close) in [
+            (MarkdownFormat::Underline, "<u>", "</u>"),
+            (MarkdownFormat::Strikethrough, "~~", "~~"),
+            (MarkdownFormat::InlineMath, "$", "$"),
+            (MarkdownFormat::Superscript, "<sup>", "</sup>"),
+            (MarkdownFormat::Subscript, "<sub>", "</sub>"),
+        ] {
+            let mut document = MarkdownDocument::from_text("a 世界 b");
+            let selected = 2..2 + "世界".len();
+            let payload = document.apply_markdown_format(selected, action);
+            assert_eq!(document.text(), format!("a {open}世界{close} b"));
+            assert_eq!(&document.text()[payload.clone()], "世界");
+            let restored = document.apply_markdown_format(payload, action);
+            assert_eq!(document.text(), "a 世界 b");
+            assert_eq!(&document.text()[restored], "世界");
+        }
+        let mut document = MarkdownDocument::from_text("甲\n乙");
+        let range = 0..document.text().len();
+        document.apply_markdown_format(range, MarkdownFormat::InlineMath);
+        assert_eq!(document.text(), "甲\n乙");
+        let end = document.text().len();
+        let selected = document.apply_markdown_format(end..end, MarkdownFormat::InlineMath);
+        assert_eq!(&document.text()[selected], "x");
+    }
+
+    #[test]
+    fn clearing_inline_styles_keeps_structural_and_semantic_markup() {
+        let source = "# **outer _内层_** <u>under</u> ~~strike~~ <sup>2</sup> H~2~O ==point== \x60*literal*\x60 [link](https://example.com) $x^2$ ![pic](img.png)\r\n\r\n\x60\x60\x60text\r\n**raw**\r\n\x60\x60\x60";
+        let expected = "# outer 内层 under strike 2 H2O point \\*literal\\* [link](https://example.com) $x^2$ ![pic](img.png)\r\n\r\n\x60\x60\x60text\r\n**raw**\r\n\x60\x60\x60";
+        let mut document = MarkdownDocument::from_text(source);
+        let selection =
+            document.apply_markdown_format(0..source.len(), MarkdownFormat::ClearFormatting);
+        assert_eq!(document.text(), expected);
+        assert_eq!(selection, 0..expected.len());
+
+        let mut document = MarkdownDocument::from_text("**甲乙** _later_");
+        let caret = " **甲".len() - 1;
+        let selection =
+            document.apply_markdown_format(caret..caret, MarkdownFormat::ClearFormatting);
+        assert_eq!(document.text(), "甲乙 _later_");
+        assert_eq!(selection, "甲".len().."甲".len());
+    }
+
+    #[test]
     fn preferences_parse_save_and_load_roundtrip() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("config.toml");
@@ -10698,6 +10787,8 @@ Intro.
             rendered_font_family: Some("Georgia".to_string()),
             code_font_family: None,
             heading_menu_max_level: EXTENDED_HEADING_MENU_MAX_LEVEL,
+            compact_interface: false,
+            compact_translucency: false,
             sync_scroll: true,
             show_hidden_files: true,
             stable_visual_inline: true,
@@ -10746,6 +10837,8 @@ Intro.
         assert!(written.contains("[git]"));
         assert!(written.contains("background_check = true"));
         assert!(written.contains("heading_menu_max_level = 6"));
+        assert!(written.contains("compact_interface = false"));
+        assert!(written.contains("compact_translucency = false"));
         assert!(written.contains("sync_scroll = true"));
         assert!(written.contains("stable_visual_inline = true"));
         assert!(written.contains("markdown_auto_pair = false"));
@@ -10762,6 +10855,8 @@ Intro.
         assert_eq!(parsed.custom_theme, None);
         assert_eq!(parsed.language, "en");
         assert!(!parsed.preview_adaptive_width);
+        assert!(parsed.compact_interface);
+        assert!(parsed.compact_translucency);
         assert!(parsed.markdown_auto_pair);
         assert_eq!(parsed.editor_font_size, DEFAULT_EDITOR_FONT_SIZE);
         assert_eq!(parsed.rendered_font_size, DEFAULT_RENDERED_FONT_SIZE);

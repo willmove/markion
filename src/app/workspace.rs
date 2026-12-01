@@ -408,6 +408,10 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.compact_interface && self.dismiss_application_menu() {
+            cx.notify();
+            return;
+        }
         if self.examples_gallery.is_some() {
             self.close_examples_gallery(window, cx);
             return;

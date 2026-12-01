@@ -173,10 +173,13 @@ cc = { path = "vendor/cc-rs" }
 cargo-packager-updater = "0.2.3"
 tempfile = "3.20"
 
-# Process footprint counters for memory diagnostics (matches gpui's windows 0.61).
+# Native window backdrops and process footprint counters (matches gpui's windows 0.61).
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_UI_Controls",
+    "Win32_UI_WindowsAndMessaging",
     "Win32_Storage_FileSystem",
     "Win32_System_ProcessStatus",
     "Win32_System_Threading",

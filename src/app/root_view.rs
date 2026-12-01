@@ -1,3 +1,4 @@
+use super::compact_chrome::{COMPACT_BAR_HEIGHT, COMPACT_MENU_LEFT};
 use super::window_controls;
 use super::*;
 use crate::ui::icon::IconKind;
@@ -27,7 +28,10 @@ impl Render for MarkionApp {
         self.discard_stale_visual_menus();
         // Dropdown anchors follow the rendered labels; re-measure only when
         // the interface language changed since the cached table was built.
-        self.ensure_menu_dropdown_offsets(window);
+        if !self.compact_interface {
+            self.ensure_menu_dropdown_offsets(window);
+        }
+        self.sync_compact_backdrop(window);
         // Data-text documents have no Markdown derivation, so every non-source
         // view mode clamps to Edit for this render. The stored app-level mode
         // is untouched: switching back to a Markdown/plain-text tab resumes it.
@@ -283,6 +287,24 @@ impl Render for MarkionApp {
             .max(120.0)
             .min(520.0));
         let selection_toolbar = self.selection_toolbar_presentation();
+        let compact_menu_viewport = self
+            .compact_interface
+            .then(|| window_controls::content_viewport_size(window));
+        let main_menu = self.active_menu.filter(|menu| {
+            if !self.compact_interface {
+                return true;
+            }
+            match menu {
+                AppMenu::All => false,
+                AppMenu::File => {
+                    !(self.open_recent_submenu_open
+                        || self.backup_sync_submenu_open
+                        || self.advanced_git_submenu_open)
+                }
+                AppMenu::Format => !self.format_images_submenu_open,
+                _ => true,
+            }
+        });
 
         div()
             .size_full()
@@ -298,7 +320,7 @@ impl Render for MarkionApp {
         div()
             .size_full()
             .relative()
-            .bg(palette.app_bg)
+            .when(!self.compact_uses_window_backdrop(), |inner| inner.bg(palette.app_bg))
             // The rounded silhouette: corner pixels stay unpainted so the
             // transparent CSD surface shows the desktop through them.
             .rounded_tl(csd_radii.top_left)
@@ -433,6 +455,12 @@ impl Render for MarkionApp {
                     .on_action(cx.listener(Self::bold))
                     .on_action(cx.listener(Self::italic))
                     .on_action(cx.listener(Self::inline_code))
+                    .on_action(cx.listener(Self::underline))
+                    .on_action(cx.listener(Self::strikethrough))
+                    .on_action(cx.listener(Self::inline_math))
+                    .on_action(cx.listener(Self::superscript))
+                    .on_action(cx.listener(Self::subscript))
+                    .on_action(cx.listener(Self::clear_formatting))
                     .on_action(cx.listener(Self::insert_link))
                     .on_action(cx.listener(Self::insert_image))
                     .on_action(cx.listener(Self::paragraph))
@@ -459,7 +487,9 @@ impl Render for MarkionApp {
             })
             .flex()
             .flex_col()
-            .child(
+            .child(if self.compact_interface {
+                self.compact_row(csd_radii, csd_drag, csd_controls, cx)
+            } else {
                 div().h(px(28.)).child(
                     div()
                         .h(px(28.))
@@ -480,64 +510,24 @@ impl Render for MarkionApp {
                                 .rounded_tl(csd_radii.top_left)
                                 .rounded_tr(csd_radii.top_right)
                         })
-                        .child(menu_title_button(
-                            self.tr(Msg::MenuFile),
-                            self.active_menu == Some(AppMenu::File),
-                            palette,
-                            cx.listener(Self::toggle_file_menu),
-                            cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                                app.hover_menu(AppMenu::File, cx);
-                            }),
-                        ))
-                        .child(menu_title_button(
-                            self.tr(Msg::MenuEdit),
-                            self.active_menu == Some(AppMenu::Edit),
-                            palette,
-                            cx.listener(Self::toggle_edit_menu),
-                            cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                                app.hover_menu(AppMenu::Edit, cx);
-                            }),
-                        ))
-                        .child(menu_title_button(
-                            self.tr(Msg::MenuView),
-                            self.active_menu == Some(AppMenu::View),
-                            palette,
-                            cx.listener(Self::toggle_view_menu),
-                            cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                                app.hover_menu(AppMenu::View, cx);
-                            }),
-                        ))
-                        .child(menu_title_button(
-                            self.tr(Msg::MenuFormat),
-                            self.active_menu == Some(AppMenu::Format),
-                            palette,
-                            cx.listener(Self::toggle_format_menu),
-                            cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                                app.hover_menu(AppMenu::Format, cx);
-                            }),
-                        ))
-                        .child(menu_title_button(
-                            self.tr(Msg::MenuExport),
-                            self.active_menu == Some(AppMenu::Export),
-                            palette,
-                            cx.listener(Self::toggle_export_menu),
-                            cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                                app.hover_menu(AppMenu::Export, cx);
-                            }),
-                        ))
-                        .child(menu_title_button(
-                            self.tr(Msg::MenuHelp),
-                            self.active_menu == Some(AppMenu::Help),
-                            palette,
-                            cx.listener(Self::toggle_help_menu),
-                            cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                                app.hover_menu(AppMenu::Help, cx);
-                            }),
-                        ))
+                        .children(MENU_BAR_CATEGORIES.into_iter().map(|(menu, msg)| {
+                            menu_title_button(
+                                self.tr(msg),
+                                self.active_menu == Some(menu),
+                                palette,
+                                cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+                                    app.toggle_menu(menu, cx);
+                                }),
+                                cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
+                                    app.hover_menu(menu, cx);
+                                }),
+                            )
+                            .debug_selector(move || format!("standard-menu-title-{}", menu.index()))
+                        }))
                         .when_some(csd_drag, |row, drag| row.child(drag))
                         .when_some(csd_controls, |row, controls| row.child(controls)),
-                ),
-            )
+                )
+            })
             .child(
                 div()
                     .id("workspace-row")
@@ -577,7 +567,10 @@ impl Render for MarkionApp {
                             .min_h_0()
                             .flex()
                             .flex_col()
-                            .child(self.tab_bar_view(cx))
+                            .when(self.compact_interface, |column| column.bg(palette.app_bg))
+                            .when(!self.compact_interface, |column| {
+                                column.child(self.tab_bar_view(cx))
+                            })
                             // A tab-bar Rename reuses the file-tree name
                             // prompt, whose inline field normally renders at
                             // the top of the tree panel. When that panel is
@@ -635,7 +628,7 @@ impl Render for MarkionApp {
                                     window.scale_factor(),
                                     typography,
                                     self.resolved_font_families.rendered.clone(),
-                                    document_tab_band_visible(self.tabs.len()),
+                                    !self.compact_interface && document_tab_band_visible(self.tabs.len()),
                                     constrain_read_preview,
                                     cx,
                                 )
@@ -651,7 +644,7 @@ impl Render for MarkionApp {
                                             .bg(palette.surface_bg)
                                             .border_1()
                                             .when(
-                                                document_tab_band_visible(self.tabs.len()),
+                                                !self.compact_interface && document_tab_band_visible(self.tabs.len()),
                                                 |style| style.border_t_0(),
                                             )
                                             .border_color(palette.border)
@@ -768,7 +761,7 @@ impl Render for MarkionApp {
                                             )
                                             .border_1()
                                             .when(
-                                                document_tab_band_visible(self.tabs.len()),
+                                                !self.compact_interface && document_tab_band_visible(self.tabs.len()),
                                                 |style| style.border_t_0(),
                                             )
                                             .border_color(palette.border)
@@ -871,6 +864,12 @@ impl Render for MarkionApp {
                 div()
                     .h(px(28.))
                     .px_4()
+                    .when(self.compact_interface, |row| {
+                        row.bg(self.secondary_panel_background(palette))
+                            .rounded_bl(csd_radii.bottom_left)
+                            .rounded_br(csd_radii.bottom_right)
+                            .on_mouse_down(MouseButton::Left, cx.listener(Self::close_menu))
+                    })
                     .border_t_1()
                     .border_color(palette.border)
                     .text_size(px(12.))
@@ -889,6 +888,7 @@ impl Render for MarkionApp {
                     )
                     .child(git_panel::workspace_entry(self, cx))
                     .child(ai_panel::entry_view(self, cx))
+                    .when(!self.compact_interface, |row| row.child(self.outline_toggle_button(cx)))
                     .child(
                         div()
                             .debug_selector(|| "status-bar-context".to_string())
@@ -918,8 +918,13 @@ impl Render for MarkionApp {
                             }),
                     ),
             )
+            .when_some(
+                compact_menu_viewport.filter(|_| self.active_menu.is_some()),
+                |root, viewport| root.child(compact_menu_categories(self, viewport, cx)),
+            )
             .child(active_menu_dropdown(
-                self.active_menu,
+                main_menu,
+                compact_menu_viewport,
                 self.language,
                 &self.menu_dropdown_offsets,
                 self.heading_menu_max_level,
@@ -937,6 +942,7 @@ impl Render for MarkionApp {
                         self.session.recent_files.clone(),
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
                         AppMenu::File.dropdown_width(self.language),
+                        compact_menu_viewport,
                         palette,
                         cx,
                     ))
@@ -949,6 +955,7 @@ impl Render for MarkionApp {
                         self.language,
                         AppMenu::Format.dropdown_left(&self.menu_dropdown_offsets),
                         AppMenu::Format.dropdown_width(self.language),
+                        compact_menu_viewport,
                         &self.shortcut_overrides,
                         palette,
                         cx,
@@ -962,6 +969,7 @@ impl Render for MarkionApp {
                         self.language,
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
                         AppMenu::File.dropdown_width(self.language),
+                        compact_menu_viewport,
                         !active_is_image,
                         &self.shortcut_overrides,
                         palette,
@@ -976,6 +984,7 @@ impl Render for MarkionApp {
                         self.language,
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
                         AppMenu::File.dropdown_width(self.language),
+                        compact_menu_viewport,
                         &self.shortcut_overrides,
                         palette,
                         cx,
@@ -2872,7 +2881,12 @@ pub(super) fn search_panel_view(
     let can_navigate = matches!(app.search_result, SearchResultState::Ready);
     let can_replace = can_navigate && app.replace_visible;
     let invalid = matches!(app.search_result, SearchResultState::InvalidPattern(_));
-    let top = px(36. + document_tab_band_height(app.tabs.len()));
+    let top = px(8.
+        + if app.compact_interface {
+            COMPACT_BAR_HEIGHT
+        } else {
+            28. + document_tab_band_height(app.tabs.len())
+        });
     let viewport = window_controls::content_viewport_size(window);
     let moved_width = px(SEARCH_OVERLAY_MAX_WIDTH)
         .min(viewport.width - px(2. * SEARCH_OVERLAY_MARGIN))
@@ -3642,7 +3656,7 @@ fn name_editor_row_view(
     icon_kind: IconKind,
     tree_content_width: f32,
 ) -> Div {
-    let palette = app.palette();
+    let palette = app.chrome_item_palette(app.palette());
     let text_color = palette.active_text;
     div()
         .ml(px(depth as f32 * 12.))
@@ -3718,7 +3732,7 @@ fn file_tree_rows(
     selected_path: &Option<PathBuf>,
     tree_content_width: f32,
 ) -> Vec<AnyElement> {
-    let palette = app.palette();
+    let palette = app.chrome_item_palette(app.palette());
     let app_entity = cx.entity();
     let pending = app.pending_name_input.as_ref();
     let drag_enabled = pending.is_none();
@@ -3994,7 +4008,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
     let background_app_entity = app_entity.clone();
     let header_drop_entity = app_entity.clone();
     let pad_drop_entity = app_entity.clone();
-    let drop_highlight = palette.active_bg;
+    let drop_highlight = app.chrome_item_palette(palette).active_bg;
     let workspace_root = app.workspace_root.clone();
     let header_root = workspace_root.clone();
     let pad_root = workspace_root.clone();
@@ -4051,7 +4065,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                         .rounded_md()
                         .text_size(px(13.))
                         .text_color(palette.text)
-                        .hover(move |style| style.bg(palette.active_bg))
+                        .hover(move |style| style.bg(drop_highlight))
                         // Keep workspace-row close_menu from eating the toggle
                         // mouse-down when the switcher is already open (otherwise
                         // down closes and up re-opens).
@@ -4285,6 +4299,7 @@ pub(super) fn reveal_in_system_file_manager(path: &Path, select_file: bool) -> i
 
 pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Div {
     let palette = app.palette();
+    let item_palette = app.chrome_item_palette(palette);
     let tab = app.active_tab();
     // Data documents never derive Markdown structure: an empty outline keeps
     // the panel blank for them instead of parsing `#` comments as headings
@@ -4322,9 +4337,9 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
                         let offset = heading.offset;
                         let title = heading.title.clone();
                         let background = if row.active {
-                            palette.active_bg
+                            item_palette.active_bg
                         } else {
-                            palette.panel_bg
+                            item_palette.panel_bg
                         };
                         let text_color = if row.active {
                             palette.active_text
@@ -4349,7 +4364,7 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
                                 .justify_center()
                                 .rounded_sm()
                                 .cursor_pointer()
-                                .hover(move |style| style.bg(palette.surface_bg))
+                                .hover(move |style| style.bg(item_palette.surface_bg))
                                 .child(crate::ui::icon::icon(
                                     icon,
                                     OUTLINE_DISCLOSURE_ICON_SIZE,
@@ -4387,7 +4402,7 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
                             .text_size(px(12.))
                             .line_height(px(OUTLINE_ROW_LINE_HEIGHT))
                             .text_color(text_color)
-                            .hover(move |style| style.bg(palette.active_bg))
+                            .hover(move |style| style.bg(item_palette.active_bg))
                             .child(disclosure)
                             .child(
                                 div()
@@ -4437,6 +4452,7 @@ fn sidebar_panel_view(
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let palette = app.palette();
+    let item_palette = app.chrome_item_palette(palette);
     let app_entity = cx.entity();
     let sidebar_width = if right_outline {
         app.outline_width
@@ -4453,9 +4469,9 @@ fn sidebar_panel_view(
     let files_active = active_tab == SidebarTab::Files;
     let outline_active = active_tab == SidebarTab::Outline;
     let files_bg = if files_active {
-        palette.active_bg
+        item_palette.active_bg
     } else {
-        palette.panel_bg
+        item_palette.panel_bg
     };
     let files_text = if files_active {
         palette.active_text
@@ -4463,16 +4479,16 @@ fn sidebar_panel_view(
         palette.text
     };
     let outline_bg = if outline_active {
-        palette.active_bg
+        item_palette.active_bg
     } else {
-        palette.panel_bg
+        item_palette.panel_bg
     };
     let outline_text = if outline_active {
         palette.active_text
     } else {
         palette.text
     };
-    let hover_bg = palette.active_bg;
+    let hover_bg = item_palette.active_bg;
 
     div()
         .debug_selector(move || {
@@ -4490,7 +4506,7 @@ fn sidebar_panel_view(
         .when(right_outline, |style| style.border_l_1())
         .when(!right_outline, |style| style.border_r_1())
         .border_color(palette.border)
-        .bg(palette.panel_bg)
+        .bg(app.secondary_panel_background(palette))
         .flex()
         .flex_col()
         // NOTE: `.hidden()` must come *after* `.flex()`/`.flex_col()`. In GPUI
@@ -5311,7 +5327,7 @@ pub(super) fn menu_title_button(
     palette: ThemePalette,
     click_listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
     hover_listener: impl Fn(&MouseMoveEvent, &mut Window, &mut App) + 'static,
-) -> impl IntoElement {
+) -> Div {
     let background = if active {
         palette.active_bg
     } else {
@@ -5441,34 +5457,40 @@ pub(super) fn heading_native_menu_items(language: Language, max_level: u8) -> Ve
         .collect()
 }
 
-pub(super) fn active_menu_dropdown(
-    menu: Option<AppMenu>,
-    language: Language,
-    menu_offsets: &[f32; 6],
-    heading_menu_max_level: u8,
-    shortcut_overrides: &BTreeMap<String, String>,
-    document_actions_enabled: bool,
-    docx_import_in_progress: bool,
+fn application_menu_panel(
+    id: ElementId,
+    left: Pixels,
+    top: Pixels,
+    width: Pixels,
+    compact_layout: Option<(Size<Pixels>, bool)>,
     palette: ThemePalette,
-    cx: &mut Context<MarkionApp>,
-) -> impl IntoElement {
-    let Some(menu) = menu else {
-        return div()
-            .absolute()
-            .top(px(28.))
-            .left(px(0.))
-            .w(px(0.))
-            .h(px(0.));
+) -> Stateful<Div> {
+    let (left, top, width) = if let Some((viewport, command_column)) = compact_layout {
+        let category_width = (viewport.width / 3.).min(px(198.));
+        let left = px(COMPACT_MENU_LEFT)
+            + if command_column {
+                category_width
+            } else {
+                px(0.)
+            };
+        let available = (viewport.width - left - px(COMPACT_MENU_LEFT)).max(px(0.));
+        let width = if command_column {
+            width
+        } else {
+            category_width
+        };
+        (left, px(COMPACT_BAR_HEIGHT), width.min(available))
+    } else {
+        (left, top, width)
     };
 
-    let panel = div()
+    div()
+        .id(id)
         .absolute()
-        .top(px(28.))
-        .left(menu.dropdown_left(menu_offsets))
-        .w(menu.dropdown_width(language))
-        // Without occlude the dropdown does not capture mouse hits, so clicks
-        // fall through to the content underneath (which closes the menu) and
-        // the item's action is never dispatched.
+        .top(top)
+        .left(left)
+        .w(width)
+        // Capture mouse hits ahead of the workspace's click-away handler.
         .occlude()
         .py_1()
         .border_1()
@@ -5478,7 +5500,92 @@ pub(super) fn active_menu_dropdown(
         .text_color(palette.text)
         .shadow_md()
         .flex()
-        .flex_col();
+        .flex_col()
+        .when_some(compact_layout, |panel, (viewport, _)| {
+            panel
+                .max_h((viewport.height - top - px(8.)).max(px(0.)))
+                .overflow_y_scroll()
+        })
+}
+
+fn compact_menu_categories(
+    app: &MarkionApp,
+    viewport: Size<Pixels>,
+    cx: &mut Context<MarkionApp>,
+) -> Stateful<Div> {
+    let palette = app.palette();
+    application_menu_panel(
+        "compact-menu-categories".into(),
+        px(0.),
+        px(0.),
+        px(0.),
+        Some((viewport, false)),
+        palette,
+    )
+    .debug_selector(|| "compact-menu-categories".to_string())
+    .children(MENU_BAR_CATEGORIES.into_iter().map(|(category, msg)| {
+        menu_submenu_parent_button(
+            app.tr(msg),
+            palette,
+            cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
+                app.hover_menu(category, cx);
+            }),
+            cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+                app.hover_menu(category, cx);
+            }),
+        )
+        .when(app.active_menu == Some(category), |row| {
+            row.bg(palette.active_bg)
+        })
+        .debug_selector(move || format!("compact-menu-category-{}", category.index()))
+    }))
+}
+
+fn compact_menu_back_row(
+    label: &'static str,
+    menu: AppMenu,
+    palette: ThemePalette,
+    cx: &mut Context<MarkionApp>,
+) -> Div {
+    menu_action_button(
+        format!("‹  {label}"),
+        None,
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+            app.dismiss_application_menu();
+            app.active_menu = Some(menu);
+            cx.notify();
+        }),
+    )
+    .debug_selector(|| "compact-menu-back".to_string())
+}
+
+pub(super) fn active_menu_dropdown(
+    menu: Option<AppMenu>,
+    compact_viewport: Option<Size<Pixels>>,
+    language: Language,
+    menu_offsets: &[f32; 7],
+    heading_menu_max_level: u8,
+    shortcut_overrides: &BTreeMap<String, String>,
+    document_actions_enabled: bool,
+    docx_import_in_progress: bool,
+    palette: ThemePalette,
+    cx: &mut Context<MarkionApp>,
+) -> impl IntoElement {
+    let Some(menu) = menu else {
+        return div().id("closed-app-menu").hidden();
+    };
+
+    let compact = compact_viewport.is_some();
+    let panel = application_menu_panel(
+        ElementId::named_usize("app-menu", menu.index()),
+        menu.dropdown_left(menu_offsets),
+        px(28.),
+        menu.dropdown_width(language),
+        compact_viewport.map(|viewport| (viewport, true)),
+        palette,
+    )
+    .debug_selector(|| "application-menu-panel".to_string());
 
     // Menu items call their handler directly via cx.listener, exactly like the
     // menu-bar title buttons. Dispatching through window.dispatch_action here
@@ -5495,6 +5602,9 @@ pub(super) fn active_menu_dropdown(
                 $shortcut,
                 palette,
                 cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+                    if compact && app.dismiss_application_menu() {
+                        cx.notify();
+                    }
                     app.$method(&$action, window, cx);
                 }),
             )
@@ -5522,6 +5632,7 @@ pub(super) fn active_menu_dropdown(
     }
 
     match menu {
+        AppMenu::All => panel,
         AppMenu::File => panel
             .child(file_action_item!(
                 Msg::ItemNew,
@@ -5557,8 +5668,10 @@ pub(super) fn active_menu_dropdown(
             .child(menu_submenu_parent_button(
                 t(language, Msg::ItemOpenRecent),
                 palette,
-                cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                    app.open_open_recent_submenu(cx);
+                cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
+                    if !compact {
+                        app.open_open_recent_submenu(cx);
+                    }
                 }),
                 cx.listener(|app, _: &MouseUpEvent, _, cx| {
                     app.toggle_open_recent_submenu(cx);
@@ -5586,8 +5699,10 @@ pub(super) fn active_menu_dropdown(
             .child(menu_submenu_parent_button(
                 git_t(language, GitMsg::BackupAndSync),
                 palette,
-                cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                    app.open_backup_sync_submenu(cx);
+                cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
+                    if !compact {
+                        app.open_backup_sync_submenu(cx);
+                    }
                 }),
                 cx.listener(|app, _: &MouseUpEvent, _, cx| {
                     app.toggle_backup_sync_submenu(cx);
@@ -5596,8 +5711,10 @@ pub(super) fn active_menu_dropdown(
             .child(menu_submenu_parent_button(
                 git_t(language, GitMsg::AdvancedGitTools),
                 palette,
-                cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                    app.open_advanced_git_submenu(cx);
+                cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
+                    if !compact {
+                        app.open_advanced_git_submenu(cx);
+                    }
                 }),
                 cx.listener(|app, _: &MouseUpEvent, _, cx| {
                     app.toggle_advanced_git_submenu(cx);
@@ -5830,52 +5947,20 @@ pub(super) fn active_menu_dropdown(
                 CycleTheme,
                 menu_shortcuts::CYCLE_THEME
             )),
-        AppMenu::Format if !document_actions_enabled => {
+        AppMenu::Paragraph | AppMenu::Format if !document_actions_enabled => {
             panel.child(image_action_unavailable_menu_row(language, palette))
         }
-        AppMenu::Format => {
+        AppMenu::Paragraph => {
             let with_core_headings = panel
-                .child(action_item!(
-                    Msg::ItemBold,
-                    bold,
-                    Bold,
-                    menu_shortcuts::BOLD
-                ))
-                .child(action_item!(
-                    Msg::ItemItalic,
-                    italic,
-                    Italic,
-                    menu_shortcuts::ITALIC
-                ))
-                .child(action_item!(
-                    Msg::ItemInlineCode,
-                    inline_code,
-                    InlineCode,
-                    menu_shortcuts::INLINE_CODE
-                ))
-                .child(action_item!(
-                    Msg::ItemLink,
-                    insert_link,
-                    InsertLink,
-                    menu_shortcuts::INSERT_LINK
-                ))
-                .child(menu_submenu_parent_button(
-                    image_t(language, ImageMsg::Tab),
-                    palette,
-                    cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-                        app.open_format_images_submenu(cx);
-                    }),
-                    cx.listener(|app, _: &MouseUpEvent, _, cx| {
-                        app.toggle_format_images_submenu(cx);
-                    }),
-                ))
-                .child(menu_separator(palette))
-                .child(action_item!(
-                    Msg::ItemParagraph,
-                    paragraph,
-                    Paragraph,
-                    menu_shortcuts::PARAGRAPH
-                ))
+                .child(
+                    action_item!(
+                        Msg::ItemParagraph,
+                        paragraph,
+                        Paragraph,
+                        menu_shortcuts::PARAGRAPH
+                    )
+                    .debug_selector(|| "paragraph-menu-first-command".to_string()),
+                )
                 .child(action_item!(
                     Msg::ItemH1,
                     heading1,
@@ -6004,6 +6089,61 @@ pub(super) fn active_menu_dropdown(
                     menu_shortcuts::TABLE_DELETE_COLUMN
                 ))
         }
+        AppMenu::Format => panel
+            .child(action_item!(
+                Msg::ItemBold,
+                bold,
+                Bold,
+                menu_shortcuts::BOLD
+            ))
+            .child(action_item!(
+                Msg::ItemItalic,
+                italic,
+                Italic,
+                menu_shortcuts::ITALIC
+            ))
+            .child(action_item!(Msg::ItemUnderline, underline, Underline))
+            .child(action_item!(
+                Msg::ItemStrikethrough,
+                strikethrough,
+                Strikethrough
+            ))
+            .child(action_item!(
+                Msg::ItemInlineCode,
+                inline_code,
+                InlineCode,
+                menu_shortcuts::INLINE_CODE
+            ))
+            .child(action_item!(Msg::ItemInlineMath, inline_math, InlineMath))
+            .child(action_item!(Msg::ItemSuperscript, superscript, Superscript))
+            .child(action_item!(Msg::ItemSubscript, subscript, Subscript))
+            .child(action_item!(
+                Msg::ItemLink,
+                insert_link,
+                InsertLink,
+                menu_shortcuts::INSERT_LINK
+            ))
+            .child(
+                menu_submenu_parent_button(
+                    image_t(language, ImageMsg::Tab),
+                    palette,
+                    cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
+                        if !compact {
+                            app.open_format_images_submenu(cx);
+                        }
+                    }),
+                    cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                        app.toggle_format_images_submenu(cx);
+                    }),
+                )
+                .debug_selector(|| "format-menu-images".to_string()),
+            )
+            .child(menu_separator(palette))
+            .child(action_item!(
+                Msg::ItemClearFormatting,
+                clear_formatting,
+                ClearFormatting
+            )),
         AppMenu::Export if !document_actions_enabled => {
             panel.child(image_action_unavailable_menu_row(language, palette))
         }
@@ -6128,6 +6268,7 @@ pub(super) fn file_tree_empty_state(
             .child(app.tr(Msg::FileTreeEmptyState).to_string());
     }
 
+    let hover_bg = app.chrome_item_palette(palette).active_bg;
     let fallback = app.tr(Msg::FileTreeWorkspaceFallback).to_string();
     div()
         .flex_1()
@@ -6157,7 +6298,7 @@ pub(super) fn file_tree_empty_state(
                 .rounded_md()
                 .text_size(px(12.))
                 .text_color(palette.text)
-                .hover(|style| style.bg(palette.active_bg))
+                .hover(|style| style.bg(hover_bg))
                 .on_mouse_up(MouseButton::Left, {
                     let root = root.clone();
                     cx.listener(move |app, _: &MouseUpEvent, _window, cx| {
@@ -6175,7 +6316,7 @@ pub(super) fn file_tree_empty_state(
                 .rounded_md()
                 .text_size(px(12.))
                 .text_color(palette.muted)
-                .hover(|style| style.bg(palette.active_bg))
+                .hover(|style| style.bg(hover_bg))
                 .on_mouse_up(
                     MouseButton::Left,
                     cx.listener(|app, _: &MouseUpEvent, window, cx| {
@@ -6267,11 +6408,12 @@ pub(super) fn format_images_submenu_panel(
     language: Language,
     menu_left: Pixels,
     menu_width: Pixels,
+    compact_viewport: Option<Size<Pixels>>,
     shortcut_overrides: &BTreeMap<String, String>,
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
-) -> Div {
-    const SUBMENU_TOP: f32 = 28. + 4. + 4. * 24.;
+) -> Stateful<Div> {
+    const SUBMENU_TOP: f32 = 28. + 4. + 9. * 24.;
     const OVERLAP: f32 = 4.;
     let shortcut_platform = ShortcutPlatform::current();
     let close = |app: &mut MarkionApp| {
@@ -6279,91 +6421,93 @@ pub(super) fn format_images_submenu_panel(
         app.format_images_submenu_open = false;
     };
 
-    div()
-        .absolute()
-        .top(px(SUBMENU_TOP))
-        .left(menu_left + menu_width - px(OVERLAP))
-        .w(px(304.))
-        .occlude()
-        .py_1()
-        .border_1()
-        .border_color(palette.border)
-        .rounded_md()
-        .bg(palette.panel_bg)
-        .text_color(palette.text)
-        .shadow_md()
-        .flex()
-        .flex_col()
-        .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-            app.open_format_images_submenu(cx);
-        }))
-        .child(menu_action_button(
-            t(language, Msg::ItemImage),
-            Some(
-                menu_shortcuts::INSERT_IMAGE.effective_label(shortcut_overrides, shortcut_platform),
-            ),
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.insert_image(&InsertImage, window, cx);
-            }),
-        ))
-        .child(menu_action_button(
-            image_t(language, ImageMsg::InsertFile),
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.insert_image_file(&InsertImageFile, window, cx);
-            }),
-        ))
-        .child(menu_action_button(
-            image_t(language, ImageMsg::InsertUrl),
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.insert_image_url(&InsertImageUrl, window, cx);
-            }),
-        ))
-        .child(menu_separator(palette))
-        .child(menu_action_button(
-            image_t(language, ImageMsg::UploadSelected),
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.upload_selected_image(&UploadSelectedImage, window, cx);
-            }),
-        ))
-        .child(menu_action_button(
-            image_t(language, ImageMsg::SaveSelected),
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.save_selected_image_locally(&SaveSelectedImageLocally, window, cx);
-            }),
-        ))
-        .child(menu_separator(palette))
-        .child(menu_action_button(
-            image_t(language, ImageMsg::UploadDocument),
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.upload_document_images(&UploadDocumentImages, window, cx);
-            }),
-        ))
-        .child(menu_action_button(
-            image_t(language, ImageMsg::SaveDocument),
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.save_document_images_locally(&SaveDocumentImagesLocally, window, cx);
-            }),
-        ))
+    application_menu_panel(
+        "app-submenu-format-images".into(),
+        menu_left + menu_width - px(OVERLAP),
+        px(SUBMENU_TOP),
+        px(304.),
+        compact_viewport.map(|viewport| (viewport, true)),
+        palette,
+    )
+    .debug_selector(|| "app-submenu-format-images".to_string())
+    .when(compact_viewport.is_some(), |panel| {
+        panel
+            .child(compact_menu_back_row(
+                t(language, Msg::MenuFormat),
+                AppMenu::Format,
+                palette,
+                cx,
+            ))
+            .child(menu_separator(palette))
+    })
+    .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
+        app.open_format_images_submenu(cx);
+    }))
+    .child(menu_action_button(
+        t(language, Msg::ItemImage),
+        Some(menu_shortcuts::INSERT_IMAGE.effective_label(shortcut_overrides, shortcut_platform)),
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.insert_image(&InsertImage, window, cx);
+        }),
+    ))
+    .child(menu_action_button(
+        image_t(language, ImageMsg::InsertFile),
+        None,
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.insert_image_file(&InsertImageFile, window, cx);
+        }),
+    ))
+    .child(menu_action_button(
+        image_t(language, ImageMsg::InsertUrl),
+        None,
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.insert_image_url(&InsertImageUrl, window, cx);
+        }),
+    ))
+    .child(menu_separator(palette))
+    .child(menu_action_button(
+        image_t(language, ImageMsg::UploadSelected),
+        None,
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.upload_selected_image(&UploadSelectedImage, window, cx);
+        }),
+    ))
+    .child(menu_action_button(
+        image_t(language, ImageMsg::SaveSelected),
+        None,
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.save_selected_image_locally(&SaveSelectedImageLocally, window, cx);
+        }),
+    ))
+    .child(menu_separator(palette))
+    .child(menu_action_button(
+        image_t(language, ImageMsg::UploadDocument),
+        None,
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.upload_document_images(&UploadDocumentImages, window, cx);
+        }),
+    ))
+    .child(menu_action_button(
+        image_t(language, ImageMsg::SaveDocument),
+        None,
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.save_document_images_locally(&SaveDocumentImagesLocally, window, cx);
+        }),
+    ))
 }
 
 /// Nested Backup and Sync → Advanced Git Tools flyout. The ordinary menu keeps
@@ -6377,11 +6521,12 @@ pub(super) fn backup_sync_submenu_panel(
     language: Language,
     menu_left: Pixels,
     menu_width: Pixels,
+    compact_viewport: Option<Size<Pixels>>,
     document_actions_enabled: bool,
     shortcut_overrides: &BTreeMap<String, String>,
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
-) -> Div {
+) -> Stateful<Div> {
     // Align with the Backup and Sync parent row: menu-bar offset + panel
     // padding + New/Open/Open Folder/Import DOCX + separator + Open Recent +
     // Save/Save As + separator.
@@ -6393,36 +6538,37 @@ pub(super) fn backup_sync_submenu_panel(
         app.backup_sync_submenu_open = false;
     };
 
-    let panel = div()
-        .absolute()
-        .top(px(SUBMENU_TOP))
-        .left(menu_left + menu_width - px(OVERLAP))
-        .w(px(280.))
-        .occlude()
-        .py_1()
-        .border_1()
-        .border_color(palette.border)
-        .rounded_md()
-        .bg(palette.panel_bg)
-        .text_color(palette.text)
-        .shadow_md()
-        .flex()
-        .flex_col()
-        .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-            app.open_backup_sync_submenu(cx);
-        }))
-        .child(menu_action_button(
-            git_t(language, GitMsg::ViewStatus),
-            Some(
-                menu_shortcuts::SHOW_GIT_SYNC
-                    .effective_label(shortcut_overrides, shortcut_platform),
-            ),
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.show_git_sync(&ShowGitSync, window, cx);
-            }),
-        ));
+    let panel = application_menu_panel(
+        "app-submenu-backup-sync".into(),
+        menu_left + menu_width - px(OVERLAP),
+        px(SUBMENU_TOP),
+        px(280.),
+        compact_viewport.map(|viewport| (viewport, true)),
+        palette,
+    )
+    .debug_selector(|| "app-submenu-backup-sync".to_string())
+    .when(compact_viewport.is_some(), |panel| {
+        panel
+            .child(compact_menu_back_row(
+                t(language, Msg::MenuFile),
+                AppMenu::File,
+                palette,
+                cx,
+            ))
+            .child(menu_separator(palette))
+    })
+    .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
+        app.open_backup_sync_submenu(cx);
+    }))
+    .child(menu_action_button(
+        git_t(language, GitMsg::ViewStatus),
+        Some(menu_shortcuts::SHOW_GIT_SYNC.effective_label(shortcut_overrides, shortcut_platform)),
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.show_git_sync(&ShowGitSync, window, cx);
+        }),
+    ));
 
     // Version History follows the active document, so it is offered only
     // where the save group is (a text document is active).
@@ -6477,10 +6623,11 @@ pub(super) fn advanced_git_submenu_panel(
     language: Language,
     menu_left: Pixels,
     menu_width: Pixels,
+    compact_viewport: Option<Size<Pixels>>,
     shortcut_overrides: &BTreeMap<String, String>,
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
-) -> Div {
+) -> Stateful<Div> {
     // Align with the Advanced Git Tools parent row: one row below the
     // Backup and Sync parent (see backup_sync_submenu_panel).
     const SUBMENU_TOP: f32 = 28. + 4. + 7. * 24. + 2. * 9. + 24.;
@@ -6491,69 +6638,64 @@ pub(super) fn advanced_git_submenu_panel(
         app.advanced_git_submenu_open = false;
     };
 
-    div()
-        .absolute()
-        .top(px(SUBMENU_TOP))
-        .left(menu_left + menu_width - px(OVERLAP))
-        .w(px(304.))
-        .occlude()
-        .py_1()
-        .border_1()
-        .border_color(palette.border)
-        .rounded_md()
-        .bg(palette.panel_bg)
-        .text_color(palette.text)
-        .shadow_md()
-        .flex()
-        .flex_col()
-        .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-            app.open_advanced_git_submenu(cx);
-        }))
-        .child(menu_action_button(
-            git_t(language, GitMsg::Commit),
-            Some(
-                menu_shortcuts::COMMIT_LOCALLY
-                    .effective_label(shortcut_overrides, shortcut_platform),
-            ),
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.commit_locally(&CommitLocally, window, cx);
-            }),
-        ))
-        .child(menu_action_button(
-            git_t(language, GitMsg::Fetch),
-            Some(
-                menu_shortcuts::CHECK_REMOTE.effective_label(shortcut_overrides, shortcut_platform),
-            ),
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.check_remote(&CheckRemote, window, cx);
-            }),
-        ))
-        .child(menu_action_button(
-            git_t(language, GitMsg::Pull),
-            Some(
-                menu_shortcuts::PULL_UPDATES.effective_label(shortcut_overrides, shortcut_platform),
-            ),
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.pull_updates(&PullUpdates, window, cx);
-            }),
-        ))
-        .child(menu_action_button(
-            git_t(language, GitMsg::Push),
-            Some(
-                menu_shortcuts::PUSH_COMMITS.effective_label(shortcut_overrides, shortcut_platform),
-            ),
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                close(app);
-                app.push_commits(&PushCommits, window, cx);
-            }),
-        ))
+    application_menu_panel(
+        "app-submenu-advanced-git".into(),
+        menu_left + menu_width - px(OVERLAP),
+        px(SUBMENU_TOP),
+        px(304.),
+        compact_viewport.map(|viewport| (viewport, true)),
+        palette,
+    )
+    .debug_selector(|| "app-submenu-advanced-git".to_string())
+    .when(compact_viewport.is_some(), |panel| {
+        panel
+            .child(compact_menu_back_row(
+                t(language, Msg::MenuFile),
+                AppMenu::File,
+                palette,
+                cx,
+            ))
+            .child(menu_separator(palette))
+    })
+    .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
+        app.open_advanced_git_submenu(cx);
+    }))
+    .child(menu_action_button(
+        git_t(language, GitMsg::Commit),
+        Some(menu_shortcuts::COMMIT_LOCALLY.effective_label(shortcut_overrides, shortcut_platform)),
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.commit_locally(&CommitLocally, window, cx);
+        }),
+    ))
+    .child(menu_action_button(
+        git_t(language, GitMsg::Fetch),
+        Some(menu_shortcuts::CHECK_REMOTE.effective_label(shortcut_overrides, shortcut_platform)),
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.check_remote(&CheckRemote, window, cx);
+        }),
+    ))
+    .child(menu_action_button(
+        git_t(language, GitMsg::Pull),
+        Some(menu_shortcuts::PULL_UPDATES.effective_label(shortcut_overrides, shortcut_platform)),
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.pull_updates(&PullUpdates, window, cx);
+        }),
+    ))
+    .child(menu_action_button(
+        git_t(language, GitMsg::Push),
+        Some(menu_shortcuts::PUSH_COMMITS.effective_label(shortcut_overrides, shortcut_platform)),
+        palette,
+        cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+            close(app);
+            app.push_commits(&PushCommits, window, cx);
+        }),
+    ))
 }
 
 /// Nested File → Open Recent flyout: recent paths (or empty placeholder) and
@@ -6564,33 +6706,38 @@ pub(super) fn open_recent_submenu_panel(
     recent_files: Vec<PathBuf>,
     file_menu_left: Pixels,
     file_menu_width: Pixels,
+    compact_viewport: Option<Size<Pixels>>,
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
-) -> Div {
+) -> Stateful<Div> {
     // Align with the Open Recent parent row: menu-bar offset + panel padding +
     // New/Open/Open Folder + separator.
     const SUBMENU_TOP: f32 = 28. + 4. + 3. * 24. + 9.;
     const OVERLAP: f32 = 4.;
 
-    let panel = div()
-        .absolute()
-        .top(px(SUBMENU_TOP))
-        .left(file_menu_left + file_menu_width - px(OVERLAP))
-        .w(px(280.))
-        .occlude()
-        .py_1()
-        .border_1()
-        .border_color(palette.border)
-        .rounded_md()
-        .bg(palette.panel_bg)
-        .text_color(palette.text)
-        .shadow_md()
-        .flex()
-        .flex_col()
-        .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
-            // Keep the flyout open while the pointer is over it.
-            app.open_open_recent_submenu(cx);
-        }));
+    let panel = application_menu_panel(
+        "app-submenu-open-recent".into(),
+        file_menu_left + file_menu_width - px(OVERLAP),
+        px(SUBMENU_TOP),
+        px(280.),
+        compact_viewport.map(|viewport| (viewport, true)),
+        palette,
+    )
+    .debug_selector(|| "app-submenu-open-recent".to_string())
+    .when(compact_viewport.is_some(), |panel| {
+        panel
+            .child(compact_menu_back_row(
+                t(language, Msg::MenuFile),
+                AppMenu::File,
+                palette,
+                cx,
+            ))
+            .child(menu_separator(palette))
+    })
+    .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
+        // Keep the flyout open while the pointer is over it.
+        app.open_open_recent_submenu(cx);
+    }));
 
     let panel = if recent_files.is_empty() {
         panel.child(menu_muted_label(
@@ -6771,6 +6918,39 @@ pub(super) fn preferences_panel_view(
                                                     .text_color(palette.muted)
                                                     .child(app.tr(Msg::PrefPanelOtherSection)),
                                             )
+                                            .child(
+                                                preference_boolean_row(
+                                                    app.tr(Msg::PrefPanelCompactInterface),
+                                                    app.compact_interface,
+                                                    app.language,
+                                                    palette,
+                                                    cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                                        app.toggle_compact_interface(cx);
+                                                    }),
+                                                )
+                                                .debug_selector(|| {
+                                                    "preference-compact-interface".to_string()
+                                                }),
+                                            )
+                                            .when(app.compact_interface, |section| {
+                                                section.child(
+                                                    preference_boolean_row(
+                                                        app.tr(Msg::PrefPanelCompactTranslucency),
+                                                        app.compact_translucency,
+                                                        app.language,
+                                                        palette,
+                                                        cx.listener(
+                                                            |app, _: &MouseUpEvent, _, cx| {
+                                                                app.toggle_compact_translucency(cx);
+                                                            },
+                                                        ),
+                                                    )
+                                                    .debug_selector(|| {
+                                                        "preference-compact-translucency"
+                                                            .to_string()
+                                                    }),
+                                                )
+                                            })
                                             .child(preference_boolean_row(
                                                 app.tr(Msg::PrefPanelFocusMode),
                                                 app.focus_mode,

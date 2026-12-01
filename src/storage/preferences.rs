@@ -88,6 +88,10 @@ struct PreferencesFile {
     code_font_family: Option<String>,
     #[serde(default = "default_heading_menu_max_level")]
     heading_menu_max_level: u8,
+    #[serde(deserialize_with = "deserialize_bool_or_true")]
+    compact_interface: bool,
+    #[serde(deserialize_with = "deserialize_bool_or_true")]
+    compact_translucency: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     sync_scroll: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
@@ -556,6 +560,8 @@ impl From<&AppPreferences> for PreferencesFile {
                 preferences.code_font_family.as_deref(),
             ),
             heading_menu_max_level: preferences.heading_menu_max_level,
+            compact_interface: preferences.compact_interface,
+            compact_translucency: preferences.compact_translucency,
             sync_scroll: preferences.sync_scroll,
             show_hidden_files: preferences.show_hidden_files,
             stable_visual_inline: preferences.stable_visual_inline,
@@ -630,6 +636,8 @@ impl From<PreferencesFile> for AppPreferences {
             ),
             code_font_family: crate::model::normalize_font_family(file.code_font_family.as_deref()),
             heading_menu_max_level: normalize_heading_menu_max_level(file.heading_menu_max_level),
+            compact_interface: file.compact_interface,
+            compact_translucency: file.compact_translucency,
             sync_scroll: file.sync_scroll,
             show_hidden_files: file.show_hidden_files,
             stable_visual_inline: file.stable_visual_inline,

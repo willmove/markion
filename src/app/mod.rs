@@ -133,6 +133,12 @@ actions!(
         Bold,
         Italic,
         InlineCode,
+        Underline,
+        Strikethrough,
+        InlineMath,
+        Superscript,
+        Subscript,
+        ClearFormatting,
         InsertLink,
         InsertImage,
         InsertImageFile,
@@ -309,9 +315,11 @@ enum AppMenu {
     File,
     Edit,
     View,
+    Paragraph,
     Format,
     Export,
     Help,
+    All,
 }
 
 fn menu_after_hover(active: Option<AppMenu>, hovered: AppMenu) -> Option<AppMenu> {
@@ -785,8 +793,8 @@ mod menu_shortcuts {
 impl AppMenu {
     /// Left offset of this menu's dropdown panel, read from the measured
     /// per-language offset table (see `measure_menu_dropdown_offsets`).
-    fn dropdown_left(self, offsets: &[f32; 6]) -> Pixels {
-        px(offsets[self.index()])
+    fn dropdown_left(self, offsets: &[f32; 7]) -> Pixels {
+        px(offsets.get(self.index()).copied().unwrap_or(8.))
     }
 
     fn index(self) -> usize {
@@ -794,9 +802,11 @@ impl AppMenu {
             AppMenu::File => 0,
             AppMenu::Edit => 1,
             AppMenu::View => 2,
-            AppMenu::Format => 3,
-            AppMenu::Export => 4,
-            AppMenu::Help => 5,
+            AppMenu::Paragraph => 3,
+            AppMenu::Format => 4,
+            AppMenu::Export => 5,
+            AppMenu::Help => 6,
+            AppMenu::All => 7,
         }
     }
 
@@ -808,31 +818,34 @@ impl AppMenu {
             AppMenu::File => px(280.),
             AppMenu::Edit => px(264.),
             AppMenu::View => px(304.),
-            AppMenu::Format => px(344.),
+            AppMenu::Paragraph => px(344.),
+            AppMenu::Format => px(264.),
             AppMenu::Export => px(288.),
             AppMenu::Help => px(280.),
+            AppMenu::All => px(198.),
         }
     }
 }
 
-/// The six menu-bar labels in bar order; their measured widths drive the
-/// dropdown offset table below.
-const MENU_BAR_LABELS: [Msg; 6] = [
-    Msg::MenuFile,
-    Msg::MenuEdit,
-    Msg::MenuView,
-    Msg::MenuFormat,
-    Msg::MenuExport,
-    Msg::MenuHelp,
+/// Menu categories in the order shown in both in-window layouts.
+const MENU_BAR_CATEGORIES: [(AppMenu, Msg); 7] = [
+    (AppMenu::File, Msg::MenuFile),
+    (AppMenu::Edit, Msg::MenuEdit),
+    (AppMenu::View, Msg::MenuView),
+    (AppMenu::Paragraph, Msg::MenuParagraph),
+    (AppMenu::Format, Msg::MenuFormat),
+    (AppMenu::Export, Msg::MenuExport),
+    (AppMenu::Help, Msg::MenuHelp),
 ];
 
-/// Cumulative left offsets of the six menu-bar buttons from their label
+/// Cumulative left offsets of the menu-bar buttons from their label
 /// widths: the bar starts with 8px padding, and each button adds its label
 /// width plus 2×8px button padding and the 4px gap to the next button.
-fn menu_dropdown_offsets_from_label_widths(widths: &[f32; 6]) -> [f32; 6] {
-    let mut offsets = [8.; 6];
+fn menu_dropdown_offsets_from_label_widths(widths: &[f32; 7]) -> [f32; 7] {
+    let mut offsets = [8.; 7];
     for index in 1..offsets.len() {
-        offsets[index] = offsets[index - 1] + widths[index - 1] + 20.;
+        // GPUI rounds each measured text element's width up independently.
+        offsets[index] = offsets[index - 1] + widths[index - 1].ceil() + 20.;
     }
     offsets
 }
@@ -842,7 +855,7 @@ fn menu_dropdown_offsets_from_label_widths(widths: &[f32; 6]) -> [f32; 6] {
 /// positions on every machine and in every language. Measuring with gpui's
 /// own `layout_line` (rather than external font metrics) keeps button layout
 /// and dropdown anchors in agreement by construction.
-fn measure_menu_dropdown_offsets(language: Language, window: &Window) -> [f32; 6] {
+fn measure_menu_dropdown_offsets(language: Language, window: &Window) -> [f32; 7] {
     let font = Font {
         family: ".SystemUIFont".into(),
         features: FontFeatures::default(),
@@ -850,7 +863,7 @@ fn measure_menu_dropdown_offsets(language: Language, window: &Window) -> [f32; 6
         weight: FontWeight::default(),
         style: FontStyle::default(),
     };
-    let widths = MENU_BAR_LABELS.map(|msg| {
+    let widths = MENU_BAR_CATEGORIES.map(|(_, msg)| {
         let text = t(language, msg);
         let run = TextRun {
             len: text.len(),
@@ -3199,6 +3212,7 @@ mod appearance;
 mod application;
 mod bootstrap;
 mod code_format_prefs;
+mod compact_chrome;
 mod diagram;
 mod documents;
 mod docx_import;
@@ -3250,6 +3264,8 @@ mod block_grip_tests;
 #[cfg(test)]
 mod code_scroll_tests;
 #[cfg(test)]
+mod compact_chrome_tests;
+#[cfg(test)]
 mod deferred_caret_tests;
 #[cfg(test)]
 mod emoji_palette_tests;
@@ -3294,7 +3310,7 @@ struct MarkionApp {
     /// `menu_dropdown_offsets_language`. Re-measured lazily at render entry
     /// (the window text system is not available before the first render) so
     /// dropdowns always align with the rendered buttons.
-    menu_dropdown_offsets: [f32; 6],
+    menu_dropdown_offsets: [f32; 7],
     menu_dropdown_offsets_language: Option<Language>,
     /// File → Open Recent nested submenu visibility. Cleared whenever
     /// `active_menu` leaves File or the whole menu closes.
@@ -3425,6 +3441,10 @@ struct MarkionApp {
     /// opens; powers the panel's advisory not-installed warning.
     installed_font_names: Vec<String>,
     heading_menu_max_level: u8,
+    compact_interface: bool,
+    compact_translucency: bool,
+    /// None when disabled, Some(false) when the native backdrop is unavailable.
+    compact_backdrop_applied: Option<bool>,
     /// When enabled and the view mode is Split, the editor and preview panes
     /// follow the same source-backed document location. Persisted; disabled by
     /// default.

@@ -303,13 +303,23 @@ fn outline_position_controls_persist_and_preserve_document_state(cx: &mut TestAp
             tab.document.is_dirty(),
         )
     });
-    // Scroll the position row into the General panel's visible body.
-    app.update(cx, |app, cx| {
-        app.preferences_general_scroll
-            .set_offset(point(px(0.), px(-250.)));
-        cx.notify();
-    });
-    cx.run_until_parked();
+    // Preference rows above Outline position vary with the selected layout.
+    // Use the scroll viewport and the rendered control rather than a fixed offset.
+    for offset in (0..=1200).step_by(80) {
+        app.update(cx, |app, cx| {
+            app.preferences_general_scroll
+                .set_offset(point(px(0.), px(-(offset as f32))));
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let viewport = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
+        if cx
+            .debug_bounds("preferences-outline-position-right")
+            .is_some_and(|control| viewport.contains(&control.center()))
+        {
+            break;
+        }
+    }
     for (position, selector) in [
         (OutlinePosition::Right, "preferences-outline-position-right"),
         (OutlinePosition::Left, "preferences-outline-position-left"),
@@ -317,6 +327,8 @@ fn outline_position_controls_persist_and_preserve_document_state(cx: &mut TestAp
         let control = cx
             .debug_bounds(selector)
             .expect("position choice should render");
+        let viewport = app.update(cx, |app, _| app.preferences_general_scroll.bounds());
+        assert!(viewport.contains(&control.center()));
         cx.simulate_click(control.center(), Modifiers::none());
         cx.run_until_parked();
         assert_eq!(

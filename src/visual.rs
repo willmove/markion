@@ -3699,6 +3699,152 @@ fn push_run(
     });
 }
 
+/// Build one canonical splice from the exact style spans touched by the
+/// selection. Everything between the edited markers is copied from source.
+pub(crate) fn clear_inline_formatting(
+    text: &str,
+    blocks: &[VisualBlock],
+    selection: Range<usize>,
+) -> Option<(Range<usize>, String, Range<usize>)> {
+    let mut edits = Vec::new();
+    for block in blocks {
+        if !inline_style_targeted(&block.source_range, &selection) {
+            continue;
+        }
+        if let Some(VisualBlockEditor::Table { cells }) = &block.editor {
+            // Only parse a cell when the selection belongs to that cell.
+            if let Some(cell) = cells.iter().find(|cell| {
+                let range = &cell.field.source_range;
+                range.start <= selection.start && selection.end <= range.end
+            }) {
+                let (_, groups, _) = inline_runs(text, cell.field.source_range.clone(), "");
+                collect_inline_style_edits(text, &groups, &selection, &mut edits);
+            }
+        } else {
+            collect_inline_style_edits(text, &block.reveal_groups, &selection, &mut edits);
+        }
+    }
+
+    edits.sort_by_key(|(range, _)| (range.start, range.end));
+    let mut disjoint: Vec<(Range<usize>, String)> = Vec::new();
+    for (range, replacement) in edits {
+        if let Some((previous, previous_replacement)) = disjoint.last_mut()
+            && range.start < previous.end
+        {
+            if !previous_replacement.is_empty() || !replacement.is_empty() {
+                return None;
+            }
+            previous.end = previous.end.max(range.end);
+        } else {
+            disjoint.push((range, replacement));
+        }
+    }
+
+    let source_range = disjoint.first()?.0.start..disjoint.last()?.0.end;
+    let map_offset = |offset: usize| {
+        let mut shift = 0isize;
+        for (range, replacement) in &disjoint {
+            if offset <= range.start {
+                break;
+            }
+            if offset < range.end {
+                let relative = offset - range.start;
+                return range.start.saturating_add_signed(shift)
+                    + crate::clamp_to_char_boundary(replacement, relative);
+            }
+            shift += replacement.len() as isize - range.len() as isize;
+        }
+        offset.saturating_add_signed(shift)
+    };
+    let selection = map_offset(selection.start)..map_offset(selection.end);
+
+    let mut replacement = String::new();
+    let mut previous = source_range.start;
+    for (range, edit) in disjoint {
+        replacement.push_str(&text[previous..range.start]);
+        replacement.push_str(&edit);
+        previous = range.end;
+    }
+    Some((source_range, replacement, selection))
+}
+
+fn inline_style_targeted(range: &Range<usize>, selection: &Range<usize>) -> bool {
+    if selection.is_empty() {
+        range.start <= selection.start && selection.start < range.end
+    } else {
+        range.start < selection.end && selection.start < range.end
+    }
+}
+
+fn collect_inline_style_edits(
+    text: &str,
+    groups: &[VisualRevealGroup],
+    selection: &Range<usize>,
+    edits: &mut Vec<(Range<usize>, String)>,
+) {
+    for group in groups {
+        let range = &group.source_range;
+        if !inline_style_targeted(range, selection) {
+            continue;
+        }
+        let source = &text[range.clone()];
+        let (open_len, close_len) = match group.kind {
+            VisualRevealKind::Strong
+            | VisualRevealKind::Strikethrough
+            | VisualRevealKind::Highlight => (2, 2),
+            VisualRevealKind::Emphasis
+            | VisualRevealKind::Superscript
+            | VisualRevealKind::Subscript => (1, 1),
+            VisualRevealKind::InlineHtml => {
+                let Some(open_end) = crate::parse::find_html_tag_end(source, 0) else {
+                    continue;
+                };
+                let Some(element) = crate::parse::parse_html_inline_element(&source[..open_end])
+                else {
+                    continue;
+                };
+                if element.href.is_some() || element.style == InlineStyle::default() {
+                    continue;
+                }
+                let Some(close_start) = source.rfind('<').filter(|&start| start >= open_end) else {
+                    continue;
+                };
+                (open_end, source.len() - close_start)
+            }
+            VisualRevealKind::InlineCode => {
+                let fence = source.bytes().take_while(|&byte| byte == b'\x60').count();
+                let Some(payload) = source.get(fence..source.len().saturating_sub(fence)) else {
+                    continue;
+                };
+                let payload = if payload.starts_with(' ')
+                    && payload.ends_with(' ')
+                    && payload.bytes().any(|byte| byte != b' ')
+                {
+                    &payload[1..payload.len() - 1]
+                } else {
+                    payload
+                };
+                // Code is literal text. Clearing its fences must not convert
+                // any punctuation in the payload into Markdown syntax.
+                let mut escaped = String::with_capacity(payload.len());
+                for ch in payload.chars() {
+                    if ch.is_ascii_punctuation() {
+                        escaped.push('\\');
+                    }
+                    escaped.push(ch);
+                }
+                edits.push((range.clone(), escaped));
+                continue;
+            }
+            _ => continue,
+        };
+        if open_len + close_len <= range.len() {
+            edits.push((range.start..range.start + open_len, String::new()));
+            edits.push((range.end - close_len..range.end, String::new()));
+        }
+    }
+}
+
 fn build_reveal_groups(
     text: &str,
     block_range: &Range<usize>,

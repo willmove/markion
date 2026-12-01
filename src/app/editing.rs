@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use super::*;
+use crate::ui::icon::{Icon, icon};
 
 fn non_simple_anchor_range(
     text: &str,
@@ -3181,6 +3182,64 @@ impl MarkionApp {
         );
     }
 
+    pub(super) fn underline(&mut self, _: &Underline, _: &mut Window, cx: &mut Context<Self>) {
+        self.apply_markdown_format(
+            MarkdownFormat::Underline,
+            self.tr(Msg::ItemUnderline).into(),
+            cx,
+        );
+    }
+
+    pub(super) fn strikethrough(
+        &mut self,
+        _: &Strikethrough,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.apply_markdown_format(
+            MarkdownFormat::Strikethrough,
+            self.tr(Msg::ItemStrikethrough).into(),
+            cx,
+        );
+    }
+
+    pub(super) fn inline_math(&mut self, _: &InlineMath, _: &mut Window, cx: &mut Context<Self>) {
+        self.apply_markdown_format(
+            MarkdownFormat::InlineMath,
+            self.tr(Msg::ItemInlineMath).into(),
+            cx,
+        );
+    }
+
+    pub(super) fn superscript(&mut self, _: &Superscript, _: &mut Window, cx: &mut Context<Self>) {
+        self.apply_markdown_format(
+            MarkdownFormat::Superscript,
+            self.tr(Msg::ItemSuperscript).into(),
+            cx,
+        );
+    }
+
+    pub(super) fn subscript(&mut self, _: &Subscript, _: &mut Window, cx: &mut Context<Self>) {
+        self.apply_markdown_format(
+            MarkdownFormat::Subscript,
+            self.tr(Msg::ItemSubscript).into(),
+            cx,
+        );
+    }
+
+    pub(super) fn clear_formatting(
+        &mut self,
+        _: &ClearFormatting,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.apply_markdown_format(
+            MarkdownFormat::ClearFormatting,
+            self.tr(Msg::ItemClearFormatting).into(),
+            cx,
+        );
+    }
+
     pub(super) fn insert_link(&mut self, _: &InsertLink, _: &mut Window, cx: &mut Context<Self>) {
         if matches!(self.view_mode, ViewMode::VisualEdit) {
             self.open_link_editor(cx);
@@ -4817,20 +4876,22 @@ impl MarkionApp {
         .detach();
     }
 
+    pub(super) fn dismiss_application_menu(&mut self) -> bool {
+        self.open_recent_submenu_open = false;
+        self.format_images_submenu_open = false;
+        self.backup_sync_submenu_open = false;
+        self.advanced_git_submenu_open = false;
+        self.active_menu.take().is_some()
+    }
+
     pub(super) fn toggle_menu(&mut self, menu: AppMenu, cx: &mut Context<Self>) {
         self.file_tree_context_menu = None;
         self.pending_name_input = None;
         self.dismiss_visual_block_menu();
         self.tab_context_menu = None;
-        self.active_menu = if self.active_menu == Some(menu) {
-            None
-        } else {
-            Some(menu)
-        };
-        self.open_recent_submenu_open = false;
-        self.format_images_submenu_open = false;
-        self.backup_sync_submenu_open = false;
-        self.advanced_git_submenu_open = false;
+        let next_menu = (self.active_menu != Some(menu)).then_some(menu);
+        self.dismiss_application_menu();
+        self.active_menu = next_menu;
         self.close_workspace_switcher();
         cx.notify();
     }
@@ -4838,11 +4899,8 @@ impl MarkionApp {
     pub(super) fn hover_menu(&mut self, menu: AppMenu, cx: &mut Context<Self>) {
         let next_menu = menu_after_hover(self.active_menu, menu);
         if next_menu != self.active_menu {
+            self.dismiss_application_menu();
             self.active_menu = next_menu;
-            self.open_recent_submenu_open = false;
-            self.format_images_submenu_open = false;
-            self.backup_sync_submenu_open = false;
-            self.advanced_git_submenu_open = false;
             self.close_workspace_switcher();
             cx.notify();
         }
@@ -4969,11 +5027,7 @@ impl MarkionApp {
             || self.block_menu.is_some()
             || self.workspace_switcher_open;
         if had_transient_ui {
-            self.active_menu = None;
-            self.open_recent_submenu_open = false;
-            self.format_images_submenu_open = false;
-            self.backup_sync_submenu_open = false;
-            self.advanced_git_submenu_open = false;
+            self.dismiss_application_menu();
             self.file_tree_context_menu = None;
             self.preview_context_menu = None;
             self.editor_context_menu = None;
@@ -5298,60 +5352,6 @@ impl MarkionApp {
                 cx.notify();
             }
         }
-    }
-
-    pub(super) fn toggle_file_menu(
-        &mut self,
-        _: &MouseUpEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.toggle_menu(AppMenu::File, cx);
-    }
-
-    pub(super) fn toggle_edit_menu(
-        &mut self,
-        _: &MouseUpEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.toggle_menu(AppMenu::Edit, cx);
-    }
-
-    pub(super) fn toggle_view_menu(
-        &mut self,
-        _: &MouseUpEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.toggle_menu(AppMenu::View, cx);
-    }
-
-    pub(super) fn toggle_format_menu(
-        &mut self,
-        _: &MouseUpEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.toggle_menu(AppMenu::Format, cx);
-    }
-
-    pub(super) fn toggle_export_menu(
-        &mut self,
-        _: &MouseUpEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.toggle_menu(AppMenu::Export, cx);
-    }
-
-    pub(super) fn toggle_help_menu(
-        &mut self,
-        _: &MouseUpEvent,
-        _window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.toggle_menu(AppMenu::Help, cx);
     }
 
     pub(super) fn click_find_next(
@@ -6897,7 +6897,8 @@ impl MarkionApp {
     /// the existing `menu_title_button` idiom (GPUI 0.2.2 has no native tab bar).
     pub(super) fn tab_bar_view(&self, cx: &mut Context<Self>) -> Div {
         let palette = self.palette();
-        if !document_tab_band_visible(self.tabs.len()) {
+        let item_palette = self.chrome_item_palette(palette);
+        if !self.compact_interface && !document_tab_band_visible(self.tabs.len()) {
             // Single-tab case: render nothing (tab bar hidden).
             return div();
         }
@@ -6907,6 +6908,7 @@ impl MarkionApp {
         // x-only scroll container scrolls it (GPUI routes the delta for us).
         let document_bar = div()
             .id("tab-bar-scroll")
+            .debug_selector(|| "document-tab-scroll-strip".to_string())
             .h_full()
             .flex_1()
             .min_w_0()
@@ -6931,9 +6933,9 @@ impl MarkionApp {
                 // Theme-driven so tabs stay legible on dark palettes (the previous
                 // hard-coded light hexes rendered white tabs with light text).
                 let bg = if is_active {
-                    palette.surface_bg
+                    item_palette.surface_bg
                 } else {
-                    palette.panel_bg
+                    item_palette.panel_bg
                 };
                 let text_color = if is_active {
                     palette.active_text
@@ -6946,9 +6948,9 @@ impl MarkionApp {
                     palette.border
                 };
                 let hover_bg = if is_active {
-                    palette.surface_bg
+                    item_palette.surface_bg
                 } else {
-                    palette.active_bg
+                    item_palette.active_bg
                 };
                 div()
                     .id(ElementId::named_usize("document-tab", index))
@@ -7057,10 +7059,16 @@ impl MarkionApp {
             }));
 
         div()
-            .h(px(document_tab_band_height(self.tabs.len())))
-            .border_b_1()
-            .border_color(palette.border)
-            .bg(palette.panel_bg)
+            .when(self.compact_interface, |strip| {
+                strip.h_full().flex_1().min_w_0()
+            })
+            .when(!self.compact_interface, |strip| {
+                strip
+                    .h(px(document_tab_band_height(self.tabs.len())))
+                    .border_b_1()
+                    .border_color(palette.border)
+                    .bg(palette.panel_bg)
+            })
             .flex()
             .child(document_bar)
             // Pinned action region outside the scroll container: the "+" must
@@ -7070,13 +7078,22 @@ impl MarkionApp {
                     .flex_shrink_0()
                     .h_full()
                     .flex()
-                    .items_end()
+                    .when(self.compact_interface, |actions| actions.items_center())
+                    .when(!self.compact_interface, |actions| actions.items_end())
                     .pr_2()
-                    .child(div().w(px(1.)).h(px(16.)).mb_2().mr_2().bg(palette.border))
+                    .child(
+                        div()
+                            .w(px(1.))
+                            .h(px(16.))
+                            .mr_2()
+                            .bg(palette.border)
+                            .when(!self.compact_interface, |divider| divider.mb_2()),
+                    )
                     .child(
                         // Trailing "+" opens a fresh empty tab (mirrors File → New Tab).
                         div()
                             .id("new-tab-button")
+                            .debug_selector(|| "new-tab-button".to_string())
                             .px_2()
                             .py_1()
                             .rounded_md()
@@ -7090,7 +7107,10 @@ impl MarkionApp {
                                     app.new_tab(&NewTab, window, cx);
                                 }),
                             )
-                            .child("+"),
+                            .when(self.compact_interface, |button| {
+                                button.child(icon(Icon::Plus, 16., palette.text))
+                            })
+                            .when(!self.compact_interface, |button| button.child("+")),
                     ),
             )
     }

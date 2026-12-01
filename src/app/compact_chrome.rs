@@ -1,0 +1,262 @@
+use super::root_view::SearchTooltip;
+use super::*;
+use crate::ui::icon::{Icon, icon};
+#[cfg(not(windows))]
+use gpui::WindowBackgroundAppearance;
+
+pub(super) const COMPACT_BAR_HEIGHT: f32 = 34.;
+pub(super) const COMPACT_MENU_LEFT: f32 = 8.;
+
+impl MarkionApp {
+    pub(super) fn compact_uses_window_backdrop(&self) -> bool {
+        self.compact_backdrop_applied == Some(true)
+    }
+
+    pub(super) fn sync_compact_backdrop(&mut self, window: &Window) {
+        if self.compact_interface && self.compact_translucency {
+            if self.compact_backdrop_applied.is_none() {
+                self.compact_backdrop_applied = Some(set_compact_backdrop(window, true));
+            }
+        } else if self.compact_backdrop_applied.take() == Some(true) {
+            set_compact_backdrop(window, false);
+        }
+    }
+
+    pub(super) fn secondary_panel_background(&self, palette: ThemePalette) -> Rgba {
+        if self.compact_uses_window_backdrop() {
+            Rgba {
+                a: 0.82,
+                ..palette.panel_bg
+            }
+        } else {
+            palette.panel_bg
+        }
+    }
+
+    /// Item fills are painted over the shared panel, so ordinary rows can
+    /// inherit its tint and state highlights need only a partial overlay.
+    pub(super) fn chrome_item_palette(&self, palette: ThemePalette) -> ThemePalette {
+        if self.compact_uses_window_backdrop() {
+            ThemePalette {
+                panel_bg: Rgba {
+                    a: 0.,
+                    ..palette.panel_bg
+                },
+                surface_bg: Rgba {
+                    a: 0.46,
+                    ..palette.surface_bg
+                },
+                active_bg: Rgba {
+                    a: 0.56,
+                    ..palette.active_bg
+                },
+                ..palette
+            }
+        } else {
+            palette
+        }
+    }
+
+    pub(super) fn compact_row(
+        &self,
+        csd_radii: gpui::Corners<Pixels>,
+        csd_drag: Option<Stateful<Div>>,
+        csd_controls: Option<Div>,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let palette = self.palette();
+        let sidebar_label = if self.sidebar_visible {
+            Msg::CompactHideSidebar
+        } else {
+            Msg::CompactShowSidebar
+        };
+        div()
+            .debug_selector(|| "compact-chrome-row".to_string())
+            .flex()
+            .flex_none()
+            .items_center()
+            .h(px(COMPACT_BAR_HEIGHT))
+            .pl(px(COMPACT_MENU_LEFT))
+            .when(csd_controls.is_none(), |row| row.pr_2())
+            .gap_1()
+            .border_b_1()
+            .border_color(palette.border)
+            .rounded_tl(csd_radii.top_left)
+            .rounded_tr(csd_radii.top_right)
+            .bg(self.secondary_panel_background(palette))
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::close_menu))
+            .child(
+                chrome_button(
+                    "compact-menu-button",
+                    Icon::Menu,
+                    self.tr(Msg::CompactApplicationMenu),
+                    self.active_menu.is_some(),
+                    palette,
+                    cx.listener(|app, _: &ClickEvent, _, cx| {
+                        if !app.dismiss_application_menu() {
+                            app.toggle_menu(AppMenu::All, cx);
+                        } else {
+                            cx.notify();
+                        }
+                    }),
+                )
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()),
+            )
+            .child(chrome_button(
+                "compact-sidebar-button",
+                Icon::PanelLeft,
+                self.tr(sidebar_label),
+                self.sidebar_visible,
+                palette,
+                cx.listener(|app, _: &ClickEvent, window, cx| {
+                    if app.outline_position == OutlinePosition::Right {
+                        app.toggle_file_tree(&ToggleFileTree, window, cx);
+                    } else {
+                        app.toggle_sidebar(&ToggleSidebar, window, cx);
+                    }
+                }),
+            ))
+            .when(self.outline_position == OutlinePosition::Left, |row| {
+                row.child(self.outline_toggle_button(cx))
+            })
+            .child(self.tab_bar_view(cx))
+            .when(self.outline_position == OutlinePosition::Right, |row| {
+                row.child(self.outline_toggle_button(cx))
+            })
+            .child(chrome_button(
+                "compact-preferences-button",
+                Icon::Settings,
+                self.tr(Msg::ItemPreferences),
+                false,
+                palette,
+                cx.listener(|app, _: &ClickEvent, window, cx| {
+                    app.show_preferences(&ShowPreferences, window, cx);
+                }),
+            ))
+            .when_some(csd_drag, |row, drag| row.child(drag.flex_none().w(px(30.))))
+            .when_some(csd_controls, |row, controls| row.child(controls))
+    }
+
+    pub(super) fn outline_toggle_button(&self, cx: &mut Context<Self>) -> Stateful<Div> {
+        let visible = self.outline_panel_visible();
+        chrome_button(
+            "outline-toggle-button",
+            Icon::List,
+            self.tr(if visible {
+                Msg::HideOutlinePane
+            } else {
+                Msg::ShowOutlinePane
+            }),
+            visible,
+            self.palette(),
+            cx.listener(|app, _: &ClickEvent, window, cx| {
+                app.toggle_outline(&ToggleOutline, window, cx);
+            }),
+        )
+    }
+}
+
+fn chrome_button(
+    id: &'static str,
+    glyph: Icon,
+    label: &'static str,
+    active: bool,
+    palette: ThemePalette,
+    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    div()
+        .id(id)
+        .debug_selector(move || id.to_string())
+        .size(px(26.))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded_md()
+        .cursor_pointer()
+        .when(active, |button| button.bg(palette.active_bg))
+        .hover(move |style| style.bg(palette.active_bg))
+        .child(icon(
+            glyph,
+            16.,
+            if active {
+                palette.active_text
+            } else {
+                palette.text
+            },
+        ))
+        .tooltip(move |_, cx| {
+            cx.new(|_| SearchTooltip {
+                label: label.into(),
+                palette,
+            })
+            .into()
+        })
+        .on_click(click)
+}
+
+#[cfg(not(windows))]
+fn set_compact_backdrop(window: &Window, enabled: bool) -> bool {
+    window.set_background_appearance(if enabled {
+        WindowBackgroundAppearance::Blurred
+    } else {
+        WindowBackgroundAppearance::Opaque
+    });
+    enabled
+}
+
+#[cfg(windows)]
+fn set_compact_backdrop(window: &Window, enabled: bool) -> bool {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows::Win32::{
+        Foundation::HWND,
+        Graphics::Dwm::{
+            DWM_SYSTEMBACKDROP_TYPE, DWMSBT_AUTO, DWMSBT_TRANSIENTWINDOW,
+            DWMWA_SYSTEMBACKDROP_TYPE, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
+        },
+        UI::{
+            Controls::MARGINS,
+            WindowsAndMessaging::{GWL_EXSTYLE, GetWindowLongPtrW, WS_EX_NOREDIRECTIONBITMAP},
+        },
+    };
+
+    let Ok(handle) = HasWindowHandle::window_handle(window) else {
+        return false;
+    };
+    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
+        return false;
+    };
+    let hwnd = HWND(handle.hwnd.get() as _);
+    // GPUI sets this style for its alpha-capable DirectComposition swap chain.
+    // The fallback HWND swap chain treats alpha as opaque.
+    if unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } & WS_EX_NOREDIRECTIONBITMAP.0 as isize == 0 {
+        return false;
+    }
+    let set_material = |value: DWM_SYSTEMBACKDROP_TYPE| unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_SYSTEMBACKDROP_TYPE,
+            std::ptr::from_ref(&value).cast(),
+            std::mem::size_of_val(&value) as u32,
+        )
+    };
+    if !enabled {
+        let _ = unsafe { DwmExtendFrameIntoClientArea(hwnd, &MARGINS::default()) };
+        let _ = set_material(DWMSBT_AUTO);
+        return false;
+    }
+    if set_material(DWMSBT_TRANSIENTWINDOW).is_err() {
+        return false;
+    }
+    let margins = MARGINS {
+        cxLeftWidth: -1,
+        cxRightWidth: -1,
+        cyTopHeight: -1,
+        cyBottomHeight: -1,
+    };
+    if unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) }.is_err() {
+        let _ = set_material(DWMSBT_AUTO);
+        return false;
+    }
+    true
+}

@@ -468,6 +468,8 @@ pub struct AppPreferences {
     /// Maximum ATX heading level exposed in the Format menu and shortcut
     /// reference. Allowed values are `5` (default) and `6`.
     pub heading_menu_max_level: u8,
+    pub compact_interface: bool,
+    pub compact_translucency: bool,
     /// When enabled and the active view mode is Split Preview, the source
     /// editor and rendered preview panes stay aligned by Markdown source position.
     /// Disabled by default; no effect in Edit or Read mode.
@@ -558,6 +560,8 @@ impl Default for AppPreferences {
             rendered_font_family: None,
             code_font_family: None,
             heading_menu_max_level: DEFAULT_HEADING_MENU_MAX_LEVEL,
+            compact_interface: true,
+            compact_translucency: true,
             sync_scroll: false,
             show_hidden_files: false,
             stable_visual_inline: false,
@@ -2475,8 +2479,13 @@ pub enum TableAlignment {
 pub enum MarkdownFormat {
     Bold,
     Italic,
+    Underline,
     InlineCode,
     Strikethrough,
+    InlineMath,
+    Superscript,
+    Subscript,
+    ClearFormatting,
     Link,
     Image,
     Paragraph,

@@ -72,6 +72,8 @@ icon_set! {
     Close => "x",
     Minus => "minus",
     Plus => "plus",
+    Menu => "menu",
+    PanelLeft => "panel-left",
     Settings => "settings",
     Send => "arrow-up",
     Stop => "square",
