@@ -130,19 +130,21 @@ pub(super) fn install_http_client(cx: &mut App) -> Result<()> {
 /// fires once the TCP handshake succeeds.
 const FETCH_URL_TIMEOUT: Duration = Duration::from_secs(60);
 
-/// Fetch a remote URL's response body on the shared HTTP runtime.
+/// Fetch a remote URL's response body on the shared HTTP runtime with an
+/// explicit overall (connect + body) timeout.
 ///
-/// Used by the Markdown preview-image cache so decode work can run off the UI
-/// thread without depending on GPUI's asset loader.
-pub(super) fn fetch_url_bytes(url: &str) -> Result<Vec<u8>> {
+/// Used by the Markdown preview-image cache and by signed update manifest and
+/// payload downloads so blocking network work stays off the UI thread without
+/// creating extra runtimes.
+pub(super) fn fetch_url_bytes_with_timeout(url: &str, timeout: Duration) -> Result<Vec<u8>> {
     runtime_handle().block_on(async {
         let client = reqwest::Client::builder()
             .use_rustls_tls()
             .connect_timeout(Duration::from_secs(15))
-            .timeout(FETCH_URL_TIMEOUT)
+            .timeout(timeout)
             .user_agent(format!("Markion/{}", env!("CARGO_PKG_VERSION")))
             .build()
-            .context("building preview-image HTTP client")?;
+            .context("building Markion HTTP client")?;
         let response = client
             .get(url)
             .send()
@@ -160,6 +162,14 @@ pub(super) fn fetch_url_bytes(url: &str) -> Result<Vec<u8>> {
             .with_context(|| format!("reading body from {url}"))?;
         Ok(bytes.to_vec())
     })
+}
+
+/// Fetch a remote URL's response body on the shared HTTP runtime.
+///
+/// Used by the Markdown preview-image cache so decode work can run off the UI
+/// thread without depending on GPUI's asset loader.
+pub(super) fn fetch_url_bytes(url: &str) -> Result<Vec<u8>> {
+    fetch_url_bytes_with_timeout(url, FETCH_URL_TIMEOUT)
 }
 
 /// Per-image download cap for the export prefetch.

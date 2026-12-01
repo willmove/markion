@@ -37,11 +37,13 @@ jobs:
             formats: deb,appimage
             verify_formats: deb,appimage,rpm,pacman
             artifact_name: markion-linux-x86_64
+            artifact_path: dist/*
           - os: macos-latest
             target: aarch64-apple-darwin
             formats: app,dmg
             verify_formats: app,dmg
             artifact_name: markion-macos-arm64
+            artifact_path: dist/Markion_*_aarch64.*
           # Cross-compiled on the arm64 runner: same-OS cross-compilation of
           # the Metal backend is fully supported, and Intel macOS runners are
           # being retired by GitHub.
@@ -50,11 +52,13 @@ jobs:
             formats: app,dmg
             verify_formats: app,dmg
             artifact_name: markion-macos-x86_64
+            artifact_path: dist/Markion_*_x64.*
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             formats: nsis
             verify_formats: nsis,zip
             artifact_name: markion-windows-x86_64
+            artifact_path: dist/*
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -147,12 +151,12 @@ jobs:
             zlib1g-dev
           bash scripts/build-lavapipe.sh "${{ runner.temp }}/markion-vulkan"
 
-      # The public key is intentionally embedded only in the tagged Windows
-      # and Linux binaries — the two platforms whose updater can install a
-      # signed package (NSIS passive install / AppImage in-place replace).
-      # Untagged and local builds keep the browser-download path.
+      # The public key is intentionally embedded only in tagged builds across
+      # Windows, macOS, and Linux — enabling signed in-app updates (Windows
+      # NSIS, macOS .app bundle, Linux AppImage, and Linux DEB/RPM/pacman via
+      # pkexec). Untagged and local builds keep the browser-download path.
       - name: Configure updater public key for tagged builds
-        if: (runner.os == 'Windows' || runner.os == 'Linux') && startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           UPDATE_PUBLIC_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PUBLIC_KEY }}
@@ -274,6 +278,12 @@ jobs:
             grep -q '^Signature=adhoc$' <<< "$signature"
           fi
 
+      - name: Build macOS updater archive
+        if: runner.os == 'macOS'
+        env:
+          MACOS_ARCH: ${{ matrix.target == 'x86_64-apple-darwin' && 'x86_64' || 'arm64' }}
+        run: bash scripts/build-macos-updater-archive.sh dist/Markion.app "$MACOS_ARCH"
+
       # cargo-packager has no zip/rpm formats; assemble those after NSIS/DEB.
       - name: Package Windows portable zip
         if: runner.os == 'Windows'
@@ -300,16 +310,16 @@ jobs:
             ./scripts/verify-packaged-workspace.ps1 -Format $_ -ArtifactsRoot dist
           }
 
-      # macOS artifacts upload only the DMG: the unpacked .app is never
-      # published or mirrored (its verification ran above), and with two macOS
-      # matrix entries both containing dist/Markion.app, merged artifact
-      # downloads downstream would hit same-path conflicts with undefined
-      # behavior.
+      # macOS artifacts upload the architecture-qualified DMG and .app.tar.gz
+      # updater archive only: the unpacked dist/Markion.app is never published
+      # or mirrored (its verification ran above), and with two macOS matrix
+      # entries both containing dist/Markion.app, merged artifact downloads
+      # downstream would hit same-path conflicts with undefined behavior.
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
-          path: ${{ runner.os == 'macOS' && 'dist/*.dmg' || 'dist/*' }}
+          path: ${{ matrix.artifact_path }}
           if-no-files-found: error
           retention-days: 14
 
@@ -473,37 +483,42 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y minisign
 
-      - name: Sign Windows NSIS installer
+      - name: Sign updatable release packages
         shell: bash
         env:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |
-          installer="dist/markion_${VERSION}_x64-setup.exe"
-          test -f "$installer"
-          cargo packager signer sign "$installer"
-          test -s "$installer.sig"
-
-      - name: Sign Linux AppImage
-        shell: bash
-        env:
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
-          CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
-        run: |
-          appimage="dist/markion_${VERSION}_x86_64.AppImage"
-          test -f "$appimage"
-          cargo packager signer sign "$appimage"
-          test -s "$appimage.sig"
+          set -euo pipefail
+          for package in \
+            "dist/markion_${VERSION}_x64-setup.exe" \
+            "dist/markion_${VERSION}_x86_64.AppImage" \
+            "dist/Markion_${VERSION}_aarch64.app.tar.gz" \
+            "dist/Markion_${VERSION}_x64.app.tar.gz" \
+            "dist/markion_${VERSION}_amd64.deb" \
+            "dist/markion_${VERSION}_x86_64.rpm" \
+            "dist/markion-${VERSION}-1-x86_64.pkg.tar.zst"
+          do
+            test -f "$package" || { echo "Missing updatable package: $package" >&2; exit 1; }
+            cargo packager signer sign "$package"
+            test -s "$package.sig"
+          done
 
       - name: Verify signing keypair and installer signatures
         shell: bash
         env:
           CARGO_PACKAGER_SIGN_PUBLIC_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PUBLIC_KEY }}
         run: |
+          set -euo pipefail
           printf '%s' "$CARGO_PACKAGER_SIGN_PUBLIC_KEY" | base64 --decode > updater-public.key
           for package in \
             "dist/markion_${VERSION}_x64-setup.exe" \
-            "dist/markion_${VERSION}_x86_64.AppImage"
+            "dist/markion_${VERSION}_x86_64.AppImage" \
+            "dist/Markion_${VERSION}_aarch64.app.tar.gz" \
+            "dist/Markion_${VERSION}_x64.app.tar.gz" \
+            "dist/markion_${VERSION}_amd64.deb" \
+            "dist/markion_${VERSION}_x86_64.rpm" \
+            "dist/markion-${VERSION}-1-x86_64.pkg.tar.zst"
           do
             base64 --decode "$package.sig" > updater-signature.sig
             minisign -Vm "$package" -p updater-public.key -x updater-signature.sig
@@ -513,10 +528,12 @@ jobs:
         shell: bash
         run: |
           # GitHub-Release variant: the manifest attached to the Release names
-          # the GitHub assets as the signed installers (Windows NSIS, Linux
-          # AppImage). The mirror-oss job derives the OSS variant by rewriting
-          # every platform URL, so both variants share the identical version,
-          # signatures, and formats for the same signed files.
+          # the GitHub assets as the signed packages. `platforms` keeps only
+          # cargo-packager-updater-compatible formats (nsis, appimage, app) so
+          # existing v0.6.4 Windows/AppImage clients stay backwards-compatible;
+          # Linux system packages (deb, rpm, pacman) live in `system_packages`.
+          # The mirror-oss job derives the OSS variant by rewriting every URL
+          # in both maps while keeping signatures and formats identical.
           # This job runs only on v* tag refs, so GITHUB_REF_NAME is the tag.
           python3 - <<'PY'
           import datetime
@@ -525,18 +542,17 @@ jobs:
           import pathlib
 
           version = os.environ["VERSION"]
-          installer = f"markion_{version}_x64-setup.exe"
-          signature = pathlib.Path(f"dist/{installer}.sig").read_text().strip()
-          url = (
-              f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
-              f"/releases/download/{os.environ['GITHUB_REF_NAME']}/{installer}"
-          )
-          appimage = f"markion_{version}_x86_64.AppImage"
-          appimage_signature = pathlib.Path(f"dist/{appimage}.sig").read_text().strip()
-          appimage_url = (
-              f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
-              f"/releases/download/{os.environ['GITHUB_REF_NAME']}/{appimage}"
-          )
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag = os.environ["GITHUB_REF_NAME"]
+
+          def entry(filename: str, fmt: str) -> dict:
+              sig = pathlib.Path(f"dist/{filename}.sig").read_text(encoding="utf-8").strip()
+              return {
+                  "url": f"https://github.com/{repo}/releases/download/{tag}/{filename}",
+                  "signature": sig,
+                  "format": fmt,
+              }
+
           out = {
               "version": version,
               "notes": f"Markion {version}",
@@ -544,16 +560,15 @@ jobs:
               .isoformat()
               .replace("+00:00", "Z"),
               "platforms": {
-                  "windows-x86_64": {
-                      "url": url,
-                      "signature": signature,
-                      "format": "nsis",
-                  },
-                  "linux-x86_64": {
-                      "url": appimage_url,
-                      "signature": appimage_signature,
-                      "format": "appimage",
-                  },
+                  "windows-x86_64": entry(f"markion_{version}_x64-setup.exe", "nsis"),
+                  "linux-x86_64": entry(f"markion_{version}_x86_64.AppImage", "appimage"),
+                  "macos-aarch64": entry(f"Markion_{version}_aarch64.app.tar.gz", "app"),
+                  "macos-x86_64": entry(f"Markion_{version}_x64.app.tar.gz", "app"),
+              },
+              "system_packages": {
+                  "linux-x86_64-deb": entry(f"markion_{version}_amd64.deb", "deb"),
+                  "linux-x86_64-rpm": entry(f"markion_{version}_x86_64.rpm", "rpm"),
+                  "linux-x86_64-pacman": entry(f"markion-{version}-1-x86_64.pkg.tar.zst", "pacman"),
               },
           }
           pathlib.Path("dist/update.json").write_text(
@@ -569,6 +584,11 @@ jobs:
           path: |
             dist/markion_${{ env.VERSION }}_x64-setup.exe.sig
             dist/markion_${{ env.VERSION }}_x86_64.AppImage.sig
+            dist/Markion_${{ env.VERSION }}_aarch64.app.tar.gz.sig
+            dist/Markion_${{ env.VERSION }}_x64.app.tar.gz.sig
+            dist/markion_${{ env.VERSION }}_amd64.deb.sig
+            dist/markion_${{ env.VERSION }}_x86_64.rpm.sig
+            dist/markion-${{ env.VERSION }}-1-x86_64.pkg.tar.zst.sig
             dist/update.json
           if-no-files-found: error
           retention-days: 14
@@ -617,10 +637,11 @@ jobs:
   # Mirrors the tagged release's installers and packaging config to a domestic
   # Aliyun OSS Bucket at a stable `${OSS_PREFIX}/latest/` path, alongside a
   # generated `manifest.json` for mirror metadata and future clients.
-  # Packages: Windows NSIS + portable zip, macOS DMGs (arm64 + x64), Linux DEB + RPM + AppImage + pacman.
-  # The mirrored `update.json` is the Release's manifest with every platform's
-  # installer URL rewritten to the OSS host, so each distribution channel
-  # serves a self-consistent manifest/installer pair with identical signatures.
+  # Packages: Windows NSIS + portable zip, macOS DMGs & .app.tar.gz updater
+  # archives (arm64 + x64), Linux DEB + RPM + AppImage + pacman.
+  # The mirrored `update.json` is the Release's manifest with every platform
+  # and system_package URL rewritten to the OSS host, so each distribution
+  # channel serves self-consistent manifest/package pairs with identical signatures.
   # Independent of the `release` job: a GitHub Release failure does not block
   # the mirror, and vice versa. Runs only on `v*` tags.
   #
@@ -694,16 +715,26 @@ jobs:
             --pattern "markion_${VERSION}_x64-setup.exe.sig" \
             --pattern "markion_${VERSION}_x86_64.AppImage.sig" \
             --pattern "update.json"
-          pacman_asset="markion-${VERSION}-1-x86_64.pkg.tar.zst"
-          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" \
-            --json assets --jq '.assets[].name' | grep -Fqx "${pacman_asset}"; then
-            gh release download "${RELEASE_TAG}" \
-              --repo "${GITHUB_REPOSITORY}" \
-              --dir dist \
-              --pattern "${pacman_asset}"
-          else
-            echo "Historical release has no pacman asset; mirroring its original package set"
-          fi
+          release_assets="$(gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name')"
+          for optional_asset in \
+            "Markion_${VERSION}_aarch64.app.tar.gz" \
+            "Markion_${VERSION}_x64.app.tar.gz" \
+            "Markion_${VERSION}_aarch64.app.tar.gz.sig" \
+            "Markion_${VERSION}_x64.app.tar.gz.sig" \
+            "markion_${VERSION}_amd64.deb.sig" \
+            "markion_${VERSION}_x86_64.rpm.sig" \
+            "markion-${VERSION}-1-x86_64.pkg.tar.zst" \
+            "markion-${VERSION}-1-x86_64.pkg.tar.zst.sig"
+          do
+            if grep -Fqx "${optional_asset}" <<<"${release_assets}"; then
+              gh release download "${RELEASE_TAG}" \
+                --repo "${GITHUB_REPOSITORY}" \
+                --dir dist \
+                --pattern "${optional_asset}"
+            else
+              echo "Historical release has no ${optional_asset}; mirroring its original asset set"
+            fi
+          done
 
       - name: List artifacts to mirror
         run: ls -laR dist
@@ -712,8 +743,10 @@ jobs:
         run: |
           cd dist
           shopt -s nullglob
-          packages=(*.exe *.dmg *.deb *.rpm *.AppImage *.zip *.pkg.tar.zst)
+          packages=(*.exe *.dmg *.app.tar.gz *.deb *.rpm *.AppImage *.zip *.pkg.tar.zst)
           if [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
+            test -f "Markion_${VERSION}_aarch64.app.tar.gz"
+            test -f "Markion_${VERSION}_x64.app.tar.gz"
             test -f "markion-${VERSION}-1-x86_64.pkg.tar.zst"
           fi
           sha256sum "${packages[@]}" > sha256sums.txt
@@ -727,10 +760,10 @@ jobs:
         run: |
           # OSS variant of the updater manifest: take the manifest published on
           # the GitHub Release (or downloaded from it in mirror-repair mode)
-          # and point every platform's installer URL at the OSS `latest/`
+          # and point every platform and system_package URL at the OSS `latest/`
           # object named by that URL. Everything else — version, pub_date,
           # signatures, formats — stays identical because both hosts serve the
-          # same signed installer files.
+          # same signed package files.
           python3 - <<'PY'
           import json
           import os
@@ -744,9 +777,10 @@ jobs:
           )
           path = pathlib.Path("dist/update.json")
           manifest = json.loads(path.read_text(encoding="utf-8"))
-          for entry in manifest["platforms"].values():
-              filename = entry["url"].rsplit("/", 1)[-1]
-              entry["url"] = f"{base}/{filename}"
+          for section in ("platforms", "system_packages"):
+              for entry in manifest.get(section, {}).values():
+                  filename = entry["url"].rsplit("/", 1)[-1]
+                  entry["url"] = f"{base}/{filename}"
           path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print(json.dumps(manifest, indent=2))
           PY
@@ -772,11 +806,16 @@ jobs:
               "linux-rpm":      f"markion_{version}_x86_64.rpm",
               "linux-appimage": f"markion_{version}_x86_64.AppImage",
           }
-          pacman = pathlib.Path(f"dist/markion-{version}-1-x86_64.pkg.tar.zst")
-          if pacman.is_file():
-              assets["linux-arch-x86_64"] = pacman.name
-          elif os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch":
-              raise SystemExit(f"required pacman package is missing: {pacman}")
+          for key, filename in (
+              ("macos-aarch64-updater", f"Markion_{version}_aarch64.app.tar.gz"),
+              ("macos-x86_64-updater", f"Markion_{version}_x64.app.tar.gz"),
+              ("linux-arch-x86_64", f"markion-{version}-1-x86_64.pkg.tar.zst"),
+          ):
+              candidate = pathlib.Path(f"dist/{filename}")
+              if candidate.is_file():
+                  assets[key] = candidate.name
+              elif os.environ["GITHUB_EVENT_NAME"] != "workflow_dispatch":
+                  raise SystemExit(f"required release asset is missing: {candidate}")
           out = {
               "version": version,
               "tag": release_tag,
@@ -990,14 +1029,25 @@ jobs:
           upload "dist/markion_${VERSION}_amd64.deb" "${prefix_dir}/markion_${VERSION}_amd64.deb"
           upload "dist/markion_${VERSION}_x86_64.rpm" "${prefix_dir}/markion_${VERSION}_x86_64.rpm"
           upload "dist/markion_${VERSION}_x86_64.AppImage" "${prefix_dir}/markion_${VERSION}_x86_64.AppImage"
-          if [[ -f "dist/markion-${VERSION}-1-x86_64.pkg.tar.zst" ]]; then
-            upload "dist/markion-${VERSION}-1-x86_64.pkg.tar.zst" "${prefix_dir}/markion-${VERSION}-1-x86_64.pkg.tar.zst"
-          elif [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
-            echo "Required pacman package is missing" >&2
-            exit 1
-          fi
           upload "dist/markion_${VERSION}_x64-setup.exe.sig" "${prefix_dir}/markion_${VERSION}_x64-setup.exe.sig"
           upload "dist/markion_${VERSION}_x86_64.AppImage.sig" "${prefix_dir}/markion_${VERSION}_x86_64.AppImage.sig"
+          for optional_asset in \
+            "Markion_${VERSION}_aarch64.app.tar.gz" \
+            "Markion_${VERSION}_x64.app.tar.gz" \
+            "Markion_${VERSION}_aarch64.app.tar.gz.sig" \
+            "Markion_${VERSION}_x64.app.tar.gz.sig" \
+            "markion_${VERSION}_amd64.deb.sig" \
+            "markion_${VERSION}_x86_64.rpm.sig" \
+            "markion-${VERSION}-1-x86_64.pkg.tar.zst" \
+            "markion-${VERSION}-1-x86_64.pkg.tar.zst.sig"
+          do
+            if [[ -f "dist/${optional_asset}" ]]; then
+              upload "dist/${optional_asset}" "${prefix_dir}/${optional_asset}"
+            elif [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
+              echo "Required release asset is missing: dist/${optional_asset}" >&2
+              exit 1
+            fi
+          done
           upload "dist/update.json" "${prefix_dir}/update.json"
           upload "dist/manifest.json" "${prefix_dir}/manifest.json"
           upload "dist/sha256sums.txt" "${prefix_dir}/sha256sums.txt"
@@ -1033,26 +1083,64 @@ jobs:
             }
             echo "Verified ${f}"
           done
-          pacman_asset="markion-${VERSION}-1-x86_64.pkg.tar.zst"
-          if [[ -f "dist/${pacman_asset}" || "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
-            code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 30 --max-time 300 "${base}/${pacman_asset}")"
-            test "${code}" = "200" || {
-              echo "Mirror verification failed: ${base}/${pacman_asset} returned HTTP ${code}" >&2
-              exit 1
-            }
-            echo "Verified ${pacman_asset}"
-          fi
-          curl -fsSL "${base}/update.json" | grep -q "\"version\": \"${VERSION}\"" || {
-            echo "Mirror verification failed: update.json version != ${VERSION}" >&2
-            exit 1
-          }
-          for installer in \
-            "markion_${VERSION}_x64-setup.exe" \
-            "markion_${VERSION}_x86_64.AppImage"
+          for optional_asset in \
+            "Markion_${VERSION}_aarch64.app.tar.gz" \
+            "Markion_${VERSION}_x64.app.tar.gz" \
+            "Markion_${VERSION}_aarch64.app.tar.gz.sig" \
+            "Markion_${VERSION}_x64.app.tar.gz.sig" \
+            "markion_${VERSION}_amd64.deb.sig" \
+            "markion_${VERSION}_x86_64.rpm.sig" \
+            "markion-${VERSION}-1-x86_64.pkg.tar.zst" \
+            "markion-${VERSION}-1-x86_64.pkg.tar.zst.sig"
           do
-            curl -fsSL "${base}/update.json" | grep -q "\"url\": \"${base}/${installer}\"" || {
-              echo "Mirror verification failed: update.json ${installer} URL is not on the OSS host" >&2
-              exit 1
-            }
+            if [[ -f "dist/${optional_asset}" || "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
+              code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 30 --max-time 300 "${base}/${optional_asset}")"
+              test "${code}" = "200" || {
+                echo "Mirror verification failed: ${base}/${optional_asset} returned HTTP ${code}" >&2
+                exit 1
+              }
+              echo "Verified ${optional_asset}"
+            fi
           done
+          MIRROR_BASE="${base}" python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          version = os.environ["VERSION"]
+          base = os.environ["MIRROR_BASE"].rstrip("/")
+          event = os.environ["GITHUB_EVENT_NAME"]
+          with urllib.request.urlopen(f"{base}/update.json", timeout=60) as resp:
+              manifest = json.loads(resp.read().decode("utf-8"))
+          if manifest.get("version") != version:
+              raise SystemExit(f"update.json version {manifest.get('version')!r} != {version!r}")
+          expected_platforms = {
+              "windows-x86_64": f"markion_{version}_x64-setup.exe",
+              "linux-x86_64": f"markion_{version}_x86_64.AppImage",
+          }
+          if event != "workflow_dispatch":
+              expected_platforms["macos-aarch64"] = f"Markion_{version}_aarch64.app.tar.gz"
+              expected_platforms["macos-x86_64"] = f"Markion_{version}_x64.app.tar.gz"
+          platforms = manifest.get("platforms", {})
+          for key, filename in expected_platforms.items():
+              entry = platforms.get(key)
+              if not entry or entry.get("url") != f"{base}/{filename}":
+                  raise SystemExit(f"update.json platforms[{key!r}] URL mismatch: {entry!r}")
+          if event != "workflow_dispatch":
+              expected_sys = {
+                  "linux-x86_64-deb": f"markion_{version}_amd64.deb",
+                  "linux-x86_64-rpm": f"markion_{version}_x86_64.rpm",
+                  "linux-x86_64-pacman": f"markion-{version}-1-x86_64.pkg.tar.zst",
+              }
+              sys_pkgs = manifest.get("system_packages", {})
+              for key, filename in expected_sys.items():
+                  entry = sys_pkgs.get(key)
+                  if not entry or entry.get("url") != f"{base}/{filename}":
+                      raise SystemExit(f"update.json system_packages[{key!r}] URL mismatch: {entry!r}")
+          for section in ("platforms", "system_packages"):
+              for key, entry in manifest.get(section, {}).items():
+                  if not entry.get("url", "").startswith(f"{base}/"):
+                      raise SystemExit(f"update.json {section}[{key!r}] URL is not on OSS host: {entry!r}")
+          print("Verified OSS update.json version and host URLs.")
+          PY
           echo "All mirrored assets verified at ${base}/"

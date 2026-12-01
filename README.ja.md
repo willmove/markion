@@ -88,7 +88,7 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 
 - Markdownが文書の正本です。未対応またはバイト境界が曖昧な構文は慎重なソース編集を使います。GFMの結合セルと画像のピクセル切り抜きは未対応。[対応範囲と残る課題](docs/visual-editing-quality.md)。
 - 内蔵PDF/DOCXに外部変換器は不要。任意のPandocが失敗すると内蔵へ戻り、再現度は形式により異なります。ブラウザーのMarkNiceは固定版の編集画面に沿っています。Word取り込みはセッション内のみでMarkionへ書き戻さず、戻すには**Copy MD**か明示的なMarkdown保存が必要です。ブラウザーのWordとテーマ付き印刷PDFはネイティブ書き出しとは異なります。このワークスペースではMarkdown/PDF/画像の取り込みやサンプル操作は提供しません。
-- ネイティブウィンドウのタイトルバーにはMarkionブランド名に続けて現在のファイル名が表示されます。Windowsインストール版とLinux AppImageはMinisign検証後のアプリ内更新に対応し、macOSとDEB/RPM/pacmanはダウンロードを開きます。更新検証とOSのコード署名は別です。
+- ネイティブウィンドウのタイトルバーにはMarkionブランド名に続けて現在のファイル名が表示されます。Windowsインストール版、インストール済みmacOS `.app`、Linux AppImage、およびLinux DEB/RPM/pacman（`pkexec`経由）はMinisign検証後のアプリ内更新に対応し、それ以外はブラウザダウンロードにフォールバックします。更新検証とOSのコード署名は別です。
 - **READMEとUIは8言語**：英語、簡体字/繁体字中国語、日本語、韓国語、フランス語、ドイツ語、スペイン語。**設定 → 一般**から切り替えられます。
 
 <a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>

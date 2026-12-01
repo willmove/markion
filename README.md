@@ -100,7 +100,7 @@ In a separate **1080-system-key-event** run on a 1 MiB document, application cal
 
 - Markdown stays canonical; unsupported or byte-ambiguous syntax uses conservative source editing. GFM merged cells and image pixel cropping are unsupported. [Coverage and remaining gaps](docs/visual-editing-quality.md).
 - Built-in PDF/DOCX need no external converter; optional Pandoc falls back to built-in export. Fidelity varies by format. The MarkNice browser workspace follows its pinned editor skin; Word import is session-local, never writes back, and requires **Copy MD** or an explicit Markdown save to bring work back. Its Word export and themed print-to-PDF differ from native export; Markdown/PDF/image import and sample actions are unavailable there.
-- The native window title displays the active file name after the Markion brand. Windows installers and Linux AppImages support Minisign-verified in-app installation; macOS and DEB/RPM/pacman updates open a download. Update verification is separate from OS code signing.
+- The native window title displays the active file name after the Markion brand. Windows installers, installed macOS `.app` bundles, Linux AppImages, and Linux DEB/RPM/pacman installations (via `pkexec`) support Minisign-verified in-app updates; non-updatable launches fall back to a browser download. Update verification is separate from OS code signing.
 - **8 README and 8 UI languages:** English, Simplified/Traditional Chinese, Japanese, Korean, French, German and Spanish. Choose your UI language in **Preferences → General**.
 
 <a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>

@@ -95,7 +95,7 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 - Markdown이 문서의 원본입니다. 지원하지 않거나 바이트 경계가 불확실한 문법은 소스 편집으로 처리합니다. GFM 병합 셀과 이미지 픽셀 자르기는 지원하지 않습니다. [지원 범위와 남은 과제](docs/visual-editing-quality.md).
 - 내장 PDF/DOCX는 외부 변환기가 필요 없습니다. 선택한 Pandoc이 실패하면 내장 내보내기로 전환하며 형식별 재현도는 다릅니다. MarkNice 브라우저 작업 공간은 고정 버전의 편집기 외관을 따릅니다. Word 가져오기는 현재 세션에만 적용되고 Markion에 저장되지 않으므로 **Copy MD** 또는 명시적인 Markdown 저장으로 가져와야 합니다. 브라우저 Word와 테마 적용 인쇄 PDF는 네이티브 내보내기와 다릅니다. 해당 작업 공간에는 Markdown/PDF/이미지 가져오기 및 예제 작업이 없습니다.
-- 네이티브 창 제목 표시줄은 Markion 브랜드 뒤에 현재 파일 이름을 표시합니다. Windows 설치 버전과 Linux AppImage는 Minisign으로 검증한 앱 내 업데이트 설치를 지원하며, macOS와 DEB/RPM/pacman은 다운로드를 엽니다. 업데이트 검증과 OS 코드 서명은 별개입니다.
+- 네이티브 창 제목 표시줄은 Markion 브랜드 뒤에 현재 파일 이름을 표시합니다. Windows 설치 버전, 설치된 macOS `.app`, Linux AppImage, Linux DEB/RPM/pacman(`pkexec` 경유)은 Minisign으로 검증한 앱 내 업데이트를 지원하며, 그 외 환경에서는 브라우저 다운로드로 대체됩니다. 업데이트 검증과 OS 코드 서명은 별개입니다.
 - **README와 UI 모두 8개 언어**: 영어, 중국어 간체/번체, 일본어, 한국어, 프랑스어, 독일어, 스페인어. **환경 설정 → 일반**에서 언어를 선택하세요.
 
 <a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>

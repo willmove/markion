@@ -3455,6 +3455,7 @@ dependencies = [
  "markion-git-sync",
  "markion-html-import",
  "markion-pdf",
+ "minisign-verify",
  "miniz_oxide",
  "notify",
  "percent-encoding",

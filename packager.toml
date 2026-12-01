@@ -33,23 +33,24 @@
 # SmartScreen warns. macOS bundles are ad-hoc sealed by default (see [macos]
 # below) for local and development builds. The release workflow requires
 # Developer ID signing and Apple notarization (docs/macos-signing.md).
-# The Windows NSIS installer and the Linux AppImage are separately signed with
+# The Windows NSIS installer, macOS .app.tar.gz updater archives, Linux
+# AppImage, and Linux DEB/RPM/pacman packages are separately signed with
 # minisign for the in-app updater; that authenticates update downloads but is
-# not Authenticode or package-manager signing.
+# not Authenticode or Linux package-manager GPG signing.
 #
 # Aliyun OSS mirror (release.yml `mirror-oss` job):
 #   After a successful `v*` tag build, the release workflow also uploads the
-#   eight packages (NSIS, portable zip, arm64 DMG, x64 DMG, DEB, RPM,
-#   AppImage, pacman .pkg.tar.zst), updater `update.json` + both installer `.sig` files, this
-#   `packager.toml`, a generated `manifest.json`,
-#   and `sha256sums.txt` to an Aliyun OSS Bucket at:
+#   installers (NSIS, portable zip, arm64/x64 DMG, DEB, RPM, AppImage, pacman
+#   `.pkg.tar.zst`), macOS arm64/x64 `.app.tar.gz` updater archives, updater
+#   `update.json` + all seven `.sig` files, this `packager.toml`, a generated
+#   `manifest.json`, and `sha256sums.txt` to an Aliyun OSS Bucket at:
 #       ${OSS_PUBLIC_BASE}/${OSS_PREFIX}/latest/<filename>
 #   The in-app "Check for Updates…" action discovers releases from GitHub's
-#   latest-release API. Tagged Windows builds then use the stable
-#   `update.json` asset (windows-x86_64/nsis entry) to authenticate and
-#   install the NSIS package, and AppImage-launched tagged Linux builds use
-#   the linux-x86_64/appimage entry to replace the running AppImage in place;
-#   `manifest.json` remains general mirror metadata.
+#   latest-release API. Tagged builds then use the stable `update.json` asset
+#   to authenticate and install updates on Windows NSIS (`windows-x86_64`),
+#   macOS updatable `.app` bundles (`macos-aarch64`/`macos-x86_64`), Linux
+#   AppImage (`linux-x86_64`), and Linux DEB/RPM/pacman via `pkexec`
+#   (`system_packages`); `manifest.json` remains general mirror metadata.
 #   There is NO `[updater]` table here: cargo-packager 0.11.x's `Config` struct
 #   has no `updater` field, and every config table is `deny_unknown_fields`,
 #   so adding one breaks `cargo packager` immediately. Updater metadata and its

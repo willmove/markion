@@ -88,7 +88,7 @@
 
 - Markdown 始终是文档源数据；不支持或无法精确定位的语法保留源码编辑路径。暂不支持 GFM 合并单元格与图片像素裁剪。[覆盖范围与已知缺口](docs/visual-editing-quality.md)。
 - 内置 PDF/DOCX 无需外部转换器；可选 Pandoc，失败时回退内置导出，不同格式保真度不同。MarkNice 浏览器工作区沿用固定版本的编辑器外观；Word 导入仅在当前会话生效、不写回 Markion，需**复制 MD**或显式保存 Markdown 带回。其 Word 导出和主题化打印 PDF 有别于原生导出；该工作区不提供 Markdown/PDF/图片导入与样例操作。
-- 原生窗口标题栏在 Markion 品牌后显示当前文件名。Windows 安装版与 Linux AppImage 支持 Minisign 验证的一键更新；macOS 与 DEB/RPM/pacman 打开下载链接。更新验证与操作系统代码签名不同。
+- 原生窗口标题栏在 Markion 品牌后显示当前文件名。Windows 安装版、已安装的 macOS `.app`、Linux AppImage 以及 Linux DEB/RPM/pacman（通过 `pkexec` 提权）均支持 Minisign 验证的应用内更新；其余场景回退浏览器下载。更新验证与操作系统代码签名不同。
 - **8 种 README 与 8 种界面语言**：英语、简体/繁體中文、日语、韩语、法语、德语和西班牙语，可在**首选项 → 常规**中随时切换。
 
 <a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>

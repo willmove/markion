@@ -147,12 +147,15 @@ tracing-appender.workspace = true
 # on other platforms), keeping user-facing and persisted paths in normal form.
 dunce.workspace = true
 
+# Cross-platform signed updater primitives (already resolved in Cargo.lock):
+# Minisign verification + private staging for macOS .app.tar.gz and Linux
+# system packages (DEB/RPM/pacman), alongside cargo-packager-updater below.
+base64.workspace = true
+minisign-verify = "0.2.5"
+tempfile = "3.20"
+
 [dev-dependencies]
 gpui = { version = "0.2.2", features = ["test-support"] }
-tempfile = "3.20"
-# Test-only base64 encoding to build RFC 2397 data-URI fixtures (already
-# vendored transitively; pinned to the resolved version).
-base64 = "0.22.1"
 
 # GPUI 0.2.2 predates the upstream Windows international-input fix from Zed
 # commit 2ead8c42fb6792095d7cb02f7b89e467421dc8a0. Keep the published crate
@@ -170,11 +173,11 @@ cc = { path = "vendor/cc-rs" }
 pulldown-cmark = { path = "vendor/pulldown-cmark" }
 
 # Signed in-app updater: Windows verifies and launches the passive NSIS
-# installer, Linux verifies and replaces the running AppImage in place. macOS
-# keeps the browser-download path, so the crate stays off its build graph.
+# installer, Linux AppImage verifies and replaces the running AppImage in place.
+# macOS .app.tar.gz and Linux system packages (DEB/RPM/pacman) verify payloads
+# directly with `minisign-verify` and reuse Markion's shared HTTP runtime.
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 cargo-packager-updater = "0.2.3"
-tempfile = "3.20"
 
 # Native window backdrops and process footprint counters (matches gpui's windows 0.61).
 [target.'cfg(windows)'.dependencies]
