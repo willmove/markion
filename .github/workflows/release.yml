@@ -179,6 +179,18 @@ jobs:
       - name: Install cargo-packager
         run: cargo install cargo-packager --version 0.11.8 --locked --force
 
+      # cargo-packager downloads AppRun as 0744, which current appimagetool
+      # rejects before the post-package permission repair can run.
+      - name: Prepare AppImage launcher permissions
+        if: runner.os == 'Linux'
+        run: |
+          tools="$HOME/.cache/.cargo-packager/AppImage"
+          mkdir -p "$tools"
+          curl --fail --location --silent --show-error --retry 3 \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64 \
+            --output "$tools/AppRun-x86_64"
+          chmod 0755 "$tools/AppRun-x86_64"
+
       # Only publishable tags and explicit signing rehearsals access Apple secrets.
       - name: Configure macOS code signing
         if: runner.os == 'macOS' && env.MACOS_RELEASE_SIGNING == 'true'
