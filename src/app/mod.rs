@@ -2520,7 +2520,13 @@ const OUTLINE_DISCLOSURE_SLOT_SIZE: f32 = 16.;
 const OUTLINE_DISCLOSURE_ICON_SIZE: f32 = 12.;
 const READ_MODE_PREVIEW_MAX_WIDTH: f32 = 860.;
 const PANE_SCROLLBAR_RESERVED_WIDTH: f32 = 15.;
-const PANE_SCROLLBAR_THUMB_WIDTH: f32 = 9.;
+const PANE_SCROLLBAR_HIDDEN_WIDTH: f32 = 3.;
+const PANE_SCROLLBAR_IDLE_WIDTH: f32 = 4.;
+const PANE_SCROLLBAR_HOVER_WIDTH: f32 = 7.;
+#[cfg(test)]
+const PANE_SCROLLBAR_THUMB_WIDTH: f32 = PANE_SCROLLBAR_HOVER_WIDTH;
+const PANE_SCROLLBAR_HIT_WIDTH: f32 = 14.;
+const PANE_SCROLLBAR_RIGHT_INSET: f32 = 3.;
 const PANE_SCROLLBAR_MIN_THUMB_HEIGHT: f32 = 32.;
 const PANE_SCROLLBAR_EDGE_INSET: f32 = 3.;
 /// Nominal line height (px) of the source editor: 1.6x the default font size
@@ -2912,7 +2918,7 @@ fn remap_path_after_move(old: &Path, source: &Path, new_source: &Path) -> Option
         .map(|relative| new_source.join(relative))
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum PaneScrollTarget {
     Editor,
     Preview,
@@ -3248,6 +3254,7 @@ mod process_memory;
 mod publishing;
 mod renderer_fallback;
 mod root_view;
+mod scrollbar;
 mod save_dialog;
 mod search;
 mod shortcuts;
@@ -3282,6 +3289,8 @@ mod emoji_palette_tests;
 mod focus_mode_tests;
 #[cfg(test)]
 mod mutation_tests;
+#[cfg(test)]
+mod scrollbar_tests;
 #[cfg(test)]
 mod sidebar_layout_tests;
 #[cfg(test)]
@@ -3455,6 +3464,9 @@ struct MarkionApp {
     compact_translucency: bool,
     /// None when disabled, Some(false) when the native backdrop is unavailable.
     compact_backdrop_applied: Option<bool>,
+    /// Whether the active platform compositor advertises behind-window blur for
+    /// the applied translucent backdrop.
+    compact_backdrop_blurred: bool,
     /// When enabled and the view mode is Split, the editor and preview panes
     /// follow the same source-backed document location. Persisted; disabled by
     /// default.
@@ -3609,6 +3621,7 @@ struct MarkionApp {
     /// Pointer position minus the panel origin when a grip drag started.
     search_overlay_grab: Point<Pixels>,
     pane_scrollbar_drag: Option<PaneScrollbarDrag>,
+    pane_scrollbars: HashMap<PaneScrollTarget, scrollbar::PaneScrollbarVisualState>,
     /// Auto-save settings from `[auto_save]`. `silent_save` and `delay_secs`
     /// are editable in Preferences → General; `enabled` remains file-only.
     auto_save_preferences: AutoSavePreferences,

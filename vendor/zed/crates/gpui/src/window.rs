@@ -1759,6 +1759,20 @@ impl Window {
         self.platform_window.titlebar_height()
     }
 
+    /// Returns whether the platform compositor advertises behind-window blur
+    /// support for translucent window backgrounds.
+    pub fn backdrop_blur_supported(&self) -> bool {
+        self.platform_window.backdrop_blur_supported()
+    }
+
+    /// Returns whether the platform window suppressed its opaque server-side
+    /// titlebar while keeping native frame/shadow geometry (for example via
+    /// `_DEEPIN_NO_TITLEBAR` on Deepin/UOS X11) so the app should render a
+    /// unified top titlebar strip.
+    pub fn uses_integrated_titlebar(&self) -> bool {
+        self.platform_window.uses_integrated_titlebar()
+    }
+
     /// When using client side decorations, set this to the width of the invisible decorations (Wayland and X11)
     pub fn set_client_inset(&mut self, inset: Pixels) {
         self.client_inset = Some(inset);

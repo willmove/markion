@@ -8,22 +8,36 @@ pub(super) const COMPACT_BAR_HEIGHT: f32 = 34.;
 pub(super) const COMPACT_MENU_LEFT: f32 = 8.;
 
 // On macOS, GPUI's BlurredView strips Apple's own material fill and tone layers
-// so only raw behind-window blur remains beneath our surface tint. Use a higher
-// tint opacity than Windows Desktop Acrylic so secondary chrome stays calmly
-// frosted and legible across light and dark themes.
+// so only raw behind-window blur remains beneath our surface tint. On Linux,
+// KWin's blur likewise has no Windows Acrylic luminosity veil (and compositors
+// without blur expose raw transparency), so Linux uses higher tint opacities to
+// keep sidebars and toolbars calmly frosted and legible across light and dark
+// themes.
 #[cfg(target_os = "macos")]
 pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.85;
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.90;
+#[cfg(target_os = "linux")]
+pub(super) const SECONDARY_PANEL_UNBLURRED_BACKDROP_ALPHA: f32 = 0.94;
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub(super) const SECONDARY_PANEL_BACKDROP_ALPHA: f32 = 0.82;
 
 #[cfg(target_os = "macos")]
 const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.56;
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub(super) const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.66;
+#[cfg(target_os = "linux")]
+pub(super) const CHROME_ITEM_UNBLURRED_SURFACE_ALPHA: f32 = 0.74;
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 const CHROME_ITEM_SURFACE_ALPHA: f32 = 0.46;
 
 #[cfg(target_os = "macos")]
 const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.58;
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub(super) const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.68;
+#[cfg(target_os = "linux")]
+pub(super) const CHROME_ITEM_UNBLURRED_ACTIVE_ALPHA: f32 = 0.76;
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 const CHROME_ITEM_ACTIVE_ALPHA: f32 = 0.56;
 
 impl MarkionApp {
@@ -34,17 +48,43 @@ impl MarkionApp {
     pub(super) fn sync_compact_backdrop(&mut self, window: &Window) {
         if self.compact_interface && self.compact_translucency {
             if self.compact_backdrop_applied.is_none() {
+                self.compact_backdrop_blurred = window.backdrop_blur_supported();
                 self.compact_backdrop_applied = Some(set_compact_backdrop(window, true));
             }
         } else if self.compact_backdrop_applied.take() == Some(true) {
+            self.compact_backdrop_blurred = true;
             set_compact_backdrop(window, false);
         }
+    }
+
+    fn secondary_panel_backdrop_alpha(&self) -> f32 {
+        #[cfg(target_os = "linux")]
+        if !self.compact_backdrop_blurred {
+            return SECONDARY_PANEL_UNBLURRED_BACKDROP_ALPHA;
+        }
+        SECONDARY_PANEL_BACKDROP_ALPHA
+    }
+
+    fn chrome_item_surface_alpha(&self) -> f32 {
+        #[cfg(target_os = "linux")]
+        if !self.compact_backdrop_blurred {
+            return CHROME_ITEM_UNBLURRED_SURFACE_ALPHA;
+        }
+        CHROME_ITEM_SURFACE_ALPHA
+    }
+
+    fn chrome_item_active_alpha(&self) -> f32 {
+        #[cfg(target_os = "linux")]
+        if !self.compact_backdrop_blurred {
+            return CHROME_ITEM_UNBLURRED_ACTIVE_ALPHA;
+        }
+        CHROME_ITEM_ACTIVE_ALPHA
     }
 
     pub(super) fn secondary_panel_background(&self, palette: ThemePalette) -> Rgba {
         if self.compact_uses_window_backdrop() {
             Rgba {
-                a: SECONDARY_PANEL_BACKDROP_ALPHA,
+                a: self.secondary_panel_backdrop_alpha(),
                 ..palette.panel_bg
             }
         } else {
@@ -62,11 +102,11 @@ impl MarkionApp {
                     ..palette.panel_bg
                 },
                 surface_bg: Rgba {
-                    a: CHROME_ITEM_SURFACE_ALPHA,
+                    a: self.chrome_item_surface_alpha(),
                     ..palette.surface_bg
                 },
                 active_bg: Rgba {
-                    a: CHROME_ITEM_ACTIVE_ALPHA,
+                    a: self.chrome_item_active_alpha(),
                     ..palette.active_bg
                 },
                 ..palette
@@ -116,6 +156,66 @@ impl MarkionApp {
                     .truncate()
                     .child(self.desired_window_title()),
             )
+    }
+
+    /// Topmost title bar strip on Linux X11 sessions where the compositor
+    /// honors `_DEEPIN_NO_TITLEBAR` (such as UOS 25 `kwin_x11`), keeping native
+    /// rounded corners, shadows, and resize borders while letting the title bar
+    /// share the same translucent or solid panel fill as `compact_row`.
+    pub(super) fn linux_titlebar_row(
+        &self,
+        height: Pixels,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let palette = self.palette();
+        let controls = window_controls::csd_window_controls(self, window, cx, px(0.));
+        let right_cluster_width = window_controls::csd_controls_width(window);
+        div()
+            .id("linux-titlebar")
+            .debug_selector(|| "linux-titlebar".to_string())
+            .flex()
+            .flex_none()
+            .items_center()
+            .w_full()
+            .h(height)
+            .bg(self.secondary_panel_background(palette))
+            .text_size(px(13.))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(palette.text)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|app, event: &MouseDownEvent, window, cx| {
+                    app.close_menu(event, window, cx);
+                    app.on_csd_drag_down(event, window, cx);
+                }),
+            )
+            .on_mouse_move(cx.listener(MarkionApp::on_csd_drag_move))
+            .on_click(cx.listener(MarkionApp::on_csd_drag_click))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|app, event: &MouseDownEvent, window, cx| {
+                    app.close_menu(event, window, cx);
+                    window.show_window_menu(event.position);
+                }),
+            )
+            .child(div().flex_none().w(right_cluster_width))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .px_2()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .truncate()
+                            .child(self.desired_window_title()),
+                    ),
+            )
+            .child(controls)
     }
 
     pub(super) fn compact_row(

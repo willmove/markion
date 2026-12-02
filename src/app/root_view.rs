@@ -307,6 +307,7 @@ impl Render for MarkionApp {
         });
 
         let macos_titlebar_height = window_controls::macos_titlebar_inset(window);
+        let linux_titlebar_height = window_controls::linux_titlebar_inset(window);
 
         div()
             .size_full()
@@ -323,6 +324,9 @@ impl Render for MarkionApp {
             .children(window_controls::csd_resize_grips(cx, csd_margin))
             .when(macos_titlebar_height > px(0.), |outer| {
                 outer.child(self.macos_titlebar_row(macos_titlebar_height, cx))
+            })
+            .when(linux_titlebar_height > px(0.), |outer| {
+                outer.child(self.linux_titlebar_row(linux_titlebar_height, window, cx))
             })
             .child(
         div()
@@ -3073,7 +3077,7 @@ pub(super) fn search_panel_view(
                     let origin = clamp_search_overlay_origin(
                         event.event.position
                             - app.search_overlay_grab
-                            - point(px(0.), window_controls::macos_titlebar_inset(window)),
+                            - point(px(0.), window_controls::top_titlebar_inset(window)),
                         bounds.size,
                         window_controls::content_viewport_size(window),
                     );
@@ -4776,124 +4780,7 @@ pub(super) fn pane_scrollbar_view(
         PaneScrollTarget::MarkdownReference => "markdown-reference-scrollbar",
         PaneScrollTarget::ExamplesGallery => "examples-gallery-scrollbar",
     };
-    let viewport_height = scroll_handle.bounds().size.height;
-    let max_scroll = scroll_handle.max_offset().height.max(px(0.));
-    if viewport_height <= px(0.) || max_scroll <= px(1.) {
-        return div().id(id).hidden();
-    }
-
-    let track_inset = px(PANE_SCROLLBAR_EDGE_INSET);
-    let track_height = (viewport_height - track_inset - track_inset).max(px(0.));
-    if track_height <= px(0.) {
-        return div().id(id).hidden();
-    }
-
-    let content_height = viewport_height + max_scroll;
-    let thumb_height = (track_height * (viewport_height / content_height))
-        .clamp(px(PANE_SCROLLBAR_MIN_THUMB_HEIGHT), track_height);
-    let thumb_travel = (track_height - thumb_height).max(px(0.));
-    let offset_y = (-scroll_handle.offset().y).clamp(px(0.), max_scroll);
-    let thumb_top = track_inset + thumb_travel * (offset_y / max_scroll);
-
-    let entity = cx.entity();
-    let scroll_handle = scroll_handle.clone();
-
-    div()
-        .id(id)
-        .debug_selector(move || id.to_string())
-        .absolute()
-        .top(thumb_top)
-        .right(px(2.))
-        .w(px(PANE_SCROLLBAR_THUMB_WIDTH))
-        .h(thumb_height)
-        .rounded_md()
-        .bg(palette.muted)
-        .hover(move |style| style.bg(palette.active_text))
-        .block_mouse_except_scroll()
-        .child(
-            canvas(
-                |_, _, _| (),
-                move |thumb_bounds, _, window, _| {
-                    window.on_mouse_event({
-                        let entity = entity.clone();
-                        move |event: &MouseDownEvent, _, _, cx| {
-                            if !thumb_bounds.contains(&event.position) {
-                                return;
-                            }
-                            entity.update(cx, |app, _| {
-                                app.pane_scrollbar_drag = Some(PaneScrollbarDrag {
-                                    target,
-                                    thumb_grab_offset_y: event.position.y - thumb_bounds.top(),
-                                });
-                                app.mark_sync_scroll_driver(target);
-                            });
-                        }
-                    });
-                    window.on_mouse_event({
-                        let entity = entity.clone();
-                        move |_: &MouseUpEvent, _, _, cx| {
-                            entity.update(cx, |app, _| {
-                                if app
-                                    .pane_scrollbar_drag
-                                    .is_some_and(|drag| drag.target == target)
-                                {
-                                    app.pane_scrollbar_drag = None;
-                                }
-                            });
-                        }
-                    });
-                    window.on_mouse_event({
-                        let entity = entity.clone();
-                        let scroll_handle = scroll_handle.clone();
-                        move |event: &MouseMoveEvent, _, _, cx| {
-                            if !event.dragging() {
-                                return;
-                            }
-                            let Some(drag) = entity.read(cx).pane_scrollbar_drag else {
-                                return;
-                            };
-                            if drag.target != target {
-                                return;
-                            }
-
-                            let viewport_height = scroll_handle.bounds().size.height;
-                            let max_scroll = scroll_handle.max_offset().height.max(px(0.));
-                            if viewport_height <= px(0.) || max_scroll <= px(1.) {
-                                return;
-                            }
-
-                            let track_inset = px(PANE_SCROLLBAR_EDGE_INSET);
-                            let track_height =
-                                (viewport_height - track_inset - track_inset).max(px(0.));
-                            if track_height <= px(0.) {
-                                return;
-                            }
-
-                            let content_height = viewport_height + max_scroll;
-                            let thumb_height = (track_height * (viewport_height / content_height))
-                                .clamp(px(PANE_SCROLLBAR_MIN_THUMB_HEIGHT), track_height);
-                            let thumb_travel = (track_height - thumb_height).max(px(0.));
-                            if thumb_travel <= px(0.) {
-                                return;
-                            }
-
-                            let local_y = event.position.y
-                                - scroll_handle.bounds().top()
-                                - track_inset
-                                - drag.thumb_grab_offset_y;
-                            let percentage = (local_y / thumb_travel).clamp(0., 1.);
-                            let scroll_y = max_scroll * percentage;
-                            scroll_handle.set_offset(point(scroll_handle.offset().x, -scroll_y));
-                            entity.update(cx, |app, _| {
-                                app.mark_sync_scroll_driver(target);
-                            });
-                            cx.notify(entity.entity_id());
-                        }
-                    });
-                },
-            )
-            .size_full(),
-        )
+    scrollbar::render_handle_scrollbar_view(id, target, scroll_handle, palette, cx)
 }
 
 /// The custom-drawn overlay scrollbar for a virtualized document `list`.
@@ -4934,133 +4821,14 @@ pub(super) fn list_pane_scrollbar_view(
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
-    let mark_sync_driver = list_pane_scrollbar_marks_sync_driver(target);
-    let viewport_height = list_state.viewport_bounds().size.height;
-    let max_scroll = list_state.max_offset_for_scrollbar().height.max(px(0.));
-    if viewport_height <= px(0.) || max_scroll <= px(1.) {
-        return div().id(id).hidden();
-    }
-
-    let track_inset = px(PANE_SCROLLBAR_EDGE_INSET);
-    let track_height = (viewport_height - track_inset - track_inset).max(px(0.));
-    if track_height <= px(0.) {
-        return div().id(id).hidden();
-    }
-
-    let content_height = viewport_height + max_scroll;
-    let thumb_height = (track_height * (viewport_height / content_height))
-        .clamp(px(PANE_SCROLLBAR_MIN_THUMB_HEIGHT), track_height);
-    let thumb_travel = (track_height - thumb_height).max(px(0.));
-    let offset_y = (-list_state.scroll_px_offset_for_scrollbar().y).clamp(px(0.), max_scroll);
-    let thumb_top = track_inset + thumb_travel * (offset_y / max_scroll);
-
-    let entity = cx.entity();
-    let list_state = list_state.clone();
-
-    div()
-        .id(id)
-        .absolute()
-        .top(thumb_top)
-        .right(px(2.))
-        .w(px(PANE_SCROLLBAR_THUMB_WIDTH))
-        .h(thumb_height)
-        .rounded_md()
-        .bg(palette.muted)
-        .hover(move |style| style.bg(palette.active_text))
-        .block_mouse_except_scroll()
-        .child(
-            canvas(
-                |_, _, _| (),
-                move |thumb_bounds, _, window, _| {
-                    window.on_mouse_event({
-                        let entity = entity.clone();
-                        let list_state = list_state.clone();
-                        move |event: &MouseDownEvent, _, _, cx| {
-                            if !thumb_bounds.contains(&event.position) {
-                                return;
-                            }
-                            list_state.scrollbar_drag_started();
-                            entity.update(cx, |app, _| {
-                                app.pane_scrollbar_drag = Some(PaneScrollbarDrag {
-                                    target,
-                                    thumb_grab_offset_y: event.position.y - thumb_bounds.top(),
-                                });
-                                if mark_sync_driver {
-                                    app.mark_sync_scroll_driver(target);
-                                }
-                            });
-                        }
-                    });
-                    window.on_mouse_event({
-                        let entity = entity.clone();
-                        let list_state = list_state.clone();
-                        move |_: &MouseUpEvent, _, _, cx| {
-                            entity.update(cx, |app, _| {
-                                if app
-                                    .pane_scrollbar_drag
-                                    .is_some_and(|drag| drag.target == target)
-                                {
-                                    app.pane_scrollbar_drag = None;
-                                    list_state.scrollbar_drag_ended();
-                                }
-                            });
-                        }
-                    });
-                    window.on_mouse_event({
-                        let entity = entity.clone();
-                        let list_state = list_state.clone();
-                        move |event: &MouseMoveEvent, _, _, cx| {
-                            if !event.dragging() {
-                                return;
-                            }
-                            let Some(drag) = entity.read(cx).pane_scrollbar_drag else {
-                                return;
-                            };
-                            if drag.target != target {
-                                return;
-                            }
-
-                            let viewport_height = list_state.viewport_bounds().size.height;
-                            let max_scroll =
-                                list_state.max_offset_for_scrollbar().height.max(px(0.));
-                            if viewport_height <= px(0.) || max_scroll <= px(1.) {
-                                return;
-                            }
-
-                            let track_inset = px(PANE_SCROLLBAR_EDGE_INSET);
-                            let track_height =
-                                (viewport_height - track_inset - track_inset).max(px(0.));
-                            if track_height <= px(0.) {
-                                return;
-                            }
-
-                            let content_height = viewport_height + max_scroll;
-                            let thumb_height = (track_height * (viewport_height / content_height))
-                                .clamp(px(PANE_SCROLLBAR_MIN_THUMB_HEIGHT), track_height);
-                            let thumb_travel = (track_height - thumb_height).max(px(0.));
-                            if thumb_travel <= px(0.) {
-                                return;
-                            }
-
-                            let local_y = event.position.y
-                                - list_state.viewport_bounds().top()
-                                - track_inset
-                                - drag.thumb_grab_offset_y;
-                            let percentage = (local_y / thumb_travel).clamp(0., 1.);
-                            let scroll_y = max_scroll * percentage;
-                            list_state.set_offset_from_scrollbar(point(px(0.), -scroll_y));
-                            entity.update(cx, |app, _| {
-                                if mark_sync_driver {
-                                    app.mark_sync_scroll_driver(target);
-                                }
-                            });
-                            cx.notify(entity.entity_id());
-                        }
-                    });
-                },
-            )
-            .size_full(),
-        )
+    scrollbar::render_list_scrollbar_view(
+        id,
+        list_state,
+        target,
+        list_pane_scrollbar_marks_sync_driver(target),
+        palette,
+        cx,
+    )
 }
 
 /// A vertical resize divider rendered between two panes. Visually it is a 1px

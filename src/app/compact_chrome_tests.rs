@@ -125,6 +125,7 @@ fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
         // Test windows have no native backdrop. Model the successful
         // composition state to check the fills used by the rows and tabs.
         let old_backdrop = app.compact_backdrop_applied.replace(true);
+        let old_blurred = std::mem::replace(&mut app.compact_backdrop_blurred, true);
         let items = app.chrome_item_palette(theme);
         assert_eq!(
             app.secondary_panel_background(theme).a,
@@ -135,11 +136,37 @@ fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
             app.secondary_panel_background(theme).a > 0.82
                 && app.secondary_panel_background(theme).a < 0.90
         );
+        #[cfg(target_os = "linux")]
+        {
+            assert!(
+                app.secondary_panel_background(theme).a > 0.85
+                    && app.secondary_panel_background(theme).a < 1.0
+            );
+            app.compact_backdrop_blurred = false;
+            let unblurred_bg = app.secondary_panel_background(theme);
+            let unblurred_items = app.chrome_item_palette(theme);
+            assert_eq!(
+                unblurred_bg.a,
+                compact_chrome::SECONDARY_PANEL_UNBLURRED_BACKDROP_ALPHA
+            );
+            assert!(unblurred_bg.a > compact_chrome::SECONDARY_PANEL_BACKDROP_ALPHA);
+            assert_eq!(
+                unblurred_items.surface_bg.a,
+                compact_chrome::CHROME_ITEM_UNBLURRED_SURFACE_ALPHA
+            );
+            assert_eq!(
+                unblurred_items.active_bg.a,
+                compact_chrome::CHROME_ITEM_UNBLURRED_ACTIVE_ALPHA
+            );
+            assert!(unblurred_items.surface_bg.a > compact_chrome::CHROME_ITEM_SURFACE_ALPHA);
+            assert!(unblurred_items.active_bg.a > compact_chrome::CHROME_ITEM_ACTIVE_ALPHA);
+        }
         assert_eq!(items.panel_bg.a, 0.);
         assert!(items.surface_bg.a > 0. && items.surface_bg.a < 1.);
         assert!(items.active_bg.a > 0. && items.active_bg.a < 1.);
         assert_eq!(items.text, theme.text);
         assert_eq!(items.active_text, theme.active_text);
+        app.compact_backdrop_blurred = old_blurred;
         app.compact_backdrop_applied = old_backdrop;
     });
 }
@@ -287,4 +314,23 @@ fn macos_translucency_wires_transparent_titlebar_and_under_window_blur() {
     assert!(compact_chrome.contains(".bg(self.secondary_panel_background(palette))"));
     assert!(mac_window.contains("NSVisualEffectMaterial::UnderWindowBackground"));
     assert!(mac_window.contains("NSVisualEffectBlendingMode::BehindWindow"));
+}
+
+#[test]
+fn linux_translucency_wires_x11_blur_and_deepin_integrated_titlebar() {
+    let bootstrap = include_str!("bootstrap.rs");
+    let compact_chrome = include_str!("compact_chrome.rs");
+    let root_view = include_str!("root_view.rs");
+    let window_controls = include_str!("window_controls.rs");
+    let x11_window = include_str!("../../vendor/zed/crates/gpui/src/platform/linux/x11/window.rs");
+
+    assert!(bootstrap.contains("appears_transparent: true"));
+    assert!(x11_window.contains("_KDE_NET_WM_BLUR_BEHIND_REGION"));
+    assert!(x11_window.contains("_DEEPIN_NO_TITLEBAR"));
+    assert!(x11_window.contains("fn backdrop_blur_supported("));
+    assert!(x11_window.contains("fn uses_integrated_titlebar("));
+    assert!(root_view.contains("self.linux_titlebar_row(linux_titlebar_height, window, cx)"));
+    assert!(compact_chrome.contains("pub(super) fn linux_titlebar_row("));
+    assert!(window_controls.contains("pub(super) fn linux_titlebar_inset("));
+    assert!(window_controls.contains("pub(super) fn top_titlebar_inset("));
 }

@@ -81,6 +81,8 @@ x11rb::atom_manager! {
         _GTK_FRAME_EXTENTS,
         _GTK_EDGE_CONSTRAINTS,
         _NET_CLIENT_LIST_STACKING,
+        _KDE_NET_WM_BLUR_BEHIND_REGION,
+        _DEEPIN_NO_TITLEBAR,
     }
 }
 
@@ -271,6 +273,7 @@ pub struct X11WindowState {
     hovered: bool,
     fullscreen: bool,
     client_side_decorations_supported: bool,
+    integrated_titlebar: bool,
     decorations: WindowDecorations,
     edge_constraints: Option<EdgeConstraints>,
     pub handle: AnyWindowHandle,
@@ -536,8 +539,8 @@ impl X11WindowState {
                     xcb.configure_window(x_window, &xproto::ConfigureWindowAux::new().x(x).y(y)),
                 )?;
             }
-            if let Some(titlebar) = params.titlebar
-                && let Some(title) = titlebar.title
+            if let Some(ref titlebar) = params.titlebar
+                && let Some(ref title) = titlebar.title
             {
                 check_reply(
                     || "X11 ChangeProperty8 on window title failed.",
@@ -549,6 +552,43 @@ impl X11WindowState {
                         title.as_bytes(),
                     ),
                 )?;
+            }
+
+            let integrated_titlebar = params.kind == WindowKind::Normal
+                && client_side_decorations_supported
+                && params
+                    .titlebar
+                    .as_ref()
+                    .is_some_and(|titlebar| titlebar.appears_transparent)
+                && get_reply(
+                    || "X11 GetProperty for _NET_SUPPORTED failed.",
+                    xcb.get_property(
+                        false,
+                        visual_set.root,
+                        atoms._NET_SUPPORTED,
+                        xproto::AtomEnum::ATOM,
+                        0,
+                        1024,
+                    ),
+                )
+                .ok()
+                .and_then(|reply| reply.value32().map(|mut atoms_iter| {
+                    atoms_iter.any(|atom| atom == atoms._DEEPIN_NO_TITLEBAR)
+                }))
+                .unwrap_or(false);
+
+            if integrated_titlebar {
+                check_reply(
+                    || "X11 ChangeProperty32 setting _DEEPIN_NO_TITLEBAR failed.",
+                    xcb.change_property32(
+                        xproto::PropMode::REPLACE,
+                        x_window,
+                        atoms._DEEPIN_NO_TITLEBAR,
+                        xproto::AtomEnum::CARDINAL,
+                        &[1],
+                    ),
+                )
+                .log_err();
             }
 
             if params.kind == WindowKind::PopUp {
@@ -707,6 +747,7 @@ impl X11WindowState {
                 background_appearance: WindowBackgroundAppearance::Opaque,
                 destroyed: false,
                 client_side_decorations_supported,
+                integrated_titlebar,
                 decorations: WindowDecorations::Server,
                 last_insets: [0, 0, 0, 0],
                 edge_constraints: None,
@@ -1401,7 +1442,51 @@ impl PlatformWindow for X11Window {
         let mut state = self.0.state.borrow_mut();
         state.background_appearance = background_appearance;
         let transparent = state.is_transparent();
+        let blur_atom = state.atoms._KDE_NET_WM_BLUR_BEHIND_REGION;
         state.renderer.update_transparency(transparent);
+        drop(state);
+
+        if background_appearance == WindowBackgroundAppearance::Blurred {
+            check_reply(
+                || "X11 ChangeProperty for _KDE_NET_WM_BLUR_BEHIND_REGION failed.",
+                self.0.xcb.change_property32(
+                    xproto::PropMode::REPLACE,
+                    self.0.x_window,
+                    blur_atom,
+                    xproto::AtomEnum::CARDINAL,
+                    &[],
+                ),
+            )
+            .log_err();
+        } else {
+            check_reply(
+                || "X11 DeleteProperty for _KDE_NET_WM_BLUR_BEHIND_REGION failed.",
+                self.0.xcb.delete_property(self.0.x_window, blur_atom),
+            )
+            .log_err();
+        }
+        xcb_flush(&self.0.xcb);
+    }
+
+    fn backdrop_blur_supported(&self) -> bool {
+        let state = self.0.state.borrow();
+        get_reply(
+            || "X11 GetProperty for _KDE_NET_WM_BLUR_BEHIND_REGION failed.",
+            self.0.xcb.get_property(
+                false,
+                state.x_root_window,
+                state.atoms._KDE_NET_WM_BLUR_BEHIND_REGION,
+                xproto::AtomEnum::ANY,
+                0,
+                1,
+            ),
+        )
+        .ok()
+        .is_some_and(|reply| reply.type_ != u32::from(xproto::AtomEnum::NONE))
+    }
+
+    fn uses_integrated_titlebar(&self) -> bool {
+        self.0.state.borrow().integrated_titlebar
     }
 
     fn minimize(&self) {

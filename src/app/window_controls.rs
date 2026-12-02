@@ -17,6 +17,14 @@ use gpui::WindowControlArea;
 /// double-click maximize keeps working.
 const CSD_DRAG_THRESHOLD: f32 = 3.0;
 
+/// Height of the integrated Linux top title bar rendered when the X11
+/// compositor honors `_DEEPIN_NO_TITLEBAR` (such as UOS 25 `kwin_x11`).
+#[cfg(target_os = "linux")]
+const INTEGRATED_LINUX_TITLEBAR_HEIGHT: f32 = 34.0;
+
+/// Width of one window-control button (minimize / maximize / close).
+const CSD_CONTROL_BUTTON_WIDTH: f32 = 36.0;
+
 /// Edge length of a window-control glyph.
 const CSD_CONTROL_ICON_SIZE: f32 = 12.0;
 
@@ -161,15 +169,34 @@ pub(super) fn macos_titlebar_inset(window: &Window) -> Pixels {
     px(0.)
 }
 
-/// Viewport size minus the CSD margin and macOS title bar strip: the space the
-/// workspace and in-window overlays occupy.
+/// Height of the integrated Linux top title bar strip rendered when the X11
+/// compositor suppresses its opaque system title bar via `_DEEPIN_NO_TITLEBAR`
+/// while preserving native window corners, shadows, and resize borders.
+pub(super) fn linux_titlebar_inset(window: &Window) -> Pixels {
+    #[cfg(target_os = "linux")]
+    if !window.is_fullscreen() && window.uses_integrated_titlebar() {
+        return px(INTEGRATED_LINUX_TITLEBAR_HEIGHT);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = window;
+    px(0.)
+}
+
+/// Combined height of any in-window topmost title bar rendered above the
+/// workspace container.
+pub(super) fn top_titlebar_inset(window: &Window) -> Pixels {
+    macos_titlebar_inset(window) + linux_titlebar_inset(window)
+}
+
+/// Viewport size minus the CSD margin and any integrated top title bar strip:
+/// the space the workspace and in-window overlays occupy.
 pub(super) fn content_viewport_size(window: &Window) -> gpui::Size<Pixels> {
     let margin = csd_margin(
         window.window_decorations(),
         window.is_maximized(),
         window.is_fullscreen(),
     );
-    let titlebar = macos_titlebar_inset(window);
+    let titlebar = top_titlebar_inset(window);
     let viewport = window.viewport_size();
     gpui::size(
         viewport.width - margin.left - margin.right,
@@ -363,6 +390,14 @@ pub(super) fn csd_drag_region(cx: &mut Context<MarkionApp>) -> Stateful<Div> {
         .on_click(cx.listener(MarkionApp::on_csd_drag_click))
 }
 
+/// Total horizontal width occupied by [`csd_window_controls`] so an integrated
+/// top title bar can place a matching left spacer to keep its title centered.
+pub(super) fn csd_controls_width(window: &Window) -> Pixels {
+    let controls = window.window_controls();
+    let count = 1 + usize::from(controls.minimize) + usize::from(controls.maximize);
+    px(count as f32 * CSD_CONTROL_BUTTON_WIDTH + 4.)
+}
+
 /// Minimize / maximize-restore / close cluster. Rendered only when the
 /// platform reports the corresponding control as supported.
 pub(super) fn csd_window_controls(
@@ -372,6 +407,11 @@ pub(super) fn csd_window_controls(
     top_right_radius: Pixels,
 ) -> Div {
     let palette = app.palette();
+    let hover_bg = if app.compact_uses_window_backdrop() {
+        app.chrome_item_palette(palette).active_bg
+    } else {
+        palette.surface_bg
+    };
     let language = app.language;
     let controls = window.window_controls();
     let maximized = window.is_maximized();
@@ -380,6 +420,7 @@ pub(super) fn csd_window_controls(
         .flex()
         .flex_none()
         .items_center()
+        .pr(px(4.))
         .when(controls.minimize, |row| {
             row.child(window_control_button(
                 Icon::Minus,
@@ -387,6 +428,7 @@ pub(super) fn csd_window_controls(
                 WindowControlArea::Min,
                 language,
                 palette,
+                hover_bg,
                 px(0.),
                 cx.listener(|_, _, window, _| window.minimize_window()),
             ))
@@ -403,6 +445,7 @@ pub(super) fn csd_window_controls(
                 WindowControlArea::Max,
                 language,
                 palette,
+                hover_bg,
                 px(0.),
                 cx.listener(|_, _, window, _| window.zoom_window()),
             ))
@@ -413,17 +456,20 @@ pub(super) fn csd_window_controls(
             WindowControlArea::Close,
             language,
             palette,
+            hover_bg,
             top_right_radius,
             cx.listener(|app, _, window, cx| app.request_window_close(window, cx)),
         ))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn window_control_button(
     glyph: Icon,
     label: Msg,
     area: WindowControlArea,
     language: Language,
     palette: ThemePalette,
+    hover_bg: Rgba,
     corner_radius: Pixels,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
@@ -438,22 +484,28 @@ fn window_control_button(
     .into();
     div()
         .id(id)
-        .w(px(36.))
+        .w(px(CSD_CONTROL_BUTTON_WIDTH))
         .h(px(28.))
         .flex()
         .flex_none()
         .items_center()
         .justify_center()
-        .rounded_sm()
+        .rounded_md()
         .cursor_pointer()
+        // Prevent pressing a window-control button inside a draggable title bar
+        // from starting a window drag or opening the title bar context menu.
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
         // Flush against the window's top-right corner: the hover background
         // must follow the window silhouette, not spill outside it.
-        .when(close, |button| button.rounded_tr(corner_radius))
+        .when(close && corner_radius > px(0.), |button| {
+            button.rounded_tr(corner_radius)
+        })
         .when(close, |button| {
             button.hover(move |style| style.bg(csd_close_hover_bg()))
         })
         .when(!close, move |button| {
-            button.hover(move |style| style.bg(palette.surface_bg))
+            button.hover(move |style| style.bg(hover_bg))
         })
         .window_control_area(area)
         .tooltip(move |_, cx| {

@@ -598,7 +598,7 @@ fn run_application(startup_intent: StartupOpenIntent) {
                 WindowOptions {
                     titlebar: Some(TitlebarOptions {
                         title: Some(SharedString::from(MARKION_WINDOW_TITLE)),
-                        #[cfg(target_os = "macos")]
+                        #[cfg(any(target_os = "macos", target_os = "linux"))]
                         appears_transparent: true,
                         ..Default::default()
                     }),

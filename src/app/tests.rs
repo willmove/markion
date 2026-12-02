@@ -3003,7 +3003,7 @@ fn nested_file_tree_fixture(root: &Path) -> FileTree {
     }
 }
 
-fn overflowing_flat_file_tree(root: &Path, count: usize) -> FileTree {
+pub(super) fn overflowing_flat_file_tree(root: &Path, count: usize) -> FileTree {
     FileTree {
         root: root.to_path_buf(),
         show_hidden: false,

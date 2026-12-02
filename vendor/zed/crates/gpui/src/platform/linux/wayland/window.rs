@@ -952,6 +952,10 @@ impl PlatformWindow for WaylandWindow {
         update_window(state);
     }
 
+    fn backdrop_blur_supported(&self) -> bool {
+        self.borrow().globals.blur_manager.is_some()
+    }
+
     fn minimize(&self) {
         self.borrow().toplevel.set_minimized();
     }
