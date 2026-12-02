@@ -49,6 +49,17 @@ fn interface_zoom_keeps_preference_buttons_clickable_at_their_scaled_positions(
     cx.update(|window, _| assert_eq!(window.viewport_size(), viewport));
 }
 
+#[test]
+fn github_dark_active_controls_meet_text_contrast() {
+    let theme = builtin_theme_definitions()
+        .into_iter()
+        .find(|theme| theme.name == "GitHub Dark")
+        .unwrap();
+    let palette = theme_palette_from_definition(&theme);
+    assert!(contrast_ratio(palette.active_text, palette.active_bg) >= 4.5);
+    assert!(contrast_ratio(palette.text, palette.active_bg) >= 4.5);
+}
+
 #[gpui::test]
 fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
     cx: &mut TestAppContext,

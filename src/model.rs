@@ -1282,7 +1282,7 @@ pub fn builtin_theme_definitions() -> Vec<ThemeDefinition> {
             "GitHub Dark",
             true,
             ThemeColors::new(
-                0x0d1117, 0x161b22, 0x21262d, 0xc9d1d9, 0x8b949e, 0x30363d, 0x1f6feb, 0x58a6ff,
+                0x0d1117, 0x161b22, 0x21262d, 0xc9d1d9, 0x8b949e, 0x30363d, 0x17365d, 0x58a6ff,
             ),
         ),
         ThemeDefinition::palette(
