@@ -4766,17 +4766,6 @@ impl MarkionApp {
         .detach();
     }
 
-    /// Save / Don't Save / Cancel. Don't Save uses `PromptButton::new` (Other)
-    /// so Windows TaskDialog IDs stay unique — three `ok` buttons all map to
-    /// IDOK and the first would win.
-    pub(super) fn unsaved_choice_buttons(&self) -> [PromptButton; 3] {
-        [
-            PromptButton::ok(self.tr(Msg::DialogButtonSave)),
-            PromptButton::new(self.tr(Msg::DialogButtonDontSave)),
-            PromptButton::cancel(self.tr(Msg::DialogButtonCancel)),
-        ]
-    }
-
     pub(super) fn abort_unsaved_prompt(&mut self, canceled: bool, cx: &mut Context<Self>) {
         self.confirming_close = false;
         self.active_menu = None;
@@ -4852,12 +4841,11 @@ impl MarkionApp {
             .to_string();
         let title = t(self.language, Msg::DialogExitTitle);
         let detail = tf(self.language, Msg::DialogExitDetail, &[&count]);
-        let buttons = self.unsaved_choice_buttons();
         let waiting = match kind {
             UnsavedExitKind::MenuQuit => Msg::StatusWaitingExitConfirm,
             UnsavedExitKind::WindowClose => Msg::StatusWaitingQuitConfirm,
         };
-        let answer = window.prompt(PromptLevel::Warning, title, Some(&detail), &buttons, cx);
+        let answer = self.show_unsaved_changes_prompt(title.into(), detail.into(), window, cx);
         self.status = t(self.language, waiting).into();
         self.confirming_close = true;
         cx.notify();
@@ -4871,7 +4859,7 @@ impl MarkionApp {
             .collect();
 
         cx.spawn(async move |this, cx| {
-            let choice = UnsavedChoice::from_prompt(answer.await);
+            let choice = answer.await;
             match choice {
                 UnsavedChoice::Save => {
                     Self::save_dirty_tabs_then_exit(this, cx, window_handle, kind, targets).await;

@@ -211,8 +211,7 @@ impl MarkionApp {
         let target = TabContextTarget::capture(self.active_tab, self.active_tab());
         let title = self.trf(Msg::DialogCloseUnsavedTitle, &[&self.active_tab().title()]);
         let detail = t(self.language, Msg::DialogCloseUnsavedDetail);
-        let buttons = self.unsaved_choice_buttons();
-        let answer = window.prompt(PromptLevel::Warning, &title, Some(detail), &buttons, cx);
+        let answer = self.show_unsaved_changes_prompt(title.into(), detail.into(), window, cx);
         self.active_menu = None;
         self.confirming_close = true;
         self.status = t(self.language, Msg::StatusWaitingConfirm).into();
@@ -220,7 +219,7 @@ impl MarkionApp {
         let window_handle = window.window_handle();
 
         cx.spawn(async move |this, cx| {
-            let choice = UnsavedChoice::from_prompt(answer.await);
+            let choice = answer.await;
             match choice {
                 UnsavedChoice::Save => {
                     let _ = window_handle.update(cx, |_, window, cx| {

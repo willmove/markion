@@ -15945,11 +15945,7 @@ fn untitled_dirty_open_appends_and_preserves_work(cx: &mut TestAppContext) {
 #[test]
 fn unsaved_close_and_quit_use_three_way_save_prompt() {
     let editing = include_str!("editing.rs");
-    assert!(
-        editing.contains("PromptButton::new(self.tr(Msg::DialogButtonDontSave))"),
-        "Don't Save must use PromptButton::new (Other) so Windows IDs stay unique"
-    );
-    assert!(editing.contains("PromptButton::ok(self.tr(Msg::DialogButtonSave))"));
+    assert!(editing.contains("show_unsaved_changes_prompt"));
     assert!(editing.contains("discard_all_tab_recovery_files()"));
     assert!(
         !editing.contains("discard_current_recovery_file()"),
@@ -15958,7 +15954,7 @@ fn unsaved_close_and_quit_use_three_way_save_prompt() {
 
     let documents = include_str!("documents.rs");
     assert!(documents.contains("Msg::DialogCloseUnsavedTitle"));
-    assert!(documents.contains("unsaved_choice_buttons"));
+    assert!(documents.contains("show_unsaved_changes_prompt"));
     let close_tab = documents
         .split_once("pub(super) fn close_tab(")
         .expect("close_tab")
@@ -26028,19 +26024,16 @@ fn tab_context_close_tab_switches_then_closes_clicked_tab(cx: &mut TestAppContex
     app.update(cx, |app, _| {
         app.active_tab_mut().document.replace_range(0..0, "dirty ");
     });
-    let (dont_save_label, cancel_label) = app.update(cx, |app, _| {
-        (
-            t(app.language, Msg::DialogButtonDontSave).to_string(),
-            t(app.language, Msg::DialogButtonCancel).to_string(),
-        )
-    });
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.show_tab_context_menu(app.active_tab, Point::new(px(10.), px(10.)), cx);
             app.handle_tab_context_action(TabContextAction::CloseTab, window, cx);
         });
     });
-    cx.simulate_prompt_answer(&cancel_label);
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("unsaved-dialog-save").is_some());
+    assert!(cx.debug_bounds("unsaved-dialog-cancel").is_some());
+    cx.simulate_keystrokes("escape");
     cx.run_until_parked();
     app.update(cx, |app, _| {
         assert_eq!(app.tabs.len(), 2, "cancel keeps the dirty tab open");
@@ -26051,11 +26044,36 @@ fn tab_context_close_tab_switches_then_closes_clicked_tab(cx: &mut TestAppContex
             app.handle_tab_context_action(TabContextAction::CloseTab, window, cx);
         });
     });
-    cx.simulate_prompt_answer(&dont_save_label);
+    cx.run_until_parked();
+    let discard = cx.debug_bounds("unsaved-dialog-discard").unwrap();
+    cx.simulate_click(discard.center(), gpui::Modifiers::none());
     cx.run_until_parked();
     app.update(cx, |app, _| {
         assert_eq!(app.tabs.len(), 1);
         assert_eq!(app.active_tab().document.text(), "A");
+    });
+}
+
+#[gpui::test]
+fn unsaved_window_exit_opens_themed_prompt_and_escape_keeps_edits(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            app.set_theme_selection("GitHub Dark");
+            app.active_tab_mut().document.set_text("Unsaved text");
+            window.focus(&app.focus_handle);
+            window.activate_window();
+            app.request_window_close(window, cx);
+        });
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("unsaved-changes-dialog").is_some());
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert!(!app.confirming_close);
+        assert!(app.active_tab().is_dirty());
+        assert_eq!(app.active_tab().document.text(), "Unsaved text");
     });
 }
 

@@ -4246,6 +4246,18 @@ impl Window {
         receiver
     }
 
+    /// Present an application-owned prompt using the window prompt layer.
+    pub fn show_prompt_view<V: Prompt + Render>(
+        &mut self,
+        view: Entity<V>,
+        cx: &mut App,
+    ) -> oneshot::Receiver<usize> {
+        let (sender, receiver) = oneshot::channel();
+        self.prompt = Some(PromptHandle::new(sender).with_view(view, self, cx));
+        self.refresh();
+        receiver
+    }
+
     fn build_custom_prompt(
         &mut self,
         prompt_builder: &PromptBuilder,

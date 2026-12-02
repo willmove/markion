@@ -3263,6 +3263,7 @@ mod startup_restore;
 mod state;
 mod status_bar;
 mod structured_editing;
+mod unsaved_dialog;
 mod update;
 mod window_controls;
 mod workspace;
