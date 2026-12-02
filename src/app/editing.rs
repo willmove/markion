@@ -1371,13 +1371,13 @@ impl MarkionApp {
         let blocks = tab.document.visual_blocks_shared();
         let (index, block) = validate_block_target(tab.document.version(), &blocks, target).ok()?;
         let is_image = matches!(block.kind, VisualBlockKind::Image { .. });
-        if !is_image
-            && !block_can_transform_at(&blocks, index)
-            && !block_can_reorder_at(&blocks, index)
-        {
+        let can_transform = block_can_transform_at(&blocks, index);
+        let can_reformat_list = markion::block_edit::block_can_reformat_list_marker(block);
+        let can_duplicate_or_delete = block_can_reorder_at(&blocks, index);
+        if !is_image && !can_transform && !can_reformat_list && !can_duplicate_or_delete {
             return None;
         }
-        let current = block_can_transform_at(&blocks, index)
+        let current = (can_transform || can_reformat_list)
             .then(|| visual_block_transform(block))
             .flatten();
         let image = if is_image {
@@ -1396,7 +1396,6 @@ impl MarkionApp {
             );
         let can_equalize_table_columns = !matches!(self.rendered_view_mode(), ViewMode::Read)
             && table_equalize_target(tab, block).is_some();
-        let can_duplicate_or_delete = block_can_reorder_at(&blocks, index);
         let is_empty_paragraph = matches!(block.kind, VisualBlockKind::Whitespace)
             && block.quote_context.is_none()
             && block.list_depth == 0
@@ -1405,6 +1404,7 @@ impl MarkionApp {
                 .is_empty();
         Some(BlockMenuPresentation {
             current,
+            list_styles_only: can_reformat_list && !can_transform,
             is_image,
             image,
             can_insert_inline: block_menu_insertion_range(tab, &blocks, target).is_some(),

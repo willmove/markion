@@ -3478,6 +3478,7 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
+ "ttf-parser",
  "two-face",
  "unicode-linebreak",
  "unicode-segmentation",

@@ -21,6 +21,15 @@ pub enum BlockTransform {
     Table,
 }
 
+impl BlockTransform {
+    pub fn is_list_style(self) -> bool {
+        matches!(
+            self,
+            Self::BulletedList | Self::NumberedList | Self::TaskList
+        )
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SlashCommand {
     Text,
@@ -201,11 +210,19 @@ pub fn move_source_units(
 ) -> Result<BlockEdit, BlockEditError> {
     if moving.is_empty()
         || insertion > source.len()
-        || (insertion >= moving.start && insertion <= moving.end)
+        || (insertion > moving.start && insertion < moving.end)
         || source.get(moving.clone()).is_none()
         || !source.is_char_boundary(insertion)
     {
         return Err(BlockEditError::Ambiguous);
+    }
+    if insertion == moving.start || insertion == moving.end {
+        return Ok(BlockEdit {
+            document_version: version,
+            range: moving.start..moving.start,
+            replacement: String::new(),
+            selection_after: moving.start..moving.start,
+        });
     }
     let (range, left, right, moved_first) = if insertion < moving.start {
         (
@@ -733,6 +750,14 @@ pub fn block_can_transform_at(blocks: &[VisualBlock], index: usize) -> bool {
     blocks.get(index).is_some_and(block_can_transform) && !block_has_nested_children(blocks, index)
 }
 
+pub fn block_can_reformat_list_marker(block: &VisualBlock) -> bool {
+    matches!(block.kind, VisualBlockKind::ListItem { .. })
+        && block.block_prefix.is_some()
+        && block.list_subtree_end.is_some()
+        && block.quote_context.is_none()
+        && block.source_island.is_none()
+}
+
 pub fn block_can_reorder_at(blocks: &[VisualBlock], index: usize) -> bool {
     blocks.get(index).is_some_and(block_can_reorder)
 }
@@ -745,6 +770,9 @@ pub fn transform_block(
     transform: BlockTransform,
 ) -> Result<BlockEdit, BlockEditError> {
     let (index, block) = validate_block_target(current_version, blocks, target)?;
+    if transform.is_list_style() && block_can_reformat_list_marker(block) {
+        return reformat_list_marker(source, current_version, blocks, index, transform);
+    }
     if !block_can_transform_at(blocks, index) {
         return Err(BlockEditError::Unsupported);
     }
@@ -784,6 +812,104 @@ pub fn transform_block(
         range: block.source_range.clone(),
         replacement,
         selection_after,
+    })
+}
+
+fn reformat_list_marker(
+    source: &str,
+    version: u64,
+    blocks: &[VisualBlock],
+    index: usize,
+    transform: BlockTransform,
+) -> Result<BlockEdit, BlockEditError> {
+    let block = &blocks[index];
+    let VisualBlockKind::ListItem {
+        ordered, checked, ..
+    } = block.kind
+    else {
+        return Err(BlockEditError::Unsupported);
+    };
+    let prefix = block
+        .block_prefix
+        .as_ref()
+        .ok_or(BlockEditError::Ambiguous)?;
+    let current = if checked.is_some() {
+        BlockTransform::TaskList
+    } else if ordered {
+        BlockTransform::NumberedList
+    } else {
+        BlockTransform::BulletedList
+    };
+    if transform == current {
+        let caret = prefix.source_range.end;
+        return Ok(BlockEdit {
+            document_version: version,
+            range: caret..caret,
+            replacement: String::new(),
+            selection_after: caret..caret,
+        });
+    }
+
+    let unit = source_block_unit(source, blocks, index)?;
+    let start = unit.source_range.start;
+    let authored = source
+        .get(unit.source_range.clone())
+        .ok_or(BlockEditError::Ambiguous)?;
+    let first_line = authored.lines().next().ok_or(BlockEditError::Ambiguous)?;
+    let old_column = list_content_column(first_line).ok_or(BlockEditError::Ambiguous)?;
+    let marker_start = prefix.indentation_range.end;
+    let indent = source
+        .get(start..marker_start)
+        .ok_or(BlockEditError::Ambiguous)?;
+    let marker = if transform == BlockTransform::NumberedList {
+        "1."
+    } else if ordered {
+        "-"
+    } else {
+        source
+            .get(marker_start..marker_start + 1)
+            .ok_or(BlockEditError::Ambiguous)?
+    };
+    let marker_end_column = line_indent_columns(indent) + marker.len();
+    let padding = old_column.saturating_sub(marker_end_column).clamp(1, 4);
+    let new_column = marker_end_column + padding;
+    let body = source
+        .get(prefix.source_range.end..unit.source_range.end)
+        .ok_or(BlockEditError::Ambiguous)?;
+    let mut replacement = String::with_capacity(authored.len());
+    replacement.push_str(indent);
+    replacement.push_str(marker);
+    replacement.push_str(&" ".repeat(padding));
+    if transform == BlockTransform::TaskList {
+        replacement.push_str("[ ] ");
+    }
+    let caret = start + replacement.len();
+    let mut lines = body.split_inclusive('\n');
+    replacement.push_str(lines.next().unwrap_or(""));
+    for line in lines {
+        let column = line_indent_columns(line);
+        if old_column != new_column && column >= old_column && !line.trim().is_empty() {
+            replacement.push_str(&" ".repeat(column - old_column + new_column));
+            replacement.push_str(line.trim_start_matches([' ', '\t']));
+        } else {
+            replacement.push_str(line);
+        }
+    }
+    let levels: Vec<_> = blocks[unit.blocks]
+        .iter()
+        .filter_map(|block| match block.kind {
+            VisualBlockKind::ListItem { level, .. } => Some(level),
+            _ => None,
+        })
+        .collect();
+    if !reindent_preserves_subtree(source, &unit.source_range, &replacement, 0, &levels) {
+        return Err(BlockEditError::Ambiguous);
+    }
+    Ok(BlockEdit {
+        document_version: version,
+        range: unit.source_range,
+        replacement,
+        selection_after: caret..caret,
     })
 }
 
@@ -2146,6 +2272,67 @@ mod tests {
         let mut transformed = spaced.text().to_string();
         transformed.replace_range(edit.range, &edit.replacement);
         assert_eq!(transformed, "- [ ]   文本  \n\nnext");
+    }
+
+    #[test]
+    fn list_style_changes_keep_nested_items_and_continuations() {
+        let source = "- outer\r\n  - parent **中文**\r\n    continued\r\n    - child 🙂\r\n  - sibling\r\n- tail";
+        let doc = MarkdownDocument::from_text(source);
+        let parent = source.find("  - parent").unwrap();
+        let index = doc
+            .visual_blocks()
+            .iter()
+            .position(|block| block.source_range.start == parent)
+            .unwrap();
+        let (blocks, target) = target_for(&doc, index);
+        assert!(!block_can_transform_at(&blocks, index));
+        for (style, expected) in [
+            (
+                BlockTransform::NumberedList,
+                "- outer\r\n  1. parent **中文**\r\n     continued\r\n     - child 🙂\r\n  - sibling\r\n- tail",
+            ),
+            (
+                BlockTransform::TaskList,
+                "- outer\r\n  - [ ] parent **中文**\r\n    continued\r\n    - child 🙂\r\n  - sibling\r\n- tail",
+            ),
+        ] {
+            let edit = transform_block(source, doc.version(), &blocks, &target, style).unwrap();
+            let mut actual = source.to_string();
+            actual.replace_range(edit.range, &edit.replacement);
+            assert_eq!(actual, expected);
+            assert_eq!(&actual[edit.selection_after.start..][..6], "parent");
+        }
+    }
+
+    #[test]
+    fn reorder_at_current_boundary_is_an_empty_edit() {
+        let source = "first\n\nmiddle 中文\n\nlast";
+        let doc = MarkdownDocument::from_text(source);
+        let blocks = doc.visual_blocks_shared();
+        let target = |text| {
+            let start = source.find(text).unwrap();
+            let block = blocks
+                .iter()
+                .find(|block| block.source_range.start == start)
+                .unwrap();
+            BlockTarget::from_block(doc.version(), block)
+        };
+        for (neighbor, position) in [
+            ("first", BlockPlacement::After),
+            ("last", BlockPlacement::Before),
+        ] {
+            let edit = reorder_block(
+                source,
+                doc.version(),
+                &blocks,
+                &target("middle"),
+                &target(neighbor),
+                position,
+            )
+            .unwrap();
+            assert!(edit.range.is_empty());
+            assert!(edit.replacement.is_empty());
+        }
     }
 
     #[test]

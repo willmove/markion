@@ -97,6 +97,7 @@ time = { version = "0.3", features = ["formatting", "parsing"] }
 # hand to `RenderImage::new` is the same type gpui expects.
 resvg = "0.45.1"
 usvg = "0.45.1"
+ttf-parser = "0.25"
 regex = "1.11"
 serde_yaml = "0.9"
 unicode-linebreak = "0.1.5"

@@ -10162,7 +10162,17 @@ fn rendered_diagrams_fit_and_enlarge_without_editing(cx: &mut TestAppContext) {
                 ..Default::default()
             });
             cx.run_until_parked();
-            assert!(cx.debug_bounds("diagram-zoom-image").unwrap().left() < modal.left());
+            let scrolled = cx.debug_bounds("diagram-zoom-image").unwrap();
+            assert!(scrolled.left() < modal.left());
+            let start = scroll.center();
+            let end = start + point(px(40.), px(-40.));
+            cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+            cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+            cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+            cx.run_until_parked();
+            let panned = cx.debug_bounds("diagram-zoom-image").unwrap();
+            assert!(panned.left() > scrolled.left());
+            assert_eq!(panned.top(), scrolled.top());
         }
 
         cx.update(|window, cx| {

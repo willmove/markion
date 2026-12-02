@@ -6,6 +6,45 @@ fn test_debug_selector(selector: String) -> &'static str {
 }
 
 #[gpui::test]
+fn block_grip_formats_a_list_parent_without_losing_its_child(cx: &mut TestAppContext) {
+    const SOURCE: &str = "- parent **中文**\n  - child 🙂\n\nOutside";
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(SOURCE))];
+        app.view_mode = ViewMode::VisualEdit;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    app.update(cx, |app, cx| {
+        let doc = &app.active_tab().document;
+        let parent = BlockTarget::from_block(doc.version(), &doc.visual_blocks_shared()[0]);
+        app.open_visual_block_menu(parent, point(px(150.), px(140.)), cx);
+        let menu = app.block_menu_presentation().unwrap();
+        assert!(menu.item_enabled(BlockMenuItem::Transform(BlockTransform::NumberedList)));
+        assert!(menu.item_enabled(BlockMenuItem::Transform(BlockTransform::TaskList)));
+        assert!(!menu.item_enabled(BlockMenuItem::Transform(BlockTransform::Text)));
+    });
+    cx.run_until_parked();
+    let numbering = cx.debug_bounds("visual-block-transform-8").unwrap();
+    cx.simulate_click(numbering.center(), Modifiers::none());
+    cx.run_until_parked();
+    cx.update(|_, cx| {
+        let tab = app.read(cx).active_tab();
+        assert_eq!(
+            tab.document.text(),
+            "1. parent **中文**\n   - child 🙂\n\nOutside"
+        );
+        assert_eq!(tab.undo_stack.len(), 1);
+    });
+    cx.dispatch_action(Undo);
+    cx.run_until_parked();
+    cx.update(|_, cx| assert_eq!(app.read(cx).active_tab().document.text(), SOURCE));
+}
+
+#[gpui::test]
 fn block_grip_click_menu_transform_and_exclusive_boundary(cx: &mut TestAppContext) {
     const SOURCE: &str = "Paragraph **bold**\n\n### Next heading\n";
     let (app, cx) = cx.add_window_view(|_, cx| {

@@ -5,6 +5,8 @@ use crate::ui::icon::{Icon, icon};
 use gpui::{RenderImage, Size};
 use markion_diagram::{DiagramError, DiagramErrorKind, DiagramRender, DiagramTheme};
 
+mod fonts;
+
 pub(super) const DIAGRAM_CACHE_CAPACITY: usize = 128;
 /// Completed diagram raster budget (mirrors MathCache's byte bound).
 pub(super) const DIAGRAM_CACHE_MAX_BYTES: usize = 32 * 1024 * 1024;
@@ -39,8 +41,10 @@ fn rasterize_diagram(
     render: DiagramRender,
 ) -> Result<(Arc<RenderImage>, Size<Pixels>), DiagramError> {
     let intrinsic = render.intrinsic_size();
+    let fontdb = DIAGRAM_FONT_DB.clone();
     let options = usvg::Options {
-        fontdb: DIAGRAM_FONT_DB.clone(),
+        font_resolver: fonts::resolver(fontdb.clone()),
+        fontdb,
         ..usvg::Options::default()
     };
     let tree = usvg::Tree::from_data(render.svg().as_bytes(), &options)
@@ -261,6 +265,92 @@ pub(super) struct DiagramZoom {
     key: DiagramCacheKey,
     focus: FocusHandle,
     previous_focus: Option<FocusHandle>,
+    scroll: ScrollHandle,
+    pan_pointer: Option<Point<Pixels>>,
+}
+
+fn diagram_zoom_pan_surface(
+    zoom: &DiagramZoom,
+    cx: &Context<MarkionApp>,
+) -> impl IntoElement + use<> {
+    let scroll = zoom.scroll.clone();
+    let panning = zoom.pan_pointer.is_some();
+    let begin_pan = cx.listener(|app, event: &MouseDownEvent, _, cx| {
+        if let Some(zoom) = app.diagram_zoom.as_mut() {
+            zoom.pan_pointer = Some(event.position);
+            cx.notify();
+        }
+    });
+    let pan = cx.listener(|app, event: &MouseMoveEvent, _, cx| {
+        let Some(zoom) = app.diagram_zoom.as_mut() else {
+            return;
+        };
+        let Some(previous) = zoom.pan_pointer.take() else {
+            return;
+        };
+        if !event.dragging() {
+            cx.notify();
+            return;
+        }
+        zoom.pan_pointer = Some(event.position);
+        let current = zoom.scroll.offset();
+        let next = current + (event.position - previous);
+        let max = zoom.scroll.max_offset();
+        let next = point(
+            next.x.clamp(-max.width, px(0.)),
+            next.y.clamp(-max.height, px(0.)),
+        );
+        if next != current {
+            zoom.scroll.set_offset(next);
+            cx.notify();
+        }
+    });
+    let end_pan = cx.listener(|app, _: &MouseUpEvent, _, cx| {
+        if app
+            .diagram_zoom
+            .as_mut()
+            .and_then(|zoom| zoom.pan_pointer.take())
+            .is_some()
+        {
+            cx.notify();
+        }
+    });
+
+    canvas(
+        |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
+        move |_, hitbox, window, _| {
+            let can_pan = scroll.max_offset() != Size::default();
+            if panning {
+                window.set_window_cursor_style(CursorStyle::ClosedHand);
+            } else if can_pan {
+                window.set_cursor_style(CursorStyle::OpenHand, &hitbox);
+            } else {
+                return;
+            }
+            window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
+                if phase == DispatchPhase::Bubble
+                    && event.button == MouseButton::Left
+                    && can_pan
+                    && hitbox.is_hovered(window)
+                {
+                    begin_pan(event, window, cx);
+                }
+            });
+            // Follow the drag across the dialog header and backdrop as well as the viewport.
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                if phase == DispatchPhase::Bubble {
+                    pan(event, window, cx);
+                }
+            });
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                if phase == DispatchPhase::Bubble && event.button == MouseButton::Left {
+                    end_pan(event, window, cx);
+                }
+            });
+        },
+    )
+    .absolute()
+    .inset_0()
 }
 
 pub(super) fn diagram_inline_view(
@@ -429,6 +519,8 @@ impl MarkionApp {
             key: key.clone(),
             focus,
             previous_focus,
+            scroll: ScrollHandle::new(),
+            pan_pointer: None,
         });
         cx.notify();
     }
@@ -505,30 +597,39 @@ impl MarkionApp {
                         )
                         .child(
                             div()
-                                .id("diagram-zoom-scroll")
-                                .debug_selector(|| "diagram-zoom-scroll".into())
+                                .relative()
                                 .flex_1()
                                 .min_h_0()
                                 .min_w_0()
-                                .overflow_scroll()
-                                .bg(palette.surface_bg)
                                 .child(
                                     div()
-                                        .min_w_full()
-                                        .min_h_full()
-                                        .w(intrinsic.width)
-                                        .h(intrinsic.height)
-                                        .flex()
-                                        .items_center()
-                                        .justify_center()
+                                        .id("diagram-zoom-scroll")
+                                        .debug_selector(|| "diagram-zoom-scroll".into())
+                                        .size_full()
+                                        .overflow_scroll()
+                                        .track_scroll(&zoom.scroll)
+                                        .bg(palette.surface_bg)
                                         .child(
-                                            img(ImageSource::Render(image))
-                                                .debug_selector(|| "diagram-zoom-image".into())
-                                                .flex_none()
+                                            div()
+                                                .min_w_full()
+                                                .min_h_full()
                                                 .w(intrinsic.width)
-                                                .h(intrinsic.height),
+                                                .h(intrinsic.height)
+                                                .flex()
+                                                .items_center()
+                                                .justify_center()
+                                                .child(
+                                                    img(ImageSource::Render(image))
+                                                        .debug_selector(|| {
+                                                            "diagram-zoom-image".into()
+                                                        })
+                                                        .flex_none()
+                                                        .w(intrinsic.width)
+                                                        .h(intrinsic.height),
+                                                ),
                                         ),
-                                ),
+                                )
+                                .child(diagram_zoom_pan_surface(zoom, cx)),
                         ),
                 ),
         )
@@ -687,6 +788,7 @@ impl MarkionApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::{Modifiers, TestAppContext};
 
     fn key(source: &str, theme: DiagramTheme) -> DiagramCacheKey {
         DiagramCacheKey {
@@ -703,6 +805,68 @@ mod tests {
             Arc::new(RenderImage::new(vec![image::Frame::new(buffer)])),
             size(px(1.), px(1.)),
         )
+    }
+
+    #[gpui::test]
+    fn enlarged_diagram_pans_to_both_edges_and_releases_outside_viewport(cx: &mut TestAppContext) {
+        cx.update(|cx| bind_app_keys(cx, &BTreeMap::new()));
+        let body = "flowchart LR\nA --> B";
+        let source = format!("```mermaid\n{body}\n```\n");
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+            app.view_mode = ViewMode::Read;
+            // Use a cached raster of known size to overflow both axes at this window size.
+            let key = DiagramCacheKey::new(Some("mermaid"), body, app.diagram_theme()).unwrap();
+            let image = RenderImage::new(vec![image::Frame::new(image::RgbaImage::new(720, 550))]);
+            app.diagram_cache
+                .reserve_pending(key.clone(), &mut Vec::new());
+            app.diagram_cache
+                .complete(&key, Ok((Arc::new(image), size(px(720.), px(550.)))));
+            app
+        });
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle);
+            window.activate_window();
+        });
+        cx.simulate_resize(size(px(600.), px(440.)));
+        cx.run_until_parked();
+        let trigger = cx.debug_bounds("diagram-zoom-trigger-0").unwrap().center();
+        cx.simulate_click(trigger, Modifiers::none());
+        cx.run_until_parked();
+
+        let viewport = cx.debug_bounds("diagram-zoom-scroll").unwrap();
+        let initial = cx.debug_bounds("diagram-zoom-image").unwrap();
+        assert!(initial.right() > viewport.right() && initial.bottom() > viewport.bottom());
+        let start = viewport.center();
+        let delta = point(px(30.), px(40.));
+        cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(start - delta, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        let panned = cx.debug_bounds("diagram-zoom-image").unwrap();
+        assert_eq!(panned.origin, initial.origin - delta);
+
+        let outside = viewport.origin - point(px(8.), px(8.));
+        cx.simulate_mouse_move(outside, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        let far_edges = cx.debug_bounds("diagram-zoom-image").unwrap();
+        assert_eq!(far_edges.right(), viewport.right());
+        assert_eq!(far_edges.bottom(), viewport.bottom());
+
+        let header = point(start.x, viewport.top() - px(6.));
+        cx.simulate_mouse_down(header, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(start, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(start, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(cx.debug_bounds("diagram-zoom-image").unwrap(), far_edges);
+
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        cx.update(|_, cx| assert!(app.read(cx).diagram_zoom.is_none()));
+        cx.simulate_click(trigger, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(cx.debug_bounds("diagram-zoom-image").unwrap(), initial);
     }
 
     fn rasterize(svg: &str) -> (Arc<RenderImage>, Size<Pixels>) {

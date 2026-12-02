@@ -2148,6 +2148,7 @@ impl BlockMenuGroup {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct BlockMenuPresentation {
     current: Option<BlockTransform>,
+    list_styles_only: bool,
     is_image: bool,
     image: Option<ImagePresentation>,
     can_duplicate_or_delete: bool,
@@ -2198,7 +2199,10 @@ impl BlockMenuPresentation {
             BlockMenuItem::SelectionFormat(_) => {
                 self.editing_context || self.current.is_some() || self.is_image
             }
-            BlockMenuItem::Transform(_) => self.current.is_some() || self.is_image,
+            BlockMenuItem::Transform(transform) => {
+                (self.current.is_some() || self.is_image)
+                    && (!self.list_styles_only || transform.is_list_style())
+            }
             BlockMenuItem::TableRow(item) => self.table_context.is_some_and(|table| {
                 visual_table_menu_item_edit(table.row, item, table.alignment).is_some()
             }),

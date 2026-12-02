@@ -5,6 +5,11 @@ use crate::{
     RawDiagramRender,
 };
 
+// The renderer uses this budget for both the grid area and each search.
+// Larger grids can make port assignment test many expensive routes before
+// edge routing even starts. Use the existing alternate router for those grids.
+const GRID_ROUTING_STEP_LIMIT: usize = 16_000;
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct MermaidBackend;
 
@@ -18,13 +23,14 @@ impl DiagramBackend for MermaidBackend {
     }
 
     fn render(&self, request: &DiagramRenderRequest) -> Result<RawDiagramRender, DiagramError> {
-        let options = RenderOptions {
+        let mut options = RenderOptions {
             theme: match request.theme {
                 DiagramTheme::Light => Theme::mermaid_default(),
                 DiagramTheme::Dark => Theme::dark(),
             },
             ..RenderOptions::default()
         };
+        options.layout.flowchart.routing.max_steps = GRID_ROUTING_STEP_LIMIT;
         render_strict(&request.source, options)
             .map(RawDiagramRender::svg)
             .map_err(map_parse_error)
@@ -94,6 +100,37 @@ mod tests {
             light.intrinsic_size(),
             Some(DiagramSize { width, height }) if width > 0.0 && height > 0.0
         ));
+    }
+
+    #[test]
+    fn wide_grouped_flowchart_keeps_labels_and_connections() {
+        let source = r#"flowchart LR
+subgraph Ingest [采集流程]
+A[Ingest original media] --> B[Decode video and audio] --> C[Validate timestamps]
+end
+subgraph Processing [处理流程]
+D[Align audio and video streams] --> E[Compute image features] --> F[Review the processing result]
+end
+subgraph Delivery [交付流程]
+G[Package the approved files] --> H[Check delivery metadata] --> I[Publish final media]
+end
+C -->|校验| D
+A --> F
+F --> G
+D --> H
+I --> B
+"#;
+        let render = registry()
+            .render("mermaid", source, DiagramTheme::Light)
+            .unwrap();
+        assert!(matches!(render.intrinsic_size(), Some(size) if size.width > 1000.0));
+        let svg = render.svg();
+        for label in ["采集流程", "处理流程", "交付流程", "校验"] {
+            assert!(svg.contains(label), "missing label: {label}");
+        }
+        assert_eq!(svg.matches("class=\"edgePath\"").count(), 11);
+        assert_eq!(svg.matches("<polygon ").count(), 11);
+        usvg::Tree::from_data(svg.as_bytes(), &usvg::Options::default()).unwrap();
     }
 
     #[test]
