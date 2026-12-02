@@ -7137,6 +7137,19 @@ impl MarkionApp {
                             .child(icon(Icon::Close, 12., palette.muted)),
                     )
             }));
+        let document_bar = document_bar.child(
+            div()
+                .id("document-tab-empty-space")
+                .debug_selector(|| "document-tab-empty-space".to_string())
+                .h_full()
+                .flex_1()
+                .min_w_0()
+                .on_click(cx.listener(|app, event: &ClickEvent, window, cx| {
+                    if event.click_count() == 2 && event.standard_click() {
+                        app.new_tab(&NewTab, window, cx);
+                    }
+                })),
+        );
 
         div()
             .when(self.compact_interface, |strip| {

@@ -16613,6 +16613,85 @@ fn adjacent_document_tabs_share_edges_in_both_layouts(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn double_clicking_empty_document_tab_space_opens_one_blank_tab(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    let click = |cx: &mut VisualTestContext, position, button, click_count| {
+        cx.simulate_event(MouseDownEvent {
+            position,
+            button,
+            click_count,
+            modifiers: Modifiers::none(),
+            first_mouse: false,
+        });
+        cx.simulate_event(MouseUpEvent {
+            position,
+            button,
+            click_count,
+            modifiers: Modifiers::none(),
+        });
+        cx.run_until_parked();
+    };
+
+    for compact in [true, false] {
+        app.update(cx, |app, cx| {
+            app.compact_interface = compact;
+            app.sidebar_visible = false;
+            app.outline_visible = false;
+            app.tabs = ["First", "Second"]
+                .map(|text| EditorTab::new(MarkdownDocument::from_text(text)))
+                .into();
+            app.active_tab = 0;
+            cx.notify();
+        });
+        cx.simulate_resize(size(px(850.), px(600.)));
+        cx.run_until_parked();
+
+        let blank = cx.debug_bounds("document-tab-empty-space").unwrap();
+        let second_tab = app.read_with(cx, |app, _| app.tab_bar_scroll.bounds_for_item(1).unwrap());
+        assert_eq!(blank.left(), second_tab.right());
+        assert!(blank.size.width > px(0.));
+        for button in [MouseButton::Right, MouseButton::Middle] {
+            click(cx, blank.center(), button, 1);
+            click(cx, blank.center(), button, 2);
+        }
+        click(cx, second_tab.center(), MouseButton::Left, 1);
+        click(cx, second_tab.center(), MouseButton::Left, 2);
+        click(cx, blank.center(), MouseButton::Left, 1);
+        app.read_with(cx, |app, _| {
+            assert_eq!(app.tabs.len(), 2);
+            assert_eq!(app.active_tab, 1);
+        });
+
+        click(cx, blank.center(), MouseButton::Left, 2);
+        app.read_with(cx, |app, _| {
+            assert_eq!(app.tabs.len(), 3);
+            assert_eq!(app.active_tab, 2);
+            assert!(app.active_tab().path().is_none());
+            assert_eq!(app.active_tab().document.text(), "");
+            assert!(!app.active_tab().is_dirty());
+            assert_eq!(app.tabs[0].document.text(), "First");
+            assert_eq!(app.tabs[1].document.text(), "Second");
+        });
+
+        cx.simulate_resize(size(px(300.), px(600.)));
+        cx.run_until_parked();
+        assert_eq!(
+            cx.debug_bounds("document-tab-empty-space")
+                .unwrap()
+                .size
+                .width,
+            px(0.)
+        );
+        app.read_with(cx, |app, _| {
+            assert!(app.tab_bar_scroll.max_offset().width > px(0.));
+        });
+        let plus = cx.debug_bounds("new-tab-button").unwrap();
+        click(cx, plus.center(), MouseButton::Left, 1);
+        app.read_with(cx, |app, _| assert_eq!(app.tabs.len(), 4));
+    }
+}
+
+#[gpui::test]
 fn tab_activation_paths_request_strip_reveal_of_new_active_tab(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
 
