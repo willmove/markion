@@ -1690,7 +1690,7 @@ dependencies = [
 
 [[package]]
 name = "export"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "markdown",
@@ -3415,7 +3415,7 @@ dependencies = [
 
 [[package]]
 name = "markdown"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "once_cell",
@@ -3437,7 +3437,7 @@ dependencies = [
 
 [[package]]
 name = "markion"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "base64",
@@ -3491,7 +3491,7 @@ dependencies = [
 
 [[package]]
 name = "markion-ai"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "dunce",
  "percent-encoding",
@@ -3509,7 +3509,7 @@ dependencies = [
 
 [[package]]
 name = "markion-diagram"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "mermaid-rs-renderer",
  "svg-hush",
@@ -3518,7 +3518,7 @@ dependencies = [
 
 [[package]]
 name = "markion-docx-import"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "image",
  "markdown",
@@ -3534,7 +3534,7 @@ dependencies = [
 
 [[package]]
 name = "markion-git-sync"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "chrono",
  "dunce",
@@ -3550,11 +3550,11 @@ dependencies = [
 
 [[package]]
 name = "markion-html-import"
-version = "0.7.0"
+version = "0.7.1"
 
 [[package]]
 name = "markion-pdf"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "cosmic-text",
  "image",
@@ -7389,7 +7389,7 @@ dependencies = [
 
 [[package]]
 name = "wechat-workspace"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "axum",
  "base64",
