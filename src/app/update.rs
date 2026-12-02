@@ -1330,7 +1330,7 @@ fn install_macos_app_bundle(bundle_path: &Path, bytes: Vec<u8>) -> Result<()> {
         .parent()
         .ok_or_else(|| anyhow!("cannot determine parent directory of Markion.app"))?;
 
-    let (stage_dir, mut needs_elevation) = match tempfile::Builder::new()
+    let (stage_dir, needs_elevation) = match tempfile::Builder::new()
         .prefix(".markion-update-stage-")
         .tempdir_in(parent)
     {
@@ -1395,9 +1395,7 @@ fn install_macos_app_bundle(bundle_path: &Path, bytes: Vec<u8>) -> Result<()> {
                 let _ = Command::new("/usr/bin/touch").arg(bundle_path).status();
                 return Ok(());
             }
-            Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => {
-                needs_elevation = true;
-            }
+            Err(err) if err.kind() == std::io::ErrorKind::PermissionDenied => {}
             Err(err) => {
                 return Err(err).context("backing up current Markion.app");
             }
