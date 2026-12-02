@@ -1476,6 +1476,58 @@ impl Element for VisualEditableText {
                     )
                 });
             });
+        } else if !self.source_island
+            && self.navigation_active
+            && let Some(layout) = layout.clone()
+            && let Some(target) = {
+                let app = self.entity.read(cx);
+                let tab = app.active_tab();
+                tab.visual_list_blocks
+                    .get(block_index)
+                    .filter(|block| {
+                        app.stable_visual_inline
+                            && !matches!(block.kind, VisualBlockKind::Table { .. })
+                    })
+                    .map(|block| BlockTarget::from_block(tab.document.version(), block))
+            }
+        {
+            let hitbox = hitbox.clone();
+            let entity = self.entity.clone();
+            let projection = self.projection.clone();
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                if phase != DispatchPhase::Bubble
+                    || event.button != MouseButton::Right
+                    || !hitbox.is_hovered(window)
+                {
+                    return;
+                }
+                // Use the glyph in the current paint. Caret snapping can
+                // resolve a neighboring click to the end of a link label.
+                let Ok(display) = layout.index_for_position(event.position) else {
+                    return;
+                };
+                let Some(segment) = projection
+                    .segments
+                    .iter()
+                    .find(|segment| segment.display_range.contains(&display))
+                else {
+                    return;
+                };
+                let source = if segment.atomic
+                    || segment.source_range.len() != segment.display_range.len()
+                {
+                    segment.source_range.start
+                } else {
+                    segment.source_range.start + display - segment.display_range.start
+                };
+                if entity.update(cx, |app, cx| {
+                    app.open_visual_link_context_menu(target.clone(), event.position, source, cx)
+                }) {
+                    let focus = entity.read(cx).focus_handle.clone();
+                    window.focus(&focus);
+                    cx.stop_propagation();
+                }
+            });
         }
         window.on_mouse_event(move |event: &MouseDownEvent, phase, window, cx| {
             if phase != DispatchPhase::Bubble
@@ -3765,7 +3817,7 @@ impl MixedProse {
 
 /// Source-backed mixed layout for Visual Edit. Focused formulas and image tags
 /// are source pieces in the projection. Other formulas and images stay inline
-/// atoms alongside editable prose, link edit icons, and footnote tooltips.
+/// atoms alongside editable prose and footnote tooltips.
 pub(super) fn visual_text_with_math_element(
     block: &VisualBlock,
     block_index: usize,
@@ -3781,9 +3833,6 @@ pub(super) fn visual_text_with_math_element(
         .editable_runs
         .iter()
         .any(|run| run.html_image.is_some());
-    // Open icons are not painted. Link edit icons appear only while inline
-    // syntax stays hidden; Ctrl/Cmd-click opens every navigation target.
-    // Stable-mode link edit icons and footnote tooltips live in the mixed row.
     // Ordinary URL and heading links need only source-mapped shaped text, which
     // lets CJK labels wrap at natural character boundaries.
     let has_footnote_navigation = block.editable_runs.iter().any(|run| {
@@ -3792,7 +3841,6 @@ pub(super) fn visual_text_with_math_element(
             Some(VisualNavigationTarget::Footnote { .. })
         )
     });
-    let nav_icons = visual_navigation_icons(block, app.stable_visual_inline);
     // Reveal groups have already proven the tag syntax. Only authored HTML
     // breaks need explicit empty rows; ordinary prose keeps its shaped flow.
     let has_html_break = block.reveal_groups.iter().any(|group| {
@@ -3809,7 +3857,6 @@ pub(super) fn visual_text_with_math_element(
         && !has_html_image
         && !has_html_break
         && !has_footnote_navigation
-        && nav_icons.is_empty()
         && !block
             .editable_runs
             .iter()
@@ -3850,7 +3897,6 @@ pub(super) fn visual_text_with_math_element(
     let mut prose = MixedProse::default();
     let breaks = ProseWrapBreaks::new(&projection.text);
     let mut fragment_index = 0usize;
-    let mut remaining_icons = nav_icons;
     for (segment, projected_span) in projection.segments.iter().zip(&projection.spans) {
         let navigation_y_offset = if projected_span.source {
             Pixels::ZERO
@@ -3885,16 +3931,6 @@ pub(super) fn visual_text_with_math_element(
                 app.stable_visual_inline && math.style == MathLayoutStyle::Text,
                 cx,
             ));
-            fragment_index += 1;
-            fragment_index += emit_navigation_icons_after(
-                &mut prose,
-                &mut remaining_icons,
-                segment.source_range.end,
-                block_index,
-                fragment_index,
-                app,
-                cx,
-            );
             continue;
         }
 
@@ -3914,16 +3950,6 @@ pub(super) fn visual_text_with_math_element(
                 document_dir,
                 cx,
             ));
-            fragment_index += 1;
-            fragment_index += emit_navigation_icons_after(
-                &mut prose,
-                &mut remaining_icons,
-                segment.source_range.end,
-                block_index,
-                fragment_index,
-                app,
-                cx,
-            );
             continue;
         }
 
@@ -4007,30 +4033,12 @@ pub(super) fn visual_text_with_math_element(
                     can_wrap_after,
                 );
                 fragment_index += 1;
-                fragment_index += emit_navigation_icons_after(
-                    &mut prose,
-                    &mut remaining_icons,
-                    source_range.end,
-                    block_index,
-                    fragment_index,
-                    app,
-                    cx,
-                );
             }
             piece_start += piece.len();
             if had_break {
                 prose.break_line();
             }
         }
-        fragment_index += emit_navigation_icons_after(
-            &mut prose,
-            &mut remaining_icons,
-            segment.source_range.end,
-            block_index,
-            fragment_index,
-            app,
-            cx,
-        );
     }
 
     let mut lines = prose.into_lines();
@@ -4096,116 +4104,6 @@ fn visual_run_footnote_label<'a>(
         let range = &run.content_range;
         (source_range.start < range.end && source_range.end > range.start).then_some(label.as_str())
     })
-}
-
-fn visual_navigation_icons(
-    block: &VisualBlock,
-    include_links: bool,
-) -> Vec<(usize, VisualNavigationTarget)> {
-    if !include_links {
-        return Vec::new();
-    }
-    let mut icons = Vec::new();
-    let mut index = 0usize;
-    while index < block.editable_runs.len() {
-        let Some(nav) = block.editable_runs[index].navigation.clone() else {
-            index += 1;
-            continue;
-        };
-        let is_link = matches!(
-            nav,
-            VisualNavigationTarget::Url(_) | VisualNavigationTarget::Heading { .. }
-        );
-        if !is_link || matches!(&nav, VisualNavigationTarget::Url(url) if url.trim().is_empty()) {
-            index += 1;
-            continue;
-        }
-        let mut last = index;
-        while last + 1 < block.editable_runs.len()
-            && block.editable_runs[last + 1].navigation.as_ref() == Some(&nav)
-        {
-            last += 1;
-        }
-        icons.push((block.editable_runs[last].content_range.end, nav));
-        index = last + 1;
-    }
-    icons
-}
-
-fn emit_navigation_icons_after(
-    prose: &mut MixedProse,
-    remaining: &mut Vec<(usize, VisualNavigationTarget)>,
-    source_end: usize,
-    block_index: usize,
-    fragment_index: usize,
-    app: &MarkionApp,
-    cx: &mut Context<MarkionApp>,
-) -> usize {
-    let mut emitted = 0usize;
-    while let Some(pos) = remaining.iter().position(|(after, _)| *after == source_end) {
-        let (_, target) = remaining.remove(pos);
-        let edit_offset = source_end.saturating_sub(1);
-        let is_link = matches!(
-            target,
-            VisualNavigationTarget::Url(_) | VisualNavigationTarget::Heading { .. }
-        );
-        // Open icons (↗ / # / ↓) sit in the reading line. Ctrl/Cmd-click on
-        // the label navigates; the edit icon is the only remaining chrome.
-        if is_link && app.stable_visual_inline {
-            prose.push_atom(visual_link_edit_icon(
-                block_index,
-                fragment_index + emitted,
-                edit_offset,
-                app,
-                cx,
-            ));
-            emitted += 1;
-        }
-    }
-    emitted
-}
-
-fn visual_link_edit_icon(
-    block_index: usize,
-    fragment_index: usize,
-    offset: usize,
-    app: &MarkionApp,
-    cx: &mut Context<MarkionApp>,
-) -> gpui::AnyElement {
-    let element_id = ElementId::from(("visual-link-edit", block_index * 10_000 + fragment_index));
-    div()
-        .id(element_id)
-        .ml(px(1.))
-        .mr(px(1.))
-        .px(px(3.))
-        .rounded_sm()
-        .text_size(px(11.))
-        .line_height(px(14.))
-        .text_color(rgb(PREVIEW_LINK_COLOR))
-        .cursor(CursorStyle::PointingHand)
-        .hover(|style| style.bg(rgba(0x2563eb22)))
-        .tooltip({
-            let palette = app.palette();
-            let label = app.tr(Msg::VisualInlineEditLink).to_string();
-            move |_, cx| {
-                cx.new(|_| FootnoteTooltip {
-                    palette,
-                    text: label.clone().into(),
-                })
-                .into()
-            }
-        })
-        .on_mouse_down(
-            MouseButton::Left,
-            cx.listener(move |app, _: &MouseDownEvent, window, cx| {
-                cx.stop_propagation();
-                let focus_handle = app.focus_handle.clone();
-                window.focus(&focus_handle);
-                app.open_link_editor_at(offset, cx);
-            }),
-        )
-        .child("✎")
-        .into_any_element()
 }
 
 pub(super) fn visual_source_island_view(
@@ -6297,6 +6195,14 @@ fn block_menu_item_label(
         BlockMenuItem::CutSelection => t(language, Msg::ItemCut).to_string(),
         BlockMenuItem::DeleteSelection => t(language, Msg::DialogButtonDelete).to_string(),
         BlockMenuItem::SelectAll => t(language, Msg::ItemSelectAll).to_string(),
+        BlockMenuItem::SelectionFormat(SelectionFormatAction::Link)
+            if state
+                .editing_context
+                .as_ref()
+                .is_some_and(|context| context.link_range.is_some()) =>
+        {
+            t(language, Msg::VisualInlineEditLink).to_string()
+        }
         BlockMenuItem::SelectionFormat(action) => t(
             language,
             match action {

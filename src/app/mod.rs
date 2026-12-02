@@ -1819,7 +1819,7 @@ impl BlockMenuState {
 
     fn root_items(&self) -> Vec<BlockMenuItem> {
         let mut items = Vec::new();
-        if self.editing_context.is_some() {
+        if let Some(context) = &self.editing_context {
             if !self.is_image && !self.is_table {
                 items.extend(BLOCK_MENU_TEXT_ITEMS);
                 items.extend(BLOCK_MENU_LIST_ITEMS);
@@ -1848,6 +1848,8 @@ impl BlockMenuState {
             items.push(BlockMenuItem::SelectAll);
             if self.selection_format.is_some() {
                 items.extend(BLOCK_MENU_SELECTION_FORMAT_ITEMS);
+            } else if context.link_range.is_some() {
+                items.push(BlockMenuItem::SelectionFormat(SelectionFormatAction::Link));
             }
             if self.is_image {
                 items.push(BlockMenuItem::ImageProperties);
@@ -3051,6 +3053,7 @@ struct EditorContextTarget {
     selection: Range<usize>,
     structured: Option<markion::selection::SelectionState>,
     edit_range: Option<Range<usize>>,
+    link_range: Option<Range<usize>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

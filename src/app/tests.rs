@@ -21839,6 +21839,201 @@ fn canceling_link_editor_preserves_version_cache_and_history(cx: &mut TestAppCon
 }
 
 #[gpui::test]
+fn stable_visual_link_editor_uses_the_right_clicked_label_and_dismisses_outside(
+    cx: &mut TestAppContext,
+) {
+    const SOURCE: &str = "Next paragraph.\n\nBefore [主链接](old.md \"标题\") and [Other](second.md) after.\n\nSee <a href=\"guide.md\" title=\"Guide\">指南</a> and [Reference][docs].\n\n[docs]: target.md";
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(SOURCE))];
+        app.active_tab_mut().selected_range = 0..4;
+        app.view_mode = ViewMode::VisualEdit;
+        app.stable_visual_inline = true;
+        app.sidebar_visible = false;
+        app
+    });
+    cx.simulate_resize(size(px(980.), px(700.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    let (version, blocks) = app.read_with(cx, |app, _| {
+        let document = &app.active_tab().document;
+        (document.version(), document.visual_blocks_shared())
+    });
+    let position_of = |cx: &mut gpui::VisualTestContext, snippet| {
+        let source = SOURCE.find(snippet).unwrap();
+        let index = visual_block_index_for_offset(&blocks, source, SOURCE.len()).unwrap();
+        app.read_with(cx, |app, _| {
+            let snapshot = &app.active_tab().visual_navigation_snapshots[&index];
+            snapshot
+                .lines
+                .iter()
+                .flat_map(|line| line.windows.iter().rev())
+                .find_map(|window| {
+                    let display = window.projection.display_for_source(source)?;
+                    let position = window.layout.position_for_index(display)?;
+                    Some(position + point(px(1.), window.layout.line_height() / 2.))
+                })
+                .expect("fixture glyph should be painted")
+        })
+    };
+    let invoke_link_icon = |cx: &mut gpui::VisualTestContext, snippet| {
+        let position = position_of(cx, snippet);
+        cx.simulate_mouse_down(position, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(position, MouseButton::Right, Modifiers::none());
+        cx.run_until_parked();
+        let icon = cx
+            .debug_bounds("visual-selection-format-link")
+            .expect("right-click menu should offer the link icon");
+        cx.simulate_click(icon.center(), Modifiers::none());
+        cx.run_until_parked();
+    };
+    let click_text = |cx: &mut gpui::VisualTestContext, snippet| {
+        let position = position_of(cx, snippet);
+        cx.simulate_click(position, Modifiers::none());
+        cx.run_until_parked();
+    };
+
+    invoke_link_icon(cx, "链接");
+    app.update(cx, |app, cx| {
+        let editor = app
+            .link_editor
+            .as_ref()
+            .expect("edit the existing Markdown link");
+        assert_eq!(
+            &SOURCE[editor.source_range.clone()],
+            "[主链接](old.md \"标题\")"
+        );
+        assert_eq!(editor.label, "主链接");
+        assert_eq!(editor.url, "old.md");
+        assert_eq!(editor.title, "标题");
+        assert_eq!(app.active_tab().selected_range, 0..4);
+        app.insert_overlay_text("draft", true, cx);
+    });
+    click_text(cx, "efore");
+    app.read_with(cx, |app, _| {
+        assert!(app.link_editor.is_none());
+        assert_eq!(app.input_marked_len, 0);
+        let caret = app.active_tab().cursor_offset();
+        assert!((SOURCE.find("efore").unwrap()..SOURCE.find('[').unwrap()).contains(&caret));
+    });
+
+    click_text(cx, "ther");
+    app.read_with(cx, |app, _| {
+        assert!(app.link_editor.is_none());
+        let label_start = SOURCE.find("Other").unwrap();
+        assert!(
+            (label_start..label_start + "Other".len()).contains(&app.active_tab().cursor_offset())
+        );
+    });
+    invoke_link_icon(cx, "ther");
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.link_editor.as_ref().unwrap().url, "second.md")
+    });
+    click_text(cx, "paragraph");
+    app.read_with(cx, |app, _| {
+        assert!(app.link_editor.is_none());
+        let tab = app.active_tab();
+        assert!(tab.cursor_offset() < SOURCE.find('\n').unwrap());
+        assert_eq!(tab.document.text(), SOURCE);
+        assert_eq!(tab.document.version(), version);
+        assert!(tab.undo_stack.is_empty());
+        assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
+    });
+
+    invoke_link_icon(cx, "指南");
+    app.update(cx, |app, cx| {
+        let editor = app
+            .link_editor
+            .as_ref()
+            .expect("edit the existing HTML anchor");
+        assert!(editor.html_anchor);
+        assert_eq!(editor.label, "指南");
+        assert_eq!(editor.url, "guide.md");
+        assert_eq!(editor.title, "Guide");
+        app.cancel_link_editor(cx);
+    });
+    invoke_link_icon(cx, "eference");
+    app.update(cx, |app, cx| {
+        let editor = app
+            .token_editor
+            .as_ref()
+            .expect("edit the authored reference use");
+        assert_eq!(editor.draft, "[Reference][docs]");
+        app.cancel_token_editor(cx);
+    });
+    invoke_link_icon(cx, "fter");
+    app.read_with(cx, |app, _| {
+        let editor = app
+            .link_editor
+            .as_ref()
+            .expect("ordinary prose still inserts a link");
+        assert!(editor.url.is_empty());
+        assert!(editor.source_range.is_empty());
+    });
+}
+
+#[gpui::test]
+fn link_editor_long_values_fit_the_window_and_keep_both_ends_editable(cx: &mut TestAppContext) {
+    let label = "中文链接文本".repeat(30);
+    let url = format!("https://example.test/{}/tail", "path".repeat(45));
+    let title = "長いタイトル".repeat(30);
+    let source = format!("[{label}]({url} \"{title}\")");
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+        app.active_tab_mut().selected_range = 1..1;
+        app.view_mode = ViewMode::VisualEdit;
+        app.stable_visual_inline = true;
+        app.sidebar_visible = false;
+        app
+    });
+    let viewport = size(px(360.), px(330.));
+    cx.simulate_resize(viewport);
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    app.update(cx, |app, cx| app.open_link_editor(cx));
+    cx.run_until_parked();
+
+    let panel = cx.debug_bounds("document-link-editor").unwrap();
+    assert!(panel.left() >= px(0.) && panel.right() <= viewport.width);
+    assert!(panel.top() >= px(0.) && panel.bottom() <= viewport.height);
+    for id in [
+        "link-editor-label-text",
+        "link-editor-url-text",
+        "link-editor-title-text",
+    ] {
+        let field = cx.debug_bounds(id).unwrap();
+        assert!(field.left() > panel.left() && field.right() < panel.right());
+    }
+    let field = cx.debug_bounds("link-editor-url-text").unwrap();
+    let left_edge = point(field.left() + px(1.), field.center().y);
+    cx.simulate_click(left_edge, Modifiers::none());
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        let editor = app.link_editor.as_ref().unwrap();
+        assert_eq!(editor.label, label);
+        assert_eq!(editor.url, url);
+        assert_eq!(editor.title, title);
+        assert!(
+            editor.cursor > url.len() / 2,
+            "the URL tail should be scrolled into view"
+        );
+        app.move_overlay_caret(SearchCaretMove::Home, cx);
+    });
+    cx.run_until_parked();
+    cx.simulate_click(left_edge, Modifiers::none());
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.link_editor.as_ref().unwrap().cursor, 0);
+        assert_eq!(app.active_tab().document.text(), source);
+    });
+}
+
+#[gpui::test]
 fn link_editor_click_places_the_caret_where_the_pointer_lands(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);

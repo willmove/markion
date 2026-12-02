@@ -1053,7 +1053,7 @@ impl Render for MarkionApp {
                 root.child(ai_panel::panel_view(self, window, cx))
             })
             .when(self.link_editor.is_some(), |root| {
-                root.child(link_editor_view(self, cx))
+                root.child(link_editor_view(self, window, cx))
             })
             .when(self.token_editor.is_some(), |root| {
                 root.child(token_editor_view(self, window, cx))
@@ -2455,133 +2455,133 @@ fn token_editor_value(
 fn overlay_caret_value(
     id: &'static str,
     value: &str,
-    cursor: usize,
-    anchor: usize,
-    active: bool,
+    editor: &LinkEditorState,
     field: LinkEditorField,
-    on_place: impl Fn(&mut MarkionApp, usize, bool, usize, &mut Context<MarkionApp>) + 'static,
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
     let drag = OverlayTextDrag::Link(field);
-    let selection = if active {
-        let cursor = cursor.min(value.len());
-        let anchor = anchor.min(value.len());
-        cursor.min(anchor)..cursor.max(anchor)
-    } else {
-        value.len()..value.len()
-    };
-    let before = value.get(..selection.start).unwrap_or("").to_string();
-    let selected = value.get(selection.clone()).unwrap_or("").to_string();
-    let after = value.get(selection.end..).unwrap_or("").to_string();
-    let show_caret = active && selected.is_empty();
-    let show_selection = active && !selected.is_empty();
-    let text_metrics: Rc<RefCell<Option<(Pixels, Font)>>> = Rc::new(RefCell::new(None));
-    let metrics_for_click = text_metrics.clone();
-    let buffer_for_click = value.to_string();
+    let active = editor.field == field;
+    let cursor = clamp_search_boundary(value, editor.cursor);
+    let anchor = clamp_search_boundary(value, editor.anchor);
+    // Display pasted line breaks as spaces without changing draft byte offsets.
+    let text: SharedString = value.replace(['\r', '\n'], " ").into();
+    let painted_line = Rc::new(RefCell::new(None::<(Pixels, gpui::ShapedLine)>));
+    let line_for_click = painted_line.clone();
     let app_entity = cx.entity();
     let drag_entity = app_entity.clone();
     div()
         .id(id)
         .debug_selector(move || id.to_string())
         .mt_1()
-        .relative()
+        .w_full()
+        .h(px(18.))
+        .overflow_hidden()
         .text_size(px(13.))
         .cursor(CursorStyle::IBeam)
         .child(
-            div()
-                .flex()
-                .items_center()
-                .whitespace_nowrap()
-                .child(
-                    div().child(if before.is_empty() && !show_caret && after.is_empty() {
-                        " ".to_string()
+            canvas(
+                |_, _, _| (),
+                move |bounds, _, window, cx| {
+                    let style = window.text_style();
+                    let run = TextRun {
+                        len: text.len(),
+                        font: style.font(),
+                        color: style.color,
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    };
+                    let line = window.text_system().shape_line(text, px(13.), &[run], None);
+                    let caret_width = px(1.5);
+                    let visible_width = (bounds.size.width - caret_width).max(Pixels::ZERO);
+                    let caret_x = line.x_for_index(cursor);
+                    let scroll = window
+                        .use_keyed_state("link-field-scroll", cx, |_, _| Cell::new(Pixels::ZERO));
+                    let scroll = scroll.read(cx);
+                    let offset = if active {
+                        let min = (caret_x - visible_width).max(Pixels::ZERO);
+                        let max = (line.width - visible_width).max(Pixels::ZERO).min(caret_x);
+                        scroll.get().clamp(min, max)
                     } else {
-                        before
-                    }),
-                )
-                .when(show_selection, |row| {
-                    row.child(div().bg(rgba(0x2563eb30)).child(selected))
-                })
-                .when(show_caret, |row| {
-                    row.child(div().w(px(1.5)).h(px(14.)).bg(rgb(0x2563eb)))
-                })
-                .child(div().child(after))
-                .child(
-                    canvas(
-                        |_, _, _| (),
-                        move |bounds, _, window, _| {
-                            let font = window.text_style().font();
-                            *text_metrics.borrow_mut() = Some((bounds.left(), font.clone()));
-                            let move_entity = drag_entity.clone();
-                            window.on_mouse_event(
-                                move |event: &MouseMoveEvent, phase, window, cx| {
-                                    if phase != DispatchPhase::Bubble || !event.dragging() {
-                                        return;
-                                    }
-                                    move_entity.update(cx, |app, cx| {
-                                        if app.overlay_text_drag != Some(drag) {
-                                            return;
-                                        }
-                                        let Some(editor) = &app.link_editor else {
-                                            return;
-                                        };
-                                        let buffer = match field {
-                                            LinkEditorField::Label => &editor.label,
-                                            LinkEditorField::Url => &editor.url,
-                                            LinkEditorField::Title => &editor.title,
-                                        };
-                                        let offset = search_field_offset_at(
-                                            window,
-                                            &font,
-                                            buffer,
-                                            event.position.x - bounds.left(),
-                                            px(13.),
-                                        );
-                                        app.drag_overlay_caret(drag, offset, cx);
-                                    });
-                                },
-                            );
-                            let up_entity = drag_entity.clone();
-                            window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
-                                if phase == DispatchPhase::Bubble
-                                    && event.button == MouseButton::Left
-                                {
-                                    up_entity.update(cx, |app, _| {
-                                        if app.overlay_text_drag == Some(drag) {
-                                            app.overlay_text_drag = None;
-                                        }
-                                    });
+                        Pixels::ZERO
+                    };
+                    scroll.set(offset);
+                    let origin = bounds.origin - point(offset, Pixels::ZERO);
+                    let height = bounds.size.height;
+                    if active && cursor != anchor {
+                        let anchor_x = line.x_for_index(anchor);
+                        window.paint_quad(fill(
+                            Bounds::new(
+                                origin + point(caret_x.min(anchor_x), Pixels::ZERO),
+                                size((caret_x - anchor_x).abs(), height),
+                            ),
+                            rgba(0x2563eb30),
+                        ));
+                    }
+                    let _ = line.paint(origin, height, window, cx);
+                    if active && cursor == anchor {
+                        window.paint_quad(fill(
+                            Bounds::new(
+                                origin + point(caret_x, Pixels::ZERO),
+                                size(caret_width, height),
+                            ),
+                            rgb(0x2563eb),
+                        ));
+                    }
+                    *painted_line.borrow_mut() = Some((origin.x, line.clone()));
+
+                    let move_entity = drag_entity.clone();
+                    window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                        if phase == DispatchPhase::Bubble && event.dragging() {
+                            move_entity.update(cx, |app, cx| {
+                                if app.overlay_text_drag == Some(drag) {
+                                    let offset =
+                                        line.closest_index_for_x(event.position.x - origin.x);
+                                    app.drag_overlay_caret(drag, offset, cx);
                                 }
                             });
-                        },
-                    )
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .size_full(),
-                ),
+                        }
+                    });
+                    window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+                        if phase == DispatchPhase::Bubble && event.button == MouseButton::Left {
+                            drag_entity.update(cx, |app, _| {
+                                if app.overlay_text_drag == Some(drag) {
+                                    app.overlay_text_drag = None;
+                                }
+                            });
+                        }
+                    });
+                },
+            )
+            .size_full(),
         )
         .on_mouse_down(MouseButton::Left, move |event, window, cx| {
             cx.stop_propagation();
-            let offset = match metrics_for_click.borrow().as_ref() {
-                Some((origin_x, font)) => search_field_offset_at(
-                    window,
-                    font,
-                    &buffer_for_click,
-                    event.position.x - *origin_x,
-                    px(13.),
-                ),
-                None => 0,
-            };
+            let offset = line_for_click
+                .borrow()
+                .as_ref()
+                .map_or(0, |(origin_x, line)| {
+                    line.closest_index_for_x(event.position.x - *origin_x)
+                });
             app_entity.update(cx, |app, cx| {
                 window.focus(&app.focus_handle);
                 app.overlay_text_drag = (event.click_count < 2).then_some(drag);
-                on_place(app, offset, event.modifiers.shift, event.click_count, cx);
+                app.place_link_editor_caret(
+                    field,
+                    offset,
+                    event.modifiers.shift,
+                    event.click_count,
+                    cx,
+                );
             });
         })
 }
 
-fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl IntoElement {
+fn link_editor_view(
+    app: &MarkionApp,
+    window: &Window,
+    cx: &mut Context<MarkionApp>,
+) -> impl IntoElement {
     let palette = app.palette();
     let editor = app.link_editor.as_ref().expect("link editor visible");
     let preference_editor = matches!(
@@ -2606,14 +2606,13 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
                  label: &'static str,
                  value: &str,
                  kind: LinkEditorField,
-                 active: bool,
                  cx: &mut Context<MarkionApp>| {
         div()
             .id(id)
             .p_2()
             .rounded_sm()
             .border_1()
-            .border_color(if active {
+            .border_color(if editor.field == kind {
                 rgb(0x2563eb)
             } else {
                 palette.border
@@ -2636,13 +2635,8 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
                     LinkEditorField::Title => "link-editor-title-text",
                 },
                 value,
-                if active { editor.cursor } else { value.len() },
-                if active { editor.anchor } else { value.len() },
-                active,
+                editor,
                 kind,
-                move |app, offset, extend, clicks, cx| {
-                    app.place_link_editor_caret(kind, offset, extend, clicks, cx);
-                },
                 cx,
             ))
     };
@@ -2656,14 +2650,18 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
         })
         .flatten();
     let overlay_anchor = app.document_overlay_anchor(source_block);
+    let viewport = window_controls::content_viewport_size(window);
     anchored()
         .position(overlay_anchor)
         .offset(point(px(8.), px(8.)))
+        .snap_to_window_with_margin(px(8.))
         .child(
             div()
                 .id("document-link-editor")
                 .debug_selector(|| "document-link-editor".to_string())
-                .w(px(420.))
+                .w((viewport.width - px(16.)).clamp(px(1.), px(420.)))
+                .max_h((viewport.height - px(16.)).max(px(1.)))
+                .overflow_y_scroll()
                 .p_3()
                 .rounded_md()
                 .border_1()
@@ -2674,8 +2672,20 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
                 .flex()
                 .flex_col()
                 .gap_2()
+                .occlude()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| {
                     cx.stop_propagation();
+                })
+                .when(editor.kind == LinkEditorKind::Link, |panel| {
+                    panel.on_mouse_down_out(cx.listener(|app, _: &MouseDownEvent, _, cx| {
+                        if app
+                            .link_editor
+                            .as_ref()
+                            .is_some_and(|editor| editor.kind == LinkEditorKind::Link)
+                        {
+                            app.cancel_link_editor(cx);
+                        }
+                    }))
                 })
                 .child(
                     div()
@@ -2729,7 +2739,6 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
                         },
                         &editor.label,
                         LinkEditorField::Label,
-                        editor.field == LinkEditorField::Label,
                         cx,
                     ))
                 })
@@ -2738,7 +2747,6 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
                     value_label,
                     &editor.url,
                     LinkEditorField::Url,
-                    editor.field == LinkEditorField::Url,
                     cx,
                 ))
                 .when(!preference_editor, |panel| {
@@ -2747,7 +2755,6 @@ fn link_editor_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl Into
                         p0_t(app.language, P0Msg::OptionalTitle),
                         &editor.title,
                         LinkEditorField::Title,
-                        editor.field == LinkEditorField::Title,
                         cx,
                     ))
                 })

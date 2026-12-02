@@ -398,6 +398,43 @@ fn visual_inline_format_target(
     })
 }
 
+fn visual_link_source_range(
+    text: &str,
+    block: &VisualBlock,
+    offset: usize,
+) -> Option<Range<usize>> {
+    if !block.editable_runs.iter().any(|run| {
+        run.content_range.contains(&offset)
+            && matches!(
+                run.navigation,
+                Some(VisualNavigationTarget::Url(_) | VisualNavigationTarget::Heading { .. })
+            )
+    }) {
+        return None;
+    }
+    block
+        .reveal_groups
+        .iter()
+        .filter(|group| {
+            group
+                .content_ranges
+                .iter()
+                .any(|range| range.contains(&offset))
+        })
+        .find(|group| match group.kind {
+            markion::VisualRevealKind::Link => true,
+            markion::VisualRevealKind::InlineHtml => text
+                .get(group.source_range.clone())
+                .and_then(|authored| authored.as_bytes().get(..3))
+                .is_some_and(|prefix| {
+                    prefix[..2].eq_ignore_ascii_case(b"<a")
+                        && (prefix[2].is_ascii_whitespace() || prefix[2] == b'>')
+                }),
+            _ => false,
+        })
+        .map(|group| group.source_range.clone())
+}
+
 fn converted_clipboard_markdown(html: Option<&str>, text: &str) -> String {
     let tsv = markion_html_import::tsv_to_markdown(text);
     if let Some(html) = html {
@@ -1048,7 +1085,7 @@ impl MarkionApp {
         cx: &mut Context<Self>,
     ) {
         let range = self.active_tab().safe_selected_range();
-        self.open_visual_edit_context_menu_at(target, anchor, Some(range), None, cx);
+        self.open_visual_edit_context_menu_at(target, anchor, Some(range), None, None, cx);
     }
 
     pub(super) fn open_visual_pointer_context_menu(
@@ -1069,6 +1106,41 @@ impl MarkionApp {
         cx: &mut Context<Self>,
     ) {
         self.open_visual_pointer_context_menu_with_source(target, position, None, Some(source), cx);
+    }
+
+    pub(super) fn open_visual_link_context_menu(
+        &mut self,
+        target: BlockTarget,
+        position: Point<Pixels>,
+        source: usize,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.stable_visual_inline {
+            return false;
+        }
+        let tab = self.active_tab();
+        let blocks = tab.document.visual_blocks_shared();
+        let Ok((_, block)) = validate_block_target(tab.document.version(), &blocks, &target) else {
+            return false;
+        };
+        let Some(link_range) = visual_link_source_range(tab.document.text(), block, source) else {
+            return false;
+        };
+        let selection = tab.safe_selected_range();
+        let edit_range = if selection.is_empty() && tab.structured_selection.is_none() {
+            source..source
+        } else {
+            selection
+        };
+        self.open_visual_edit_context_menu_at(
+            target,
+            position,
+            Some(edit_range),
+            None,
+            Some(link_range),
+            cx,
+        );
+        self.block_menu.is_some()
     }
 
     fn open_visual_pointer_context_menu_with_source(
@@ -1173,7 +1245,7 @@ impl MarkionApp {
             markion::block_edit::empty_paragraph_range(tab.document.text(), block, *offset)
                 .is_some()
         });
-        self.open_visual_edit_context_menu_at(target, position, range, cell, cx);
+        self.open_visual_edit_context_menu_at(target, position, range, cell, None, cx);
         if let Some(offset) = empty_paragraph_offset
             && let Some(menu) = &mut self.block_menu
         {
@@ -1187,6 +1259,7 @@ impl MarkionApp {
         anchor: Point<Pixels>,
         edit_range: Option<Range<usize>>,
         cell: Option<(usize, usize)>,
+        link_range: Option<Range<usize>>,
         cx: &mut Context<Self>,
     ) {
         self.open_visual_block_menu(target, anchor, cx);
@@ -1200,6 +1273,7 @@ impl MarkionApp {
             selection: tab.safe_selected_range(),
             structured: tab.structured_selection.clone(),
             edit_range,
+            link_range,
         };
         let selection_format = if context.structured.is_none() {
             context.edit_range.as_ref().and_then(|range| {
@@ -1887,6 +1961,16 @@ impl MarkionApp {
                 cx.notify();
             }
             BlockMenuItem::SelectionFormat(action) => {
+                if action == SelectionFormatAction::Link
+                    && let Some(range) = self
+                        .block_menu
+                        .as_ref()
+                        .and_then(|menu| menu.editing_context.as_ref())
+                        .and_then(|context| context.link_range.clone())
+                {
+                    self.open_existing_link_editor(range, cx);
+                    return;
+                }
                 let selection_format = self
                     .block_menu
                     .as_ref()
@@ -3274,64 +3358,90 @@ impl MarkionApp {
     }
 
     pub(super) fn open_link_editor_at(&mut self, cursor: usize, cx: &mut Context<Self>) {
-        self.dismiss_visual_block_menu();
-        self.token_editor = None;
-        let text = self.active_tab().document.text().to_string();
-        if let Some(anchor) = simple_html_anchor_at(&text, cursor) {
-            self.link_editor = Some(LinkEditorState {
-                kind: LinkEditorKind::Link,
-                source_range: anchor.source_range,
-                document_version: self.active_tab().document.version(),
-                label: anchor.label,
-                url: anchor.url.clone(),
-                title: anchor.title.unwrap_or_default(),
-                field: LinkEditorField::Url,
-                html_anchor: true,
-                cursor: anchor.url.len(),
-                anchor: anchor.url.len(),
-                block_below: None,
-            });
-            self.input_marked_len = 0;
-            self.status = p0_t(self.language, P0Msg::EditingLink).into();
-            cx.notify();
+        let document = &self.active_tab().document;
+        let text = document.text();
+        if let Some(anchor) = simple_html_anchor_at(text, cursor) {
+            self.show_link_editor(
+                anchor.source_range,
+                anchor.label,
+                anchor.url,
+                anchor.title,
+                true,
+                cx,
+            );
             return;
         }
         if self.stable_visual_inline
-            && let Some(range) = non_simple_anchor_range(&text, &self.active_tab().document, cursor)
+            && let Some(range) = non_simple_anchor_range(text, document, cursor)
         {
-            self.open_token_editor(TokenEditorKind::Raw, range, &text, cx);
+            self.dismiss_visual_block_menu();
+            self.open_token_editor(TokenEditorKind::Raw, range, cx);
             return;
         }
         let selected = self.active_tab().safe_selected_range();
-        let existing = inline_link_at(&text, cursor);
-        let (source_range, label, url, title) = if let Some(link) = existing {
-            (
+        if let Some(link) = inline_link_at(text, cursor) {
+            self.show_link_editor(
                 link.source_range,
                 link.label,
                 link.url,
-                link.title.unwrap_or_default(),
-            )
-        } else if !selected.is_empty() {
-            (
-                selected.clone(),
-                text.get(selected.clone()).unwrap_or("").to_string(),
-                String::new(),
-                String::new(),
-            )
+                link.title,
+                false,
+                cx,
+            );
+            return;
+        }
+        let label = if selected.is_empty() {
+            "link text".into()
         } else {
-            (selected, "link text".into(), String::new(), String::new())
+            text.get(selected.clone()).unwrap_or("").to_string()
         };
+        self.show_link_editor(selected, label, String::new(), None, false, cx);
+    }
+
+    fn open_existing_link_editor(&mut self, range: Range<usize>, cx: &mut Context<Self>) {
+        let Some(authored) = self.active_tab().document.text().get(range.clone()) else {
+            self.close_visual_block_menu(cx);
+            return;
+        };
+        // Parse only the rendered link's proven source span. A reference link
+        // or autolink must keep its authored form in the exact-token editor.
+        if let Some(link) =
+            inline_link_at(authored, 0).filter(|link| link.source_range == (0..authored.len()))
+        {
+            self.show_link_editor(range, link.label, link.url, link.title, false, cx);
+        } else if let Some(anchor) = simple_html_anchor_at(authored, 0)
+            .filter(|anchor| anchor.source_range == (0..authored.len()))
+        {
+            self.show_link_editor(range, anchor.label, anchor.url, anchor.title, true, cx);
+        } else {
+            self.dismiss_visual_block_menu();
+            self.open_token_editor(TokenEditorKind::Raw, range, cx);
+        }
+    }
+
+    fn show_link_editor(
+        &mut self,
+        source_range: Range<usize>,
+        label: String,
+        url: String,
+        title: Option<String>,
+        html_anchor: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.dismiss_visual_block_menu();
+        self.token_editor = None;
+        let cursor = url.len();
         self.link_editor = Some(LinkEditorState {
             kind: LinkEditorKind::Link,
             source_range,
             document_version: self.active_tab().document.version(),
             label,
-            url: url.clone(),
-            title,
+            url,
+            title: title.unwrap_or_default(),
             field: LinkEditorField::Url,
-            html_anchor: false,
-            cursor: url.len(),
-            anchor: url.len(),
+            html_anchor,
+            cursor,
+            anchor: cursor,
             block_below: None,
         });
         self.input_marked_len = 0;
@@ -3343,13 +3453,13 @@ impl MarkionApp {
         if !self.stable_visual_inline {
             return;
         }
-        let text = self.active_tab().document.text().to_string();
-        let range = stable_opaque_token_range(&self.active_tab().document, cursor, true)
-            .or_else(|| stable_opaque_token_range(&self.active_tab().document, cursor, false));
+        let document = &self.active_tab().document;
+        let range = stable_opaque_token_range(document, cursor, true)
+            .or_else(|| stable_opaque_token_range(document, cursor, false));
         let Some(range) = range else {
             return;
         };
-        self.open_token_editor(TokenEditorKind::Raw, range, &text, cx);
+        self.open_token_editor(TokenEditorKind::Raw, range, cx);
     }
 
     pub(super) fn open_inline_math_editor(
@@ -3385,10 +3495,9 @@ impl MarkionApp {
         &mut self,
         kind: TokenEditorKind,
         source_range: Range<usize>,
-        text: &str,
         cx: &mut Context<Self>,
     ) {
-        let Some(draft) = text.get(source_range.clone()) else {
+        let Some(draft) = self.active_tab().document.text().get(source_range.clone()) else {
             return;
         };
         let draft = draft.to_string();
@@ -3768,6 +3877,7 @@ impl MarkionApp {
     pub(super) fn cancel_link_editor(&mut self, cx: &mut Context<Self>) {
         self.link_editor = None;
         self.input_marked_len = 0;
+        self.overlay_text_drag = None;
         self.status = t(self.language, Msg::StatusCanceled).into();
         cx.notify();
     }

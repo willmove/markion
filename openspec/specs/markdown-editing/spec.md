@@ -1082,7 +1082,7 @@ When Visual Edit owns a non-empty, exactly source-mapped text selection, Markion
 - **AND** raw source editing remains available
 
 ### Requirement: Links SHALL have an exact source-backed visual editor
-Creating an exactly mapped inline link SHALL provide a visual editor for label, URL, and optional title. While Keep inline syntax hidden is off, focusing that link SHALL reveal its source in the line. While Keep inline syntax hidden is on, caret focus SHALL keep the link rendered, and the same editor SHALL open from the Insert Link command or the explicit edit affordance, including for a simple HTML anchor as specified by `Stable visual inline editing`. Submitting the editor SHALL serialize one valid inline Markdown link for a Markdown link, or preserve the HTML anchor form for a simple HTML anchor, and apply it as one source mutation. Canceling or changing focus SHALL leave the authored source byte-for-byte unchanged. Reference-style, malformed, or crossing links SHALL retain conservative source editing.
+Creating an exactly mapped inline link SHALL provide a visual editor for label, URL, and optional title. While Keep inline syntax hidden is off, focusing that link SHALL reveal its source in the line. While Keep inline syntax hidden is on, caret focus SHALL keep the link rendered, and the same editor SHALL open from the Insert Link command or the rendered link's context-menu action, including for a simple HTML anchor as specified by `Stable visual inline editing`. Submitting the editor SHALL serialize one valid inline Markdown link for a Markdown link, or preserve the HTML anchor form for a simple HTML anchor, and apply it as one source mutation. Canceling or changing focus SHALL leave the authored source byte-for-byte unchanged. The floating form SHALL fit the available window width. Its fields SHALL contain their values and reveal the active caret as the user navigates through long text. An outside pointer press SHALL dismiss the form without applying its draft and allow the underlying interaction. Reference-style, malformed, or crossing links SHALL retain conservative source editing.
 
 #### Scenario: Selected text creates a link
 - **WHEN** the user selects exactly mapped visual prose, opens the link editor, enters a URL and optional title, and confirms
@@ -1095,8 +1095,17 @@ Creating an exactly mapped inline link SHALL provide a visual editor for label, 
 - **AND** one Undo restores the complete prior link and selection
 
 #### Scenario: Link edit is canceled
-- **WHEN** the visual link editor is dismissed without confirmation
+- **WHEN** the user dismisses the visual link editor with Cancel or Escape
 - **THEN** document text, version, dirty state, selection, undo history, and derived cache identity remain unchanged
+
+#### Scenario: Long link values stay inside the editor
+- **WHEN** the form opens with a label, URL, or optional title wider than its field
+- **THEN** each value stays inside its field and the form fits the available window width
+- **AND** moving the caret to either end shows that part of the full value
+
+#### Scenario: An outside click dismisses the link form
+- **WHEN** the user clicks prose in the same paragraph or in another paragraph while the form is open
+- **THEN** the form closes without writing its draft and the click places the document caret normally
 
 ### Requirement: Visual Edit SHALL provide a complete slash-command block palette
 When a collapsed Visual Edit caret follows a valid slash query in an eligible editable text block or blank line, Markion SHALL show a localized, filtered command palette. The palette SHALL provide Text, Heading 1 through Heading 5, Bulleted List, Numbered List, Task List, Quote, Code Block, Divider, Table, Link, Formula, and Image commands. Heading 6 SHALL NOT appear in slash completion, including filtered results; other heading-formatting entry points SHALL retain their existing supported levels. Formatting commands SHALL appear as compact buttons in a grid with localized tooltips and an active-command caption. Button spacing SHALL be tighter than the initial compact palette. Table, Link, Formula, and Image SHALL appear as separated labeled insertion actions. The palette SHALL use the active theme and remain anchored near the source without inserting document layout space. Up and Down SHALL change the active result, Enter SHALL apply it, Escape SHALL close the palette without changing source, and pointer selection SHALL apply the same command. Confirmation SHALL replace only the slash marker and query through one canonical UTF-8-safe source edit, preserving following paragraph content and line endings. Standalone block templates SHALL separate remaining same-line content from their closing delimiter.
@@ -2639,7 +2648,7 @@ An inline group whose visible text is empty and that contains the caret or the I
 
 While the preference is on, non-visible source SHALL be edited only through surfaces that do not participate in line breaking:
 
-- A Markdown link, a reference-style link, an angle-bracket autolink, or a simple HTML anchor (`<a>` with only `href` and an optional `title`, text content, and no nested tags) SHALL open the link editor from the Insert Link command or from an explicit edit affordance drawn outside the text flow. Arrowing through the link or clicking its label SHALL place the caret and SHALL NOT open the editor. Holding the platform secondary modifier and clicking the label SHALL open the resolved destination. Visual Edit SHALL NOT paint a separate open icon after the link label. Confirming a Markdown link SHALL write one Markdown link. Confirming a simple HTML anchor SHALL write an HTML anchor of the same shape and SHALL NOT rewrite it as Markdown.
+- An inline Markdown link or a simple HTML anchor (`<a>` with only `href` and an optional `title`, text content, and no nested tags) SHALL open the link editor from the Insert Link command or the link icon in the context menu opened on its rendered label. A reference-style link, an angle-bracket autolink, or another exactly mapped anchor whose form requires its full authored syntax SHALL open the exact-token editor from the context-menu link icon. Arrowing through a link or clicking its label SHALL place the caret and SHALL keep the link editor closed. Holding the platform secondary modifier and clicking the label SHALL open the resolved destination. Link labels SHALL render without trailing action icons. Confirming a Markdown link SHALL write one Markdown link. Confirming a simple HTML anchor SHALL write an HTML anchor of the same shape and SHALL NOT rewrite it as Markdown.
 - Inline math SHALL stay a rendered atom. A pointer click on that atom SHALL open a floating payload editor for the delimiter-free formula. Confirming SHALL replace the payload inside the existing delimiters as one source edit. A pointer click outside that editor SHALL dismiss it without changing document text or version.
 - An escape, a decoded entity, an emoji shortcode, a `<br>`, or any other supported inline-HTML element that is not a simple anchor SHALL stay rendered. A pointer click on that atom SHALL open a floating editor containing the exact authored token. Confirming SHALL replace that exact source range. A pointer click outside that editor SHALL dismiss it without changing document text or version. Backspace or Delete on an escape, entity, emoji shortcode, or `<br>` atom SHALL remove the whole authored token in one source edit.
 - Emphasis, strong, strikethrough, inline code, highlight, superscript, and subscript SHALL stay styled. Their visible characters SHALL remain editable through the display-to-source mapping. Adding or removing their markers SHALL stay on the existing format commands.
@@ -2664,14 +2673,27 @@ Heading prefixes, blockquote markers, callout title lines, TOC tokens, code fenc
 - **AND** the other anchors on that line stay on the same line
 
 #### Scenario: Arrowing through a link does not open the editor
-- **WHEN** Keep inline syntax hidden is on and keyboard navigation moves the caret through a rendered link label
+- **WHEN** Keep inline syntax hidden is on and the user moves the caret through a rendered link label with the keyboard
 - **THEN** the link editor stays closed
 - **AND** the link syntax stays out of the line
 
+#### Scenario: Primary click places the caret in a rendered link
+- **WHEN** Keep inline syntax hidden is on and the user clicks a rendered link label without modifiers
+- **THEN** the caret moves to the label and the link editor stays closed
+
 #### Scenario: Explicit edit opens the link editor for a simple HTML anchor
-- **WHEN** Keep inline syntax hidden is on and the user activates the edit affordance on `<a href="guide.md" title="Guide">Guide</a>`
+- **WHEN** Keep inline syntax hidden is on and the user activates the link icon in the context menu opened on the rendered label of `<a href="guide.md" title="Guide">Guide</a>`
 - **THEN** the link editor shows the label `Guide`, the URL `guide.md`, and the title `Guide`
 - **AND** confirming without changes leaves the authored HTML bytes unchanged
+
+#### Scenario: Right-click editing targets the rendered link under the pointer
+- **WHEN** the user right-clicks a rendered link label and activates the link icon with Keep inline syntax hidden on
+- **THEN** the editor opens the clicked link even if the document caret or selection is elsewhere
+- **AND** the selection, document version, and derived cache remain unchanged until the user applies an edit
+
+#### Scenario: A reference-style link uses the exact-token editor
+- **WHEN** the user activates the context-menu link icon on the rendered label of `[Guide][docs]` with Keep inline syntax hidden on
+- **THEN** the draft contains the complete `[Guide][docs]` use and leaves the shared definition untouched
 
 #### Scenario: Confirming a simple HTML anchor preserves HTML
 - **WHEN** the user changes that anchor's URL in the link editor and confirms
@@ -2726,7 +2748,7 @@ The document SHALL update populated character, word, text-line and logical-line 
 - **AND** Visual Edit, IME and mutation validation continue through their existing code paths
 
 ### Requirement: Visual Edit shapes ordinary linked prose
-Visual Edit SHALL lay out ordinary URL and heading link prose through the source-backed shaped text surface when the block has no rendered atom, script alignment, authored HTML break, footnote navigation tooltip, or stable-mode link edit affordance requiring mixed layout. The shaped label SHALL retain source-mapped caret placement, editing, and secondary-modifier navigation.
+Visual Edit SHALL lay out ordinary URL and heading link prose through the source-backed shaped text surface when the block has no rendered atom, script alignment, authored HTML break, or footnote navigation tooltip requiring mixed layout. The shaped label SHALL retain source-mapped caret placement, editing, and secondary-modifier navigation.
 
 #### Scenario: Japanese linked list wraps with its marker
 - **WHEN** a Visual Edit list item contains Japanese prose and an ordinary inline URL or heading link
@@ -2755,7 +2777,7 @@ The editor SHALL provide Unicode-aware previous/next-word movement and deletion,
 - **AND** replacement edits only that paragraph and Undo restores the original bytes
 
 ### Requirement: Mouse block selection and ordinary editor context menu
-Source SHALL support double-click word selection and triple-click current-block selection, and Visual Edit SHALL support triple-click current-block selection. The editor SHALL provide an ordinary context menu offering Cut, Copy, Paste and Select All, using existing command paths and appropriate availability for the current selection. In Visual Edit it SHALL additionally offer selection Delete and share compact presentation with block commands while using a combined catalog of block, selection and applicable table commands. Visual Edit Copy, Cut and Delete SHALL operate only on the captured selected text or structured content, including partial paragraphs, cross-block ranges and table-cell selections; they SHALL be disabled when nothing is selected. Paste SHALL replace the current captured selection or insert at the exact mouse location for pointer invocation or the current caret for keyboard invocation, without expanding to a block or falling back to its content end. Supported inline formatting and Link/Formula/Image settings SHALL target the current exact selection, or exact mouse/caret position when there is no selection; supported inline formats SHALL include Bold, Italic, Inline Code, Strikethrough and Link; unsupported contexts SHALL disable those actions. Whole-block transforms, duplication, movement, Add Below and explicitly labeled Delete Block SHALL also remain reachable in the context menu and SHALL target the clicked block. Generic Copy/Cut/Paste/Delete Selection SHALL retain fine editing semantics. Opening or dismissing the menu SHALL NOT mutate document text, version, history, selection, or derived caches. Visual Edit activation SHALL reject changed document identity/version or selection and SHALL use the document selection even if another input field retains focus.
+Source SHALL support double-click word selection and triple-click current-block selection, and Visual Edit SHALL support triple-click current-block selection. The editor SHALL provide an ordinary context menu offering Cut, Copy, Paste and Select All, using existing command paths and appropriate availability for the current selection. In Visual Edit it SHALL additionally offer selection Delete and share compact presentation with block commands while using a combined catalog of block, selection and applicable table commands. Visual Edit Copy, Cut and Delete SHALL operate only on the captured selected text or structured content, including partial paragraphs, cross-block ranges and table-cell selections; they SHALL be disabled when nothing is selected. Paste SHALL replace the current captured selection or insert at the exact mouse location for pointer invocation or the current caret for keyboard invocation, without expanding to a block or falling back to its content end. Supported inline formatting and Link/Formula/Image settings SHALL target the current exact selection, or exact mouse/caret position when there is no selection; supported inline formats SHALL include Bold, Italic, Inline Code, Strikethrough and Link; unsupported contexts SHALL disable those actions. With Keep inline syntax hidden on, right-clicking a rendered link label SHALL make the menu's link icon edit that link. The other formatting and insertion actions SHALL use their existing targets. Whole-block transforms, duplication, movement, Add Below and explicitly labeled Delete Block SHALL also remain reachable in the context menu and SHALL target the clicked block. Generic Copy/Cut/Paste/Delete Selection SHALL retain fine editing semantics. Opening or dismissing the menu SHALL NOT mutate document text, version, history, selection, or derived caches. Visual Edit activation SHALL reject changed document identity/version or selection and SHALL use the document selection even if another input field retains focus.
 
 #### Scenario: Double and triple click
 - **WHEN** the user double-clicks Source text or triple-clicks a Source or Visual text block
@@ -2788,7 +2810,7 @@ Source SHALL support double-click word selection and triple-click current-block 
 #### Scenario: Block and fine editing commands coexist
 - **WHEN** text in one block is selected and the user right-clicks another eligible block
 - **THEN** heading/text/list/code/divider/table transforms, block movement and Delete Block remain reachable for the clicked block
-- **AND** Copy, Cut, Paste and supported inline formats still affect only the preserved selection
+- **AND** Copy, Cut, Paste and supported inline formats still affect only the preserved selection, with the context-menu link editing behavior specified in `Stable visual inline editing`
 
 #### Scenario: Pointer targeting with a collapsed selection
 - **WHEN** the user right-clicks an exact text location different from the current caret with no active content selection
