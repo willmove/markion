@@ -2818,7 +2818,6 @@ pub(super) fn visual_edit_surface_view(
     show_examples: bool,
     cx: &mut Context<MarkionApp>,
 ) -> Div {
-    let is_empty = items.is_empty();
     let input_bridge = VisualInputElement { app: cx.entity() };
     let visual_list_app = cx.entity();
     let scrollbar_list = list_state.clone();
@@ -2926,39 +2925,17 @@ pub(super) fn visual_edit_surface_view(
                         }
                     }),
                 )
-                .when(is_empty, |surface| {
-                    surface.pl(px(PANE_INNER_PADDING)).child(
-                        div()
-                            .p(px(PANE_INNER_PADDING))
-                            .text_size(px(typography.rendered_font_size))
-                            .text_color(palette.muted)
-                            .on_mouse_down(
-                                MouseButton::Left,
-                                cx.listener(|app, _, window, cx| {
-                                    window.focus(&app.focus_handle(cx));
-                                    app.move_to(0, cx);
-                                }),
-                            )
-                            .child(t(language, Msg::EmptyDraftPrompt)),
-                    )
-                })
-                .when(!is_empty, move |surface| {
-                    // Padding on the wrapper (not the list) so the list's
-                    // scroll extent covers exactly its content: GPUI's
-                    // `max_offset_for_scrollbar` ignores the list's own
-                    // padding, and list-borne padding previously made the
-                    // last row unreachable at the pane bottom.
-                    surface.child(
-                        div()
-                            .size_full()
-                            .pt(px(PANE_INNER_PADDING))
-                            .pb(px(PANE_INNER_PADDING))
-                            .child(VisualListElement {
-                                list: list(list_state, row_processor).size_full(),
-                                app: visual_list_app,
-                            }),
-                    )
-                }),
+                // Keep the writing-area padding outside the list's scroll extent.
+                .child(
+                    div()
+                        .size_full()
+                        .pt(px(PANE_INNER_PADDING))
+                        .pb(px(PANE_INNER_PADDING))
+                        .child(VisualListElement {
+                            list: list(list_state, row_processor).size_full(),
+                            app: visual_list_app,
+                        }),
+                ),
         )
         .child(
             div()

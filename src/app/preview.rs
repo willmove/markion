@@ -5394,10 +5394,35 @@ fn visual_block_content_view(
             // trailing blank lines keep body line height. The caret paints
             // only when `owns_caret`.
             div()
-                .h(px(row_height))
+                .h(px(if text.is_empty() {
+                    line_height
+                } else {
+                    row_height
+                }))
                 .mb(px(margin))
                 .cursor(CursorStyle::IBeam)
                 .debug_selector(|| "visual-whitespace-gap".to_string())
+                .when(text.is_empty(), |row| {
+                    row.relative().child(
+                        div()
+                            .debug_selector(|| "visual-empty-draft-prompt".into())
+                            .absolute()
+                            .top_0()
+                            .left_0()
+                            .right_0()
+                            .line_height(px(line_height))
+                            .text_size(px(typography.rendered_font_size))
+                            .text_color(app.palette().muted)
+                            .on_mouse_down(
+                                MouseButton::Left,
+                                cx.listener(|app, _, window, cx| {
+                                    window.focus(&app.focus_handle(cx));
+                                    app.move_to(0, cx);
+                                }),
+                            )
+                            .child(app.tr(Msg::EmptyDraftPrompt)),
+                    )
+                })
                 .child(visual_whitespace_caret_element(
                     app,
                     block,

@@ -14809,6 +14809,37 @@ fn visual_edit_platform_input_works_for_an_empty_document(cx: &mut TestAppContex
 }
 
 #[gpui::test]
+fn visual_empty_draft_prompt_aligns_with_the_first_paragraph(cx: &mut TestAppContext) {
+    for adaptive in [false, true] {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.view_mode = ViewMode::VisualEdit;
+            app.preview_adaptive_width = adaptive;
+            app
+        });
+        cx.simulate_resize(size(px(1280.), px(650.)));
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle);
+            window.activate_window();
+        });
+        cx.run_until_parked();
+        let prompt = cx.debug_bounds("visual-empty-draft-prompt").unwrap();
+        cx.simulate_click(prompt.center(), gpui::Modifiers::none());
+        cx.simulate_input("Hello");
+        cx.run_until_parked();
+        let paragraph = cx.debug_bounds("visual-block-content-0").unwrap();
+        assert_eq!(
+            prompt.origin, paragraph.origin,
+            "adaptive width: {adaptive}"
+        );
+        assert_eq!(
+            app.update(cx, |app, _| app.active_tab().document.text().to_owned()),
+            "Hello"
+        );
+    }
+}
+
+#[gpui::test]
 fn read_mode_does_not_register_an_editable_input_surface(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
