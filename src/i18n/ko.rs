@@ -28,6 +28,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::CompactApplicationMenu => "애플리케이션 메뉴",
         Msg::CompactAllMenus => "모든 메뉴",
         Msg::PrefPanelCompactInterface => "간결한 인터페이스",
+        Msg::PrefPanelInterfaceZoom => "인터페이스 확대/축소",
         Msg::PrefPanelCompactTranslucency => "반투명 인터페이스",
         Msg::CompactShowSidebar => "사이드바 표시",
         Msg::CompactHideSidebar => "사이드바 숨기기",

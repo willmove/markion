@@ -1,6 +1,18 @@
 use super::*;
 
 impl MarkionApp {
+    pub(super) fn set_interface_zoom(
+        &mut self,
+        zoom: u16,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.interface_zoom = zoom;
+        window.set_content_zoom(f32::from(zoom) / 100.);
+        self.persist_preferences();
+        cx.notify();
+    }
+
     pub(super) fn toggle_compact_translucency(&mut self, cx: &mut Context<Self>) {
         self.compact_translucency = !self.compact_translucency;
         self.persist_preferences();
@@ -202,6 +214,7 @@ impl MarkionApp {
         self.status = t(self.language, Msg::StatusWaitingPreferenceResetConfirm).into();
         cx.notify();
 
+        let window_handle = window.window_handle();
         cx.spawn(async move |this, cx| {
             let confirmed = matches!(answer.await, Ok(0));
             let _ = this.update(cx, |app, cx| {
@@ -231,6 +244,7 @@ impl MarkionApp {
                     app.heading_menu_max_level = preferences.heading_menu_max_level;
                     app.compact_interface = preferences.compact_interface;
                     app.compact_translucency = preferences.compact_translucency;
+                    app.interface_zoom = preferences.interface_zoom;
                     app.reveal_active_tab_in_strip();
                     app.sync_scroll = preferences.sync_scroll;
                     app.stable_visual_inline = preferences.stable_visual_inline;
@@ -270,6 +284,9 @@ impl MarkionApp {
                 }
                 cx.notify();
             });
+            if confirmed {
+                let _ = window_handle.update(cx, |_, window, _| window.set_content_zoom(1.));
+            }
         })
         .detach();
     }

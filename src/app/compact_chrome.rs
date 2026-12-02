@@ -122,6 +122,7 @@ impl MarkionApp {
     pub(super) fn macos_titlebar_row(
         &self,
         height: Pixels,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let palette = self.palette();
@@ -134,7 +135,7 @@ impl MarkionApp {
             .justify_center()
             .w_full()
             .h(height)
-            .px(px(80.))
+            .px(px(80.) * window.content_zoom().recip())
             .bg(self.secondary_panel_background(palette))
             .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)

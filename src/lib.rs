@@ -102,6 +102,7 @@ pub use model::{
     reset_data_uri_work_counters, resolve_font_family, touch_recent_file, touch_workspace_snapshot,
     with_image_identity_interner,
 };
+pub use model::{DEFAULT_INTERFACE_ZOOM, INTERFACE_ZOOM_OPTIONS};
 pub use visual::{
     build_visual_projection, build_visual_projection_with_marked_range, data_uri_payload_ranges,
     destination_data_uri_fingerprint, elided_payload_token, format_byte_size,
@@ -10730,6 +10731,7 @@ Intro.
             heading_menu_max_level: EXTENDED_HEADING_MENU_MAX_LEVEL,
             compact_interface: false,
             compact_translucency: false,
+            interface_zoom: 125,
             sync_scroll: true,
             show_hidden_files: true,
             stable_visual_inline: true,

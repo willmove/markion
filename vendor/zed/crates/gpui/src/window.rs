@@ -11,12 +11,13 @@ use crate::{
     MouseMoveEvent, MouseUpEvent, Path, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput,
     PlatformInputHandler, PlatformWindow, Point, PolychromeSprite, PromptButton, PromptLevel, Quad,
     Render, RenderGlyphParams, RenderImage, RenderImageParams, RenderSvgParams, Replay, ResizeEdge,
-    SMOOTH_SVG_SCALE_FACTOR, SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shadow,
-    SharedString, Size, StrikethroughStyle, Style, SubscriberSet, Subscription, SystemWindowTab,
-    SystemWindowTabController, TabStopMap, TaffyLayoutEngine, Task, TextStyle, TextStyleRefinement,
-    TransformationMatrix, Underline, UnderlineStyle, WindowAppearance, WindowBackgroundAppearance,
-    WindowBounds, WindowControls, WindowDecorations, WindowOptions, WindowParams, WindowTextSystem,
-    point, prelude::*, px, rems, size, transparent_black,
+    SMOOTH_SVG_SCALE_FACTOR, SUBPIXEL_VARIANTS_X, SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene,
+    ScrollDelta, Shadow, SharedString, Size, StrikethroughStyle, Style, SubscriberSet,
+    Subscription, SystemWindowTab, SystemWindowTabController, TabStopMap, TaffyLayoutEngine, Task,
+    TextStyle, TextStyleRefinement, TransformationMatrix, Underline, UnderlineStyle,
+    WindowAppearance, WindowBackgroundAppearance, WindowBounds, WindowControls, WindowDecorations,
+    WindowOptions, WindowParams, WindowTextSystem, point, prelude::*, px, rems, size,
+    transparent_black,
 };
 use anyhow::{Context as _, Result, anyhow};
 use collections::{FxHashMap, FxHashSet};
@@ -856,6 +857,7 @@ pub struct Window {
     modifiers: Modifiers,
     capslock: Capslock,
     scale_factor: f32,
+    content_zoom: f32,
     pub(crate) bounds_observers: SubscriberSet<(), AnyObserver>,
     appearance: WindowAppearance,
     pub(crate) appearance_observers: SubscriberSet<(), AnyObserver>,
@@ -1239,6 +1241,7 @@ impl Window {
             modifiers,
             capslock,
             scale_factor,
+            content_zoom: 1.,
             bounds_observers: SubscriberSet::new(),
             appearance,
             appearance_observers: SubscriberSet::new(),
@@ -1715,6 +1718,7 @@ impl Window {
     /// Returns the size of the drawable area within the window.
     pub fn viewport_size(&self) -> Size<Pixels> {
         self.viewport_size
+            .map(|length| length * self.content_zoom.recip())
     }
 
     /// Returns whether this window is focused by the operating system (receiving key events).
@@ -1776,7 +1780,8 @@ impl Window {
     /// When using client side decorations, set this to the width of the invisible decorations (Wayland and X11)
     pub fn set_client_inset(&mut self, inset: Pixels) {
         self.client_inset = Some(inset);
-        self.platform_window.set_client_inset(inset);
+        self.platform_window
+            .set_client_inset(inset * self.content_zoom);
     }
 
     /// Returns the client_inset value by [`Self::set_client_inset`].
@@ -1828,11 +1833,25 @@ impl Window {
         self.platform_window.show_character_palette();
     }
 
-    /// The scale factor of the display associated with the window. For example, it could
-    /// return 2.0 for a "retina" display, indicating that each logical pixel should actually
-    /// be rendered as two pixels on screen.
+    /// The number of physical pixels per layout pixel, including content zoom.
     pub fn scale_factor(&self) -> f32 {
-        self.scale_factor
+        self.scale_factor * self.content_zoom
+    }
+
+    /// The zoom applied inside the window, independently of display scaling.
+    pub fn content_zoom(&self) -> f32 {
+        self.content_zoom
+    }
+
+    /// Change the scale of content without resizing the native window.
+    pub fn set_content_zoom(&mut self, zoom: f32) {
+        if !zoom.is_finite() || zoom <= 0. || zoom == self.content_zoom {
+            return;
+        }
+        self.mouse_position = self.mouse_position * (self.content_zoom / zoom);
+        self.content_zoom = zoom;
+        self.refresh();
+        self.invalidate_character_coordinates();
     }
 
     /// The size of an em for the base font of the application. Adjusting this value allows the
@@ -2038,16 +2057,16 @@ impl Window {
             #[cfg(any(feature = "inspector", debug_assertions))]
             {
                 if self.inspector.is_some() {
-                    let mut size = self.viewport_size;
+                    let mut size = self.viewport_size();
                     size.width = (size.width - _inspector_width).max(px(0.0));
                     size
                 } else {
-                    self.viewport_size
+                    self.viewport_size()
                 }
             }
             #[cfg(not(any(feature = "inspector", debug_assertions)))]
             {
-                self.viewport_size
+                self.viewport_size()
             }
         };
 
@@ -2575,7 +2594,7 @@ impl Window {
             .unwrap_or_else(|| ContentMask {
                 bounds: Bounds {
                     origin: Point::default(),
-                    size: self.viewport_size,
+                    size: self.viewport_size(),
                 },
             })
     }
@@ -3605,25 +3624,30 @@ impl Window {
         // Handlers may set this to true by calling `prevent_default`.
         self.default_prevented = false;
 
+        let to_layout = self.content_zoom.recip();
         let event = match event {
             // Track the mouse position with our own state, since accessing the platform
             // API for the mouse position can only occur on the main thread.
-            PlatformInput::MouseMove(mouse_move) => {
+            PlatformInput::MouseMove(mut mouse_move) => {
+                mouse_move.position *= to_layout;
                 self.mouse_position = mouse_move.position;
                 self.modifiers = mouse_move.modifiers;
                 PlatformInput::MouseMove(mouse_move)
             }
-            PlatformInput::MouseDown(mouse_down) => {
+            PlatformInput::MouseDown(mut mouse_down) => {
+                mouse_down.position *= to_layout;
                 self.mouse_position = mouse_down.position;
                 self.modifiers = mouse_down.modifiers;
                 PlatformInput::MouseDown(mouse_down)
             }
-            PlatformInput::MouseUp(mouse_up) => {
+            PlatformInput::MouseUp(mut mouse_up) => {
+                mouse_up.position *= to_layout;
                 self.mouse_position = mouse_up.position;
                 self.modifiers = mouse_up.modifiers;
                 PlatformInput::MouseUp(mouse_up)
             }
-            PlatformInput::MouseExited(mouse_exited) => {
+            PlatformInput::MouseExited(mut mouse_exited) => {
+                mouse_exited.position *= to_layout;
                 self.modifiers = mouse_exited.modifiers;
                 PlatformInput::MouseExited(mouse_exited)
             }
@@ -3632,7 +3656,11 @@ impl Window {
                 self.capslock = modifiers_changed.capslock;
                 PlatformInput::ModifiersChanged(modifiers_changed)
             }
-            PlatformInput::ScrollWheel(scroll_wheel) => {
+            PlatformInput::ScrollWheel(mut scroll_wheel) => {
+                scroll_wheel.position *= to_layout;
+                if let ScrollDelta::Pixels(delta) = &mut scroll_wheel.delta {
+                    *delta *= to_layout;
+                }
                 self.mouse_position = scroll_wheel.position;
                 self.modifiers = scroll_wheel.modifiers;
                 PlatformInput::ScrollWheel(scroll_wheel)
@@ -3641,6 +3669,7 @@ impl Window {
             // to internal drag and drop events.
             PlatformInput::FileDrop(file_drop) => match file_drop {
                 FileDropEvent::Entered { position, paths } => {
+                    let position = position * to_layout;
                     self.mouse_position = position;
                     if cx.active_drag.is_none() {
                         cx.active_drag = Some(AnyDrag {
@@ -3657,6 +3686,7 @@ impl Window {
                     })
                 }
                 FileDropEvent::Pending { position } => {
+                    let position = position * to_layout;
                     self.mouse_position = position;
                     PlatformInput::MouseMove(MouseMoveEvent {
                         position,
@@ -3666,6 +3696,7 @@ impl Window {
                 }
                 FileDropEvent::Submit { position } => {
                     cx.activate(true);
+                    let position = position * to_layout;
                     self.mouse_position = position;
                     PlatformInput::MouseUp(MouseUpEvent {
                         button: MouseButton::Left,
@@ -4531,8 +4562,8 @@ impl Window {
         if let Some(inspector) = self.inspector.take() {
             let mut inspector_element = AnyView::from(inspector.clone()).into_any_element();
             inspector_element.prepaint_as_root(
-                point(self.viewport_size.width - inspector_width, px(0.0)),
-                size(inspector_width, self.viewport_size.height).into(),
+                point(self.viewport_size().width - inspector_width, px(0.0)),
+                size(inspector_width, self.viewport_size().height).into(),
                 self,
                 cx,
             );

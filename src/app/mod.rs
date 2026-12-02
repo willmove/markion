@@ -3462,6 +3462,7 @@ struct MarkionApp {
     heading_menu_max_level: u8,
     compact_interface: bool,
     compact_translucency: bool,
+    interface_zoom: u16,
     /// None when disabled, Some(false) when the native backdrop is unavailable.
     compact_backdrop_applied: Option<bool>,
     /// Whether the active platform compositor advertises behind-window blur for

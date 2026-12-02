@@ -18,6 +18,38 @@ fn hover(cx: &mut VisualTestContext, selector: &'static str) {
 }
 
 #[gpui::test]
+fn interface_zoom_keeps_preference_buttons_clickable_at_their_scaled_positions(
+    cx: &mut TestAppContext,
+) {
+    let directory = tempfile::tempdir().unwrap();
+    let config = directory.path().join("config.toml");
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = config.clone();
+        app
+    });
+    cx.simulate_resize(size(px(760.), px(430.)));
+    let (native_bounds, viewport) = cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+        (window.bounds(), window.viewport_size())
+    });
+    cx.dispatch_action(ShowPreferences);
+    click(cx, "interface-zoom-125");
+    assert_eq!(load_app_preferences(&config).unwrap().interface_zoom, 125);
+    cx.update(|window, _| {
+        assert_eq!(window.bounds(), native_bounds);
+        assert_eq!(window.viewport_size(), viewport.map(|length| length * 0.8));
+    });
+
+    let reset_bounds = cx.debug_bounds("interface-zoom-100").unwrap();
+    cx.simulate_click(reset_bounds.center() * 1.25, Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(load_app_preferences(&config).unwrap().interface_zoom, 100);
+    cx.update(|window, _| assert_eq!(window.viewport_size(), viewport));
+}
+
+#[gpui::test]
 fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
     cx: &mut TestAppContext,
 ) {

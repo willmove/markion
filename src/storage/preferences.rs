@@ -9,6 +9,7 @@
 
 use std::{collections::BTreeMap, fs, io, path::Path};
 
+use crate::model::{DEFAULT_INTERFACE_ZOOM, INTERFACE_ZOOM_OPTIONS};
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
@@ -92,6 +93,8 @@ struct PreferencesFile {
     compact_interface: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
     compact_translucency: bool,
+    #[serde(deserialize_with = "deserialize_interface_zoom")]
+    interface_zoom: u16,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     sync_scroll: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
@@ -601,6 +604,7 @@ impl From<&AppPreferences> for PreferencesFile {
             heading_menu_max_level: preferences.heading_menu_max_level,
             compact_interface: preferences.compact_interface,
             compact_translucency: preferences.compact_translucency,
+            interface_zoom: preferences.interface_zoom,
             sync_scroll: preferences.sync_scroll,
             show_hidden_files: preferences.show_hidden_files,
             stable_visual_inline: preferences.stable_visual_inline,
@@ -680,6 +684,7 @@ impl From<PreferencesFile> for AppPreferences {
             heading_menu_max_level: normalize_heading_menu_max_level(file.heading_menu_max_level),
             compact_interface: file.compact_interface,
             compact_translucency: file.compact_translucency,
+            interface_zoom: file.interface_zoom,
             sync_scroll: file.sync_scroll,
             show_hidden_files: file.show_hidden_files,
             stable_visual_inline: file.stable_visual_inline,
@@ -965,6 +970,17 @@ where
         .collect())
 }
 
+fn deserialize_interface_zoom<'de, D>(deserializer: D) -> Result<u16, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = deserialize_integer_or(deserializer, i64::from(DEFAULT_INTERFACE_ZOOM))?;
+    Ok(u16::try_from(value)
+        .ok()
+        .filter(|value| INTERFACE_ZOOM_OPTIONS.contains(value))
+        .unwrap_or(DEFAULT_INTERFACE_ZOOM))
+}
+
 fn deserialize_editor_font_size<'de, D>(deserializer: D) -> Result<u16, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -1062,6 +1078,20 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn interface_zoom_rejects_invalid_values_without_losing_other_settings() {
+        for setting in [
+            "",
+            "interface_zoom = -100",
+            "interface_zoom = 999",
+            "interface_zoom = '125%'",
+        ] {
+            let preferences = parse_app_preferences(&format!("theme = 'Ink'\n{setting}")).unwrap();
+            assert_eq!(preferences.interface_zoom, DEFAULT_INTERFACE_ZOOM);
+            assert_eq!(preferences.theme, "Ink");
+        }
+    }
 
     #[test]
     fn startup_preferences_round_trip_and_default_independently() {

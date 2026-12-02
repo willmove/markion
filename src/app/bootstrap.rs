@@ -610,6 +610,7 @@ fn run_application(startup_intent: StartupOpenIntent) {
                 },
                 |window, cx| cx.new(|cx| {
                     let mut app = MarkionApp::from_startup_state(preferences, session, cx);
+                    window.set_content_zoom(f32::from(app.interface_zoom) / 100.);
                     app.apply_launch_layout(&startup_intent);
                     // GPUI paints once inside open_window. Its text input handler
                     // must already own focus when that first frame is painted.

@@ -161,7 +161,7 @@ pub(super) fn macos_titlebar_inset(window: &Window) -> Pixels {
     if !window.is_fullscreen() {
         let height = window.titlebar_height();
         if height > px(0.) {
-            return height;
+            return height * window.content_zoom().recip();
         }
     }
     #[cfg(not(target_os = "macos"))]

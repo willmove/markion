@@ -323,7 +323,7 @@ impl Render for MarkionApp {
             .pl(csd_margin.left)
             .children(window_controls::csd_resize_grips(cx, csd_margin))
             .when(macos_titlebar_height > px(0.), |outer| {
-                outer.child(self.macos_titlebar_row(macos_titlebar_height, cx))
+                outer.child(self.macos_titlebar_row(macos_titlebar_height, window, cx))
             })
             .when(linux_titlebar_height > px(0.), |outer| {
                 outer.child(self.linux_titlebar_row(linux_titlebar_height, window, cx))
@@ -6689,6 +6689,8 @@ pub(super) fn preferences_panel_view(
     let palette = app.palette();
     let active_tab = app.preferences_tab;
     let panel_width = 800.;
+    let panel_height =
+        (window_controls::content_viewport_size(window).height - px(32.)).clamp(px(0.), px(560.));
 
     div()
         .absolute()
@@ -6709,18 +6711,11 @@ pub(super) fn preferences_panel_view(
                 }))
                 .w_full()
                 .max_w(px(panel_width))
-                .max_h(px(560.))
-                .when(active_tab == PreferencesTab::Ai, |panel| {
-                    panel
-                        .h(px((f32::from(
-                            window_controls::content_viewport_size(window).height,
-                        ) - 32.)
-                            .clamp(180., 560.)))
-                        .overflow_hidden()
-                })
-                .when(active_tab == PreferencesTab::Shortcuts, |panel| {
-                    panel.h(px(560.)).overflow_hidden()
-                })
+                .max_h(panel_height)
+                .when(
+                    matches!(active_tab, PreferencesTab::Ai | PreferencesTab::Shortcuts),
+                    |panel| panel.h(panel_height).overflow_hidden(),
+                )
                 .py_4()
                 .bg(palette.panel_bg)
                 .border_1()
@@ -6810,6 +6805,7 @@ pub(super) fn preferences_panel_view(
                                                 }),
                                             )),
                                     )
+                                    .child(preferences_interface_zoom(app, palette, cx))
                                     .child(preferences_startup_section(app, palette, cx))
                                     // Other settings.
                                     .child(
@@ -7135,6 +7131,37 @@ pub(super) fn preferences_panel_view(
                     panel.child(ai_panel::settings_view(app, cx))
                 }),
         )
+}
+
+fn preferences_interface_zoom(
+    app: &MarkionApp,
+    palette: ThemePalette,
+    cx: &mut Context<MarkionApp>,
+) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(
+            div()
+                .text_size(px(12.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(palette.muted)
+                .child(app.tr(Msg::PrefPanelInterfaceZoom)),
+        )
+        .child(div().flex().flex_wrap().gap_2().children(
+            markion::INTERFACE_ZOOM_OPTIONS.into_iter().map(|zoom| {
+                preference_option_button(
+                    format!("{zoom}%"),
+                    app.interface_zoom == zoom,
+                    palette,
+                    cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+                        app.set_interface_zoom(zoom, window, cx);
+                    }),
+                )
+                .debug_selector(move || format!("interface-zoom-{zoom}"))
+            }),
+        ))
 }
 
 fn preferences_startup_section(
