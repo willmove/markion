@@ -128,6 +128,330 @@ pub(super) fn source_ime_bounds(
     Bounds::new(start, size(width, line_height))
 }
 
+enum TextReplacementRange {
+    /// UTF-8 bytes calculated against the current document.
+    Editor(Option<Range<usize>>),
+    /// UTF-16 offsets reported by the platform text service.
+    Platform(Option<Range<usize>>),
+}
+
+impl MarkionApp {
+    pub(super) fn replace_editor_text(
+        &mut self,
+        range: Option<Range<usize>>,
+        new_text: &str,
+        cx: &mut Context<Self>,
+    ) {
+        self.replace_input_text(TextReplacementRange::Editor(range), new_text, cx);
+    }
+
+    fn replace_input_text(
+        &mut self,
+        requested_range: TextReplacementRange,
+        new_text: &str,
+        cx: &mut Context<Self>,
+    ) {
+        if self.search_focus.is_some() {
+            let range_utf16 = match requested_range {
+                TextReplacementRange::Platform(range) => range,
+                TextReplacementRange::Editor(_) => None,
+            };
+            self.replace_search_text_utf16(range_utf16, new_text, false, None, cx);
+            return;
+        }
+        if self.has_text_input_focus() {
+            self.push_text_input(new_text, cx);
+            return;
+        }
+
+        if let Some(message) = self.active_git_lock_message() {
+            self.status = message.into();
+            cx.notify();
+            return;
+        }
+
+        // The platform derived explicit offsets against the document state it
+        // last queried (recorded in `document_input_target`). If the active
+        // document's identity or version has moved on — tab switch, external
+        // reload, undo, another document occupying the slot — those offsets
+        // describe different text and must not be reinterpreted against the
+        // current document. A callback without explicit offsets derives its
+        // range from the current selection/marked state and cannot carry
+        // stale offsets, so it stays on the ordinary checked path.
+        let platform_input = matches!(requested_range, TextReplacementRange::Platform(_));
+        let current_target = self.active_document_target();
+        if matches!(requested_range, TextReplacementRange::Platform(Some(_)))
+            && self
+                .document_input_target
+                .is_some_and(|reported| reported != current_target)
+        {
+            tracing::error!(
+                target: "markion::mutation",
+                reported_document = ?self.document_input_target.map(|(id, version)| (id.get(), version)),
+                current_document = ?Some((current_target.0.get(), current_target.1)),
+                "stale platform text callback rejected before any canonical mutation"
+            );
+            self.warn_mutation_rejected();
+            cx.notify();
+            return;
+        }
+
+        let stale_composition = self
+            .ime_input_target
+            .is_some_and(|target| target != current_target);
+        if !platform_input && stale_composition {
+            // The editor command has current offsets. End the old composition
+            // before choosing a replacement range or its undo group.
+            let tab = self.active_tab_mut();
+            if tab.marked_range.take().is_some() {
+                let intent = tab.pending_text_edit_intent;
+                tab.finish_undo_capture();
+                tab.pending_text_edit_intent = intent;
+            }
+            self.ime_input_target = None;
+        }
+
+        let visual_edit = matches!(self.view_mode, ViewMode::VisualEdit);
+        self.begin_visual_input_profile();
+        self.reveal_visual_code_at(self.cursor_offset());
+        self.active_tab_mut().structured_selection = None;
+        self.active_tab_mut().cell_drag_anchor = None;
+        let (active_marked_range, committing_ime) = {
+            let tab = self.active_tab();
+            let active_marked_range = tab
+                .marked_range
+                .as_ref()
+                .and_then(|range| tab.checked_source_range(range));
+            let committing_ime = active_marked_range.is_some()
+                && tab
+                    .undo_capture
+                    .as_ref()
+                    .is_some_and(|capture| capture.kind == UndoCaptureKind::Ime);
+            (active_marked_range, committing_ime)
+        };
+        // An active composition owns the exact version chain its own updates
+        // produced; committing it against any other state is rejected.
+        if platform_input && committing_ime && stale_composition {
+            tracing::error!(
+                target: "markion::mutation",
+                composition_target = ?self.ime_input_target.map(|(id, version)| (id.get(), version)),
+                current_document = ?Some((current_target.0.get(), current_target.1)),
+                "stale IME composition commit rejected; composition reset without mutating text"
+            );
+            self.warn_mutation_rejected();
+            cx.notify();
+            return;
+        }
+        let markdown_auto_pair = self.markdown_auto_pair;
+        let suppress_typing_transforms = self.suppress_typing_transforms;
+        let tab = self.active_tab_mut();
+        let range = match requested_range {
+            TextReplacementRange::Editor(Some(range))
+                if tab.checked_source_range(&range).is_none() =>
+            {
+                tracing::error!(target: "markion::mutation", ?range, "invalid editor text range");
+                self.warn_mutation_rejected();
+                cx.notify();
+                return;
+            }
+            TextReplacementRange::Editor(range) => range,
+            TextReplacementRange::Platform(range) => {
+                range.and_then(|range| tab.range_from_utf16(&range))
+            }
+        };
+        let mut range = range
+            .or(active_marked_range.clone())
+            .unwrap_or_else(|| tab.safe_selected_range());
+
+        let mut paired_text: Option<String> = None;
+        let mut pair_selection: Option<Range<usize>> = None;
+        let skip_ime_pair =
+            suppress_typing_transforms || active_marked_range.is_some() || committing_ime;
+        let restricted_pair_field = !matches!(tab.kind(), DocumentKind::Markdown)
+            || (visual_edit
+                && tab
+                    .document
+                    .visual_editor_field_at(&range)
+                    .is_some_and(|field| is_auto_pair_restricted_field(field.kind)));
+        if !skip_ime_pair && !restricted_pair_field {
+            if let Some(AutoPairAction::Replace {
+                range: link_range,
+                replacement,
+                selection_after,
+            }) = url_auto_link_action(tab.document.text(), range.clone(), new_text)
+            {
+                range = link_range;
+                paired_text = Some(replacement);
+                pair_selection = Some(selection_after);
+            }
+        }
+        if markdown_auto_pair && !skip_ime_pair && !restricted_pair_field && paired_text.is_none() {
+            match auto_pair_action(tab.document.text(), range.clone(), new_text) {
+                Some(AutoPairAction::Skip { caret }) => {
+                    tab.selected_range = caret..caret;
+                    tab.selection_reversed = false;
+                    cx.notify();
+                    return;
+                }
+                Some(AutoPairAction::Replace {
+                    range: pair_range,
+                    replacement,
+                    selection_after,
+                }) => {
+                    range = pair_range;
+                    paired_text = Some(replacement);
+                    pair_selection = Some(selection_after);
+                }
+                None => {}
+            }
+        }
+        let new_text = paired_text.as_deref().unwrap_or(new_text);
+
+        let direct_edit = visual_edit
+            .then(|| {
+                tab.document
+                    .direct_visual_block_edit(range.clone(), new_text)
+            })
+            .flatten()
+            .filter(|edit| tab.document.validate_visual_block_edit(edit))
+            .filter(|edit| tab.document.text().get(edit.range.clone()).is_some());
+        let edit_range = direct_edit
+            .as_ref()
+            .map_or_else(|| range.clone(), |edit| edit.range.clone());
+        let replacement = direct_edit
+            .as_ref()
+            .map_or_else(|| new_text.to_string(), |edit| edit.replacement.clone());
+        let origin = if committing_ime {
+            MutationOrigin::ImeComposition
+        } else if platform_input {
+            MutationOrigin::PlatformTextInput
+        } else {
+            MutationOrigin::StructuralEdit
+        };
+
+        tracing::debug!(
+            target: "markion::editing",
+            op = "replace_input_text",
+            ?origin,
+            range = ?edit_range,
+            replacement_len = replacement.len(),
+            marked = active_marked_range.is_some(),
+            "text input replacement"
+        );
+
+        let changed = tab
+            .document
+            .text()
+            .get(edit_range.clone())
+            .is_some_and(|current| current != replacement);
+        let mut applied = false;
+        let mut ime_commit: Option<RecentImeCommit> = None;
+        if changed {
+            let intent = if committing_ime {
+                UndoCaptureKind::Ime
+            } else {
+                tab.pending_text_edit_intent.take().unwrap_or_else(|| {
+                    if range.is_empty() && !new_text.is_empty() {
+                        UndoCaptureKind::Insert
+                    } else {
+                        UndoCaptureKind::Atomic
+                    }
+                })
+            };
+            let history_range = direct_edit
+                .as_ref()
+                .map_or_else(|| edit_range.clone(), |_| range.clone());
+            let history_replacement = if direct_edit.is_some() {
+                new_text
+            } else {
+                &replacement
+            };
+            tab.prepare_undo_capture(intent, &history_range, history_replacement, Instant::now());
+            if let (Some(edit), Some(capture)) = (direct_edit.as_ref(), tab.undo_capture.as_mut()) {
+                capture.next_cursor = edit.selection_after.end;
+            }
+            let outcome = {
+                let tab = self.active_tab_mut();
+                let mutation =
+                    tab.document
+                        .prepare_range_mutation(origin, edit_range.clone(), &replacement);
+                tab.document.apply_checked_mutation(mutation)
+            };
+            match outcome {
+                Ok(receipt) => {
+                    tracing::debug!(
+                        target: "markion::editing",
+                        op = "replace_input_text",
+                        sequence = receipt.sequence,
+                        before_version = receipt.before_version,
+                        after_version = receipt.after_version,
+                        "canonical edit accepted by checked boundary"
+                    );
+                    // Only a platform callback can advance its reported target.
+                    if platform_input {
+                        self.document_input_target =
+                            Some((receipt.document, receipt.after_version));
+                    }
+                    if active_marked_range.is_some() {
+                        ime_commit = Some(RecentImeCommit {
+                            document: (receipt.document, receipt.after_version),
+                            before_version: receipt.before_version,
+                            at: Instant::now(),
+                        });
+                    }
+                    applied = true;
+                }
+                Err(rejection) => {
+                    tracing::error!(
+                        target: "markion::mutation",
+                        sequence = rejection.sequence,
+                        reason = ?rejection.reason,
+                        expected_version = rejection.expected_version,
+                        current_version = rejection.current_version,
+                        "text input rejected by checked boundary; document preserved"
+                    );
+                    self.warn_mutation_rejected();
+                    cx.notify();
+                    return;
+                }
+            }
+        }
+        let tab = self.active_tab_mut();
+        tab.selected_range = match (pair_selection, direct_edit.as_ref()) {
+            (Some(sel), Some(edit)) => {
+                let opener_len = sel.start.saturating_sub(range.start);
+                let inner_len = sel.end.saturating_sub(sel.start);
+                let start = edit.inserted_range_after.start + opener_len;
+                start..start + inner_len
+            }
+            (Some(sel), None) => sel,
+            (None, Some(edit)) => edit.selection_after.clone(),
+            (None, None) => range.start + replacement.len()..range.start + replacement.len(),
+        };
+        tab.marked_range.take();
+        if committing_ime {
+            tab.finish_undo_capture();
+            self.ime_input_target = None;
+        }
+        self.status = t(
+            self.language,
+            if applied {
+                Msg::StatusEditing
+            } else {
+                Msg::StatusNoEdit
+            },
+        )
+        .into();
+        if applied {
+            self.after_document_changed(cx);
+            if let Some(commit) = ime_commit {
+                self.recent_ime_commit = Some(commit);
+            }
+        }
+        cx.notify();
+    }
+}
+
 impl EntityInputHandler for MarkionApp {
     fn text_for_range(
         &mut self,
@@ -205,6 +529,7 @@ impl EntityInputHandler for MarkionApp {
         // The composition session is over; its version chain is void.
         self.ime_input_target = None;
     }
+
     fn replace_text_in_range(
         &mut self,
         range_utf16: Option<Range<usize>>,
@@ -212,269 +537,7 @@ impl EntityInputHandler for MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.search_focus.is_some() {
-            self.replace_search_text_utf16(range_utf16, new_text, false, None, cx);
-            return;
-        }
-        if self.has_text_input_focus() {
-            self.push_text_input(new_text, cx);
-            return;
-        }
-
-        if let Some(message) = self.active_git_lock_message() {
-            self.status = message.into();
-            cx.notify();
-            return;
-        }
-
-        // The platform derived explicit offsets against the document state it
-        // last queried (recorded in `document_input_target`). If the active
-        // document's identity or version has moved on — tab switch, external
-        // reload, undo, another document occupying the slot — those offsets
-        // describe different text and must not be reinterpreted against the
-        // current document. A callback without explicit offsets derives its
-        // range from the current selection/marked state and cannot carry
-        // stale offsets, so it stays on the ordinary checked path.
-        let current_target = self.active_document_target();
-        if range_utf16.is_some()
-            && self
-                .document_input_target
-                .is_some_and(|reported| reported != current_target)
-        {
-            tracing::error!(
-                target: "markion::mutation",
-                reported_document = ?self.document_input_target.map(|(id, version)| (id.get(), version)),
-                current_document = ?Some((current_target.0.get(), current_target.1)),
-                "stale platform text callback rejected before any canonical mutation"
-            );
-            self.warn_mutation_rejected();
-            cx.notify();
-            return;
-        }
-
-        let visual_edit = matches!(self.view_mode, ViewMode::VisualEdit);
-        self.begin_visual_input_profile();
-        self.reveal_visual_code_at(self.cursor_offset());
-        self.active_tab_mut().structured_selection = None;
-        self.active_tab_mut().cell_drag_anchor = None;
-        let (active_marked_range, committing_ime) = {
-            let tab = self.active_tab();
-            let active_marked_range = tab
-                .marked_range
-                .as_ref()
-                .and_then(|range| tab.checked_source_range(range));
-            let committing_ime = active_marked_range.is_some()
-                && tab
-                    .undo_capture
-                    .as_ref()
-                    .is_some_and(|capture| capture.kind == UndoCaptureKind::Ime);
-            (active_marked_range, committing_ime)
-        };
-        // An active composition owns the exact version chain its own updates
-        // produced; committing it against any other state is rejected.
-        if committing_ime
-            && self
-                .ime_input_target
-                .is_some_and(|target| target != current_target)
-        {
-            tracing::error!(
-                target: "markion::mutation",
-                composition_target = ?self.ime_input_target.map(|(id, version)| (id.get(), version)),
-                current_document = ?Some((current_target.0.get(), current_target.1)),
-                "stale IME composition commit rejected; composition reset without mutating text"
-            );
-            self.warn_mutation_rejected();
-            cx.notify();
-            return;
-        }
-        let markdown_auto_pair = self.markdown_auto_pair;
-        let suppress_typing_transforms = self.suppress_typing_transforms;
-        let tab = self.active_tab_mut();
-        let mut range = range_utf16
-            .as_ref()
-            .and_then(|range_utf16| tab.range_from_utf16(range_utf16))
-            .or(active_marked_range.clone())
-            .unwrap_or_else(|| tab.safe_selected_range());
-
-        let mut paired_text: Option<String> = None;
-        let mut pair_selection: Option<Range<usize>> = None;
-        let skip_ime_pair =
-            suppress_typing_transforms || active_marked_range.is_some() || committing_ime;
-        let restricted_pair_field = !matches!(tab.kind(), DocumentKind::Markdown)
-            || (visual_edit
-                && tab
-                    .document
-                    .visual_editor_field_at(&range)
-                    .is_some_and(|field| is_auto_pair_restricted_field(field.kind)));
-        if !skip_ime_pair && !restricted_pair_field {
-            if let Some(AutoPairAction::Replace {
-                range: link_range,
-                replacement,
-                selection_after,
-            }) = url_auto_link_action(tab.document.text(), range.clone(), new_text)
-            {
-                range = link_range;
-                paired_text = Some(replacement);
-                pair_selection = Some(selection_after);
-            }
-        }
-        if markdown_auto_pair && !skip_ime_pair && !restricted_pair_field && paired_text.is_none() {
-            match auto_pair_action(tab.document.text(), range.clone(), new_text) {
-                Some(AutoPairAction::Skip { caret }) => {
-                    tab.selected_range = caret..caret;
-                    tab.selection_reversed = false;
-                    cx.notify();
-                    return;
-                }
-                Some(AutoPairAction::Replace {
-                    range: pair_range,
-                    replacement,
-                    selection_after,
-                }) => {
-                    range = pair_range;
-                    paired_text = Some(replacement);
-                    pair_selection = Some(selection_after);
-                }
-                None => {}
-            }
-        }
-        let new_text = paired_text.as_deref().unwrap_or(new_text);
-
-        let direct_edit = visual_edit
-            .then(|| {
-                tab.document
-                    .direct_visual_block_edit(range.clone(), new_text)
-            })
-            .flatten()
-            .filter(|edit| tab.document.validate_visual_block_edit(edit))
-            .filter(|edit| tab.document.text().get(edit.range.clone()).is_some());
-        let edit_range = direct_edit
-            .as_ref()
-            .map_or_else(|| range.clone(), |edit| edit.range.clone());
-        let replacement = direct_edit
-            .as_ref()
-            .map_or_else(|| new_text.to_string(), |edit| edit.replacement.clone());
-        let origin = if committing_ime {
-            MutationOrigin::ImeComposition
-        } else {
-            MutationOrigin::PlatformTextInput
-        };
-
-        tracing::debug!(
-            target: "markion::editing",
-            op = "replace_text_in_range",
-            range = ?edit_range,
-            replacement_len = replacement.len(),
-            marked = active_marked_range.is_some(),
-            "platform text input"
-        );
-
-        let changed = tab
-            .document
-            .text()
-            .get(edit_range.clone())
-            .is_some_and(|current| current != replacement);
-        let mut applied = false;
-        let mut ime_commit: Option<RecentImeCommit> = None;
-        if changed {
-            let intent = if committing_ime {
-                UndoCaptureKind::Ime
-            } else {
-                tab.pending_text_edit_intent.take().unwrap_or_else(|| {
-                    if range.is_empty() && !new_text.is_empty() {
-                        UndoCaptureKind::Insert
-                    } else {
-                        UndoCaptureKind::Atomic
-                    }
-                })
-            };
-            let history_range = direct_edit
-                .as_ref()
-                .map_or_else(|| edit_range.clone(), |_| range.clone());
-            let history_replacement = if direct_edit.is_some() {
-                new_text
-            } else {
-                &replacement
-            };
-            tab.prepare_undo_capture(intent, &history_range, history_replacement, Instant::now());
-            if let (Some(edit), Some(capture)) = (direct_edit.as_ref(), tab.undo_capture.as_mut()) {
-                capture.next_cursor = edit.selection_after.end;
-            }
-            let outcome = {
-                let tab = self.active_tab_mut();
-                let mutation =
-                    tab.document
-                        .prepare_range_mutation(origin, edit_range.clone(), &replacement);
-                tab.document.apply_checked_mutation(mutation)
-            };
-            match outcome {
-                Ok(receipt) => {
-                    tracing::debug!(
-                        target: "markion::editing",
-                        op = "replace_text_in_range",
-                        sequence = receipt.sequence,
-                        before_version = receipt.before_version,
-                        after_version = receipt.after_version,
-                        "canonical edit accepted by checked boundary"
-                    );
-                    self.document_input_target = Some((receipt.document, receipt.after_version));
-                    if active_marked_range.is_some() {
-                        ime_commit = Some(RecentImeCommit {
-                            document: (receipt.document, receipt.after_version),
-                            before_version: receipt.before_version,
-                            at: Instant::now(),
-                        });
-                    }
-                    applied = true;
-                }
-                Err(rejection) => {
-                    tracing::error!(
-                        target: "markion::mutation",
-                        sequence = rejection.sequence,
-                        reason = ?rejection.reason,
-                        expected_version = rejection.expected_version,
-                        current_version = rejection.current_version,
-                        "platform text input rejected by checked boundary; document preserved"
-                    );
-                    self.warn_mutation_rejected();
-                    cx.notify();
-                    return;
-                }
-            }
-        }
-        let tab = self.active_tab_mut();
-        tab.selected_range = match (pair_selection, direct_edit.as_ref()) {
-            (Some(sel), Some(edit)) => {
-                let opener_len = sel.start.saturating_sub(range.start);
-                let inner_len = sel.end.saturating_sub(sel.start);
-                let start = edit.inserted_range_after.start + opener_len;
-                start..start + inner_len
-            }
-            (Some(sel), None) => sel,
-            (None, Some(edit)) => edit.selection_after.clone(),
-            (None, None) => range.start + replacement.len()..range.start + replacement.len(),
-        };
-        tab.marked_range.take();
-        if committing_ime {
-            tab.finish_undo_capture();
-            self.ime_input_target = None;
-        }
-        self.status = t(
-            self.language,
-            if applied {
-                Msg::StatusEditing
-            } else {
-                Msg::StatusNoEdit
-            },
-        )
-        .into();
-        if applied {
-            self.after_document_changed(cx);
-            if let Some(commit) = ime_commit {
-                self.recent_ime_commit = Some(commit);
-            }
-        }
-        cx.notify();
+        self.replace_input_text(TextReplacementRange::Platform(range_utf16), new_text, cx);
     }
 
     fn replace_and_mark_text_in_range(

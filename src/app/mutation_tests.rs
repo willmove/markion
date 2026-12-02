@@ -82,6 +82,125 @@ fn query_selection(app: &gpui::Entity<MarkionApp>, cx: &mut gpui::VisualTestCont
     });
 }
 
+#[gpui::test]
+fn blank_line_deletion_uses_current_source_after_a_platform_query(cx: &mut TestAppContext) {
+    let paragraph = "**标题** 内容🙂";
+    let next_line = "\\Delta P = 2";
+    for mode in [ViewMode::Edit, ViewMode::Split, ViewMode::VisualEdit] {
+        for newline in ["\n", "\r\n"] {
+            for backwards in [true, false] {
+                let source = format!("{paragraph}{newline}{newline}{next_line}");
+                let caret = if backwards {
+                    paragraph.len() + newline.len()
+                } else {
+                    paragraph.len()
+                };
+                let (app, cx) = cx.add_window_view(|_, cx| {
+                    let mut app = MarkionApp::new(cx);
+                    app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source.clone()))];
+                    app.view_mode = mode;
+                    app.active_tab_mut().selected_range = caret..caret;
+                    app
+                });
+                cx.update(|window, cx| {
+                    app.update(cx, |app, cx| {
+                        let old_selection =
+                            EntityInputHandler::selected_text_range(app, false, window, cx)
+                                .unwrap();
+                        let platform_target = app.document_input_target;
+                        let end = source.len();
+                        let mutation = app.active_tab().document.prepare_range_mutation(
+                            MutationOrigin::StructuralEdit,
+                            end..end,
+                            " + 1",
+                        );
+                        let before_delete = app
+                            .apply_document_mutation("intervening_edit", mutation)
+                            .unwrap();
+                        app.after_document_changed(cx);
+
+                        if backwards {
+                            app.backspace(&Backspace, window, cx);
+                        } else {
+                            app.delete(&Delete, window, cx);
+                        }
+                        let expected = format!("{paragraph}{newline}{next_line} + 1");
+                        let tab = app.active_tab();
+                        assert_eq!(
+                            tab.document.text(),
+                            expected,
+                            "mode={mode:?} newline={newline:?} backwards={backwards}"
+                        );
+                        let delete_version = before_delete.after_version + 1;
+                        assert_eq!(tab.document.version(), delete_version);
+                        assert_eq!(tab.selected_range, paragraph.len()..paragraph.len());
+                        assert_eq!(tab.undo_stack.len(), 1);
+                        assert_eq!(app.status.as_ref(), t(app.language, Msg::StatusEditing));
+                        assert_eq!(app.document_input_target, platform_target);
+
+                        EntityInputHandler::replace_text_in_range(
+                            app,
+                            Some(old_selection.range),
+                            "stale",
+                            window,
+                            cx,
+                        );
+                        let tab = app.active_tab();
+                        assert_eq!(tab.document.text(), expected);
+                        assert_eq!(tab.document.version(), delete_version);
+                        assert_eq!(tab.undo_stack.len(), 1);
+                        assert_eq!(
+                            app.status.as_ref(),
+                            p0_t(app.language, P0Msg::IntegrityMutationRejected)
+                        );
+
+                        app.undo(&Undo, window, cx);
+                        let tab = app.active_tab();
+                        assert_eq!(tab.document.text(), format!("{source} + 1"));
+                        assert_eq!(tab.selected_range, caret..caret);
+                    });
+                });
+            }
+        }
+    }
+}
+
+#[gpui::test]
+fn word_deletion_uses_the_selection_after_ime_composition_becomes_stale(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("文🙂"))];
+        app.view_mode = ViewMode::Edit;
+        app
+    });
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            EntityInputHandler::replace_and_mark_text_in_range(app, None, "ni", None, window, cx);
+            assert_eq!(app.active_tab().marked_range, Some(0..2));
+            let platform_target = app.document_input_target;
+            let mutation = app.active_tab().document.prepare_range_mutation(
+                MutationOrigin::StructuralEdit,
+                0..0,
+                "!",
+            );
+            app.apply_document_mutation("intervening_edit", mutation)
+                .unwrap();
+            app.after_document_changed(cx);
+            app.active_tab_mut().selected_range = "!ni".len().."!ni文".len();
+
+            app.delete_word_right(&DeleteWordRight, window, cx);
+
+            let tab = app.active_tab();
+            assert_eq!(tab.document.text(), "!ni🙂");
+            assert_eq!(tab.selected_range, 3..3);
+            assert!(tab.marked_range.is_none());
+            assert!(app.ime_input_target.is_none());
+            assert_eq!(app.document_input_target, platform_target);
+            assert_eq!(app.status.as_ref(), t(app.language, Msg::StatusEditing));
+        });
+    });
+}
+
 /// Task 5.2 — named regression for the duplicated-headings incident class.
 ///
 /// Violated precondition (pre-fix): `restore_snapshot` assigned the snapshot

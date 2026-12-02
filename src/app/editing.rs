@@ -5667,30 +5667,30 @@ impl MarkionApp {
         self.move_by_word(true, true, cx);
     }
 
-    fn delete_by_word(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) {
+    fn delete_by_word(&mut self, forward: bool, cx: &mut Context<Self>) {
         if self.active_tab().selected_range.is_empty() {
             self.move_by_word(forward, true, cx);
         }
         self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Delete);
-        self.replace_text_in_range(None, "", window, cx);
+        self.replace_editor_text(None, "", cx);
     }
 
     pub(super) fn delete_word_left(
         &mut self,
         _: &DeleteWordLeft,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.delete_by_word(false, window, cx);
+        self.delete_by_word(false, cx);
     }
 
     pub(super) fn delete_word_right(
         &mut self,
         _: &DeleteWordRight,
-        window: &mut Window,
+        _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.delete_by_word(true, window, cx);
+        self.delete_by_word(true, cx);
     }
 
     pub(super) fn select_left(&mut self, _: &SelectLeft, _: &mut Window, cx: &mut Context<Self>) {
@@ -6214,7 +6214,7 @@ impl MarkionApp {
                 | VisualEditorFieldKind::HtmlSource
                 | VisualEditorFieldKind::FrontMatterSource => {
                     self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Atomic);
-                    self.replace_text_in_range(None, "\n", _window, cx);
+                    self.replace_editor_text(None, "\n", cx);
                     self.active_tab_mut().finish_undo_capture();
                     return;
                 }
@@ -6311,7 +6311,7 @@ impl MarkionApp {
                 .is_some_and(|field| matches!(field.kind, VisualEditorFieldKind::TableCell { .. }))
         {
             self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Atomic);
-            self.replace_text_in_range(None, "<br>", window, cx);
+            self.replace_editor_text(None, "<br>", cx);
             self.active_tab_mut().finish_undo_capture();
         } else {
             self.insert_newline(&InsertNewline, window, cx);
@@ -6459,10 +6459,10 @@ impl MarkionApp {
                         self.status = t(self.language, Msg::StatusNoEdit).into();
                         cx.notify();
                     }
-                    None => self.replace_text_in_range(None, "    ", window, cx),
+                    None => self.replace_editor_text(None, "    ", cx),
                 }
             } else {
-                self.replace_text_in_range(None, "    ", window, cx);
+                self.replace_editor_text(None, "    ", cx);
             }
         } else {
             self.apply_line_indentation(selected, false, cx);
@@ -6514,7 +6514,7 @@ impl MarkionApp {
         self.apply_line_indentation(selected, true, cx);
     }
 
-    pub(super) fn backspace(&mut self, _: &Backspace, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn backspace(&mut self, _: &Backspace, _: &mut Window, cx: &mut Context<Self>) {
         if self.read_only_document_action() {
             return;
         }
@@ -6578,17 +6578,16 @@ impl MarkionApp {
             return;
         }
         if self.active_tab().selected_range.is_empty() {
-            let cursor = self.cursor_offset();
+            let cursor = self.active_tab().safe_selected_range().start;
             let boundary = self.previous_boundary(cursor);
-            let range = self.active_tab().range_to_utf16(&(boundary..cursor));
             self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Delete);
-            self.replace_text_in_range(Some(range), "", window, cx);
+            self.replace_editor_text(Some(boundary..cursor), "", cx);
             return;
         }
-        self.replace_text_without_typing_transforms(None, "", window, cx);
+        self.replace_text_without_typing_transforms("", cx);
     }
 
-    pub(super) fn delete(&mut self, _: &Delete, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn delete(&mut self, _: &Delete, _: &mut Window, cx: &mut Context<Self>) {
         if self.read_only_document_action() {
             return;
         }
@@ -6650,14 +6649,13 @@ impl MarkionApp {
             return;
         }
         if self.active_tab().selected_range.is_empty() {
-            let cursor = self.cursor_offset();
+            let cursor = self.active_tab().safe_selected_range().start;
             let boundary = self.next_boundary(cursor);
-            let range = self.active_tab().range_to_utf16(&(cursor..boundary));
             self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Delete);
-            self.replace_text_in_range(Some(range), "", window, cx);
+            self.replace_editor_text(Some(cursor..boundary), "", cx);
             return;
         }
-        self.replace_text_without_typing_transforms(None, "", window, cx);
+        self.replace_text_without_typing_transforms("", cx);
     }
 
     fn delete_stable_opaque_token(&mut self, forward: bool, cx: &mut Context<Self>) -> bool {
@@ -6762,7 +6760,7 @@ impl MarkionApp {
                 .is_some();
             if inside_fenced_code {
                 self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Atomic);
-                self.replace_text_without_typing_transforms(None, &text, window, cx);
+                self.replace_text_without_typing_transforms(&text, cx);
                 self.active_tab_mut().finish_undo_capture();
                 if self.code_block_preferences.format_on_paste {
                     let updated_range = self.active_tab().safe_selected_range();
@@ -6790,43 +6788,32 @@ impl MarkionApp {
                     &source[range.end..line_end],
                 )
             };
-            self.insert_pasted_document_text(&insertion, window, cx);
+            self.insert_pasted_document_text(&insertion, cx);
         } else if !plain
             && !self.has_text_input_focus()
             && let Some(markdown) = item.html().map(markion_html_import::html_to_markdown)
             && !markdown.is_empty()
         {
             // The clipboard offered HTML without a plain-text flavor.
-            self.insert_pasted_document_text(&markdown, window, cx);
+            self.insert_pasted_document_text(&markdown, cx);
         } else {
             self.status = t(self.language, Msg::StatusClipboardEmpty).into();
             cx.notify();
         }
     }
 
-    fn replace_text_without_typing_transforms(
-        &mut self,
-        range_utf16: Option<Range<usize>>,
-        insertion: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn replace_text_without_typing_transforms(&mut self, insertion: &str, cx: &mut Context<Self>) {
         let previous = self.suppress_typing_transforms;
         self.suppress_typing_transforms = true;
-        self.replace_text_in_range(range_utf16, insertion, window, cx);
+        self.replace_editor_text(None, insertion, cx);
         self.suppress_typing_transforms = previous;
     }
 
-    fn insert_pasted_document_text(
-        &mut self,
-        insertion: &str,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn insert_pasted_document_text(&mut self, insertion: &str, cx: &mut Context<Self>) {
         let insertion_start = self.active_tab().safe_selected_range().start;
         let insertion_end = insertion_start + insertion.len();
         self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Atomic);
-        self.replace_text_without_typing_transforms(None, insertion, window, cx);
+        self.replace_text_without_typing_transforms(insertion, cx);
         self.active_tab_mut().finish_undo_capture();
         self.start_inserted_fragment_image_policies(insertion_start..insertion_end, cx);
     }
@@ -6889,7 +6876,7 @@ impl MarkionApp {
         }
     }
 
-    pub(super) fn cut(&mut self, _: &Cut, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn cut(&mut self, _: &Cut, _: &mut Window, cx: &mut Context<Self>) {
         if let Some(text) = self.pending_name_input.as_ref().and_then(|pending| {
             let range = pending.selection();
             (!range.is_empty()).then(|| pending.buffer[range].to_string())
@@ -6937,7 +6924,7 @@ impl MarkionApp {
         if !selected.is_empty() {
             let text = self.active_tab().document.text()[selected].to_string();
             cx.write_to_clipboard(ClipboardItem::new_string(text));
-            self.replace_text_without_typing_transforms(None, "", window, cx);
+            self.replace_text_without_typing_transforms("", cx);
             self.status = t(self.language, Msg::StatusCutSelection).into();
             cx.notify();
         } else {
