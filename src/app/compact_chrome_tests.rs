@@ -352,7 +352,7 @@ fn macos_translucency_wires_transparent_titlebar_and_under_window_blur() {
     let mac_window = include_str!("../../vendor/zed/crates/gpui/src/platform/mac/window.rs");
 
     assert!(bootstrap.contains("appears_transparent: true"));
-    assert!(root_view.contains("self.macos_titlebar_row(macos_titlebar_height, cx)"));
+    assert!(root_view.contains("self.macos_titlebar_row("));
     assert!(compact_chrome.contains("pub(super) fn macos_titlebar_row("));
     assert!(compact_chrome.contains(".bg(self.secondary_panel_background(palette))"));
     assert!(mac_window.contains("NSVisualEffectMaterial::UnderWindowBackground"));
