@@ -587,6 +587,7 @@ fn run_application(startup_intent: StartupOpenIntent) {
         }
 
         let preferences = load_app_preferences(default_preferences_path()).unwrap_or_default();
+        let startup_intent = startup_intent.with_preference(&preferences.startup);
         let shortcuts = sanitized_shortcut_overrides(&preferences.shortcut_overrides);
         bind_app_keys(cx, &shortcuts);
         install_menus(Language::from_code(&preferences.language), preferences.heading_menu_max_level, cx);
@@ -637,8 +638,7 @@ fn run_application(startup_intent: StartupOpenIntent) {
                 app.arm_git_details_refresh(window, cx);
                 app.start_native_visual_smoke(window, cx);
                 app.arm_update_checks(window, cx);
-                // File-tree scanning is driven by session restore, CLI folder
-                // open, or opening a document — not by the process CWD.
+                // File-tree scanning starts when a workspace or document opens.
                 cx.activate(true);
             })
             .expect("failed to initialize the Markion main window");

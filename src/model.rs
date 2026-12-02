@@ -425,6 +425,15 @@ pub fn touch_recent_file(recent: &mut Vec<PathBuf>, path: PathBuf, max: usize) {
     }
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum StartupBehavior {
+    #[default]
+    RestoreSession,
+    Blank,
+    OpenFile(Option<PathBuf>),
+    OpenFolder(Option<PathBuf>),
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppPreferences {
     pub theme: String,
@@ -511,6 +520,7 @@ pub struct AppPreferences {
     /// raw string (not a typed [`crate::i18n::Language`]) to keep `model`
     /// dependency-free; the UI layer interprets it via `Language::from_code`.
     pub language: String,
+    pub startup: StartupBehavior,
     /// Legacy option requesting a startup check even before the regular
     /// five-hour interval expires.
     pub check_for_updates_on_startup: bool,
@@ -580,6 +590,7 @@ impl Default for AppPreferences {
             outline_position: OutlinePosition::default(),
             outline_visible: true,
             language: "en".to_string(),
+            startup: StartupBehavior::default(),
             check_for_updates_on_startup: false,
             automatically_download_updates: true,
             last_update_check: None,

@@ -419,6 +419,7 @@ impl MarkionApp {
             open_in_current_tab: preferences.open_in_current_tab,
             markdown_auto_pair: preferences.markdown_auto_pair,
             language,
+            startup: preferences.startup,
             check_for_updates_on_startup: preferences.check_for_updates_on_startup,
             automatically_download_updates: preferences.automatically_download_updates,
             update_state: update::UpdateState::default(),
@@ -923,7 +924,7 @@ impl MarkionApp {
         cx: &mut Context<Self>,
     ) {
         match intent {
-            StartupOpenIntent::None => {}
+            StartupOpenIntent::None | StartupOpenIntent::Blank => {}
             StartupOpenIntent::File(path) => {
                 // The read runs on the background executor: a stalled
                 // destination (cloud placeholder, network path, antivirus
@@ -937,14 +938,19 @@ impl MarkionApp {
                 cx.spawn(async move |this, cx| {
                     let read_path = path.clone();
                     let result = cx
-                        .background_spawn(async move { read_document_source(&read_path) })
+                        .background_spawn(async move {
+                            if !fs::metadata(&read_path)?.is_file() {
+                                return Err(io::Error::from(io::ErrorKind::InvalidInput));
+                            }
+                            read_document_source(&read_path)
+                        })
                         .await;
                     let _ = this.update(cx, |app, cx| {
                         match result {
                             Ok((text, identity)) => {
                                 let document =
                                     MarkdownDocument::from_loaded(text, path.clone(), identity);
-                                // The welcome tab is normally still pristine,
+                                // The initial draft is normally still pristine,
                                 // but a slow read leaves a window where the
                                 // user may have started typing — never replace
                                 // work in progress, and never replace a
@@ -962,7 +968,8 @@ impl MarkionApp {
                             }
                             Err(err) => {
                                 tracing::warn!(path = ?path, error = %err, "startup file open failed");
-                                app.status = app.trf(Msg::StatusOpenFailed, &[&err.to_string()]);
+                                let detail = format!("{display_path} ({err})");
+                                app.status = app.trf(Msg::StatusOpenFailed, &[&detail]);
                             }
                         }
                         cx.notify();
@@ -972,14 +979,32 @@ impl MarkionApp {
                 cx.notify();
             }
             StartupOpenIntent::Folder(path) => {
-                let display_path = path.display().to_string();
-                self.set_workspace_root(path, cx);
-                if self.sidebar_visibility_override.is_none() {
-                    self.sidebar_tab = SidebarTab::Files;
-                }
-                self.active_menu = None;
-                self.persist_preferences();
-                self.schedule_file_tree_scan(Some(display_path), cx);
+                self.open_startup_folder(path, cx);
+            }
+            StartupOpenIntent::ConfiguredFolder(path) => {
+                cx.spawn(async move |this, cx| {
+                    let directory = path.clone();
+                    let result = cx
+                        .background_spawn(async move { fs::read_dir(directory).map(drop) })
+                        .await;
+                    let _ = this.update(cx, |app, cx| {
+                        if app.file_tree.is_some() {
+                            return;
+                        }
+                        match result {
+                            Ok(()) => app.open_startup_folder(path, cx),
+                            Err(err) => {
+                                let detail = format!("{} ({err})", path.display());
+                                app.status = app.trf(Msg::StatusOpenFolderFailed, &[&detail]);
+                                cx.notify();
+                            }
+                        }
+                    });
+                })
+                .detach();
+            }
+            StartupOpenIntent::ConfiguredPathUnavailable => {
+                self.status = self.tr(Msg::StatusConfiguredStartupUnavailable).into();
                 cx.notify();
             }
             StartupOpenIntent::Invalid { path, reason } => {
@@ -994,6 +1019,19 @@ impl MarkionApp {
                 cx.notify();
             }
         }
+    }
+
+    fn open_startup_folder(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        let display_path = path.display().to_string();
+        self.set_workspace_root(path, cx);
+        if self.sidebar_visibility_override.is_none() {
+            self.sidebar_visible = true;
+            self.sidebar_tab = SidebarTab::Files;
+        }
+        self.active_menu = None;
+        self.persist_preferences();
+        self.schedule_file_tree_scan(Some(display_path), cx);
+        cx.notify();
     }
 
     pub(super) fn after_document_changed(&mut self, cx: &mut Context<Self>) {
@@ -2554,6 +2592,7 @@ impl MarkionApp {
             outline_position: self.outline_position,
             outline_visible: self.outline_visible,
             language: self.language.code().to_string(),
+            startup: self.startup.clone(),
             check_for_updates_on_startup: self.check_for_updates_on_startup,
             automatically_download_updates: self.automatically_download_updates,
             last_update_check: self.last_update_check.clone(),

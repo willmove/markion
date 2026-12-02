@@ -2590,8 +2590,11 @@ pub(super) fn open_folder_prompt_options(language: Language) -> PathPromptOption
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum StartupOpenIntent {
     None,
+    Blank,
     File(PathBuf),
     Folder(PathBuf),
+    ConfiguredFolder(PathBuf),
+    ConfiguredPathUnavailable,
     Invalid {
         path: PathBuf,
         reason: StartupOpenInvalidReason,
@@ -2616,6 +2619,27 @@ impl StartupOpenInvalidReason {
 }
 
 impl StartupOpenIntent {
+    pub(super) fn with_preference(self, preference: &StartupBehavior) -> Self {
+        if self != Self::None {
+            return self;
+        }
+        match preference {
+            StartupBehavior::RestoreSession => Self::None,
+            StartupBehavior::Blank => Self::Blank,
+            StartupBehavior::OpenFile(Some(path))
+                if path.is_absolute() && is_openable_text_path(path) =>
+            {
+                Self::File(path.clone())
+            }
+            StartupBehavior::OpenFolder(Some(path)) if path.is_absolute() => {
+                Self::ConfiguredFolder(path.clone())
+            }
+            StartupBehavior::OpenFile(_) | StartupBehavior::OpenFolder(_) => {
+                Self::ConfiguredPathUnavailable
+            }
+        }
+    }
+
     pub(super) fn from_env_args() -> Self {
         let cwd = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         Self::from_args(env::args_os().skip(1), &cwd)

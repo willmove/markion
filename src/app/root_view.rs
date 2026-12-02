@@ -6810,6 +6810,7 @@ pub(super) fn preferences_panel_view(
                                                 }),
                                             )),
                                     )
+                                    .child(preferences_startup_section(app, palette, cx))
                                     // Other settings.
                                     .child(
                                         div()
@@ -7133,6 +7134,73 @@ pub(super) fn preferences_panel_view(
                 .when(active_tab == PreferencesTab::Ai, |panel| {
                     panel.child(ai_panel::settings_view(app, cx))
                 }),
+        )
+}
+
+fn preferences_startup_section(
+    app: &MarkionApp,
+    palette: ThemePalette,
+    cx: &mut Context<MarkionApp>,
+) -> Div {
+    let choices = [
+        (
+            StartupBehavior::RestoreSession,
+            Msg::PrefPanelStartupRestore,
+        ),
+        (StartupBehavior::Blank, Msg::PrefPanelStartupBlank),
+        (StartupBehavior::OpenFile(None), Msg::PrefPanelStartupFile),
+        (
+            StartupBehavior::OpenFolder(None),
+            Msg::PrefPanelStartupFolder,
+        ),
+    ];
+    let path = match &app.startup {
+        StartupBehavior::OpenFile(path) | StartupBehavior::OpenFolder(path) => path.as_deref(),
+        _ => None,
+    };
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(
+            div()
+                .text_size(px(12.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(palette.muted)
+                .child(app.tr(Msg::PrefPanelStartupSection)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap_2()
+                .children(choices.into_iter().map(|(choice, label)| {
+                    let active =
+                        std::mem::discriminant(&app.startup) == std::mem::discriminant(&choice);
+                    preference_language_button(
+                        app.tr(label),
+                        active,
+                        palette,
+                        cx.listener(move |app, _: &MouseUpEvent, _, cx| match choice {
+                            StartupBehavior::OpenFile(_) => app.choose_startup_path(true, cx),
+                            StartupBehavior::OpenFolder(_) => app.choose_startup_path(false, cx),
+                            _ => app.set_startup_behavior(choice.clone(), cx),
+                        }),
+                    )
+                })),
+        )
+        .when_some(path, |section, path| {
+            section.child(
+                div()
+                    .text_size(px(12.))
+                    .child(path.to_string_lossy().into_owned()),
+            )
+        })
+        .child(
+            div()
+                .text_size(px(12.))
+                .text_color(palette.muted)
+                .child(app.tr(Msg::PrefPanelStartupHint)),
         )
 }
 

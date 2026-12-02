@@ -596,6 +596,15 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "테마",
         Msg::PrefPanelLanguageSection => "언어",
         Msg::PrefPanelOtherSection => "기타",
+        Msg::PrefPanelStartupSection => "시작",
+        Msg::PrefPanelStartupRestore => "이전 세션 복원",
+        Msg::PrefPanelStartupBlank => "빈 문서",
+        Msg::PrefPanelStartupFile => "지정한 파일 열기…",
+        Msg::PrefPanelStartupFolder => "지정한 폴더 열기…",
+        Msg::PrefPanelStartupHint => "변경 사항은 다음에 Markion을 시작할 때 적용됩니다.",
+        Msg::StatusConfiguredStartupUnavailable => {
+            "시작 경로를 사용할 수 없습니다. 환경설정 → 일반에서 선택을 확인하세요."
+        }
         Msg::PrefPanelTypographySection => "문서 글꼴 및 서식",
         Msg::PrefPanelAutoSaveSection => "자동 저장",
         Msg::PrefPanelGitSection => "백업 및 동기화",

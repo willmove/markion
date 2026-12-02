@@ -18,9 +18,9 @@ use crate::model::{
     ExportBackendPreference, ExportPreferences, GitPreferences, ImagePreferences,
     ImageUploaderKind, JsTsFormatterBackend, LocalImagePolicy, OutlinePosition, PdfExportOptions,
     PdfPageSize, PicGoCorePreferences, PicGoHttpPreferences, RemoteImagePolicy, SidebarTab,
-    normalize_code_font_size, normalize_editor_font_size, normalize_heading_menu_max_level,
-    normalize_image_transfer_timeout_secs, normalize_paragraph_spacing,
-    normalize_rendered_font_size,
+    StartupBehavior, normalize_code_font_size, normalize_editor_font_size,
+    normalize_heading_menu_max_level, normalize_image_transfer_timeout_secs,
+    normalize_paragraph_spacing, normalize_rendered_font_size,
 };
 
 /// File name of the retired `key=value` preferences format, looked for next
@@ -119,6 +119,8 @@ struct PreferencesFile {
     outline_position: String,
     #[serde(default, deserialize_with = "deserialize_optional_bool")]
     outline_visible: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    startup: Option<toml::Value>,
     auto_save: AutoSaveFile,
     code_blocks: CodeBlocksFile,
     git: GitFile,
@@ -532,6 +534,38 @@ impl Default for AutoSaveFile {
     }
 }
 
+fn startup_to_toml(startup: &StartupBehavior) -> Option<toml::Value> {
+    let (mode, path) = match startup {
+        StartupBehavior::RestoreSession => return None,
+        StartupBehavior::Blank => ("blank", None),
+        StartupBehavior::OpenFile(path) => ("file", path.as_deref()),
+        StartupBehavior::OpenFolder(path) => ("folder", path.as_deref()),
+    };
+    let mut table = toml::Table::new();
+    table.insert("mode".into(), mode.into());
+    if let Some(path) = path.and_then(Path::to_str) {
+        table.insert("path".into(), path.into());
+    }
+    Some(toml::Value::Table(table))
+}
+
+fn startup_from_toml(startup: Option<toml::Value>) -> StartupBehavior {
+    let Some(toml::Value::Table(table)) = startup else {
+        return StartupBehavior::default();
+    };
+    let path = table
+        .get("path")
+        .and_then(toml::Value::as_str)
+        .filter(|path| !path.is_empty())
+        .map(Into::into);
+    match table.get("mode").and_then(toml::Value::as_str) {
+        Some("blank") => StartupBehavior::Blank,
+        Some("file") => StartupBehavior::OpenFile(path),
+        Some("folder") => StartupBehavior::OpenFolder(path),
+        _ => StartupBehavior::default(),
+    }
+}
+
 impl From<&AppPreferences> for PreferencesFile {
     fn from(preferences: &AppPreferences) -> Self {
         Self {
@@ -583,6 +617,7 @@ impl From<&AppPreferences> for PreferencesFile {
             },
             outline_position: preferences.outline_position.config_value().to_string(),
             outline_visible: Some(preferences.outline_visible),
+            startup: startup_to_toml(&preferences.startup),
             auto_save: AutoSaveFile {
                 enabled: preferences.auto_save.enabled,
                 silent_save: preferences.auto_save.silent_save,
@@ -668,6 +703,7 @@ impl From<PreferencesFile> for AppPreferences {
                 .outline_visible
                 .or(file.sidebar_visible)
                 .unwrap_or(true),
+            startup: startup_from_toml(file.startup),
             auto_save: AutoSavePreferences {
                 enabled: file.auto_save.enabled,
                 silent_save: file.auto_save.silent_save,
@@ -1026,6 +1062,43 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn startup_preferences_round_trip_and_default_independently() {
+        for startup in [
+            StartupBehavior::RestoreSession,
+            StartupBehavior::Blank,
+            StartupBehavior::OpenFile(Some(r"C:\Notes\每日计划.md".into())),
+            StartupBehavior::OpenFolder(Some("/home/writer/Work notes".into())),
+            StartupBehavior::OpenFolder(None),
+        ] {
+            let preferences = AppPreferences {
+                startup,
+                ..AppPreferences::default()
+            };
+            let saved = render_app_preferences(&preferences);
+            assert_eq!(parse_app_preferences(&saved).unwrap(), preferences);
+            assert_eq!(
+                saved.contains("[startup]"),
+                preferences.startup != StartupBehavior::RestoreSession
+            );
+        }
+
+        for section in [
+            "",
+            "startup = false",
+            "[startup]\nmode = 3",
+            "[startup]\nmode = 'future'",
+        ] {
+            let preferences = parse_app_preferences(&format!("theme = 'Ink'\n{section}")).unwrap();
+            assert_eq!(preferences.theme, "Ink");
+            assert_eq!(preferences.startup, StartupBehavior::RestoreSession);
+        }
+        let malformed_path = parse_app_preferences("[startup]\nmode = 'file'\npath = 3").unwrap();
+        assert_eq!(malformed_path.startup, StartupBehavior::OpenFile(None));
+        let legacy = parse_legacy_app_preferences("theme=Ink").unwrap();
+        assert_eq!(legacy.startup, StartupBehavior::RestoreSession);
+    }
 
     #[test]
     fn code_blocks_preferences_round_trip_and_default_safely() {

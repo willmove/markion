@@ -51,11 +51,11 @@ use markion::{
     MutationOrigin, MutationReceipt, OutlinePosition, P0Msg, P1Msg, PdfPageSize, PreviewBlock,
     RecoveryInventoryEntry, RecoverySourceState, RichText, SYSTEM_UI_FONT_FAMILY, SearchMatchRange,
     SearchOptions, SearchPattern, SessionLayout, SessionState, ShortcutCategory, ShortcutPlatform,
-    SidebarTab, SlashCommand, SlashQuery, TableAlignment, TableEdit, TableStructureEdit,
-    ThemeColors, ThemeDefinition, ThemeFonts, ViewMode, VisualBlock, VisualBlockEditor,
-    VisualBlockId, VisualBlockKind, VisualCaretAffinity, VisualEditorField, VisualEditorFieldKind,
-    VisualHtmlImage, VisualNavigationTarget, VisualProjection, VisualQuoteGroupEdge,
-    VisualSourceIslandKind, WorkspaceSnapshot, adjacent_reorder_target,
+    SidebarTab, SlashCommand, SlashQuery, StartupBehavior, TableAlignment, TableEdit,
+    TableStructureEdit, ThemeColors, ThemeDefinition, ThemeFonts, ViewMode, VisualBlock,
+    VisualBlockEditor, VisualBlockId, VisualBlockKind, VisualCaretAffinity, VisualEditorField,
+    VisualEditorFieldKind, VisualHtmlImage, VisualNavigationTarget, VisualProjection,
+    VisualQuoteGroupEdge, VisualSourceIslandKind, WorkspaceSnapshot, adjacent_reorder_target,
     authored_table_column_percents, auto_pair_action, backend_status_msg, block_can_reorder_at,
     block_can_transform_at, build_image_application_plan, build_publishing_snapshot,
     build_visual_projection, build_visual_projection_with_marked_range, builtin_diagram_registry,
@@ -3670,6 +3670,7 @@ struct MarkionApp {
     math_cache: MathCache,
     /// Active interface language. Persisted via `AppPreferences::language`.
     language: Language,
+    startup: StartupBehavior,
     /// Legacy override requesting an early startup check regardless of the
     /// regular five-hour interval.
     check_for_updates_on_startup: bool,

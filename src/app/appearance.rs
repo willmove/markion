@@ -106,6 +106,82 @@ impl MarkionApp {
         }
     }
 
+    pub(super) fn set_startup_behavior(
+        &mut self,
+        startup: StartupBehavior,
+        cx: &mut Context<Self>,
+    ) {
+        self.startup = startup;
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    pub(super) fn choose_startup_path(&mut self, files: bool, cx: &mut Context<Self>) {
+        let receiver = cx.prompt_for_paths(PathPromptOptions {
+            files,
+            directories: !files,
+            multiple: false,
+            prompt: Some(
+                self.tr(if files {
+                    Msg::PrefPanelStartupFile
+                } else {
+                    Msg::PrefPanelStartupFolder
+                })
+                .into(),
+            ),
+        });
+        cx.spawn(async move |this, cx| {
+            let selection = receiver.await;
+            let _ = this.update(cx, |app, cx| match selection {
+                Ok(Ok(paths)) => {
+                    app.apply_startup_path_selection(
+                        paths.and_then(|paths| paths.into_iter().next()),
+                        files,
+                        cx,
+                    );
+                }
+                Ok(Err(error)) => {
+                    app.status = app.trf(
+                        if files {
+                            Msg::StatusOpenFailed
+                        } else {
+                            Msg::StatusOpenFolderFailed
+                        },
+                        &[&error.to_string()],
+                    );
+                    cx.notify();
+                }
+                Err(_) => {}
+            });
+        })
+        .detach();
+    }
+
+    pub(super) fn apply_startup_path_selection(
+        &mut self,
+        path: Option<PathBuf>,
+        files: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(path) = path else {
+            return;
+        };
+        if !path.is_absolute() || path.to_str().is_none() {
+            self.status = self.tr(Msg::StatusConfiguredStartupUnavailable).into();
+            cx.notify();
+        } else if files && !is_openable_text_path(&path) {
+            self.status = self.trf(Msg::StatusUnsupportedFile, &[&path.to_string_lossy()]);
+            cx.notify();
+        } else {
+            let startup = if files {
+                StartupBehavior::OpenFile(Some(path))
+            } else {
+                StartupBehavior::OpenFolder(Some(path))
+            };
+            self.set_startup_behavior(startup, cx);
+        }
+    }
+
     pub(super) fn reset_preferences(
         &mut self,
         _: &ResetPreferences,
@@ -163,6 +239,7 @@ impl MarkionApp {
                     app.block_handle_menu = preferences.block_handle_menu;
                     app.slash_commands_enabled = preferences.slash_commands_enabled;
                     app.open_in_current_tab = preferences.open_in_current_tab;
+                    app.startup = preferences.startup;
                     app.markdown_auto_pair = preferences.markdown_auto_pair;
                     app.sidebar_visibility_override = preferences.sidebar_visible;
                     app.sidebar_visible = app.file_tree.is_some();

@@ -1935,6 +1935,13 @@ pub enum Msg {
     PrefPanelLanguageSection,
     /// Section header for the other-settings summary.
     PrefPanelOtherSection,
+    PrefPanelStartupSection,
+    PrefPanelStartupRestore,
+    PrefPanelStartupBlank,
+    PrefPanelStartupFile,
+    PrefPanelStartupFolder,
+    PrefPanelStartupHint,
+    StatusConfiguredStartupUnavailable,
     /// Section header for document typography controls.
     PrefPanelTypographySection,
     /// Auto-save section title in Preferences → General.
@@ -5177,6 +5184,15 @@ fn en(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "Theme",
         Msg::PrefPanelLanguageSection => "Language",
         Msg::PrefPanelOtherSection => "Other",
+        Msg::PrefPanelStartupSection => "Startup",
+        Msg::PrefPanelStartupRestore => "Restore previous session",
+        Msg::PrefPanelStartupBlank => "Blank document",
+        Msg::PrefPanelStartupFile => "Open a specific file…",
+        Msg::PrefPanelStartupFolder => "Open a specific folder…",
+        Msg::PrefPanelStartupHint => "Changes apply the next time you start Markion.",
+        Msg::StatusConfiguredStartupUnavailable => {
+            "Startup path unavailable. Check the selection in Preferences → General."
+        }
         Msg::PrefPanelTypographySection => "Document typography",
         Msg::PrefPanelAutoSaveSection => "Auto-save",
         Msg::PrefPanelGitSection => "Backup and Sync",
@@ -5916,6 +5932,15 @@ fn ja(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "テーマ",
         Msg::PrefPanelLanguageSection => "言語",
         Msg::PrefPanelOtherSection => "その他",
+        Msg::PrefPanelStartupSection => "起動",
+        Msg::PrefPanelStartupRestore => "前回のセッションを復元",
+        Msg::PrefPanelStartupBlank => "空白の文書",
+        Msg::PrefPanelStartupFile => "指定したファイルを開く…",
+        Msg::PrefPanelStartupFolder => "指定したフォルダーを開く…",
+        Msg::PrefPanelStartupHint => "変更は次回の起動時に適用されます。",
+        Msg::StatusConfiguredStartupUnavailable => {
+            "起動時に開くパスを利用できません。環境設定 → 一般で選択を確認してください。"
+        }
         Msg::PrefPanelTypographySection => "文書の文字設定",
         Msg::PrefPanelAutoSaveSection => "自動保存",
         Msg::PrefPanelGitSection => "バックアップと同期",
@@ -6673,6 +6698,17 @@ fn fr(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "Thème",
         Msg::PrefPanelLanguageSection => "Langue",
         Msg::PrefPanelOtherSection => "Autre",
+        Msg::PrefPanelStartupSection => "Démarrage",
+        Msg::PrefPanelStartupRestore => "Restaurer la session précédente",
+        Msg::PrefPanelStartupBlank => "Document vierge",
+        Msg::PrefPanelStartupFile => "Ouvrir un fichier précis…",
+        Msg::PrefPanelStartupFolder => "Ouvrir un dossier précis…",
+        Msg::PrefPanelStartupHint => {
+            "Les modifications s’appliquent au prochain démarrage de Markion."
+        }
+        Msg::StatusConfiguredStartupUnavailable => {
+            "Le chemin de démarrage est indisponible. Vérifiez la sélection dans Préférences → Général."
+        }
         Msg::PrefPanelTypographySection => "Typographie du document",
         Msg::PrefPanelAutoSaveSection => "Enregistrement automatique",
         Msg::PrefPanelGitSection => "Sauvegarde et synchronisation",
@@ -7420,6 +7456,17 @@ fn de(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "Design",
         Msg::PrefPanelLanguageSection => "Sprache",
         Msg::PrefPanelOtherSection => "Sonstiges",
+        Msg::PrefPanelStartupSection => "Start",
+        Msg::PrefPanelStartupRestore => "Vorherige Sitzung wiederherstellen",
+        Msg::PrefPanelStartupBlank => "Leeres Dokument",
+        Msg::PrefPanelStartupFile => "Bestimmte Datei öffnen…",
+        Msg::PrefPanelStartupFolder => "Bestimmten Ordner öffnen…",
+        Msg::PrefPanelStartupHint => {
+            "Änderungen werden beim nächsten Start von Markion angewendet."
+        }
+        Msg::StatusConfiguredStartupUnavailable => {
+            "Der Startpfad ist nicht verfügbar. Prüfen Sie die Auswahl unter Einstellungen → Allgemein."
+        }
         Msg::PrefPanelTypographySection => "Dokumenttypografie",
         Msg::PrefPanelAutoSaveSection => "Automatisches Speichern",
         Msg::PrefPanelGitSection => "Sicherung und Synchronisierung",
@@ -8159,6 +8206,15 @@ fn es(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "Tema",
         Msg::PrefPanelLanguageSection => "Idioma",
         Msg::PrefPanelOtherSection => "Otro",
+        Msg::PrefPanelStartupSection => "Inicio",
+        Msg::PrefPanelStartupRestore => "Restaurar la sesión anterior",
+        Msg::PrefPanelStartupBlank => "Documento en blanco",
+        Msg::PrefPanelStartupFile => "Abrir un archivo específico…",
+        Msg::PrefPanelStartupFolder => "Abrir una carpeta específica…",
+        Msg::PrefPanelStartupHint => "Los cambios se aplicarán la próxima vez que inicies Markion.",
+        Msg::StatusConfiguredStartupUnavailable => {
+            "La ruta de inicio no está disponible. Comprueba la selección en Preferencias → General."
+        }
         Msg::PrefPanelTypographySection => "Tipografía del documento",
         Msg::PrefPanelAutoSaveSection => "Autoguardado",
         Msg::PrefPanelGitSection => "Copia y sincronización",
@@ -8863,6 +8919,15 @@ fn zh(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "主题",
         Msg::PrefPanelLanguageSection => "语言",
         Msg::PrefPanelOtherSection => "其他",
+        Msg::PrefPanelStartupSection => "启动",
+        Msg::PrefPanelStartupRestore => "恢复上次会话",
+        Msg::PrefPanelStartupBlank => "新建空白文档",
+        Msg::PrefPanelStartupFile => "打开指定文件…",
+        Msg::PrefPanelStartupFolder => "打开指定文件夹…",
+        Msg::PrefPanelStartupHint => "更改将在下次启动 Markion 时生效。",
+        Msg::StatusConfiguredStartupUnavailable => {
+            "启动路径不可用。请在「偏好设置 → 通用」中检查选择。"
+        }
         Msg::PrefPanelTypographySection => "文档排版",
         Msg::PrefPanelAutoSaveSection => "自动保存",
         Msg::PrefPanelGitSection => "备份与同步",
@@ -9561,6 +9626,15 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::PrefPanelThemeSection => "佈景主題",
         Msg::PrefPanelLanguageSection => "語言",
         Msg::PrefPanelOtherSection => "其他",
+        Msg::PrefPanelStartupSection => "啟動",
+        Msg::PrefPanelStartupRestore => "還原上次工作階段",
+        Msg::PrefPanelStartupBlank => "新增空白文件",
+        Msg::PrefPanelStartupFile => "開啟指定檔案…",
+        Msg::PrefPanelStartupFolder => "開啟指定資料夾…",
+        Msg::PrefPanelStartupHint => "變更將在下次啟動 Markion 時生效。",
+        Msg::StatusConfiguredStartupUnavailable => {
+            "啟動路徑無法使用。請在「偏好設定 → 一般」中檢查選擇。"
+        }
         Msg::PrefPanelTypographySection => "文件排版",
         Msg::PrefPanelAutoSaveSection => "自動儲存",
         Msg::PrefPanelGitSection => "備份與同步",
@@ -10871,6 +10945,13 @@ mod tests {
             Msg::PrefPanelThemeSection,
             Msg::PrefPanelLanguageSection,
             Msg::PrefPanelOtherSection,
+            Msg::PrefPanelStartupSection,
+            Msg::PrefPanelStartupRestore,
+            Msg::PrefPanelStartupBlank,
+            Msg::PrefPanelStartupFile,
+            Msg::PrefPanelStartupFolder,
+            Msg::PrefPanelStartupHint,
+            Msg::StatusConfiguredStartupUnavailable,
             Msg::PrefPanelTypographySection,
             Msg::PrefPanelAutoSaveSection,
             Msg::PrefPanelGitSection,

@@ -4578,6 +4578,7 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         app.preferences_path = config_dir.path().join("config.toml");
         app.stable_visual_inline = true;
         app.selection_toolbar_enabled = true;
+        app.startup = StartupBehavior::OpenFolder(Some(config_dir.path().to_owned()));
         app.set_punctuation_adjacent_bold(false);
         app.compact_interface = false;
         app.compact_translucency = false;
@@ -4602,6 +4603,11 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
     app.update(cx, |app, _| {
         assert!(!app.stable_visual_inline);
         assert!(!app.selection_toolbar_enabled);
+        assert_eq!(app.startup, StartupBehavior::RestoreSession);
+        assert_eq!(
+            load_app_preferences(&app.preferences_path).unwrap().startup,
+            StartupBehavior::RestoreSession
+        );
         assert!(
             !load_app_preferences(&app.preferences_path)
                 .unwrap()
@@ -19164,6 +19170,168 @@ fn cli_open_intent_disables_session_restore() {
     assert!(!should_restore_session(&StartupOpenIntent::Folder(
         PathBuf::from("notes")
     )));
+}
+
+#[gpui::test]
+fn startup_preference_opens_only_the_effective_target(cx: &mut TestAppContext) {
+    let directory = tempfile::tempdir().unwrap();
+    let prior_workspace = directory.path().join("previous");
+    fs::create_dir(&prior_workspace).unwrap();
+    let prior_file = prior_workspace.join("previous.md");
+    fs::write(&prior_file, "previous session").unwrap();
+    let chosen_workspace = directory.path().join("chosen");
+    fs::create_dir(&chosen_workspace).unwrap();
+    let chosen_file = chosen_workspace.join("daily.txt");
+    fs::write(&chosen_file, "configured file").unwrap();
+    let session = SessionState {
+        workspace_root: Some(prior_workspace.clone()),
+        open_files: vec![prior_file.clone()],
+        active_file: Some(prior_file.clone()),
+        recent_files: vec![prior_file.clone()],
+        ..SessionState::default()
+    };
+    for (startup, cli, expected_file, expected_root) in [
+        (
+            StartupBehavior::RestoreSession,
+            StartupOpenIntent::None,
+            Some(&prior_file),
+            Some(&prior_workspace),
+        ),
+        (StartupBehavior::Blank, StartupOpenIntent::None, None, None),
+        (
+            StartupBehavior::OpenFile(Some(chosen_file.clone())),
+            StartupOpenIntent::None,
+            Some(&chosen_file),
+            Some(&chosen_workspace),
+        ),
+        (
+            StartupBehavior::OpenFolder(Some(chosen_workspace.clone())),
+            StartupOpenIntent::None,
+            None,
+            Some(&chosen_workspace),
+        ),
+        (
+            StartupBehavior::OpenFolder(Some(chosen_workspace.clone())),
+            StartupOpenIntent::File(prior_file.clone()),
+            Some(&prior_file),
+            Some(&prior_workspace),
+        ),
+        (
+            StartupBehavior::OpenFile(Some(chosen_file.clone())),
+            StartupOpenIntent::Folder(prior_workspace.clone()),
+            None,
+            Some(&prior_workspace),
+        ),
+    ] {
+        let intent = cli.with_preference(&startup);
+        let preferences = AppPreferences {
+            startup,
+            ..AppPreferences::default()
+        };
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            MarkionApp::from_startup_state(preferences, session.clone(), cx)
+        });
+        app.update(cx, |app, cx| {
+            app.apply_launch_layout(&intent);
+            app.apply_startup_open_intent(intent.clone(), cx);
+            app.restore_session_on_startup(&intent, cx);
+        });
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert_eq!(app.tabs.len(), 1, "{intent:?}");
+            assert_eq!(
+                app.active_tab().path(),
+                expected_file.map(PathBuf::as_path),
+                "{intent:?}"
+            );
+            if expected_file.is_none() {
+                assert_eq!(app.active_tab().document.text(), "");
+            }
+            assert_eq!(
+                app.file_tree.as_ref().map(|tree| tree.root.clone()),
+                expected_root.map(|root| comparable_document_path(root)),
+                "{intent:?}"
+            );
+            assert!(
+                app.session
+                    .recent_files
+                    .contains(&comparable_document_path(&prior_file))
+            );
+        });
+    }
+}
+
+#[gpui::test]
+fn startup_preference_unavailable_target_keeps_blank_draft(cx: &mut TestAppContext) {
+    let directory = tempfile::tempdir().unwrap();
+    let wrong_kind = directory.path().join("directory.md");
+    fs::create_dir(&wrong_kind).unwrap();
+    let unsupported = directory.path().join("image.png");
+    fs::write(&unsupported, b"").unwrap();
+    for startup in [
+        StartupBehavior::OpenFile(None),
+        StartupBehavior::OpenFile(Some(unsupported)),
+        StartupBehavior::OpenFile(Some(directory.path().join("missing.md"))),
+        StartupBehavior::OpenFile(Some(wrong_kind)),
+        StartupBehavior::OpenFolder(Some(directory.path().join("missing"))),
+    ] {
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        app.update(cx, |app, cx| {
+            app.startup = startup.clone();
+            app.session.workspace_root = Some(directory.path().to_owned());
+            let intent = StartupOpenIntent::None.with_preference(&app.startup);
+            app.apply_launch_layout(&intent);
+            app.apply_startup_open_intent(intent.clone(), cx);
+            app.restore_session_on_startup(&intent, cx);
+        });
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert_eq!(app.startup, startup);
+            assert_eq!(app.active_tab().document.text(), "");
+            assert!(app.active_tab().path().is_none());
+            assert!(app.file_tree.is_none());
+            assert!(!app.sidebar_visible);
+            let status = app.status.as_ref();
+            assert!(
+                status == app.tr(Msg::StatusConfiguredStartupUnavailable)
+                    || [Msg::StatusOpenFailed, Msg::StatusOpenFolderFailed]
+                        .into_iter()
+                        .any(|msg| {
+                            status.starts_with(app.tr(msg).split("{0}").next().unwrap())
+                        }),
+                "{status}"
+            );
+        });
+    }
+}
+
+#[gpui::test]
+fn startup_preference_picker_persists_only_valid_selection(cx: &mut TestAppContext) {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("每日笔记.md");
+    fs::write(&path, "# Daily note").unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    app.update(cx, |app, cx| {
+        app.preferences_path = directory.path().join("config.toml");
+        app.set_startup_behavior(StartupBehavior::Blank, cx);
+        app.apply_startup_path_selection(None, true, cx);
+        app.apply_startup_path_selection(Some(directory.path().join("image.png")), true, cx);
+        assert_eq!(app.startup, StartupBehavior::Blank);
+        app.apply_startup_path_selection(Some(path.clone()), true, cx);
+        app.apply_startup_path_selection(None, false, cx);
+        assert_eq!(
+            load_app_preferences(&app.preferences_path).unwrap().startup,
+            StartupBehavior::OpenFile(Some(path))
+        );
+        app.apply_startup_path_selection(Some(directory.path().to_owned()), false, cx);
+        assert_eq!(
+            load_app_preferences(&app.preferences_path).unwrap().startup,
+            StartupBehavior::OpenFolder(Some(directory.path().to_owned()))
+        );
+        assert_eq!(app.tabs.len(), 1);
+        assert!(app.active_tab().path().is_none());
+        assert!(app.file_tree.is_none());
+    });
 }
 
 #[test]
