@@ -157,7 +157,7 @@ git tag -a vX.Y.Z -m "Release Markion vX.Y.Z"
 git push origin main vX.Y.Z
 ```
 
-The push starts two packaging workflows: one for `main` and one for the tag. The tag run is the authoritative publication run because only a `v*` ref executes the `Publish GitHub Release` job.
+The push starts two packaging runs, one for `main` and one for the tag. Only the `v*` tag push can publish the GitHub Release. The tag run calls the same quality workflow used for pull requests and checks the exact commit used to build the release. A manually dispatched signing rehearsal builds and verifies packages without publishing. A dispatch with `mirror_tag` repairs the OSS mirror using assets from the existing GitHub Release.
 
 ## 6. Monitor the tag workflow
 
@@ -170,6 +170,7 @@ gh run watch <tag-run-id> --exit-status --interval 15
 
 All of these jobs must succeed:
 
+- Check tagged commit quality. The shared repository gate runs formatting, Clippy, all workspace tests, pinned MarkNice bundle verification, and strict OpenSpec validation. Both GitHub publication and the tag's OSS mirror upload require this job to succeed.
 - Build and package on `windows-latest`.
 - Build and package on `macos-latest` (arm64 native).
 - Build and package on `macos-latest` (cross-compiled `x86_64-apple-darwin`). Both tag jobs log `macOS signing mode: developer-id; notarize: true` and verify the Developer ID signatures and stapled notarization tickets on the final DMG and its mounted app before upload.

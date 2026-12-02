@@ -1,8 +1,8 @@
 name: release
 
 # Native builds are required because gpui uses each operating system's GPU
-# backend. Main and pull-request builds verify packaging; v* tags also publish
-# the generated installers as a GitHub Release.
+# backend. Main and pull-request builds verify packaging. A v* tag push also
+# runs the quality gate before publishing installers.
 on:
   push:
     branches: [main]
@@ -25,6 +25,13 @@ env:
   MACOS_RELEASE_SIGNING: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch' }}
 
 jobs:
+  quality:
+    name: Check tagged commit quality
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/quality.yml
+    permissions:
+      contents: read
+
   build:
     name: Build & package (${{ matrix.os }})
     if: github.event_name != 'workflow_dispatch' || inputs.mirror_tag == ''
@@ -440,7 +447,7 @@ jobs:
   prepare-update:
     name: Sign updater installers and build metadata
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -595,8 +602,8 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    needs: [build, appimage-smoke, macos-smoke, prepare-update]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [quality, build, appimage-smoke, macos-smoke, prepare-update]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -643,7 +650,7 @@ jobs:
   # and system_package URL rewritten to the OSS host, so each distribution
   # channel serves self-consistent manifest/package pairs with identical signatures.
   # Independent of the `release` job: a GitHub Release failure does not block
-  # the mirror, and vice versa. Runs only on `v*` tags.
+  # the mirror, and vice versa. Runs on `v*` tag pushes and manual repairs.
   #
   # The upload uses direct OSS REST PUTs signed with HMAC-SHA1 (curl + openssl,
   # both preinstalled on ubuntu runners) instead of a third-party action: the
@@ -653,12 +660,13 @@ jobs:
   # 200, so a "successful" job always means the mirror actually works.
   mirror-oss:
     name: Mirror installers to Aliyun OSS
-    needs: [build, appimage-smoke, macos-smoke, prepare-update]
+    needs: [quality, build, appimage-smoke, macos-smoke, prepare-update]
     if: >-
       ${{
-        always() &&
+        !cancelled() &&
         (
-          (startsWith(github.ref, 'refs/tags/v') &&
+          (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
+            needs.quality.result == 'success' &&
             needs.build.result == 'success' &&
             needs.appimage-smoke.result == 'success' &&
             needs.macos-smoke.result == 'success' &&
@@ -673,7 +681,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.mirror_tag || github.ref }}
+          # An empty input leaves checkout pinned to the tag push's commit.
+          ref: ${{ inputs.mirror_tag }}
 
       - name: Derive release tag and version
         shell: bash
@@ -688,7 +697,7 @@ jobs:
           echo "VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
 
       - name: Download all artifacts
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push'
         uses: actions/download-artifact@v4
         with:
           path: dist

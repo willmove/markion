@@ -24,8 +24,13 @@ fn scrollbar_visual_state_transitions_and_interruptible_animation() {
     assert!(state.set_tier(ScrollbarVisualTier::Subtle, t0));
     let mid_show = state.sample(t0 + SCROLLBAR_SHOW_DURATION / 2);
     assert!(mid_show.animating);
-    assert!(mid_show.width > PANE_SCROLLBAR_HIDDEN_WIDTH && mid_show.width < PANE_SCROLLBAR_IDLE_WIDTH);
-    assert!(mid_show.alpha > PANE_SCROLLBAR_HIDDEN_ALPHA && mid_show.alpha < PANE_SCROLLBAR_SUBTLE_ALPHA);
+    assert!(
+        mid_show.width > PANE_SCROLLBAR_HIDDEN_WIDTH && mid_show.width < PANE_SCROLLBAR_IDLE_WIDTH
+    );
+    assert!(
+        mid_show.alpha > PANE_SCROLLBAR_HIDDEN_ALPHA
+            && mid_show.alpha < PANE_SCROLLBAR_SUBTLE_ALPHA
+    );
 
     let settled_subtle = state.sample(t0 + SCROLLBAR_SHOW_DURATION);
     assert!(!settled_subtle.animating);
@@ -37,8 +42,14 @@ fn scrollbar_visual_state_transitions_and_interruptible_animation() {
     assert!(state.set_tier(ScrollbarVisualTier::Expanded, t1));
     let mid_expand = state.sample(t1 + SCROLLBAR_SHOW_DURATION / 2);
     assert!(mid_expand.animating);
-    assert!(mid_expand.width > PANE_SCROLLBAR_IDLE_WIDTH && mid_expand.width < PANE_SCROLLBAR_HOVER_WIDTH);
-    assert!(mid_expand.alpha > PANE_SCROLLBAR_SUBTLE_ALPHA && mid_expand.alpha < PANE_SCROLLBAR_HOVER_ALPHA);
+    assert!(
+        mid_expand.width > PANE_SCROLLBAR_IDLE_WIDTH
+            && mid_expand.width < PANE_SCROLLBAR_HOVER_WIDTH
+    );
+    assert!(
+        mid_expand.alpha > PANE_SCROLLBAR_SUBTLE_ALPHA
+            && mid_expand.alpha < PANE_SCROLLBAR_HOVER_ALPHA
+    );
 
     // Interrupt mid-expansion back to Hidden: starts from the current mid-flight sample without jump.
     let t2 = t1 + SCROLLBAR_SHOW_DURATION / 2;
@@ -70,7 +81,9 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     let root = PathBuf::from("/tmp/markion-overlay-scrollbar-test");
     let mut markdown = String::new();
     for index in 0..80 {
-        markdown.push_str(&format!("# Heading {index}\n\nParagraph content for section {index}.\n\n"));
+        markdown.push_str(&format!(
+            "# Heading {index}\n\nParagraph content for section {index}.\n\n"
+        ));
     }
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
@@ -95,10 +108,23 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
 
     // All overflowing panes stay hidden at rest when the pointer is not hovering.
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::FileTree), ScrollbarVisualTier::Hidden);
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Hidden);
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Outline), ScrollbarVisualTier::Hidden);
-        assert_eq!(app.scrollbar_sample(PaneScrollTarget::FileTree, Instant::now()).alpha, 0.);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::FileTree),
+            ScrollbarVisualTier::Hidden
+        );
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Hidden
+        );
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Outline),
+            ScrollbarVisualTier::Hidden
+        );
+        assert_eq!(
+            app.scrollbar_sample(PaneScrollTarget::FileTree, Instant::now())
+                .alpha,
+            0.
+        );
     });
 
     let (files_bounds, visual_bounds, outline_bounds) = app.update(cx, |app, _| {
@@ -120,9 +146,18 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     );
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::FileTree), ScrollbarVisualTier::Subtle);
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Hidden);
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Outline), ScrollbarVisualTier::Hidden);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::FileTree),
+            ScrollbarVisualTier::Subtle
+        );
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Hidden
+        );
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Outline),
+            ScrollbarVisualTier::Hidden
+        );
     });
 
     // Hover Files right-side scrollbar gutter -> expands width and prominence.
@@ -134,7 +169,10 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     );
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::FileTree), ScrollbarVisualTier::Expanded);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::FileTree),
+            ScrollbarVisualTier::Expanded
+        );
     });
 
     // Grab and drag the Files thumb horizontally outside the sidebar -> holds Dragging and scrolls.
@@ -146,7 +184,10 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     );
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::FileTree), ScrollbarVisualTier::Dragging);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::FileTree),
+            ScrollbarVisualTier::Dragging
+        );
     });
     cx.simulate_event(MouseMoveEvent {
         position: point(visual_bounds.center().x, files_bounds.center().y),
@@ -155,7 +196,10 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     });
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::FileTree), ScrollbarVisualTier::Dragging);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::FileTree),
+            ScrollbarVisualTier::Dragging
+        );
         assert!(app.file_tree_scroll.offset().y < px(0.));
     });
     cx.simulate_event(MouseUpEvent {
@@ -166,14 +210,20 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     });
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::FileTree), ScrollbarVisualTier::Hidden);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::FileTree),
+            ScrollbarVisualTier::Hidden
+        );
     });
 
     // Hover main Visual Edit pane, then its right-edge track, then move to right Outline pane.
     cx.simulate_mouse_move(visual_bounds.center(), None, Modifiers::none());
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Subtle);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Subtle
+        );
     });
     let visual_track = cx
         .debug_bounds("visual-pane-scrollbar")
@@ -182,14 +232,23 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     cx.simulate_mouse_move(visual_track.center(), None, Modifiers::none());
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Expanded);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Expanded
+        );
     });
 
     cx.simulate_mouse_move(outline_bounds.center(), None, Modifiers::none());
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Hidden);
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Outline), ScrollbarVisualTier::Subtle);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Hidden
+        );
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Outline),
+            ScrollbarVisualTier::Subtle
+        );
     });
     cx.simulate_mouse_move(
         point(outline_bounds.right() - px(4.), outline_bounds.center().y),
@@ -198,7 +257,10 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     );
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Outline), ScrollbarVisualTier::Expanded);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Outline),
+            ScrollbarVisualTier::Expanded
+        );
     });
 
     // Leaving the window hides any hovered scrollbar cleanly.
@@ -209,9 +271,18 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     });
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::FileTree), ScrollbarVisualTier::Hidden);
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Hidden);
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Outline), ScrollbarVisualTier::Hidden);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::FileTree),
+            ScrollbarVisualTier::Hidden
+        );
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Hidden
+        );
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Outline),
+            ScrollbarVisualTier::Hidden
+        );
     });
 }
 
@@ -219,7 +290,9 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
 fn overlay_scrollbar_hides_when_modal_occludes_hovered_pane(cx: &mut TestAppContext) {
     let mut markdown = String::new();
     for index in 0..80 {
-        markdown.push_str(&format!("# Section {index}\n\nBody text for section {index}.\n\n"));
+        markdown.push_str(&format!(
+            "# Section {index}\n\nBody text for section {index}.\n\n"
+        ));
     }
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
@@ -238,22 +311,30 @@ fn overlay_scrollbar_hides_when_modal_occludes_hovered_pane(cx: &mut TestAppCont
     app.update(cx, |_, cx| cx.notify());
     cx.run_until_parked();
 
-    let visual_bounds = app.update(cx, |app, _| {
-        app.active_tab().visual_list.viewport_bounds()
-    });
+    let visual_bounds = app.update(cx, |app, _| app.active_tab().visual_list.viewport_bounds());
     cx.simulate_mouse_move(visual_bounds.center(), None, Modifiers::none());
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Subtle);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Subtle
+        );
     });
 
     // Open Preferences modal directly over the cursor without moving the pointer.
     cx.dispatch_action(ShowPreferences);
     cx.run_until_parked();
     // Moving the pointer on the modal verifies occlusion hides the pane scrollbar behind it.
-    cx.simulate_mouse_move(visual_bounds.center() + point(px(1.), px(0.)), None, Modifiers::none());
+    cx.simulate_mouse_move(
+        visual_bounds.center() + point(px(1.), px(0.)),
+        None,
+        Modifiers::none(),
+    );
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.scrollbar_tier(PaneScrollTarget::Visual), ScrollbarVisualTier::Hidden);
+        assert_eq!(
+            app.scrollbar_tier(PaneScrollTarget::Visual),
+            ScrollbarVisualTier::Hidden
+        );
     });
 }

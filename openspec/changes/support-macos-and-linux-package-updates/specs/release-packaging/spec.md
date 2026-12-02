@@ -8,7 +8,7 @@
 ### Requirement: Tagged releases SHALL be mirrored to Aliyun OSS
 Upon successful completion of the per-platform `build` jobs, including pacman packaging and installation verification, for a `v*` tag, the release workflow SHALL run a `mirror-oss` job that downloads the per-platform packaging artifacts, computes a SHA-256 digest for each installer package and macOS updater archive, generates a `manifest.json` describing the release, and uploads the Windows NSIS installer, Windows portable `.zip`, macOS DMGs, macOS `.app.tar.gz` updater archives, Linux DEB, Linux RPM, Linux AppImage, Linux pacman `.pkg.tar.zst`, all updater `.sig` files, the OSS-hosted `update.json`, `packager.toml`, `manifest.json`, and `sha256sums.txt` to a stable `${OSS_PREFIX}/latest/` path on the configured Aliyun OSS Bucket. The OSS endpoint, Bucket name, AccessKey ID, and AccessKey Secret SHALL come from repository secrets and SHALL NOT appear in the repository, the workflow file, or any OpenSpec artifact. The `mirror-oss` job SHALL depend on the native build jobs, including their pacman packaging and installation verification, and SHALL NOT depend on the `Publish GitHub Release` job; a failure of either job SHALL NOT prevent the other from running. A failure of the `mirror-oss` job SHALL be treated as an incomplete release requiring correction, even if the GitHub Release has already been published. The mirror SHALL overwrite any previous `${OSS_PREFIX}/latest/` objects so that the URL is a stable pointer to the newest release; per-tag history is retained only on GitHub Releases, not on OSS. The mirrored installers and updater archives SHALL be byte-for-byte copies of the GitHub Release assets and SHALL NOT be code-signed or otherwise modified by the mirror step.
 
-#### Scenario: Tagged release mirrors installers, updater archives, config, and manifest to OSS
+#### Scenario: Tagged release mirrors installers, config, and manifest to OSS
 - **WHEN** a `v*` tag is pushed and all native build jobs, including pacman packaging and installation verification, succeed
 - **THEN** the `mirror-oss` job runs, downloads the packaging artifacts, and uploads the Windows NSIS installer, Windows portable `.zip`, macOS DMGs, macOS `.app.tar.gz` updater archives, Linux DEB, Linux RPM, Linux AppImage, Linux pacman `.pkg.tar.zst`, all updater `.sig` files, the OSS `update.json`, `packager.toml`, `manifest.json`, and `sha256sums.txt` to `${OSS_PREFIX}/latest/` on the configured OSS Bucket
 - **AND** each file's OSS object key preserves its original filename under the `latest/` prefix
@@ -37,6 +37,10 @@ Upon successful completion of the per-platform `build` jobs, including pacman pa
 - **WHEN** the `mirror-oss` job generates `manifest.json`
 - **THEN** the manifest contains the release version (without the leading `v`), the tag name, an ISO-8601 publication timestamp, and a map from platform identifier (`windows-x86_64`, `windows-x86_64-portable`, `macos-aarch64`, `macos-x86_64`, `macos-aarch64-updater`, `macos-x86_64-updater`, `linux-amd64`, `linux-rpm`, `linux-appimage`, `linux-arch-x86_64`) to the package filename
 - **AND** the manifest remains available as mirror metadata without being required for the initial in-app update-check verification
+
+#### Scenario: Mirror repair includes the pacman package
+- **WHEN** a maintainer repairs the OSS mirror for an existing release that contains a pacman package
+- **THEN** the repair downloads, uploads, checksums and verifies that package together with all existing packages and metadata
 
 #### Scenario: Mirror repair remains compatible with historical releases
 - **WHEN** a maintainer repairs the OSS mirror for a historical release that lacks newer package or updater archive assets
@@ -159,7 +163,13 @@ On Linux x86_64 browser-download paths, an AppImage launch SHALL retain the AppI
 ### Requirement: Tagged releases SHALL publish authenticated cross-platform updater metadata
 For every stable `v*` release, the publication pipeline SHALL package each verified macOS `.app` (`aarch64` and `x86_64`) into a `.app.tar.gz` updater archive, create a cargo-packager Minisign signature for all seven updatable packages (Windows x86_64 NSIS installer, Linux x86_64 AppImage, macOS `aarch64` `.app.tar.gz`, macOS `x86_64` `.app.tar.gz`, Linux amd64 DEB, Linux x86_64 RPM, and Linux x86_64 pacman `.pkg.tar.zst`), verify every signature against the public key, and publish a backwards-compatible `update.json` containing the release version, `platforms` entries (`windows-x86_64`, `linux-x86_64`, `macos-aarch64`, `macos-x86_64` with formats `nsis`, `appimage`, `app`), and `system_packages` entries (`linux-x86_64-deb`, `linux-x86_64-rpm`, `linux-x86_64-pacman` with formats `deb`, `rpm`, `pacman`). The updater archives, all `.sig` files, and `update.json` SHALL be attached to the GitHub Release and mirrored beside the installers under the Aliyun OSS `latest/` prefix, with each channel's manifest variant naming the packages hosted on that channel so the manifest, package, and signature stay self-consistent per host. The signing private key and password SHALL come from repository secrets, the corresponding public key SHALL be embedded only in tagged Windows, macOS, and Linux application builds, and no private signing material SHALL be written to repository files or build artifacts. Updater signing SHALL be treated as payload authentication and SHALL NOT be represented as Windows Authenticode signing or Linux package-manager GPG signing.
 
-#### Scenario: Tagged release publishes authenticated metadata for all supported platforms
+#### Scenario: Tagged Windows installer receives updater metadata
+- **WHEN** a stable `v*` release packages the Windows x86_64 NSIS installer
+- **THEN** the pipeline signs that exact installer with the configured updater private key
+- **AND** publishes its `.sig` file and an updater-compatible `update.json` to both the GitHub Release and Aliyun OSS
+- **AND** each channel's manifest directs Windows x86_64 clients to the signed installer on that same distribution host
+
+#### Scenario: Tagged installers receive updater metadata
 - **WHEN** a stable `v*` release completes all native builds
 - **THEN** the pipeline packages verified macOS `.app.tar.gz` archives for `aarch64` and `x86_64`, signs all seven updatable packages with the configured updater private key, verifies every `.sig` with `minisign -Vm`, and publishes `update.json` with `platforms` and `system_packages` entries to both GitHub Release and Aliyun OSS
 - **AND** `update.json` remains deserializable by existing `cargo-packager-updater` 0.2.3 clients
@@ -179,12 +189,12 @@ For every stable `v*` release, the publication pipeline SHALL package each verif
 ### Requirement: Updater manifest variants SHALL name their own distribution host
 For every stable `v*` release, the publication pipeline SHALL produce two updater manifests for the same signed release packages: the manifest attached to the GitHub Release SHALL name the GitHub asset URLs as the download URLs across both `platforms` and `system_packages`, and the manifest mirrored to Aliyun OSS SHALL name the OSS object URLs across both `platforms` and `system_packages`. Both variants SHALL carry the same release `version`, the same `format` values, and byte-identical `signature` content for every entry, because the signed packages are byte-for-byte identical on both hosts. A variant SHALL NOT be published to the other host: the pipeline and the release procedure SHALL verify that every URL in each published manifest names its own distribution host and that both variants report the tag version.
 
-#### Scenario: GitHub Release manifest names the GitHub assets
+#### Scenario: GitHub Release manifest names the GitHub asset
 - **WHEN** the `prepare-update` job publishes updater metadata for a stable `v*` release
 - **THEN** every `platforms` and `system_packages` entry in the GitHub Release `update.json` points to its corresponding GitHub Release asset URL
 - **AND** each signature matches the `.sig` published beside that asset
 
-#### Scenario: OSS manifest names the OSS objects
+#### Scenario: OSS manifest names the OSS object
 - **WHEN** the `mirror-oss` job uploads updater metadata for a stable `v*` release
 - **THEN** every `platforms` and `system_packages` entry in the mirrored `update.json` points to its corresponding object under the OSS `latest/` prefix
 - **AND** every signature is identical to the GitHub manifest's signature

@@ -147,7 +147,11 @@ fn desired_tier(pane_hovered: bool, track_hovered: bool, dragging: bool) -> Scro
 }
 
 impl MarkionApp {
-    pub(super) fn scrollbar_sample(&self, target: PaneScrollTarget, now: Instant) -> ScrollbarSample {
+    pub(super) fn scrollbar_sample(
+        &self,
+        target: PaneScrollTarget,
+        now: Instant,
+    ) -> ScrollbarSample {
         self.pane_scrollbars
             .get(&target)
             .map(|state| state.sample(now))
@@ -285,7 +289,9 @@ impl OverlayScrollBackend {
     fn max_scroll(&self) -> Pixels {
         match self {
             Self::Handle(handle) => handle.max_offset().height.max(px(0.)),
-            Self::List { list_state, .. } => list_state.max_offset_for_scrollbar().height.max(px(0.)),
+            Self::List { list_state, .. } => {
+                list_state.max_offset_for_scrollbar().height.max(px(0.))
+            }
         }
     }
 
@@ -386,13 +392,9 @@ fn overlay_scrollbar_view(
                             viewport_bounds.top().min(track_bounds.top()),
                         ),
                         size: size(
-                            viewport_bounds
-                                .right()
-                                .max(track_bounds.right())
+                            viewport_bounds.right().max(track_bounds.right())
                                 - viewport_bounds.left().min(track_bounds.left()),
-                            viewport_bounds
-                                .bottom()
-                                .max(track_bounds.bottom())
+                            viewport_bounds.bottom().max(track_bounds.bottom())
                                 - viewport_bounds.top().min(track_bounds.top()),
                         ),
                     };
@@ -403,13 +405,14 @@ fn overlay_scrollbar_view(
                         origin: point(track_bounds.left(), viewport_bounds.top() + thumb_top),
                         size: size(track_bounds.size.width, thumb_height),
                     };
-                    let thumb_hitbox = window.insert_hitbox(
-                        thumb_hit_bounds,
-                        HitboxBehavior::BlockMouseExceptScroll,
-                    );
+                    let thumb_hitbox = window
+                        .insert_hitbox(thumb_hit_bounds, HitboxBehavior::BlockMouseExceptScroll);
                     (pane_hitbox, track_hitbox, thumb_hitbox, thumb_hit_bounds)
                 },
-                move |track_bounds, (pane_hitbox, track_hitbox, thumb_hitbox, thumb_hit_bounds), window, cx| {
+                move |track_bounds,
+                      (pane_hitbox, track_hitbox, thumb_hitbox, thumb_hit_bounds),
+                      window,
+                      cx| {
                     window.set_cursor_style(CursorStyle::Arrow, &thumb_hitbox);
 
                     let now = Instant::now();
@@ -545,9 +548,9 @@ fn overlay_scrollbar_view(
                                     return;
                                 }
                                 let content_height = viewport_height + max_scroll;
-                                let thumb_height =
-                                    (track_height * (viewport_height / content_height))
-                                        .clamp(px(PANE_SCROLLBAR_MIN_THUMB_HEIGHT), track_height);
+                                let thumb_height = (track_height
+                                    * (viewport_height / content_height))
+                                    .clamp(px(PANE_SCROLLBAR_MIN_THUMB_HEIGHT), track_height);
                                 let thumb_travel = (track_height - thumb_height).max(px(0.));
                                 if thumb_travel <= px(0.) {
                                     return;
