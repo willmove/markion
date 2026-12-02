@@ -32,17 +32,17 @@
 
 ## 下载，即刻开始
 
-| 平台 | v0.7.0 下载 |
+| 平台 | v0.7.1 下载 |
 | --- | --- |
-| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.0/markion-0.7.0-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.1/markion-0.7.1-1-x86_64.pkg.tar.zst) |
 
 [全部版本与资源校验信息](https://github.com/willmove/markion/releases)
 
 - **Windows：**运行安装程序或解压 ZIP。暂未提供 Authenticode 签名，SmartScreen 可能需要选择**更多信息 → 仍要运行**。
 - **macOS：**下载与芯片对应的 Apple Silicon 或 Intel DMG，打开后将 Markion 拖入「应用程序」，双击即可启动。两个安装包均已通过 Developer ID 签名和 Apple 公证。[首次启动说明](docs/user-guide.md#安装)。
-- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.7.0-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
+- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.7.1-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
 
 打开任意 Markdown 文件或文件夹即可写作，也可以在应用内通过**帮助 → 示例与模板**直接浏览并试用示例。若直接从磁盘打开内置样例目录，请**先复制整个 examples 文件夹及其中的图片再编辑**。[上手与模板](assets/examples/README.md)。
 
@@ -82,7 +82,7 @@
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-另一轮 1 MiB 文档的 **1080 次系统按键**实测中，应用输入回调 → 光标 paint 为 **P50 26.63 ms / P95 33.14 ms**，不含硬件/系统输入传输与 GPU 呈现。这些是既有记录，不是 v0.7.0 的重新跑分或竞品排名。[测试方法、原始数据与复现命令](docs/performance.md)。
+另一轮 1 MiB 文档的 **1080 次系统按键**实测中，应用输入回调 → 光标 paint 为 **P50 26.63 ms / P95 33.14 ms**，不含硬件/系统输入传输与 GPU 呈现。这些数据记录于 v0.7.1 发布前。[测试方法、原始数据与复现命令](docs/performance.md)。
 
 ## 开始前了解这些
 
@@ -91,21 +91,21 @@
 - 原生窗口标题栏在 Markion 品牌后显示当前文件名。Windows 安装版、已安装的 macOS `.app`、Linux AppImage 以及 Linux DEB/RPM/pacman（通过 `pkexec` 提权）均支持 Minisign 验证的应用内更新；其余场景回退浏览器下载。更新验证与操作系统代码签名不同。
 - **8 种 README 与 8 种界面语言**：英语、简体/繁體中文、日语、韩语、法语、德语和西班牙语，可在**首选项 → 常规**中随时切换。
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a>
 
 ## 近期更新
 
-最新正式版本 **v0.7.0** 的主要更新：
+最新正式版本 **v0.7.1** 的主要更新：
 
 | 亮点 | 带来的改变 |
 | --- | --- |
-| **更清爽的紧凑工作区** | 未明确保存布局选择时默认使用紧凑模式。菜单、标签页、侧栏控件、大纲与首选项共享精简一行；柔和衔接的标签页和 macOS 半透明标题栏/面板减少视觉干扰。 |
-| **更快开始写作** | 空白草稿可直接输入并进入示例画廊/导览；打开单文件时可隐藏文件树；会话恢复优先显示活动标签页，其余标签页按保存顺序异步加载。 |
-| **Mermaid 图表适配与放大** | 图表适配文档栏宽，悬停放大镜打开可滚动大图；按视口渲染并优先保留可见缓存，避免图表在内存压力下闪回加载状态。 |
-| **行内编辑更可控** | 标点附近粗体默认启用，选区格式工具栏按需启用并跟随选区；修复独立显示公式插入和多字节字符旁星号输入崩溃。 |
-| **多语言示例与 Linux 改进** | 内置指南/模板覆盖全部 8 种界面语言；Ubuntu 正确关联运行窗口与 Markion 图标，Linux 中文等文字的斜体/倾斜样式通过字体回退与合成倾斜保持可读。 |
+| **启动与标签页** | 在「首选项 → 常规」选择应用启动时打开的内容，或双击标签栏空白处新建空白标签页。 |
+| **界面缩放与可读性** | 窗口内容可在 80%–150% 之间缩放。空白草稿提示贴合正文栏，GitHub Dark 激活控件对比度更高，未保存更改对话框跟随当前主题。 |
+| **Mermaid 与可视化编辑** | 可拖动放大的图表。通过右键菜单的链接图标编辑链接，切换嵌套列表项样式，结构编辑后可继续使用退格或 Delete。 |
+| **Linux 桌面** | 半透明效果适配合成器，窗格滚动条在悬停时显示。 |
+| **应用内签名更新** | macOS 和 Linux DEB/RPM/pacman 用户手动安装 v0.7.1 后，即可在应用内升级到后续版本。Linux 系统包通过 `pkexec` 安装。 |
 
-[v0.7.0 完整发布说明](docs/release-notes/release-notes-v0.7.0.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
+[v0.7.1 完整发布说明](docs/release-notes/release-notes-v0.7.1.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
 
 ## 构建与贡献
 

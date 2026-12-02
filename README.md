@@ -34,17 +34,17 @@
 
 ## Download and start writing
 
-| Platform | v0.7.0 downloads |
+| Platform | v0.7.1 downloads |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.0/markion-0.7.0-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.1/markion-0.7.1-1-x86_64.pkg.tar.zst) |
 
 [All releases and verification](https://github.com/willmove/markion/releases)
 
 - **Windows:** run the installer or extract the ZIP. No Authenticode signature yet; SmartScreen may require **More info → Run anyway**.
 - **macOS:** choose the Apple Silicon or Intel DMG for your Mac, drag Markion to Applications, then double-click to open. Both DMGs are Developer ID signed and Apple notarized. [First-launch details](docs/user-guide.md#install).
-- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.0-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
+- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.1-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
 
 Open any Markdown file or folder to begin, or explore **Help → Examples and Templates** right inside the app. When opening the bundled folder directly on disk, **copy the entire examples folder, including images, before editing**. [Getting started](assets/examples/README.md).
 
@@ -92,7 +92,7 @@ Switch modes at any time while keeping your cursor, selection and undo history. 
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-In a separate **1080-system-key-event** run on a 1 MiB document, application callback → caret paint was **26.63 ms P50 / 33.14 ms P95**. It excludes hardware/OS delivery and GPU presentation. These are earlier recorded results, not a fresh v0.7.0 benchmark or a competitor ranking. [Method, raw data and reproduction](docs/performance.md).
+In a separate **1080-system-key-event** run on a 1 MiB document, application callback → caret paint was **26.63 ms P50 / 33.14 ms P95**. It excludes hardware/OS delivery and GPU presentation. These measurements predate v0.7.1. [Method, raw data and reproduction](docs/performance.md).
 
 <a id="current-limitations"></a><a id="当前限制"></a>
 
@@ -103,21 +103,21 @@ In a separate **1080-system-key-event** run on a 1 MiB document, application cal
 - The native window title displays the active file name after the Markion brand. Windows installers, installed macOS `.app` bundles, Linux AppImages, and Linux DEB/RPM/pacman installations (via `pkexec`) support Minisign-verified in-app updates; non-updatable launches fall back to a browser download. Update verification is separate from OS code signing.
 - **8 README and 8 UI languages:** English, Simplified/Traditional Chinese, Japanese, Korean, French, German and Spanish. Choose your UI language in **Preferences → General**.
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a>
 
 ## Recent updates
 
-Highlights from the latest published release (**v0.7.0**):
+Highlights from the latest published release (**v0.7.1**):
 
 | Highlight | What it means for your writing |
 | --- | --- |
-| **Compact, clearer workspace** | Compact mode is the default unless Standard was explicitly saved. Menus, tabs, sidebar controls, Outline and Preferences share a streamlined row; softer connected tabs and macOS translucent title bar/panes reduce visual noise. |
-| **Start writing sooner** | Open a blank editable draft with gallery/tour access, hide Files when launching a single file, and restore the active tab first while sibling tabs load asynchronously in saved order. |
-| **Mermaid diagrams fit and enlarge** | Fit diagrams to the document column, open a scrollable full-size view from the hover magnifier, and keep visible diagrams stable with viewport-driven rendering and cache-aware retention. |
-| **More control over inline editing** | Punctuation-adjacent bold is enabled by default, the selection formatting toolbar is opt-in and follows the selection, display-formula insertion is fixed, and a Unicode-adjacent asterisk crash is gone. |
-| **Localized examples & Linux refinements** | Bundled guides/templates now cover all eight UI languages; Ubuntu associates the running window with the Markion icon, and Linux CJK italic/oblique text stays legible through fallback and synthesized slant. |
+| **Startup and tabs** | Choose what opens in Preferences → General, or double-click empty tab-bar space to open a blank tab. |
+| **Interface zoom and readability** | Scale the window content from 80% to 150%. Blank draft hints align with the writing column, GitHub Dark active controls have clearer contrast, and unsaved-change dialogs follow the current theme. |
+| **Mermaid and Visual Edit** | Pan enlarged diagrams by dragging. Open the link editor from the right-click menu, change the style of nested list items, and use Backspace or Delete after structural edits. |
+| **Linux desktop** | Translucency adapts to compositor support, and pane scrollbars appear on hover. |
+| **Signed in-app updates** | Install v0.7.1 manually on macOS and Linux DEB/RPM/pacman to enable signed updates to later versions. Linux system packages use `pkexec`. |
 
-[v0.7.0 release notes](docs/release-notes/release-notes-v0.7.0.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
+[v0.7.1 release notes](docs/release-notes/release-notes-v0.7.1.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
 
 <a id="development"></a><a id="开发"></a>
 

@@ -1,6 +1,6 @@
 # Markion v0.7.1 release verification
 
-**Status: Preflight passed for the recorded scope. Release-specific exception V071-EX-01 authorizes proceeding with the remaining unavailable manual cases; the tagged workflow and final asset checks are pending.**
+**Status: Published and verified under release-specific exception V071-EX-01.**
 
 ## Source and version identity
 
@@ -36,7 +36,7 @@ The branch packaging run at `5255ef3` passed the four native build/package jobs 
 - The extracted executable launched with independent profile and local cache. Real Windows OS input opened an isolated table document, selected the first body cell, committed `啊` through Microsoft Pinyin, saved, undid once, and saved again. Full-file checks matched the expected edited source (`dbf5bfb8119765c880ecc4229d81d3cabbe63ac0cc504fc1cf08a91069d672ce`) and original source (`45fcb9228ce497e0041567d1cc66231125474f949be074356d32005373d4a94c`). The test process exited normally.
 - The packaged application passed its separate callback replay with nine observations and an exit code of 0. The report SHA-256 is `cef9e96a0856a3eee82c2da9971e7607d56f2d477a3192eaac932910e3211887`. The trace is under `acceptance-run-001/branch-portable-replay`.
 
-## Outstanding coverage
+## Coverage outstanding before tagging
 
 - The candidate NSIS clean-install check, macOS and Linux desktop package checks, and final tagged installed-package checks remain open. The Windows runs cover only the observed variants.
 - Full real-input coverage (including Microsoft Pinyin variants and Linux/macOS IME), browser clipboard, MarkNice/WeChat/Word, real-producer DOCX, and full theme × language × scaling coverage remain incomplete.
@@ -51,3 +51,21 @@ On 2026-12-02 (Asia/Shanghai), the maintainer authorized proceeding with a one-t
 > 授权本次跳过缺少环境的实机项目。
 
 This covers unavailable clean NSIS installation and macOS/Linux desktop package and Gatekeeper first-launch checks, previous-version signed upgrades and fallback variants, unrun real-input and browser clipboard variants, the MarkNice/WeChat/Word and real-producer DOCX matrices, and the complete theme, language and OS display-scaling matrix. The unrun cases retain their actual status. Final packaging, CI quality, signing, public assets and the OSS mirror still require verification.
+
+## Final Windows package acceptance
+
+The portable ZIP and NSIS installer were downloaded from the tag workflow. Both had already passed extracted-resource verification in CI. SHA-256 digests:
+
+- `markion_0.7.1_x64-portable.zip` — `b81ea986445757dcfb02ae8208f1996648ee7f1938db6cd6bc488530b2a78aab`
+- `markion_0.7.1_x64-setup.exe` — `5ee695b7cf434a18b3930dbb0b4dabcc25fbe3352c018009a0f2b49b5d04bc2d`
+- Extracted portable v0.7.1 executable — `c1b35153cd3b57cf6b1fe9d803815e5760b80ccee7a235cc347075b922973052`. All 225 packaged assets match the checkout after accounting for Windows CRLF in Markdown and SVG. The pinned MarkNice manifest digest is `e45d0d19db043a43f05e02a5a7577211cc2e5fa3e977a90d2b1349806d156f42`.
+
+The final Windows portable app opened a synthetic table with an isolated profile. Microsoft Pinyin committed `啊` into the intended cell. Save and one Undo followed by Save restored the expected entire UTF-8 file, with edited and restored hashes matching the branch-portable checks above. Callback replay also passed in the final portable app, with nine observations, exit code 0 and report SHA-256 `ada3790ca5fad3b34df5bdaa8ee71b6cf8830a19670f2be201b2f0df768b84d7`. The separate NSIS clean-install and previous-version in-place upgrade tests remain within V071-EX-01.
+
+## Tagged workflow and public verification
+
+- Annotated tag `v0.7.1` (`905336add01a7d5b34209deb79e3a353f1024737`) points to dedicated release commit `2ae4db6889cdf42362c6572d636ff4325de78bac`. The [tag workflow](https://github.com/willmove/markion/actions/runs/46890977570) ran on that exact commit. All 11 jobs passed on attempt 1, including the shared quality gate, four native package jobs, AppImage launch, both macOS installed-app launches, updater signing, GitHub publication and OSS mirroring.
+- Both macOS DMGs and their mounted apps passed Developer ID and stapled notarization checks. Both installed apps opened visible windows on the matching native runners. The public Apple Silicon DMG SHA-256 `6ce420aaadedb54a86691d426ee311a4d98de698406e37a470e8906a2176f951` and Intel DMG SHA-256 `21320349181c819ba82ed3910ea8dcfe1072a11c1f35eb9d3c9aaa9b0b0f914a` match their smoke evidence.
+- [Markion v0.7.1](https://github.com/willmove/markion/releases/tag/v0.7.1) was published at 21:52:35 on 2026-12-02 (Asia/Shanghai). GitHub returned it as the latest stable release with curated bilingual notes, the full comparison, and 18 assets. Both Windows package checksums match the direct tag artifacts listed above.
+- The GitHub and Aliyun OSS updater manifests report version `0.7.1` and point to their respective hosts. Both sets of seven signatures match the published signature files and the corresponding manifest entries. All 21 public OSS objects returned HTTP 200. The 10 OSS package checksums match the GitHub asset digests. The public OSS release manifest identifies tag `v0.7.1`.
+- The remaining manual cases listed in V071-EX-01 were skipped or remain unavailable. Results recorded above cover the exercised cases only.

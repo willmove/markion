@@ -32,17 +32,17 @@
 
 ## Herunterladen und losschreiben
 
-| Plattform | Downloads für v0.7.0 |
+| Plattform | Downloads für v0.7.1 |
 | --- | --- |
-| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.0/Markion_0.7.0_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.0/markion_0.7.0_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.0/markion-0.7.0-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.1/markion-0.7.1-1-x86_64.pkg.tar.zst) |
 
 [Alle Versionen und Prüfinformationen](https://github.com/willmove/markion/releases)
 
 - **Windows:** Installer ausführen oder ZIP entpacken. Noch keine Authenticode-Signatur; SmartScreen erfordert gegebenenfalls **Weitere Informationen → Trotzdem ausführen**.
 - **macOS:** Öffne die passende DMG für Apple Silicon oder Intel, ziehe Markion in „Programme“ und starte es per Doppelklick. Beide DMGs sind mit Developer ID signiert und von Apple notarisiert. [Erster Start](docs/user-guide.md#install).
-- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.0-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
+- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.1-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
 
 Öffne eine Markdown-Datei oder einen Ordner oder stöbere direkt in der App unter **Hilfe → Beispiele und Vorlagen**. Wenn du den mitgelieferten Ordner direkt auf der Platte öffnest, **kopiere vor dem Bearbeiten den gesamten examples-Ordner einschließlich Bildern**. [Einstieg und Vorlagen](assets/examples/README.md).
 
@@ -82,7 +82,7 @@ Cursorposition, Auswahl und Rückgängig-Verlauf bleiben beim Wechsel erhalten. 
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Dokument betrug Eingabe-Callback → Cursor-paint **26.63 ms P50 / 33.14 ms P95**. Hardware-/OS-Übertragung und GPU-Darstellung sind ausgeschlossen. Dies sind frühere Ergebnisse, kein neuer v0.7.0-Benchmark oder Wettbewerbsranking. [Methode, Rohdaten und Reproduktion](docs/performance.md).
+Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Dokument betrug Eingabe-Callback → Cursor-paint **26.63 ms P50 / 33.14 ms P95**. Hardware-/OS-Übertragung und GPU-Darstellung sind ausgeschlossen. Die Messungen stammen aus der Zeit vor v0.7.1. [Methode, Rohdaten und Reproduktion](docs/performance.md).
 
 ## Vor dem Start beachten
 
@@ -91,21 +91,21 @@ Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Do
 - Der native Fenstertitel zeigt den aktiven Dateinamen hinter dem Markion-Namen an. Windows-Installationen, installierte macOS-`.app`-Bundles, Linux-AppImages sowie Linux-DEB/RPM/pacman-Pakete (über `pkexec`) unterstützen Minisign-geprüfte Updates in der App; andere Startarten öffnen einen Download. Diese Prüfung ist von der OS-Codesignatur getrennt.
 - **README und Oberfläche in 8 Sprachen**: Englisch, vereinfachtes/traditionelles Chinesisch, Japanisch, Koreanisch, Französisch, Deutsch und Spanisch. Sprache unter **Einstellungen → Allgemein** wählen.
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a>
 
 ## Aktuelle Änderungen
 
-Highlights der neuesten veröffentlichten Version (**v0.7.0**):
+Highlights der neuesten veröffentlichten Version (**v0.7.1**):
 
 | Highlight | Für deinen Schreiballtag |
 | --- | --- |
-| **Übersichtlichere Compact-Oberfläche** | Ohne ausdrücklich gespeicherte Layoutwahl ist Compact nun Standard. Menüs, Tabs, Seitenleisten, Gliederung und Einstellungen teilen sich eine kompakte Zeile; weichere Tabs und transluzente macOS-Titelleiste/Panels reduzieren visuelle Unruhe. |
-| **Schneller mit dem Schreiben beginnen** | Ein leerer bearbeitbarer Entwurf bietet Zugang zu Galerie/Tour. Beim Öffnen einer einzelnen Datei kann Files ausgeblendet werden; der aktive Tab wird zuerst wiederhergestellt, andere laden asynchron in gespeicherter Reihenfolge. |
-| **Mermaid-Diagramme einpassen und vergrößern** | Diagramme passen sich der Dokumentspalte an; die Hover-Lupe öffnet eine scrollbare Vollansicht. Sichtbereichsgesteuertes Rendering und Cache-Erhalt verhindern Rückfälle in den Ladezustand. |
-| **Mehr Kontrolle bei Inline-Bearbeitung** | Fettdruck neben Satzzeichen ist standardmäßig aktiv, die optionale Auswahl-Formatierungsleiste folgt der Auswahl. Blockformel-Einfügung und ein Absturz bei Sternchen neben Unicode-Zeichen wurden behoben. |
-| **Lokalisierte Beispiele und Linux** | Mitgelieferte Anleitungen/Vorlagen decken alle acht UI-Sprachen ab. Ubuntu verknüpft das Fenster mit dem Markion-Symbol; Linux-CJK-Kursiv/Oblique bleibt durch Font-Fallback und synthetische Neigung lesbar. |
+| **Start und Tabs** | Unter Einstellungen → Allgemein lässt sich das Startverhalten wählen. Ein Doppelklick in den freien Bereich der Tableiste öffnet einen leeren Tab. |
+| **Oberflächenzoom und Lesbarkeit** | Fensterinhalte lassen sich von 80 % bis 150 % skalieren. Der Hinweis für leere Entwürfe beginnt am Textanfang, aktive Bedienelemente in GitHub Dark haben mehr Kontrast und Speicherdialoge folgen dem aktiven Design. |
+| **Mermaid und visuelle Bearbeitung** | Vergrößerte Diagramme lassen sich ziehen. Links lassen sich über das Linksymbol im Kontextmenü bearbeiten. Der Stil verschachtelter Listenelemente lässt sich wechseln. Rücktaste und Entf funktionieren nach strukturellen Bearbeitungen. |
+| **Linux-Desktop** | Die Transparenz passt sich dem Compositor an. Scrollleisten erscheinen beim Darüberfahren. |
+| **Signierte In-App-Updates** | Installieren Sie v0.7.1 auf macOS sowie unter Linux mit DEB/RPM/pacman manuell, um spätere Updates in der App zu erhalten. Linux-Systempakete verwenden `pkexec`. |
 
-[Versionshinweise v0.7.0](docs/release-notes/release-notes-v0.7.0.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
+[Versionshinweise v0.7.1](docs/release-notes/release-notes-v0.7.1.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
 
 ## Bauen und beitragen
 
