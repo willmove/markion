@@ -985,8 +985,8 @@ impl MarkionApp {
                                 return;
                             }
                         };
-                        let save_result = app.tabs[index]
-                            .save_explicitly(|document| document.save_as(&path));
+                        let save_result =
+                            app.tabs[index].save_explicitly(|document| document.save_as(&path));
                         app.status = match save_result {
                             Ok(()) => {
                                 app.image_operations
