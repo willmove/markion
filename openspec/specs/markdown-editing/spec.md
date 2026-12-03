@@ -3303,3 +3303,15 @@ In Source, Split Preview, and Visual Edit, editor text commands SHALL use the cu
 #### Scenario: A local command follows an invalidated composition
 - **WHEN** a document edit invalidates the range owned by an active IME composition and the user invokes an editor text command
 - **THEN** the command uses the current source range or selection and clears the invalidated composition state
+
+### Requirement: Empty Visual Edit documents display the writing prompt in distributed builds
+
+Visual Edit SHALL display the localized writing prompt and provide an editable first line when the Markdown source is empty in a distributed build. The prompt SHALL be presentation-only.
+
+#### Scenario: Open or create an empty document
+- **WHEN** the user enters Visual Edit with a newly created draft or an empty Markdown file
+- **THEN** the prompt is visible in the writing column and the user can begin typing on that line
+
+#### Scenario: Deleting all text restores the prompt
+- **WHEN** the user clears a document in Visual Edit
+- **THEN** the prompt returns and the source is empty

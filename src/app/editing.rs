@@ -6993,7 +6993,7 @@ impl MarkionApp {
     }
 
     /// Scrollable document tabs shared by the Compact row and Standard band.
-    pub(super) fn tab_bar_view(&self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn tab_bar_view(&self, window_drag: bool, cx: &mut Context<Self>) -> Div {
         let palette = self.palette();
         let item_palette = self.chrome_item_palette(palette);
         if !self.compact_interface && !document_tab_band_visible(self.tabs.len()) {
@@ -7144,8 +7144,12 @@ impl MarkionApp {
                 .h_full()
                 .flex_1()
                 .min_w_0()
-                .on_click(cx.listener(|app, event: &ClickEvent, window, cx| {
-                    if event.click_count() == 2 && event.standard_click() {
+                .when(window_drag, |space| {
+                    space.on_mouse_down(MouseButton::Left, cx.listener(Self::on_csd_drag_down))
+                })
+                .on_click(cx.listener(move |app, event: &ClickEvent, window, cx| {
+                    let stayed_click = !window_drag || app.csd_drag.take().is_some();
+                    if stayed_click && event.click_count() == 2 && event.standard_click() {
                         app.new_tab(&NewTab, window, cx);
                     }
                 })),

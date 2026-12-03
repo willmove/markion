@@ -321,6 +321,9 @@ impl Render for MarkionApp {
             .pr(csd_margin.right)
             .pb(csd_margin.bottom)
             .pl(csd_margin.left)
+            .when(csd_decorated && self.compact_interface, |outer| {
+                window_controls::track_compact_window_drag(outer, cx)
+            })
             .children(window_controls::csd_resize_grips(cx, csd_margin))
             .when(macos_titlebar_height > px(0.), |outer| {
                 outer.child(self.macos_titlebar_row(macos_titlebar_height, window, cx))
@@ -583,7 +586,7 @@ impl Render for MarkionApp {
                             .flex_col()
                             .when(self.compact_interface, |column| column.bg(palette.app_bg))
                             .when(!self.compact_interface, |column| {
-                                column.child(self.tab_bar_view(cx))
+                                column.child(self.tab_bar_view(false, cx))
                             })
                             // A tab-bar Rename reuses the file-tree name
                             // prompt, whose inline field normally renders at

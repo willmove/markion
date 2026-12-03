@@ -19,6 +19,7 @@ pub(crate) struct TestWindowState {
     display: Rc<dyn PlatformDisplay>,
     pub(crate) title: Option<String>,
     pub(crate) edited: bool,
+    pub(crate) move_requests: usize,
     platform: Weak<TestPlatform>,
     sprite_atlas: Arc<dyn PlatformAtlas>,
     pub(crate) should_close_handler: Option<Box<dyn FnMut() -> bool>>,
@@ -67,6 +68,7 @@ impl TestWindow {
             sprite_atlas: Arc::new(TestAtlas::new()),
             title: Default::default(),
             edited: false,
+            move_requests: 0,
             should_close_handler: None,
             hit_test_window_control_callback: None,
             input_callback: None,
@@ -298,7 +300,7 @@ impl PlatformWindow for TestWindow {
     }
 
     fn start_window_move(&self) {
-        unimplemented!()
+        self.0.lock().move_requests += 1;
     }
 
     fn update_ime_position(&self, _bounds: Bounds<Pixels>) {}

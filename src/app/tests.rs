@@ -14854,6 +14854,16 @@ fn visual_empty_draft_prompt_aligns_with_the_first_paragraph(cx: &mut TestAppCon
             app.update(cx, |app, _| app.active_tab().document.text().to_owned()),
             "Hello"
         );
+
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                app.select_all(&SelectAll, window, cx);
+                app.backspace(&Backspace, window, cx);
+            });
+        });
+        cx.run_until_parked();
+        assert!(app.read_with(cx, |app, _| app.active_tab().document.text().is_empty()));
+        assert_eq!(cx.debug_bounds("visual-empty-draft-prompt"), Some(prompt));
     }
 }
 
@@ -16512,7 +16522,7 @@ fn workspace_layout_places_sidebar_beside_document_stack_and_scopes_drags() {
 
     let document_stack = &root_view[document_start..];
     let tab_band = document_stack
-        .find(".child(self.tab_bar_view(cx))")
+        .find(".child(self.tab_bar_view(false, cx))")
         .expect("document tab band");
     let content_row = document_stack
         .find(".id(\"main-content-row\")")
@@ -16697,6 +16707,106 @@ fn double_clicking_empty_document_tab_space_opens_one_blank_tab(cx: &mut TestApp
         click(cx, plus.center(), MouseButton::Left, 1);
         app.read_with(cx, |app, _| assert_eq!(app.tabs.len(), 4));
     }
+}
+
+#[gpui::test]
+fn client_decorated_compact_tab_strip_keeps_drag_and_click_targets_separate(
+    cx: &mut TestAppContext,
+) {
+    // GPUI test windows report server decorations. Render the real Compact
+    // row with client-side controls and the same window-level drag handlers.
+    struct CompactClientChrome(Entity<MarkionApp>);
+
+    impl Render for CompactClientChrome {
+        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            self.0.update(cx, |app, cx| {
+                let gap = window_controls::csd_drag_region(cx);
+                let controls = window_controls::csd_window_controls(app, window, cx, px(0.));
+                window_controls::track_compact_window_drag(div().size_full().flex().flex_col(), cx)
+                    .child(app.compact_row(Default::default(), Some(gap), Some(controls), cx))
+            })
+        }
+    }
+
+    let (chrome, cx) = cx.add_window_view(|_, cx| {
+        let app = cx.new(MarkionApp::new);
+        cx.observe(&app, |_, _, cx| cx.notify()).detach();
+        CompactClientChrome(app)
+    });
+    let app = chrome.read_with(cx, |chrome, _| chrome.0.clone());
+    cx.simulate_resize(size(px(850.), px(600.)));
+    cx.run_until_parked();
+
+    let blank = cx.debug_bounds("document-tab-empty-space").unwrap();
+    assert!(blank.size.width > px(30.));
+    let origin = blank.center();
+    let outside = point(origin.x, blank.bottom() + px(10.));
+    let modifiers = Modifiers::none();
+    let button = MouseButton::Left;
+    let drag_origin = |cx: &mut VisualTestContext| app.read_with(cx, |app, _| app.csd_drag);
+    let press = |cx: &mut VisualTestContext, click_count| {
+        cx.simulate_event(MouseDownEvent {
+            position: origin,
+            button,
+            click_count,
+            modifiers,
+            first_mouse: false,
+        });
+    };
+    let release = |cx: &mut VisualTestContext, click_count| {
+        cx.simulate_event(MouseUpEvent {
+            position: origin,
+            button,
+            click_count,
+            modifiers,
+        });
+    };
+
+    press(cx, 2);
+    assert_eq!(drag_origin(cx), Some(origin));
+    cx.simulate_mouse_move(point(origin.x + px(1.), origin.y), button, modifiers);
+    assert_eq!(drag_origin(cx), Some(origin));
+    assert_eq!(cx.window_move_requests(), 0);
+    cx.simulate_mouse_move(outside, button, modifiers);
+    assert_eq!(drag_origin(cx), None);
+    assert_eq!(cx.window_move_requests(), 1);
+    release(cx, 2);
+    assert_eq!(app.read_with(cx, |app, _| app.tabs.len()), 1);
+
+    press(cx, 1);
+    cx.simulate_mouse_up(outside, button, modifiers);
+    assert_eq!(drag_origin(cx), None);
+
+    let tab = app.read_with(cx, |app, _| app.tab_bar_scroll.bounds_for_item(0).unwrap());
+    let plus = cx.debug_bounds("new-tab-button").unwrap().center();
+    let preferences = cx
+        .debug_bounds("compact-preferences-button")
+        .unwrap()
+        .center();
+    for target in [tab.center(), plus, preferences] {
+        cx.simulate_mouse_down(target, button, modifiers);
+        assert_eq!(drag_origin(cx), None);
+        cx.simulate_mouse_move(origin, button, modifiers);
+        assert_eq!(drag_origin(cx), None);
+        cx.simulate_mouse_up(origin, button, modifiers);
+    }
+
+    press(cx, 1);
+    release(cx, 1);
+    press(cx, 2);
+    release(cx, 2);
+    assert_eq!(app.read_with(cx, |app, _| app.tabs.len()), 2);
+
+    cx.simulate_resize(size(px(290.), px(600.)));
+    cx.run_until_parked();
+    let blank = cx.debug_bounds("document-tab-empty-space").unwrap();
+    assert_eq!(blank.size.width, px(0.));
+    let gap = cx.debug_bounds("csd-drag-region").unwrap().center();
+    cx.simulate_mouse_down(gap, button, modifiers);
+    assert_eq!(drag_origin(cx), Some(gap));
+    cx.simulate_mouse_up(gap, button, modifiers);
+    assert_eq!(drag_origin(cx), None);
+    assert_eq!(cx.window_move_requests(), 1);
 }
 
 #[gpui::test]

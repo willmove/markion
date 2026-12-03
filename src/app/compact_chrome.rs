@@ -280,7 +280,7 @@ impl MarkionApp {
             .when(self.outline_position == OutlinePosition::Left, |row| {
                 row.child(self.outline_toggle_button(cx))
             })
-            .child(self.tab_bar_view(cx))
+            .child(self.tab_bar_view(csd_drag.is_some(), cx))
             .when(self.outline_position == OutlinePosition::Right, |row| {
                 row.child(self.outline_toggle_button(cx))
             })

@@ -444,7 +444,9 @@ impl SourceMappedCache {
     /// source offsets are relocated; unchanged inline text is never reparsed.
     /// The public vector is shared with the document's per-version cache.
     pub fn build_visual(&mut self, previous: Option<&Self>) -> (Vec<VisualBlock>, usize, usize) {
-        if requires_full_parse(&self.source)
+        // An empty source has no regions to visit but still needs an insertion row.
+        if self.source.is_empty()
+            || requires_full_parse(&self.source)
             || self
                 .regions
                 .iter()

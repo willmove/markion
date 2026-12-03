@@ -710,6 +710,11 @@ impl VisualTestContext {
         self.cx.test_window(self.window).0.lock().title.clone()
     }
 
+    /// Count calls to `Window::start_window_move` on this test window.
+    pub fn window_move_requests(&self) -> usize {
+        self.cx.test_window(self.window).0.lock().move_requests
+    }
+
     /// Simulate a sequence of keystrokes `cx.simulate_keystrokes("cmd-p escape")`
     /// Automatically runs until parked.
     pub fn simulate_keystrokes(&mut self, keystrokes: &str) {

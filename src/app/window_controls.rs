@@ -354,6 +354,10 @@ impl MarkionApp {
         window: &mut Window,
         _: &mut Context<Self>,
     ) {
+        if event.pressed_button != Some(MouseButton::Left) {
+            self.csd_drag = None;
+            return;
+        }
         if self
             .csd_drag
             .is_some_and(|origin| csd_drag_past_threshold(origin, event.position))
@@ -376,11 +380,27 @@ impl MarkionApp {
     }
 }
 
+/// Continue a Compact chrome press across the tab strip's edge.
+pub(super) fn track_compact_window_drag(root: Div, cx: &mut Context<MarkionApp>) -> Div {
+    root.capture_any_mouse_down(cx.listener(|app, event: &MouseDownEvent, _, _| {
+        if event.button == MouseButton::Left {
+            app.csd_drag = None;
+        }
+    }))
+    .on_mouse_move(cx.listener(MarkionApp::on_csd_drag_move))
+    // Let the child resolve its click before clearing an unconsumed press.
+    .on_mouse_up(
+        MouseButton::Left,
+        cx.listener(|app, _, _, _| app.csd_drag = None),
+    )
+}
+
 /// The menu bar's free space right of the menus: drags move the window,
 /// double-clicks toggle maximize.
 pub(super) fn csd_drag_region(cx: &mut Context<MarkionApp>) -> Stateful<Div> {
     div()
         .id("csd-drag-region")
+        .debug_selector(|| "csd-drag-region".into())
         .flex_1()
         .min_w(px(16.))
         .h_full()
