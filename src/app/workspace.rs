@@ -9,6 +9,7 @@ pub(super) enum OpenPathIntent {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ExternalDropIntent {
     OpenDocument,
+    ImportDocx,
     ImportImage,
     Ignore,
 }
@@ -16,6 +17,11 @@ pub(super) enum ExternalDropIntent {
 pub(super) fn classify_external_drop_path(path: &Path) -> ExternalDropIntent {
     if is_openable_text_path(path) {
         ExternalDropIntent::OpenDocument
+    } else if path
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("docx"))
+    {
+        ExternalDropIntent::ImportDocx
     } else if image_extension_supported(path) {
         ExternalDropIntent::ImportImage
     } else {
@@ -624,9 +630,8 @@ impl MarkionApp {
     /// a safe-to-replace active tab when the open-in-current-tab preference is
     /// on); every subsequent one opens in its own new tab, so a multi-file drop
     /// cannot strand earlier files by thrashing replace. Supported images are
-    /// staged through the image-import flow; other files and directories are
-    /// skipped silently; if nothing was opened the status bar is left
-    /// untouched.
+    /// staged through the image-import flow. Word files go through the native
+    /// import report in drop order. Other files and directories are skipped.
     ///
     /// A multi-file drop arrives as a single event with all paths bundled in
     /// one `ExternalPaths`, so this loops rather than taking the first path.
@@ -636,14 +641,25 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.handle_external_drop_paths(dragged.paths(), window, cx);
+    }
+
+    pub(super) fn handle_external_drop_paths(
+        &mut self,
+        paths: &[PathBuf],
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let mut images = Vec::new();
         let mut documents = Vec::new();
-        for path in dragged.paths() {
+        let mut word_documents = Vec::new();
+        for path in paths {
             if !path.is_file() {
                 continue;
             }
             match classify_external_drop_path(path) {
                 ExternalDropIntent::OpenDocument => documents.push(path.clone()),
+                ExternalDropIntent::ImportDocx => word_documents.push(path.clone()),
                 ExternalDropIntent::ImportImage => {
                     images.push(PendingImageInput {
                         label: path
@@ -662,6 +678,9 @@ impl MarkionApp {
         self.open_dropped_documents(&documents, cx);
         if !images.is_empty() {
             self.request_image_import(images, window, cx);
+        }
+        if !word_documents.is_empty() {
+            self.import_dropped_docx(word_documents, window, cx);
         }
     }
 

@@ -2,14 +2,13 @@
 
 Markion can convert a WordprocessingML `.docx` document into a new, portable
 Markdown document without Word, LibreOffice, Pandoc, Node, a browser, or a
-network connection. Choose **File → Import Word (.docx)**. This native command
-is separate from the session-only Word import in the MarkNice browser
-workspace.
+network connection. Choose **File → Import Word (.docx)** or drop a `.docx`
+file onto the editor or preview pane. Markion reviews multiple dropped Word
+files in the order they were dropped.
 
 The source is read on a background worker. Markion validates the ZIP package,
 content types, main-document relationship, XML namespaces, relationships, and
-embedded images before it offers to write anything. The source DOCX and every
-open tab remain unchanged.
+embedded images before showing the conversion report.
 
 ## Review and save
 
@@ -19,17 +18,18 @@ content losses, and identifies the package part and document location where
 available. Tracked changes use Word's accepted view: inserted and move-to text
 is kept, while deleted and move-from text is omitted.
 
-When the report contains possible content loss, **Cancel** is the safe default;
-continuing requires the explicit **Continue with Content Loss** action. Other
-reports offer **Save as Markdown**. The save picker suggests the DOCX source
-stem and only accepts a new Markdown path. Existing Markdown files, managed
-asset directories, and destinations already open in Markion are rejected.
+When the report contains possible content loss, **Cancel** is the default.
+Choose **Continue with Content Loss** to accept the conversion. For a draft
+without content loss, choose **Open as Draft**. The conversion opens in a new
+unsaved tab. Edit or preview it immediately, then use **Save** to choose a Markdown path.
+Markion suggests the original Word filename with a `.md` extension. Supported
+PNG, JPEG, GIF, and WebP images are embedded in the Markdown and travel with it.
 
-Embedded PNG, JPEG, GIF, and WebP files are written below
-`<markdown-stem>.assets/`. Markdown uses relative URLs, so move or copy the
-`.md` file and its `.assets` directory together. Assets are completed first and
-the Markdown path appears last. A successful import opens through Markion's
-normal saved-document path in a new clean tab.
+If embedding the images would exceed the 16 MiB Markdown limit, the report
+offers to save to a new `.md` path with the images in a sibling
+`<markdown-stem>.assets/` directory. Move or copy the `.md` file and the
+directory together. This workflow requires a new Markdown path and asset
+directory. The Markdown opens after both have been written.
 
 ## Supported semantics
 
@@ -47,8 +47,9 @@ is retained where possible; otherwise the proposed Markdown contains a visible
 fallback. A result containing only generated placeholders cannot be saved as a
 successful import.
 
-Legacy `.doc`, macro-enabled `.docm`, encrypted packages, PDF/OCR, batch
-import, drag-and-drop import, and Word round trips are outside this workflow.
+The native importer accepts unencrypted, macro-free `.docx` documents. Legacy
+`.doc`, macro-enabled `.docm`, encrypted packages, PDF/OCR, and Word round
+trips are outside this workflow.
 
 ## Resource and cancellation limits
 
@@ -66,13 +67,13 @@ The built-in limits are:
 | One embedded image | 16 MiB |
 | All embedded images | 64 MiB |
 | Decoded pixels per image | 40 million |
-| Generated Markdown | 16 MiB |
+| Generated Markdown, including embedded image data in drafts | 16 MiB |
 | Conversion deadline | 30 seconds |
 
 Use **File → Cancel Word Import** while conversion is running. Cancellation is
 checked while package parts and XML events are consumed and between conversion
-units. Once the status changes to saving, publication is intentionally short
-and cannot be canceled.
+units. When saving an oversized import with separate assets, the final
+publication step runs to completion.
 
 A failure before the Markdown commit point attempts to remove import-owned
 files. A process termination can leave a hidden sibling staging directory or

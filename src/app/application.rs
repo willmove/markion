@@ -109,6 +109,7 @@ impl DocumentTabState {
         save(&mut self.document)?;
         if self.document.path().is_some() {
             self.bundled_example = None;
+            self.draft_title = None;
         }
         if let Some(state) = &mut autosave {
             // A worker queued behind the explicit save must see this before

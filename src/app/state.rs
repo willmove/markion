@@ -843,6 +843,8 @@ pub(super) struct DocumentTabState {
     pub(super) document: MarkdownDocument,
     /// Bundled source for an unsaved example draft, separate from its save path.
     pub(super) bundled_example: Option<PathBuf>,
+    /// Suggested Markdown filename for an imported draft.
+    pub(super) draft_title: Option<String>,
     /// Destination divergence detected after open/save. This state never
     /// rewrites the canonical in-memory Markdown by itself.
     pub(super) external_conflict: Option<DiskState>,
@@ -1056,6 +1058,9 @@ impl WorkspaceTab {
     }
 
     pub(super) fn title(&self) -> String {
+        if let Some(title) = self.document_tab().and_then(|tab| tab.draft_title.as_ref()) {
+            return title.clone();
+        }
         let path = self.path().or_else(|| {
             self.document_tab()
                 .and_then(|tab| tab.bundled_example.as_deref())
@@ -1240,6 +1245,7 @@ impl DocumentTabState {
         Self {
             document,
             bundled_example: None,
+            draft_title: None,
             external_conflict: None,
             recovery_id: next_recovery_id(),
             undo_stack: Vec::new(),

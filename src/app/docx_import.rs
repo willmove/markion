@@ -1,8 +1,9 @@
 use super::*;
 
+use base64::{Engine as _, engine::general_purpose::STANDARD};
 use markion_docx_import::{
     CancellationToken, DiagnosticCode, DiagnosticSeverity, ImportError, ImportLimits,
-    PreparedImport,
+    MarkdownChunk, PreparedImport,
 };
 
 #[derive(Default)]
@@ -68,7 +69,6 @@ impl DocxImportCoordinator {
             return false;
         }
         self.saving = false;
-        self.active = false;
         true
     }
 
@@ -113,83 +113,139 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.start_docx_import(window, cx, |window, language| {
+            let picker = prompt_for_open_file(
+                window,
+                language,
+                Msg::PromptImportDocx,
+                Some((Msg::FileTypeDocx, &["docx"])),
+            );
+            async move { picker.await.into_iter().collect() }
+        });
+    }
+
+    pub(super) fn import_dropped_docx(
+        &mut self,
+        paths: Vec<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.start_docx_import(window, cx, |_, _| std::future::ready(paths));
+    }
+
+    fn start_docx_import<F: std::future::Future<Output = Vec<PathBuf>> + 'static>(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        sources: impl FnOnce(&Window, Language) -> F,
+    ) {
+        self.active_menu = None;
         let Some(generation) = self.docx_import.begin() else {
             self.status = self.tr(Msg::StatusDocxImportSaving).into();
-            self.active_menu = None;
             cx.notify();
             return;
         };
-        let picker = prompt_for_open_file(
-            window,
-            self.language,
-            Msg::PromptImportDocx,
-            Some((Msg::FileTypeDocx, &["docx"])),
-        );
+        let sources = sources(window, self.language);
         let window_handle = window.window_handle();
-        self.active_menu = None;
         cx.notify();
 
         cx.spawn(async move |this, cx| {
-            let Some(source) = picker.await else {
+            let sources = sources.await;
+            if sources.is_empty() {
                 let _ = this.update(cx, |app, cx| {
                     if app.docx_import.complete(generation) {
-                        app.status = app.tr(Msg::StatusDocxImportCanceled).into();
-                        cx.notify();
+                        app.show_docx_import_canceled(cx);
                     }
                 });
-                return;
-            };
-
-            let cancellation = CancellationToken::default();
-            let worker_token = cancellation.clone();
-            let accepted = this
-                .update(cx, |app, cx| {
-                    if !app.docx_import.install_worker(generation, cancellation) {
-                        return false;
-                    }
-                    app.status = app.tr(Msg::StatusDocxImportReading).into();
-                    cx.notify();
-                    true
-                })
-                .unwrap_or(false);
-            if !accepted {
                 return;
             }
 
-            let source_for_worker = source.clone();
-            let outcome = cx
-                .background_executor()
-                .spawn(async move {
-                    let limits = ImportLimits::default();
-                    let metadata = fs::metadata(&source_for_worker)
-                        .map_err(|error| DocxImportFailure::Read(error.to_string()))?;
-                    if metadata.len() > limits.max_source_bytes as u64 {
-                        return Err(DocxImportFailure::Convert(ImportError::SourceTooLarge));
-                    }
-                    let bytes = fs::read(&source_for_worker)
-                        .map_err(|error| DocxImportFailure::Read(error.to_string()))?;
-                    markion_docx_import::import_docx(&bytes, limits, worker_token)
-                        .map_err(DocxImportFailure::Convert)
-                })
-                .await;
+            for source in sources {
+                let cancellation = CancellationToken::default();
+                let worker_token = cancellation.clone();
+                let accepted = this
+                    .update(cx, |app, cx| {
+                        if !app.docx_import.install_worker(generation, cancellation) {
+                            return false;
+                        }
+                        app.status = app.tr(Msg::StatusDocxImportReading).into();
+                        cx.notify();
+                        true
+                    })
+                    .unwrap_or(false);
+                if !accepted {
+                    return;
+                }
 
-            let _ = window_handle.update(cx, |_, window, cx| {
-                let _ = this.update(cx, |app, cx| {
-                    if !app.docx_import.finish_conversion(generation) {
-                        return;
-                    }
-                    match outcome {
-                        Ok(prepared) => {
-                            app.prompt_docx_import_report(generation, source, prepared, window, cx);
+                let worker_source = source.clone();
+                let outcome = cx
+                    .background_executor()
+                    .spawn(async move { prepare_docx_import(&worker_source, worker_token) })
+                    .await;
+                let Ok(Ok(review)) = window_handle.update(cx, |_, window, cx| {
+                    this.update(cx, |app, cx| {
+                        if !app.docx_import.finish_conversion(generation) {
+                            return None;
                         }
-                        Err(error) => {
-                            app.docx_import.complete(generation);
-                            let detail = localized_import_error(app.language, &error);
-                            app.status = app.trf(Msg::StatusDocxImportFailed, &[&detail]);
-                            cx.notify();
+                        match &outcome {
+                            Ok((prepared, markdown)) => Some(app.prompt_docx_import_report(
+                                &source,
+                                prepared,
+                                markdown.is_some(),
+                                window,
+                                cx,
+                            )),
+                            Err(error) => {
+                                let detail = localized_import_error(app.language, error);
+                                app.status = app.trf(Msg::StatusDocxImportFailed, &[&detail]);
+                                cx.notify();
+                                None
+                            }
                         }
-                    }
-                });
+                    })
+                }) else {
+                    return;
+                };
+                let (Some((answer, accepted_index)), Ok((prepared, markdown))) = (review, outcome)
+                else {
+                    continue;
+                };
+
+                if let Some(markdown) = markdown {
+                    drop(prepared);
+                    let accept = answer.await == Some(accepted_index);
+                    let _ = this.update(cx, |app, cx| {
+                        if app.docx_import.accepts(generation) {
+                            if accept {
+                                app.open_docx_draft(&source, markdown, cx);
+                            } else {
+                                app.show_docx_import_canceled(cx);
+                            }
+                        }
+                    });
+                } else if answer.await == Some(accepted_index) {
+                    Self::save_oversized_docx_import(
+                        &this,
+                        cx,
+                        window_handle,
+                        generation,
+                        &source,
+                        prepared,
+                    )
+                    .await;
+                } else {
+                    let _ = this.update(cx, |app, cx| {
+                        if app.docx_import.accepts(generation) {
+                            app.show_docx_import_canceled(cx);
+                        }
+                    });
+                }
+            }
+
+            let _ = this.update(cx, |app, cx| {
+                if app.docx_import.complete(generation) {
+                    cx.notify();
+                }
             });
         })
         .detach();
@@ -202,27 +258,39 @@ impl MarkionApp {
         cx: &mut Context<Self>,
     ) {
         if self.docx_import.cancel() {
-            self.status = self.tr(Msg::StatusDocxImportCanceled).into();
-            self.active_menu = None;
-            cx.notify();
+            self.show_docx_import_canceled(cx);
         }
+    }
+
+    fn show_docx_import_canceled(&mut self, cx: &mut Context<Self>) {
+        self.status = self.tr(Msg::StatusDocxImportCanceled).into();
+        self.active_menu = None;
+        cx.notify();
     }
 
     fn prompt_docx_import_report(
         &mut self,
-        generation: u64,
-        source: PathBuf,
-        prepared: PreparedImport,
+        source: &Path,
+        prepared: &PreparedImport,
+        opens_draft: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
+    ) -> (
+        impl std::future::Future<Output = Option<usize>> + use<>,
+        usize,
     ) {
         let has_content_loss = prepared.has_content_loss();
-        let detail = docx_import_report(self.language, &prepared);
-        let (buttons, accepted_index) = docx_report_buttons(self.language, has_content_loss);
+        let mut detail = docx_import_report(self.language, prepared);
+        if !opens_draft {
+            detail.push_str("\n\n");
+            detail.push_str(self.tr(Msg::DocxImportDraftTooLarge));
+        }
+        let (buttons, accepted_index) =
+            docx_report_buttons(self.language, has_content_loss, opens_draft);
         let source_name = source
             .file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or(".docx");
+            .unwrap_or(source.as_os_str())
+            .to_string_lossy();
         let title = format!("{} — {source_name}", self.tr(Msg::DialogDocxImportTitle));
         let answer = window.prompt(
             if has_content_loss {
@@ -235,146 +303,201 @@ impl MarkionApp {
             &buttons,
             cx,
         );
-        let window_handle = window.window_handle();
-        cx.spawn(async move |this, cx| {
-            if !matches!(answer.await, Ok(index) if index == accepted_index) {
-                let _ = this.update(cx, |app, cx| {
-                    if app.docx_import.complete(generation) {
-                        app.status = app.tr(Msg::StatusDocxImportCanceled).into();
-                        cx.notify();
-                    }
-                });
-                return;
-            }
-            let _ = window_handle.update(cx, |_, window, cx| {
-                let _ = this.update(cx, |app, cx| {
-                    if app.docx_import.accepts(generation) {
-                        app.choose_docx_import_destination(
-                            generation, source, prepared, window, cx,
-                        );
-                    }
-                });
-            });
-        })
-        .detach();
+        (async move { answer.await.ok() }, accepted_index)
     }
 
-    fn choose_docx_import_destination(
-        &mut self,
-        generation: u64,
-        source: PathBuf,
-        prepared: PreparedImport,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let directory = source
-            .parent()
-            .filter(|path| !path.as_os_str().is_empty())
-            .unwrap_or(&self.workspace_root);
-        let stem = source
-            .file_stem()
-            .and_then(|stem| stem.to_str())
-            .filter(|stem| !stem.is_empty())
-            .unwrap_or("imported");
-        let suggested = SaveTarget::DocxImportMarkdown.suggested_name(stem);
-        let picker = prompt_for_save_path(
-            window,
-            directory,
-            &suggested,
-            self.language,
-            SaveTarget::DocxImportMarkdown,
-        );
-        let window_handle = window.window_handle();
-        self.status = self.tr(Msg::StatusChoosingSaveLocation).into();
+    fn open_docx_draft(&mut self, source: &Path, markdown: String, cx: &mut Context<Self>) {
+        let title = source.with_extension("md");
+        let title = title_from_path(Some(&title)).to_string();
+        let mut tab = self.editor_tab_for_document(MarkdownDocument::recovered(markdown, None));
+        tab.draft_title = Some(title.clone());
+        self.open_tab_in_new_tab(tab, cx);
+        self.schedule_autosave(cx);
+        self.status = self.trf(Msg::StatusOpened, &[&title]);
         cx.notify();
+    }
 
-        cx.spawn(async move |this, cx| {
-            let Some(destination) = picker.await else {
-                let _ = this.update(cx, |app, cx| {
-                    if app.docx_import.complete(generation) {
-                        app.status = app.tr(Msg::StatusDocxImportCanceled).into();
-                        cx.notify();
-                    }
-                });
-                return;
-            };
-
-            let may_publish = this
-                .update(cx, |app, cx| {
-                    if !app.docx_import.accepts(generation) {
-                        return false;
-                    }
-                    if find_tab_with_document_path(&app.tabs, &destination).is_some() {
-                        let display = destination.display().to_string();
-                        app.status = app.trf(Msg::StatusDocxImportDestinationOpen, &[&display]);
-                        app.docx_import.complete(generation);
-                        cx.notify();
-                        return false;
-                    }
-                    if !app.docx_import.start_saving(generation) {
-                        return false;
-                    }
-                    app.status = app.tr(Msg::StatusDocxImportSaving).into();
+    async fn save_oversized_docx_import(
+        this: &gpui::WeakEntity<Self>,
+        cx: &mut gpui::AsyncApp,
+        window_handle: gpui::AnyWindowHandle,
+        generation: u64,
+        source: &Path,
+        prepared: PreparedImport,
+    ) {
+        let Ok(Ok(Some(picker))) = window_handle.update(cx, |_, window, cx| {
+            this.update(cx, |app, cx| {
+                if !app.docx_import.accepts(generation) {
+                    return None;
+                }
+                let directory = source
+                    .parent()
+                    .filter(|parent| !parent.as_os_str().is_empty())
+                    .unwrap_or(&app.workspace_root);
+                let stem = source
+                    .file_stem()
+                    .and_then(|stem| stem.to_str())
+                    .unwrap_or("imported");
+                let target = SaveTarget::DocxImportMarkdown;
+                let picker = prompt_for_save_path(
+                    window,
+                    directory,
+                    &target.suggested_name(stem),
+                    app.language,
+                    target,
+                );
+                app.status = app.tr(Msg::StatusChoosingSaveLocation).into();
+                cx.notify();
+                Some(picker)
+            })
+        }) else {
+            return;
+        };
+        let Some(destination) = picker.await else {
+            let _ = this.update(cx, |app, cx| {
+                if app.docx_import.accepts(generation) {
+                    app.show_docx_import_canceled(cx);
+                }
+            });
+            return;
+        };
+        let may_publish = this
+            .update(cx, |app, cx| {
+                if !app.docx_import.accepts(generation) {
+                    return false;
+                }
+                if find_tab_with_document_path(&app.tabs, &destination).is_some() {
+                    let display = destination.display().to_string();
+                    app.status = app.trf(Msg::StatusDocxImportDestinationOpen, &[&display]);
                     cx.notify();
-                    true
-                })
-                .unwrap_or(false);
-            if !may_publish {
+                    return false;
+                }
+                if !app.docx_import.start_saving(generation) {
+                    return false;
+                }
+                app.status = app.tr(Msg::StatusDocxImportSaving).into();
+                cx.notify();
+                true
+            })
+            .unwrap_or(false);
+        if !may_publish {
+            return;
+        }
+        let outcome = cx
+            .background_executor()
+            .spawn(async move { markion::publish_docx_import(&prepared, &destination) })
+            .await;
+        let _ = this.update(cx, |app, cx| {
+            if !app.docx_import.finish_saving(generation) {
                 return;
             }
-            let destination_for_worker = destination.clone();
-            let outcome = cx
-                .background_executor()
-                .spawn(
-                    async move { markion::publish_docx_import(&prepared, &destination_for_worker) },
-                )
-                .await;
-
-            let _ = window_handle.update(cx, |_, _window, cx| {
-                let _ = this.update(cx, |app, cx| {
-                    if !app.docx_import.finish_saving(generation) {
-                        return;
+            app.status = match outcome {
+                Ok(published) => {
+                    let display = published.markdown_path.display().to_string();
+                    if let Err(error) = app.open_supported_path(
+                        published.markdown_path,
+                        OpenPathIntent::OpenInNewTab,
+                        cx,
+                    ) {
+                        app.trf(Msg::StatusDocxImportSavedOpenFailed, &[&display, &error])
+                    } else if published.retained_paths.is_empty() {
+                        app.trf(Msg::StatusSaved, &[&display])
+                    } else {
+                        let retained = published
+                            .retained_paths
+                            .iter()
+                            .map(|path| path.display().to_string())
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        app.trf(
+                            Msg::StatusDocxImportSavedWithRemnants,
+                            &[&display, &retained],
+                        )
                     }
-                    match outcome {
-                        Ok(published) => {
-                            let display = published.markdown_path.display().to_string();
-                            if let Err(error) = app.open_supported_path(
-                                published.markdown_path,
-                                OpenPathIntent::OpenInNewTab,
-                                cx,
-                            ) {
-                                app.status = app
-                                    .trf(Msg::StatusDocxImportSavedOpenFailed, &[&display, &error]);
-                                cx.notify();
-                            } else {
-                                if published.retained_paths.is_empty() {
-                                    app.status = app.trf(Msg::StatusSaved, &[&display]);
-                                } else {
-                                    let retained = published
-                                        .retained_paths
-                                        .iter()
-                                        .map(|path| path.display().to_string())
-                                        .collect::<Vec<_>>()
-                                        .join(", ");
-                                    app.status = app.trf(
-                                        Msg::StatusDocxImportSavedWithRemnants,
-                                        &[&display, &retained],
-                                    );
-                                }
-                                cx.notify();
-                            }
-                        }
-                        Err(error) => {
-                            app.status =
-                                app.trf(Msg::StatusDocxImportFailed, &[&error.to_string()]);
-                            cx.notify();
-                        }
-                    }
-                });
-            });
-        })
-        .detach();
+                }
+                Err(error) => app.trf(Msg::StatusDocxImportFailed, &[&error.to_string()]),
+            };
+            cx.notify();
+        });
     }
+}
+
+fn prepare_docx_import(
+    source: &Path,
+    cancellation: CancellationToken,
+) -> Result<(PreparedImport, Option<String>), DocxImportFailure> {
+    use io::Read as _;
+
+    let limits = ImportLimits::default();
+    let read_error = |error: io::Error| DocxImportFailure::Read(error.to_string());
+    let file = fs::File::open(source).map_err(read_error)?;
+    if file.metadata().map_err(read_error)?.len() > limits.max_source_bytes as u64 {
+        return Err(DocxImportFailure::Convert(ImportError::SourceTooLarge));
+    }
+    let mut bytes = Vec::new();
+    file.take(limits.max_source_bytes as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(read_error)?;
+    let prepared = markion_docx_import::import_docx(&bytes, limits, cancellation.clone())
+        .map_err(DocxImportFailure::Convert)?;
+    let markdown = match render_docx_draft(&prepared, &cancellation) {
+        Ok(markdown) => Some(markdown),
+        Err(ImportError::LimitExceeded(_)) => None,
+        Err(error) => return Err(DocxImportFailure::Convert(error)),
+    };
+    Ok((prepared, markdown))
+}
+
+fn render_docx_draft(
+    prepared: &PreparedImport,
+    cancellation: &CancellationToken,
+) -> Result<String, ImportError> {
+    const DATA_PREFIX: &str = "data:image/";
+    const BASE64_SUFFIX: &str = ";base64,";
+
+    let assets: HashMap<_, _> = prepared
+        .assets
+        .iter()
+        .map(|asset| (asset.id, asset))
+        .collect();
+    let limit = prepared.package.limits.max_markdown_bytes;
+    let mut output = String::new();
+    let check_size = |current: usize, additional: usize| {
+        if additional > limit.saturating_sub(current) {
+            return Err(ImportError::LimitExceeded("generated Markdown bytes"));
+        }
+        Ok(())
+    };
+    for chunk in &prepared.chunks {
+        if cancellation.is_cancelled() {
+            return Err(ImportError::Cancelled);
+        }
+        match chunk {
+            MarkdownChunk::Text(text) => {
+                check_size(output.len(), text.len())?;
+                output.push_str(text);
+            }
+            MarkdownChunk::AssetUrl(id) => {
+                let asset = assets
+                    .get(id)
+                    .ok_or(ImportError::MissingAssetReference(id.0))?;
+                let mime_subtype = if asset.extension == "jpg" {
+                    "jpeg"
+                } else {
+                    &asset.extension
+                };
+                let encoded_len = base64::encoded_len(asset.bytes.len(), true)
+                    .ok_or(ImportError::LimitExceeded("generated Markdown bytes"))?;
+                let prefix_len = DATA_PREFIX.len() + mime_subtype.len() + BASE64_SUFFIX.len();
+                check_size(output.len(), prefix_len.saturating_add(encoded_len))?;
+                output.push_str(DATA_PREFIX);
+                output.push_str(mime_subtype);
+                output.push_str(BASE64_SUFFIX);
+                STANDARD.encode_string(&asset.bytes, &mut output);
+            }
+        }
+    }
+    Ok(output)
 }
 
 fn docx_import_report(language: Language, prepared: &PreparedImport) -> String {
@@ -442,7 +565,11 @@ fn docx_import_report(language: Language, prepared: &PreparedImport) -> String {
     )
 }
 
-fn docx_report_buttons(language: Language, has_content_loss: bool) -> (Vec<PromptButton>, usize) {
+fn docx_report_buttons(
+    language: Language,
+    has_content_loss: bool,
+    opens_draft: bool,
+) -> (Vec<PromptButton>, usize) {
     if has_content_loss {
         (
             vec![
@@ -454,7 +581,14 @@ fn docx_report_buttons(language: Language, has_content_loss: bool) -> (Vec<Promp
     } else {
         (
             vec![
-                PromptButton::ok(t(language, Msg::DialogButtonSaveImport)),
+                PromptButton::ok(t(
+                    language,
+                    if opens_draft {
+                        Msg::DialogButtonOpenImportedDraft
+                    } else {
+                        Msg::DialogButtonSaveImport
+                    },
+                )),
                 PromptButton::cancel(t(language, Msg::DialogButtonCancel)),
             ],
             0,
@@ -520,7 +654,118 @@ fn localized_import_error(language: Language, error: &DocxImportFailure) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
-    use markion_docx_import::{Diagnostic, ImportSummary, MarkdownChunk, PackageStats};
+    use gpui::TestAppContext;
+    use markion_docx_import::{Diagnostic, ImportSummary, PackageStats};
+
+    fn png_data_url() -> String {
+        let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 20, 30, 255]));
+        let mut output = io::Cursor::new(Vec::new());
+        image
+            .write_to(&mut output, image::ImageFormat::Png)
+            .unwrap();
+        format!(
+            "data:image/png;base64,{}",
+            STANDARD.encode(output.into_inner())
+        )
+    }
+
+    #[gpui::test]
+    fn dropped_docx_batch_reviews_each_file_and_opens_an_unsaved_draft(cx: &mut TestAppContext) {
+        let temp = tempfile::tempdir().unwrap();
+        let skipped = temp.path().join("Skipped.docx");
+        let source = temp.path().join("Imported notes.DOCX");
+        let ignored_directory = temp.path().join("Directory.docx");
+        fs::create_dir(&ignored_directory).unwrap();
+        MarkdownDocument::from_text("# Skipped")
+            .export_to(&skipped, ExportFormat::Docx)
+            .unwrap();
+        let png_url = png_data_url();
+        MarkdownDocument::from_text(format!("# Imported notes\n\n![Tiny]({png_url})"))
+            .export_to(&source, ExportFormat::Docx)
+            .unwrap();
+        let original = fs::read(&source).unwrap();
+        let destination = temp.path().join("Imported notes.md");
+        let assets = markion::document_asset_dir(&destination);
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                app.language = Language::En;
+                app.active_tab_mut().document.set_text("Existing edits");
+                app.handle_external_drop_paths(
+                    &[ignored_directory.clone(), skipped.clone(), source.clone()],
+                    window,
+                    cx,
+                );
+            });
+        });
+
+        cx.run_until_parked();
+        assert!(cx.pending_prompt().unwrap().0.contains("Skipped.docx"));
+        cx.simulate_prompt_answer(t(Language::En, Msg::DialogButtonCancel));
+        cx.run_until_parked();
+        assert!(
+            cx.pending_prompt()
+                .unwrap()
+                .0
+                .contains("Imported notes.DOCX")
+        );
+        cx.simulate_prompt_answer(t(Language::En, Msg::DialogButtonOpenImportedDraft));
+        cx.run_until_parked();
+
+        app.update(cx, |app, _| {
+            assert_eq!(app.tabs.len(), 2);
+            assert_eq!(app.tabs[0].document.text(), "Existing edits");
+            assert!(app.tabs[0].is_dirty());
+            assert!(!app.docx_import.is_running());
+            let draft = app.active_tab_mut();
+            assert_eq!(draft.title(), "Imported notes.md");
+            assert!(draft.requires_discard_confirmation());
+            assert_eq!(draft.path(), None);
+            assert!(draft.document.text().contains(&png_url));
+            assert!(!destination.exists());
+            assert!(!assets.exists());
+
+            draft.document.insert(0, "Edited\n\n");
+            draft
+                .save_explicitly(|document| document.save_as(&destination))
+                .unwrap();
+            assert!(!draft.is_dirty());
+            assert_eq!(draft.path(), Some(destination.as_path()));
+        });
+        assert_eq!(fs::read(&source).unwrap(), original);
+        let saved = fs::read_to_string(&destination).unwrap();
+        assert!(saved.starts_with("Edited\n\n"));
+        assert!(saved.contains(&png_url));
+        assert!(!assets.exists());
+    }
+
+    #[test]
+    fn draft_image_expansion_is_bounded_and_can_save_with_sidecar_images() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("With image.docx");
+        let png_url = png_data_url();
+        MarkdownDocument::from_text(format!("![Tiny]({png_url})"))
+            .export_to(&source, ExportFormat::Docx)
+            .unwrap();
+        let token = CancellationToken::default();
+        let (mut prepared, markdown) = prepare_docx_import(&source, token.clone()).ok().unwrap();
+        let markdown = markdown.unwrap();
+        assert!(markdown.contains(&png_url));
+        prepared.package.limits.max_markdown_bytes = markdown.len() - 1;
+        assert!(matches!(
+            render_docx_draft(&prepared, &token),
+            Err(ImportError::LimitExceeded(_))
+        ));
+
+        let destination = temp.path().join("notes.md");
+        markion::publish_docx_import(&prepared, &destination).unwrap();
+        assert!(temp.path().join("notes.assets").is_dir());
+        assert!(
+            fs::read_to_string(destination)
+                .unwrap()
+                .contains("notes.assets/")
+        );
+    }
 
     #[test]
     fn report_counts_diagnostics_and_localizes_labels() {
@@ -619,13 +864,17 @@ mod tests {
 
     #[test]
     fn content_loss_report_requires_non_default_continue_action() {
-        let (buttons, accepted) = docx_report_buttons(Language::En, true);
+        let (buttons, accepted) = docx_report_buttons(Language::En, true, true);
         assert!(matches!(buttons[0], PromptButton::Cancel(_)));
         assert!(matches!(buttons[1], PromptButton::Ok(_)));
         assert_eq!(accepted, 1);
 
-        let (buttons, accepted) = docx_report_buttons(Language::En, false);
-        assert!(matches!(buttons[0], PromptButton::Ok(_)));
+        let (buttons, accepted) = docx_report_buttons(Language::En, false, true);
+        assert!(matches!(&buttons[0], PromptButton::Ok(label) if label == "Open as Draft"));
+        assert_eq!(accepted, 0);
+
+        let (buttons, accepted) = docx_report_buttons(Language::En, false, false);
+        assert!(matches!(&buttons[0], PromptButton::Ok(label) if label == "Save as Markdown"));
         assert_eq!(accepted, 0);
     }
 }

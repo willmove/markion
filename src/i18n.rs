@@ -1855,7 +1855,9 @@ pub enum Msg {
     DialogDocxImportTitle,
     DialogDocxImportSummary,
     DialogButtonSaveImport,
+    DialogButtonOpenImportedDraft,
     DialogButtonContinueImport,
+    DocxImportDraftTooLarge,
     DiagnosticInfo,
     DiagnosticFormattingLoss,
     DiagnosticContentLoss,
@@ -5130,6 +5132,8 @@ fn en(msg: Msg) -> &'static str {
             "Converted {0} paragraphs, {1} tables, {2} images, and {3} footnotes.\nDiagnostics: {4} notes, {5} formatting changes, {6} possible content losses.\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "Save as Markdown",
+        Msg::DialogButtonOpenImportedDraft => "Open as Draft",
+        Msg::DocxImportDraftTooLarge => "The embedded images exceed the draft size limit. Save as Markdown to keep the images in a separate folder.",
         Msg::DialogButtonContinueImport => "Continue with Content Loss",
         Msg::DiagnosticInfo => "Note",
         Msg::DiagnosticFormattingLoss => "Formatting change",
@@ -5879,6 +5883,8 @@ fn ja(msg: Msg) -> &'static str {
             "{0} 段落、{1} 表、{2} 画像、{3} 脚注を変換しました。\n診断: 情報 {4} 件、書式変更 {5} 件、内容欠落の可能性 {6} 件。\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "Markdown として保存",
+        Msg::DialogButtonOpenImportedDraft => "未保存の下書きとして開く",
+        Msg::DocxImportDraftTooLarge => "埋め込み画像が下書きのサイズ上限を超えています。Markdown として保存すると、画像を別のフォルダーに保存できます。",
         Msg::DialogButtonContinueImport => "内容欠落を承知して続行",
         Msg::DiagnosticInfo => "情報",
         Msg::DiagnosticFormattingLoss => "書式変更",
@@ -6646,6 +6652,8 @@ fn fr(msg: Msg) -> &'static str {
             "{0} paragraphes, {1} tableaux, {2} images et {3} notes de bas de page convertis.\nDiagnostics : {4} informations, {5} changements de mise en forme, {6} pertes de contenu possibles.\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "Enregistrer en Markdown",
+        Msg::DialogButtonOpenImportedDraft => "Ouvrir comme brouillon",
+        Msg::DocxImportDraftTooLarge => "Les images incorporées dépassent la taille maximale du brouillon. Enregistrez en Markdown pour conserver les images dans un dossier distinct.",
         Msg::DialogButtonContinueImport => "Continuer avec les pertes",
         Msg::DiagnosticInfo => "Information",
         Msg::DiagnosticFormattingLoss => "Changement de mise en forme",
@@ -7407,6 +7415,8 @@ fn de(msg: Msg) -> &'static str {
             "{0} Absätze, {1} Tabellen, {2} Bilder und {3} Fußnoten konvertiert.\nDiagnose: {4} Hinweise, {5} Formatänderungen, {6} mögliche Inhaltsverluste.\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "Als Markdown speichern",
+        Msg::DialogButtonOpenImportedDraft => "Als Entwurf öffnen",
+        Msg::DocxImportDraftTooLarge => "Die eingebetteten Bilder überschreiten die Größenbegrenzung für Entwürfe. Beim Speichern als Markdown werden die Bilder in einem eigenen Ordner abgelegt.",
         Msg::DialogButtonContinueImport => "Mit Inhaltsverlust fortfahren",
         Msg::DiagnosticInfo => "Hinweis",
         Msg::DiagnosticFormattingLoss => "Formatänderung",
@@ -8156,6 +8166,8 @@ fn es(msg: Msg) -> &'static str {
             "Se convirtieron {0} párrafos, {1} tablas, {2} imágenes y {3} notas al pie.\nDiagnóstico: {4} avisos, {5} cambios de formato y {6} posibles pérdidas de contenido.\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "Guardar como Markdown",
+        Msg::DialogButtonOpenImportedDraft => "Abrir como borrador",
+        Msg::DocxImportDraftTooLarge => "Las imágenes incrustadas superan el tamaño máximo del borrador. Guarda como Markdown para conservarlas en una carpeta separada.",
         Msg::DialogButtonContinueImport => "Continuar con pérdida de contenido",
         Msg::DiagnosticInfo => "Aviso",
         Msg::DiagnosticFormattingLoss => "Cambio de formato",
@@ -8870,6 +8882,8 @@ fn zh(msg: Msg) -> &'static str {
             "已转换 {0} 个段落、{1} 个表格、{2} 张图片和 {3} 条脚注。\n诊断：{4} 条提示、{5} 处格式变化、{6} 处可能的内容丢失。\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "另存为 Markdown",
+        Msg::DialogButtonOpenImportedDraft => "打开为未保存文档",
+        Msg::DocxImportDraftTooLarge => "内嵌图片超出未保存文档的大小限制。另存为 Markdown 可将图片保存在单独的文件夹中。",
         Msg::DialogButtonContinueImport => "确认内容丢失并继续",
         Msg::DiagnosticInfo => "提示",
         Msg::DiagnosticFormattingLoss => "格式变化",
@@ -9578,6 +9592,8 @@ fn zh_hant(msg: Msg) -> &'static str {
             "已轉換 {0} 個段落、{1} 個表格、{2} 張圖片和 {3} 條註腳。\n診斷：{4} 條提示、{5} 處格式變更、{6} 處可能的內容遺失。\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "另存為 Markdown",
+        Msg::DialogButtonOpenImportedDraft => "開啟為未儲存文件",
+        Msg::DocxImportDraftTooLarge => "內嵌圖片超出未儲存文件的大小限制。另存為 Markdown 可將圖片儲存在單獨的資料夾中。",
         Msg::DialogButtonContinueImport => "確認內容遺失並繼續",
         Msg::DiagnosticInfo => "提示",
         Msg::DiagnosticFormattingLoss => "格式變更",
@@ -10902,7 +10918,9 @@ mod tests {
             Msg::DialogDocxImportTitle,
             Msg::DialogDocxImportSummary,
             Msg::DialogButtonSaveImport,
+            Msg::DialogButtonOpenImportedDraft,
             Msg::DialogButtonContinueImport,
+            Msg::DocxImportDraftTooLarge,
             Msg::DiagnosticInfo,
             Msg::DiagnosticFormattingLoss,
             Msg::DiagnosticContentLoss,

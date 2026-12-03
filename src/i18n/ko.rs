@@ -541,6 +541,8 @@ pub(super) fn t(msg: Msg) -> &'static str {
             "문단 {0}개, 표 {1}개, 이미지 {2}개, 각주 {3}개를 변환했습니다.\n진단: 안내 {4}개, 서식 변경 {5}개, 내용 손실 가능성 {6}개.\n\n{7}"
         }
         Msg::DialogButtonSaveImport => "Markdown으로 저장",
+        Msg::DialogButtonOpenImportedDraft => "초안으로 열기",
+        Msg::DocxImportDraftTooLarge => "포함된 이미지가 초안 크기 제한을 초과합니다. Markdown으로 저장하면 이미지를 별도 폴더에 보관할 수 있습니다.",
         Msg::DialogButtonContinueImport => "내용 손실을 감수하고 계속",
         Msg::DiagnosticInfo => "참고",
         Msg::DiagnosticFormattingLoss => "서식 변경",

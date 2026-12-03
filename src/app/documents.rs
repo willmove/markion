@@ -465,6 +465,7 @@ impl MarkionApp {
             .path()
             .and_then(|path| path.file_name())
             .and_then(|name| name.to_str())
+            .or(self.active_tab().draft_title.as_deref())
             .unwrap_or("Untitled.md")
             .to_string();
         let save_future = prompt_for_save_path(
@@ -514,6 +515,7 @@ impl MarkionApp {
             .path()
             .and_then(|path| path.file_name())
             .and_then(|name| name.to_str())
+            .or(self.active_tab().draft_title.as_deref())
             .unwrap_or("Untitled.md")
             .to_string();
         self.status = t(self.language, Msg::StatusChoosingSaveLocation).into();
@@ -950,6 +952,7 @@ impl MarkionApp {
         let target = SaveTarget::Markdown;
         let directory = self.suggested_directory();
         let suggested_name = self.active_tab().title();
+        let tab_target = TabContextTarget::capture(self.active_tab, self.active_tab());
         let save_future =
             prompt_for_save_path(window, &directory, &suggested_name, self.language, target);
 
@@ -963,6 +966,11 @@ impl MarkionApp {
                 Some(path) => {
                     let display_path = path.display().to_string();
                     let _ = this.update(cx, |app, cx| {
+                        let Some(index) = app.index_of_target(&tab_target) else {
+                            app.status = app.tr(Msg::StatusSaveCanceled).into();
+                            cx.notify();
+                            return;
+                        };
                         let _admission = match app.git_operations.try_write(&path) {
                             Ok(admission) => admission,
                             Err(markion_git_sync::AdmissionError::ConflictOwned) => {
@@ -977,16 +985,17 @@ impl MarkionApp {
                                 return;
                             }
                         };
-                        let save_result = app
-                            .active_tab_mut()
+                        let save_result = app.tabs[index]
                             .save_explicitly(|document| document.save_as(&path));
                         app.status = match save_result {
                             Ok(()) => {
                                 app.image_operations
-                                    .observe_document(&app.tabs[app.active_tab].document);
-                                app.active_tab_mut().external_conflict = None;
-                                app.discard_current_recovery_file();
-                                app.update_workspace_root_from_document(cx);
+                                    .observe_document(&app.tabs[index].document);
+                                app.tabs[index].external_conflict = None;
+                                app.tabs[index].discard_recovery_state();
+                                if index == app.active_tab {
+                                    app.update_workspace_root_from_document(cx);
+                                }
                                 app.record_recent_path(&path);
                                 app.flush_pending_image_import(cx);
                                 app.trf(Msg::StatusSaved, &[&display_path])

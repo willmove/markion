@@ -1811,6 +1811,14 @@ fn interactive_image_open_does_not_change_external_drop_import_semantics() {
         ExternalDropIntent::OpenDocument
     );
     assert_eq!(
+        classify_external_drop_path(Path::new("report.DOCX")),
+        ExternalDropIntent::ImportDocx
+    );
+    assert_eq!(
+        classify_external_drop_path(Path::new("legacy.doc")),
+        ExternalDropIntent::Ignore
+    );
+    assert_eq!(
         classify_external_drop_path(Path::new("program.xyz")),
         ExternalDropIntent::Ignore
     );
