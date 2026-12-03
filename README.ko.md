@@ -39,17 +39,17 @@
 
 ## 다운로드하고 바로 시작하세요
 
-| 플랫폼 | v0.7.1 다운로드 |
+| 플랫폼 | v0.7.2 다운로드 |
 | --- | --- |
-| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.1/markion-0.7.1-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.2/markion-0.7.2-1-x86_64.pkg.tar.zst) |
 
 [모든 릴리스와 검증 정보](https://github.com/willmove/markion/releases)
 
 - **Windows:** 설치 프로그램을 실행하거나 ZIP을 풀어 주세요. 아직 Authenticode 서명이 없어 SmartScreen에서 **추가 정보 → 실행**이 필요할 수 있습니다.
 - **macOS:** Mac에 맞는 Apple Silicon 또는 Intel DMG를 열고 Markion을 응용 프로그램 폴더로 옮긴 다음 두 번 클릭하세요. 두 DMG 모두 Developer ID 서명과 Apple 공증을 받았습니다. [첫 실행 안내](docs/user-guide.md#install).
-- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.1-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
+- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.2-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
 
 Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **도움말 → 예제 및 템플릿**을 열어 보세요. 디스크의 내장 예제 폴더를 직접 수정할 때는 **이미지를 포함한 examples 폴더 전체를 먼저 복사하세요**. [시작 안내와 템플릿](assets/examples/README.md).
 
@@ -89,7 +89,7 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-별도의 1 MiB 문서에서 **시스템 키 입력 1080회**를 측정했을 때, 앱 입력 콜백 → 커서 paint는 **P50 26.63 ms / P95 33.14 ms**였습니다. 하드웨어·OS 입력 전달과 GPU 화면 표시는 제외합니다. 이 측정은 v0.7.1 출시 전에 수행했습니다. [측정 방법, 원시 데이터와 재현](docs/performance.md).
+별도의 1 MiB 문서에서 **시스템 키 입력 1080회**를 측정했을 때, 앱 입력 콜백 → 커서 paint는 **P50 26.63 ms / P95 33.14 ms**였습니다. 하드웨어·OS 입력 전달과 GPU 화면 표시는 제외합니다. 이 측정은 v0.7.2 출시 전에 수행했습니다. [측정 방법, 원시 데이터와 재현](docs/performance.md).
 
 ## 시작 전에 알아 두세요
 
@@ -98,21 +98,19 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 - 네이티브 창 제목 표시줄은 Markion 브랜드 뒤에 현재 파일 이름을 표시합니다. Windows 설치 버전, 설치된 macOS `.app`, Linux AppImage, Linux DEB/RPM/pacman(`pkexec` 경유)은 Minisign으로 검증한 앱 내 업데이트를 지원하며, 그 외 환경에서는 브라우저 다운로드로 대체됩니다. 업데이트 검증과 OS 코드 서명은 별개입니다.
 - **README와 UI 모두 8개 언어**: 영어, 중국어 간체/번체, 일본어, 한국어, 프랑스어, 독일어, 스페인어. **환경 설정 → 일반**에서 언어를 선택하세요.
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a><a id="new-in-v072"></a>
 
 ## 최근 업데이트
 
-최신 정식 릴리스(**v0.7.1**)의 주요 변경 사항:
+최신 정식 릴리스(**v0.7.2**)의 주요 변경 사항:
 
 | 주요 내용 | 글쓰기가 더 편해지는 변화 |
 | --- | --- |
-| **시작과 탭** | 환경 설정 → 일반에서 시작할 때 열 항목을 고르고, 탭 표시줄의 빈 곳을 두 번 클릭해 빈 탭을 엽니다. |
-| **인터페이스 확대와 가독성** | 창 안의 인터페이스를 80%–150%로 조절합니다. 빈 초안의 안내 문구가 본문 시작 위치에 맞춰지고, GitHub Dark의 활성 컨트롤 대비가 높아지며, 저장 확인 대화상자는 현재 테마를 따릅니다. |
-| **Mermaid와 시각적 편집** | 확대된 다이어그램을 끌어서 봅니다. 오른쪽 클릭 메뉴의 링크 아이콘으로 링크를 편집하고, 중첩된 목록 항목의 스타일을 바꾸고, 구조 편집 후에도 Backspace와 Delete를 사용할 수 있습니다. |
-| **Linux 데스크톱** | 반투명 효과는 컴포지터에 맞춰 조정되고, 창 내부의 스크롤 막대는 포인터를 올리면 나타납니다. |
-| **서명된 앱 내 업데이트** | macOS와 Linux DEB/RPM/pacman에서 v0.7.1을 직접 설치하면 이후 버전을 앱에서 업데이트할 수 있습니다. Linux 시스템 패키지는 `pkexec`를 사용합니다. |
+| **Word 문서를 초안으로 가져오기** | **파일 → Word(.docx) 가져오기**를 선택하거나 DOCX 파일을 편집·미리보기 영역에 끌어놓으세요. 변환 결과를 확인한 뒤 저장 위치를 먼저 정하지 않아도 새 미저장 탭에서 바로 편집하고 미리 볼 수 있습니다. |
+| **가져온 이미지를 문서와 함께 보관** | 지원되는 이미지는 Markdown 초안에 포함되며, 저장할 때 원래 Word 파일 이름을 제안합니다. 크기 제한을 초과하는 문서는 기존의 별도 `.assets` 폴더 방식을 사용합니다. |
+| **빈 초안과 Compact 창 동작 수정** | 빈 시각 편집 문서에 입력 안내가 올바르게 표시됩니다. Compact 창은 탭 표시줄의 빈 공간에서 끌어 이동할 수 있으며, 두 번 클릭해 새 탭을 여는 동작과 충돌하지 않습니다. |
 
-[v0.7.1 릴리스 노트](docs/release-notes/release-notes-v0.7.1.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
+[v0.7.2 릴리스 노트](docs/release-notes/release-notes-v0.7.2.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
 
 ## 빌드와 기여
 

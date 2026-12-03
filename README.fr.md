@@ -32,17 +32,17 @@
 
 ## Téléchargez et commencez à écrire
 
-| Plateforme | Téléchargements v0.7.1 |
+| Plateforme | Téléchargements v0.7.2 |
 | --- | --- |
-| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.1/markion-0.7.1-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.2/markion-0.7.2-1-x86_64.pkg.tar.zst) |
 
 [Toutes les versions et vérifications](https://github.com/willmove/markion/releases)
 
 - **Windows :** lancez l’installateur ou décompressez le ZIP. Pas encore de signature Authenticode ; SmartScreen peut demander **Informations complémentaires → Exécuter quand même**.
 - **macOS :** ouvrez le DMG Apple Silicon ou Intel adapté à votre Mac, glissez Markion dans Applications puis double-cliquez dessus. Les deux DMG sont signés avec Developer ID et notarisés par Apple. [Premier lancement](docs/user-guide.md#install).
-- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.7.1-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
+- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.7.2-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
 
 Ouvrez un fichier ou dossier Markdown, ou parcourez **Aide → Exemples et modèles** directement dans l’application. Avant de modifier le dossier d’exemples sur disque, **copiez tout le dossier examples, images comprises**. [Premiers pas et modèles](assets/examples/README.md).
 
@@ -82,7 +82,7 @@ Changez de mode en conservant curseur, sélection et historique d’annulation. 
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-Lors d’un essai distinct de **1080 événements clavier système** sur 1 MiB, le délai rappel d’entrée de l’application → paint du curseur était de **26.63 ms P50 / 33.14 ms P95**. Le transport matériel/OS et la présentation GPU sont exclus. Ces mesures datent d’avant la sortie de la v0.7.1. [Méthode, données brutes et reproduction](docs/performance.md).
+Lors d’un essai distinct de **1080 événements clavier système** sur 1 MiB, le délai rappel d’entrée de l’application → paint du curseur était de **26.63 ms P50 / 33.14 ms P95**. Le transport matériel/OS et la présentation GPU sont exclus. Ces mesures datent d’avant la sortie de la v0.7.2. [Méthode, données brutes et reproduction](docs/performance.md).
 
 ## À savoir avant de commencer
 
@@ -91,21 +91,19 @@ Lors d’un essai distinct de **1080 événements clavier système** sur 1 MiB, 
 - Le titre natif de la fenêtre affiche le nom du fichier actif après la marque Markion. Les installations Windows, les bundles macOS `.app` installés, les AppImage Linux et les paquets Linux DEB/RPM/pacman (via `pkexec`) prennent en charge les mises à jour intégrées vérifiées par Minisign ; les autres cas ouvrent un téléchargement. Cette vérification est distincte de la signature du système.
 - **README et interface en 8 langues** : anglais, chinois simplifié/traditionnel, japonais, coréen, français, allemand et espagnol. Choisissez votre langue dans **Préférences → Général**.
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a><a id="new-in-v072"></a>
 
 ## Mises à jour récentes
 
-Points forts de la dernière version publiée (**v0.7.1**) :
+Points forts de la dernière version publiée (**v0.7.2**) :
 
 | Nouveauté | Pour votre écriture |
 | --- | --- |
-| **Démarrage et onglets** | Choisissez quoi ouvrir dans Préférences → Général ou double-cliquez dans un espace vide de la barre d’onglets pour créer un onglet vierge. |
-| **Zoom et lisibilité** | Ajustez l’interface de 80 % à 150 %. L’invite d’un brouillon vide s’aligne sur le texte, les contrôles actifs de GitHub Dark gagnent en contraste et les confirmations suivent le thème actuel. |
-| **Mermaid et édition visuelle** | Faites glisser les diagrammes agrandis. Éditez les liens avec l’icône de lien du menu contextuel, changez le style des éléments de liste imbriqués et utilisez Retour arrière ou Suppr après une modification de structure. |
-| **Bureau Linux** | La translucidité s’adapte au compositeur et les barres de défilement apparaissent au survol. |
-| **Mises à jour signées** | Installez la v0.7.1 manuellement sur macOS et sur Linux avec DEB/RPM/pacman pour activer les futures mises à jour intégrées. Les paquets système Linux utilisent `pkexec`. |
+| **Les imports Word commencent par un brouillon** | Choisissez **Fichier → Importer Word (.docx)** ou déposez des DOCX dans l’éditeur ou l’aperçu. Après validation du rapport, modifiez et prévisualisez immédiatement le résultat dans un nouvel onglet non enregistré, sans choisir d’abord une destination. |
+| **Les images importées restent avec le document** | Les images prises en charge sont intégrées au brouillon Markdown et l’enregistrement propose le nom du fichier Word d’origine. Les imports trop volumineux conservent le dossier `.assets` séparé. |
+| **Brouillons vides et fenêtres Compact corrigés** | Les documents vides en édition visuelle affichent l’invite de saisie. Les fenêtres Compact se déplacent depuis l’espace vide de la barre d’onglets sans gêner la création d’un onglet par double-clic. |
 
-[Notes de version v0.7.1](docs/release-notes/release-notes-v0.7.1.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
+[Notes de version v0.7.2](docs/release-notes/release-notes-v0.7.2.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
 
 ## Compiler et contribuer
 

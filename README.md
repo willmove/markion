@@ -34,17 +34,17 @@
 
 ## Download and start writing
 
-| Platform | v0.7.1 downloads |
+| Platform | v0.7.2 downloads |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.1/markion-0.7.1-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.2/markion-0.7.2-1-x86_64.pkg.tar.zst) |
 
 [All releases and verification](https://github.com/willmove/markion/releases)
 
 - **Windows:** run the installer or extract the ZIP. No Authenticode signature yet; SmartScreen may require **More info → Run anyway**.
 - **macOS:** choose the Apple Silicon or Intel DMG for your Mac, drag Markion to Applications, then double-click to open. Both DMGs are Developer ID signed and Apple notarized. [First-launch details](docs/user-guide.md#install).
-- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.1-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
+- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.2-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
 
 Open any Markdown file or folder to begin, or explore **Help → Examples and Templates** right inside the app. When opening the bundled folder directly on disk, **copy the entire examples folder, including images, before editing**. [Getting started](assets/examples/README.md).
 
@@ -92,7 +92,7 @@ Switch modes at any time while keeping your cursor, selection and undo history. 
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-In a separate **1080-system-key-event** run on a 1 MiB document, application callback → caret paint was **26.63 ms P50 / 33.14 ms P95**. It excludes hardware/OS delivery and GPU presentation. These measurements predate v0.7.1. [Method, raw data and reproduction](docs/performance.md).
+In a separate **1080-system-key-event** run on a 1 MiB document, application callback → caret paint was **26.63 ms P50 / 33.14 ms P95**. It excludes hardware/OS delivery and GPU presentation. These measurements predate v0.7.2. [Method, raw data and reproduction](docs/performance.md).
 
 <a id="current-limitations"></a><a id="当前限制"></a>
 
@@ -103,21 +103,19 @@ In a separate **1080-system-key-event** run on a 1 MiB document, application cal
 - The native window title displays the active file name after the Markion brand. Windows installers, installed macOS `.app` bundles, Linux AppImages, and Linux DEB/RPM/pacman installations (via `pkexec`) support Minisign-verified in-app updates; non-updatable launches fall back to a browser download. Update verification is separate from OS code signing.
 - **8 README and 8 UI languages:** English, Simplified/Traditional Chinese, Japanese, Korean, French, German and Spanish. Choose your UI language in **Preferences → General**.
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a><a id="new-in-v072"></a>
 
 ## Recent updates
 
-Highlights from the latest published release (**v0.7.1**):
+Highlights from the latest published release (**v0.7.2**):
 
 | Highlight | What it means for your writing |
 | --- | --- |
-| **Startup and tabs** | Choose what opens in Preferences → General, or double-click empty tab-bar space to open a blank tab. |
-| **Interface zoom and readability** | Scale the window content from 80% to 150%. Blank draft hints align with the writing column, GitHub Dark active controls have clearer contrast, and unsaved-change dialogs follow the current theme. |
-| **Mermaid and Visual Edit** | Pan enlarged diagrams by dragging. Open the link editor from the right-click menu, change the style of nested list items, and use Backspace or Delete after structural edits. |
-| **Linux desktop** | Translucency adapts to compositor support, and pane scrollbars appear on hover. |
-| **Signed in-app updates** | Install v0.7.1 manually on macOS and Linux DEB/RPM/pacman to enable signed updates to later versions. Linux system packages use `pkexec`. |
+| **Word imports start as drafts** | Choose **File → Import Word (.docx)** or drop DOCX files onto the editor or preview. After reviewing the conversion, edit and preview it immediately in a new unsaved tab—no destination file is required up front. |
+| **Imported images stay portable** | Supported images are embedded in the Markdown draft, and Save suggests the original Word filename. Oversized imports retain the separate `.assets` folder workflow. |
+| **Blank drafts and Compact windows behave correctly** | Empty Visual Edit documents show the insertion prompt, and Compact windows can be dragged from empty tab-bar space without interfering with double-click tab creation. |
 
-[v0.7.1 release notes](docs/release-notes/release-notes-v0.7.1.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
+[v0.7.2 release notes](docs/release-notes/release-notes-v0.7.2.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
 
 <a id="development"></a><a id="开发"></a>
 

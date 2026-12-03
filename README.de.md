@@ -32,17 +32,17 @@
 
 ## Herunterladen und losschreiben
 
-| Plattform | Downloads für v0.7.1 |
+| Plattform | Downloads für v0.7.2 |
 | --- | --- |
-| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.1/Markion_0.7.1_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.1/markion_0.7.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.1/markion-0.7.1-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.2/markion-0.7.2-1-x86_64.pkg.tar.zst) |
 
 [Alle Versionen und Prüfinformationen](https://github.com/willmove/markion/releases)
 
 - **Windows:** Installer ausführen oder ZIP entpacken. Noch keine Authenticode-Signatur; SmartScreen erfordert gegebenenfalls **Weitere Informationen → Trotzdem ausführen**.
 - **macOS:** Öffne die passende DMG für Apple Silicon oder Intel, ziehe Markion in „Programme“ und starte es per Doppelklick. Beide DMGs sind mit Developer ID signiert und von Apple notarisiert. [Erster Start](docs/user-guide.md#install).
-- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.1-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
+- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.2-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
 
 Öffne eine Markdown-Datei oder einen Ordner oder stöbere direkt in der App unter **Hilfe → Beispiele und Vorlagen**. Wenn du den mitgelieferten Ordner direkt auf der Platte öffnest, **kopiere vor dem Bearbeiten den gesamten examples-Ordner einschließlich Bildern**. [Einstieg und Vorlagen](assets/examples/README.md).
 
@@ -82,7 +82,7 @@ Cursorposition, Auswahl und Rückgängig-Verlauf bleiben beim Wechsel erhalten. 
 | 600 KiB | 55.03 ms | **5.81 ms** | 6.86 ms |
 | 1 MiB | 96.84 ms | **10.33 ms** | 11.24 ms |
 
-Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Dokument betrug Eingabe-Callback → Cursor-paint **26.63 ms P50 / 33.14 ms P95**. Hardware-/OS-Übertragung und GPU-Darstellung sind ausgeschlossen. Die Messungen stammen aus der Zeit vor v0.7.1. [Methode, Rohdaten und Reproduktion](docs/performance.md).
+Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Dokument betrug Eingabe-Callback → Cursor-paint **26.63 ms P50 / 33.14 ms P95**. Hardware-/OS-Übertragung und GPU-Darstellung sind ausgeschlossen. Die Messungen stammen aus der Zeit vor v0.7.2. [Methode, Rohdaten und Reproduktion](docs/performance.md).
 
 ## Vor dem Start beachten
 
@@ -91,21 +91,19 @@ Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Do
 - Der native Fenstertitel zeigt den aktiven Dateinamen hinter dem Markion-Namen an. Windows-Installationen, installierte macOS-`.app`-Bundles, Linux-AppImages sowie Linux-DEB/RPM/pacman-Pakete (über `pkexec`) unterstützen Minisign-geprüfte Updates in der App; andere Startarten öffnen einen Download. Diese Prüfung ist von der OS-Codesignatur getrennt.
 - **README und Oberfläche in 8 Sprachen**: Englisch, vereinfachtes/traditionelles Chinesisch, Japanisch, Koreanisch, Französisch, Deutsch und Spanisch. Sprache unter **Einstellungen → Allgemein** wählen.
 
-<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a>
+<a id="recent-updates"></a><a id="new-in-v060"></a><a id="new-in-v061"></a><a id="new-in-v063"></a><a id="new-in-v064"></a><a id="new-in-v065"></a><a id="new-in-v070"></a><a id="new-in-v071"></a><a id="new-in-v072"></a>
 
 ## Aktuelle Änderungen
 
-Highlights der neuesten veröffentlichten Version (**v0.7.1**):
+Highlights der neuesten veröffentlichten Version (**v0.7.2**):
 
 | Highlight | Für deinen Schreiballtag |
 | --- | --- |
-| **Start und Tabs** | Unter Einstellungen → Allgemein lässt sich das Startverhalten wählen. Ein Doppelklick in den freien Bereich der Tableiste öffnet einen leeren Tab. |
-| **Oberflächenzoom und Lesbarkeit** | Fensterinhalte lassen sich von 80 % bis 150 % skalieren. Der Hinweis für leere Entwürfe beginnt am Textanfang, aktive Bedienelemente in GitHub Dark haben mehr Kontrast und Speicherdialoge folgen dem aktiven Design. |
-| **Mermaid und visuelle Bearbeitung** | Vergrößerte Diagramme lassen sich ziehen. Links lassen sich über das Linksymbol im Kontextmenü bearbeiten. Der Stil verschachtelter Listenelemente lässt sich wechseln. Rücktaste und Entf funktionieren nach strukturellen Bearbeitungen. |
-| **Linux-Desktop** | Die Transparenz passt sich dem Compositor an. Scrollleisten erscheinen beim Darüberfahren. |
-| **Signierte In-App-Updates** | Installieren Sie v0.7.1 auf macOS sowie unter Linux mit DEB/RPM/pacman manuell, um spätere Updates in der App zu erhalten. Linux-Systempakete verwenden `pkexec`. |
+| **Word-Importe beginnen als Entwurf** | Wähle **Datei → Word (.docx) importieren** oder ziehe DOCX-Dateien in den Editor oder die Vorschau. Nach Prüfung des Berichts kannst du das Ergebnis sofort in einem neuen ungespeicherten Tab bearbeiten und ansehen, ohne vorher einen Zielpfad zu wählen. |
+| **Importierte Bilder bleiben beim Dokument** | Unterstützte Bilder werden in den Markdown-Entwurf eingebettet; beim Speichern wird der ursprüngliche Word-Dateiname vorgeschlagen. Zu große Importe verwenden weiterhin einen separaten `.assets`-Ordner. |
+| **Leere Entwürfe und Compact-Fenster korrigiert** | Leere Dokumente im visuellen Editor zeigen den Eingabehinweis. Compact-Fenster lassen sich an freier Fläche der Tableiste ziehen, ohne das Öffnen eines Tabs per Doppelklick zu beeinträchtigen. |
 
-[Versionshinweise v0.7.1](docs/release-notes/release-notes-v0.7.1.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
+[Versionshinweise v0.7.2](docs/release-notes/release-notes-v0.7.2.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
 
 ## Bauen und beitragen
 
