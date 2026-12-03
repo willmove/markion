@@ -6619,6 +6619,177 @@ fn list_scrollbar_marks_sync_driver_only_for_preview() {
     }
 }
 
+struct UniformRowsList {
+    state: ListState,
+    row_height: f32,
+}
+
+impl Render for UniformRowsList {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let row_height = self.row_height;
+        gpui::list(self.state.clone(), move |_, _, _| {
+            div().w_full().h(px(row_height)).into_any_element()
+        })
+        .size_full()
+    }
+}
+
+/// Regression: GPUI's list measures only the rows near the viewport, and an
+/// unmeasured row adds zero height. The measured-only scrollbar range of a long
+/// list is therefore a small part of the content. The estimated range must
+/// cover every row, and a drag to its end must reach the last row.
+#[gpui::test]
+fn list_estimated_scrollbar_range_covers_unmeasured_rows(cx: &mut TestAppContext) {
+    const ROWS: usize = 200;
+    const ROW_HEIGHT: f32 = 50.;
+    let (view, cx) = cx.add_window_view(|_, _| UniformRowsList {
+        state: ListState::new(ROWS, ListAlignment::Top, px(100.)),
+        row_height: ROW_HEIGHT,
+    });
+    cx.simulate_resize(size(px(300.), px(400.)));
+    cx.run_until_parked();
+
+    let state = view.read_with(cx, |view, _| view.state.clone());
+    let viewport = f32::from(state.viewport_bounds().size.height);
+    assert!(viewport > 0.);
+    let full_max = ROWS as f32 * ROW_HEIGHT - viewport;
+    let measured_max = f32::from(state.max_offset_for_scrollbar().height);
+    assert!(
+        measured_max < full_max / 4.,
+        "fixture must leave most rows unmeasured: {measured_max} vs {full_max}"
+    );
+    let estimated_max = f32::from(state.estimated_max_offset_for_scrollbar().height);
+    assert!(
+        (estimated_max - full_max).abs() < 0.5,
+        "estimated range must cover every row: {estimated_max} vs {full_max}"
+    );
+    assert_eq!(state.estimated_scroll_px_offset_for_scrollbar().y, px(0.));
+
+    // Halfway drag lands halfway through the rows.
+    state.scrollbar_drag_started();
+    state.set_estimated_offset_from_scrollbar(point(px(0.), px(-full_max / 2.)));
+    cx.update(|window, cx| {
+        window.refresh();
+        let _ = window.draw(cx);
+    });
+    let top = state.logical_scroll_top();
+    let reached = top.item_ix as f32 * ROW_HEIGHT + f32::from(top.offset_in_item);
+    assert!(
+        (reached - full_max / 2.).abs() < 0.5,
+        "halfway drag must land halfway: {reached} vs {}",
+        full_max / 2.
+    );
+
+    // Drag to the end of the track reaches the last rows.
+    state.set_estimated_offset_from_scrollbar(point(px(0.), px(-estimated_max)));
+    cx.update(|window, cx| {
+        window.refresh();
+        let _ = window.draw(cx);
+    });
+    state.scrollbar_drag_ended();
+    let top = state.logical_scroll_top();
+    let reached = top.item_ix as f32 * ROW_HEIGHT + f32::from(top.offset_in_item);
+    assert!(
+        (reached - full_max).abs() < 0.5,
+        "end of the drag must show the last row: {reached} vs {full_max}"
+    );
+    let offset = f32::from(-state.estimated_scroll_px_offset_for_scrollbar().y);
+    let max = f32::from(state.estimated_max_offset_for_scrollbar().height);
+    assert!(
+        (offset - max).abs() < 0.5,
+        "thumb must sit at the end: {offset} vs {max}"
+    );
+}
+
+/// Regression for long documents: the Read and Visual Edit scrollbar thumbs
+/// must represent the whole document, and dragging a thumb to the bottom of
+/// its track must reach the last block.
+#[gpui::test]
+fn long_document_list_scrollbars_reach_the_last_block(cx: &mut TestAppContext) {
+    let mut text = String::new();
+    for ix in 0..400 {
+        text.push_str(&format!("Paragraph {ix} of a long document.\n\n"));
+    }
+    for (mode, selector) in [
+        (ViewMode::Read, "preview-pane-scrollbar"),
+        (ViewMode::VisualEdit, "visual-pane-scrollbar"),
+    ] {
+        let text = text.clone();
+        let (app, cx) = cx.add_window_view(move |_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&text))];
+            app.view_mode = mode;
+            app.sidebar_visible = false;
+            app
+        });
+        cx.simulate_resize(size(px(800.), px(600.)));
+        cx.run_until_parked();
+        // The thumb reads geometry laid out by the previous frame.
+        cx.update(|window, cx| {
+            window.refresh();
+            let _ = window.draw(cx);
+        });
+
+        let list = app.read_with(cx, |app, _| match mode {
+            ViewMode::Read => app.active_tab().preview_list.clone(),
+            _ => app.active_tab().visual_list.clone(),
+        });
+        let count = list.item_count();
+        assert!(count >= 400, "{mode:?}: one list row per paragraph");
+        let viewport_bounds = list.viewport_bounds();
+        let viewport = f32::from(viewport_bounds.size.height);
+        // The debug selector marks the full-height track container; the thumb
+        // itself is painted, so derive its geometry from the list state.
+        let track_bounds = cx
+            .debug_bounds(selector)
+            .unwrap_or_else(|| panic!("{mode:?}: scrollbar track must render"));
+        let max_scroll = f32::from(list.estimated_max_offset_for_scrollbar().height);
+        let track = viewport - 2. * PANE_SCROLLBAR_EDGE_INSET;
+        let thumb_height =
+            (track * viewport / (viewport + max_scroll)).clamp(PANE_SCROLLBAR_MIN_THUMB_HEIGHT, track);
+        assert!(
+            thumb_height < track * 0.1,
+            "{mode:?}: thumb must represent the whole document, not only measured rows: \
+             thumb {thumb_height}, track {track}"
+        );
+
+        let grab = point(
+            track_bounds.center().x,
+            viewport_bounds.top() + px(PANE_SCROLLBAR_EDGE_INSET + thumb_height / 2.),
+        );
+        cx.simulate_mouse_down(grab, MouseButton::Left, Modifiers::none());
+        let bottom = point(grab.x, grab.y + px(viewport * 2.));
+        cx.simulate_event(MouseMoveEvent {
+            position: bottom,
+            pressed_button: Some(MouseButton::Left),
+            modifiers: Modifiers::none(),
+        });
+        cx.run_until_parked();
+        cx.simulate_event(MouseUpEvent {
+            button: MouseButton::Left,
+            position: bottom,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+        });
+        cx.run_until_parked();
+
+        let top = list.logical_scroll_top();
+        assert!(
+            top.item_ix + 40 >= count,
+            "{mode:?}: dragging the thumb to the bottom must reach the last block: \
+             top {top:?}, count {count}"
+        );
+        if mode == ViewMode::Read {
+            let last = list.bounds_for_item(count - 1);
+            let viewport_bottom = list.viewport_bounds().bottom();
+            assert!(
+                last.is_some_and(|bounds| bounds.bottom() <= viewport_bottom + px(1.)),
+                "{mode:?}: the last block must be visible: {last:?}"
+            );
+        }
+    }
+}
+
 #[gpui::test]
 fn preferences_scrollbar_targets_are_no_op_for_sync_scroll(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| {

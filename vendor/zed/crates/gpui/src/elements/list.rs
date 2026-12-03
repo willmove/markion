@@ -70,6 +70,7 @@ struct StateInner {
     #[allow(clippy::type_complexity)]
     scroll_handler: Option<Box<dyn FnMut(&ListScrollEvent, &mut Window, &mut App)>>,
     scrollbar_drag_start_height: Option<Pixels>,
+    scrollbar_drag_start_estimated_height: Option<Pixels>,
     measuring_behavior: ListMeasuringBehavior,
 }
 
@@ -224,6 +225,7 @@ impl ListState {
             scroll_handler: None,
             reset: false,
             scrollbar_drag_start_height: None,
+            scrollbar_drag_start_estimated_height: None,
             measuring_behavior: ListMeasuringBehavior::default(),
         })));
         this.splice(0..0, item_count);
@@ -248,6 +250,7 @@ impl ListState {
             state.measuring_behavior.reset();
             state.logical_scroll_top = None;
             state.scrollbar_drag_start_height = None;
+            state.scrollbar_drag_start_estimated_height = None;
             state.items.summary().count
         };
 
@@ -425,13 +428,60 @@ impl ListState {
     pub fn scrollbar_drag_started(&self) {
         let mut state = self.0.borrow_mut();
         state.scrollbar_drag_start_height = Some(state.items.summary().height);
+        state.scrollbar_drag_start_estimated_height = Some(state.estimated_content_height());
     }
 
     /// Called when the user stops dragging the scrollbar.
     ///
     /// See `scrollbar_drag_started`.
     pub fn scrollbar_drag_ended(&self) {
-        self.0.borrow_mut().scrollbar_drag_start_height.take();
+        let mut state = self.0.borrow_mut();
+        state.scrollbar_drag_start_height.take();
+        state.scrollbar_drag_start_estimated_height.take();
+    }
+
+    /// Returns the maximum scroll offset for a scrollbar that represents the
+    /// whole list, including items that have not been measured yet.
+    ///
+    /// [`Self::max_offset_for_scrollbar`] counts only measured items, and only
+    /// items near the viewport get measured, so on a long list it reports a
+    /// small fraction of the real content. This method counts each unmeasured
+    /// item at the average height of the measured items. The value stays
+    /// constant while the scrollbar is dragged.
+    pub fn estimated_max_offset_for_scrollbar(&self) -> Size<Pixels> {
+        let state = self.0.borrow();
+        let viewport = state.last_layout_bounds.unwrap_or_default().size.height;
+        let height = state
+            .scrollbar_drag_start_estimated_height
+            .unwrap_or_else(|| state.estimated_content_height());
+        Size::new(Pixels::ZERO, Pixels::ZERO.max(height - viewport))
+    }
+
+    /// Returns the current scroll offset in the coordinates of
+    /// [`Self::estimated_max_offset_for_scrollbar`].
+    pub fn estimated_scroll_px_offset_for_scrollbar(&self) -> Point<Pixels> {
+        let state = self.0.borrow();
+        let offset = state.estimated_scroll_top();
+        let offset = match state.scrollbar_drag_start_estimated_height {
+            Some(start_height) => {
+                let viewport = state.last_layout_bounds.unwrap_or_default().size.height;
+                let current_max = Pixels::ZERO.max(state.estimated_content_height() - viewport);
+                let start_max = Pixels::ZERO.max(start_height - viewport);
+                if current_max > Pixels::ZERO {
+                    start_max * (offset / current_max)
+                } else {
+                    Pixels::ZERO
+                }
+            }
+            None => offset,
+        };
+        Point::new(px(0.), -offset)
+    }
+
+    /// Set the scroll offset from a scrollbar that uses the coordinates of
+    /// [`Self::estimated_max_offset_for_scrollbar`].
+    pub fn set_estimated_offset_from_scrollbar(&self, point: Point<Pixels>) {
+        self.0.borrow_mut().set_estimated_offset_from_scrollbar(point);
     }
 
     /// Set the offset from the scrollbar
@@ -892,6 +942,74 @@ impl StateInner {
 
     // Scrollbar support
 
+    /// Height used for each unmeasured item: the average measured item height.
+    fn estimated_item_height(&self) -> Pixels {
+        let summary = self.items.summary();
+        if summary.rendered_count == 0 {
+            Pixels::ZERO
+        } else {
+            summary.height * (1. / summary.rendered_count as f32)
+        }
+    }
+
+    fn estimated_content_height(&self) -> Pixels {
+        let summary = self.items.summary();
+        summary.height + self.estimated_item_height() * summary.unrendered_count
+    }
+
+    fn estimated_scroll_top(&self) -> Pixels {
+        let logical_scroll_top = self.logical_scroll_top();
+        let mut cursor = self.items.cursor::<ListItemSummary>(());
+        let before: ListItemSummary =
+            cursor.summary(&Count(logical_scroll_top.item_ix), Bias::Right);
+        before.height
+            + self.estimated_item_height() * before.unrendered_count
+            + logical_scroll_top.offset_in_item
+    }
+
+    fn set_estimated_offset_from_scrollbar(&mut self, point: Point<Pixels>) {
+        let Some(bounds) = self.last_layout_bounds else {
+            return;
+        };
+        let viewport = bounds.size.height;
+        let current_max = Pixels::ZERO.max(self.estimated_content_height() - viewport);
+        let requested = (-point.y).max(Pixels::ZERO);
+        // While dragging, the thumb uses the height frozen at drag start.
+        // Map its position to the same fraction of the current height.
+        let target = match self.scrollbar_drag_start_estimated_height {
+            Some(start_height) => {
+                let start_max = Pixels::ZERO.max(start_height - viewport);
+                if start_max > Pixels::ZERO {
+                    current_max * (requested.min(start_max) / start_max)
+                } else {
+                    Pixels::ZERO
+                }
+            }
+            None => requested,
+        }
+        .min(current_max);
+
+        if self.alignment == ListAlignment::Bottom && target == current_max {
+            self.logical_scroll_top = None;
+            return;
+        }
+
+        let item_height = self.estimated_item_height();
+        let (start, _, _) = self.items.find::<ListItemSummary, _>(
+            (),
+            &EstimatedHeight {
+                target,
+                item_height,
+            },
+            Bias::Right,
+        );
+        self.logical_scroll_top = Some(ListOffset {
+            item_ix: start.count,
+            offset_in_item: (target - start.height - item_height * start.unrendered_count)
+                .max(Pixels::ZERO),
+        });
+    }
+
     fn set_offset_from_scrollbar(&mut self, point: Point<Pixels>) {
         let Some(bounds) = self.last_layout_bounds else {
             return;
@@ -1200,6 +1318,19 @@ impl sum_tree::SeekTarget<'_, ListItemSummary, ListItemSummary> for Count {
 impl sum_tree::SeekTarget<'_, ListItemSummary, ListItemSummary> for Height {
     fn cmp(&self, other: &ListItemSummary, _: ()) -> std::cmp::Ordering {
         self.0.partial_cmp(&other.height).unwrap()
+    }
+}
+
+/// Seeks by content height where each unmeasured item counts as `item_height`.
+struct EstimatedHeight {
+    target: Pixels,
+    item_height: Pixels,
+}
+
+impl sum_tree::SeekTarget<'_, ListItemSummary, ListItemSummary> for EstimatedHeight {
+    fn cmp(&self, other: &ListItemSummary, _: ()) -> std::cmp::Ordering {
+        let height = other.height + self.item_height * other.unrendered_count;
+        self.target.partial_cmp(&height).unwrap()
     }
 }
 
