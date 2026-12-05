@@ -27,6 +27,58 @@ impl MarkionApp {
         cx.notify();
     }
 
+    pub(super) fn system_theme_name(appearance: WindowAppearance) -> &'static str {
+        match appearance {
+            WindowAppearance::Light | WindowAppearance::VibrantLight => AppTheme::Paper.name(),
+            WindowAppearance::Dark | WindowAppearance::VibrantDark => AppTheme::Ink.name(),
+        }
+    }
+
+    pub(super) fn observe_system_appearance(&mut self, window: &mut Window, cx: &Context<Self>) {
+        self.appearance_subscription =
+            Some(cx.observe_window_appearance(window, |app, window, cx| {
+                app.on_system_appearance_changed(window.appearance(), cx);
+            }));
+    }
+
+    pub(super) fn on_system_appearance_changed(
+        &mut self,
+        appearance: WindowAppearance,
+        cx: &mut Context<Self>,
+    ) {
+        let name = Self::system_theme_name(appearance);
+        if self.follow_system_appearance && self.selected_theme_name != name {
+            self.apply_effective_theme(name);
+            cx.notify();
+        }
+    }
+
+    pub(super) fn toggle_follow_system_appearance(
+        &mut self,
+        appearance: WindowAppearance,
+        cx: &mut Context<Self>,
+    ) {
+        self.follow_system_appearance = !self.follow_system_appearance;
+        if self.follow_system_appearance {
+            self.apply_effective_theme(Self::system_theme_name(appearance));
+        } else {
+            self.apply_manual_theme();
+        }
+        self.status = self.trf(Msg::StatusTheme, &[&self.theme_label()]);
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    fn apply_manual_theme(&mut self) {
+        let name = Self::configured_theme_name(
+            &self.manual_theme,
+            self.manual_custom_theme.as_deref(),
+            &self.custom_themes,
+        )
+        .to_owned();
+        self.apply_effective_theme(&name);
+    }
+
     pub(super) fn cycle_theme(&mut self, _: &CycleTheme, _: &mut Window, cx: &mut Context<Self>) {
         // Cycle through the full combined list (built-ins + user themes) so the
         // shortcut visits every theme the Preferences panel exposes.
@@ -64,11 +116,9 @@ impl MarkionApp {
         // theme file dropped into the themes dir since launch shows up, and the
         // installed-font list so the panel's advisory warning stays current.
         self.ensure_sample_custom_theme();
-        let previous_theme = self.active_theme_definition();
         self.custom_themes = list_theme_definitions(&self.themes_dir).unwrap_or_default();
-        let theme = self.active_theme_definition();
-        if theme.colors != previous_theme.colors || theme.is_dark != previous_theme.is_dark {
-            self.theme_palette = theme_palette_from_definition(&theme);
+        if !self.follow_system_appearance {
+            self.apply_manual_theme();
         }
         self.installed_font_names = cx.text_system().all_font_names();
         self.font_picker = None;
@@ -220,9 +270,10 @@ impl MarkionApp {
             let _ = this.update(cx, |app, cx| {
                 if confirmed {
                     let preferences = AppPreferences::default();
-                    app.theme = AppTheme::from_name(&preferences.theme).unwrap_or(AppTheme::Paper);
-                    app.custom_theme = None;
                     app.set_theme_selection(&preferences.theme);
+                    app.manual_theme = preferences.theme;
+                    app.manual_custom_theme = preferences.custom_theme;
+                    app.follow_system_appearance = preferences.follow_system_appearance;
                     app.preferences_panel_open = false;
                     app.focus_mode = preferences.focus_mode;
                     app.typewriter_mode = preferences.typewriter_mode;

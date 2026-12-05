@@ -7880,6 +7880,19 @@ fn preferences_appearance_body(
                                 .text_color(palette.muted)
                                 .child(app.tr(Msg::PrefPanelThemeSection)),
                         )
+                        .child(
+                            preference_boolean_row(
+                                app.tr(Msg::PrefPanelFollowSystemAppearance),
+                                app.follow_system_appearance,
+                                app.language,
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, window, cx| {
+                                    app.toggle_follow_system_appearance(window.appearance(), cx);
+                                }),
+                            )
+                            .id("preferences-follow-system-appearance")
+                            .debug_selector(|| "preferences-follow-system-appearance".to_string()),
+                        )
                         .child(div().flex().flex_wrap().gap_2().children(themes.iter().map(
                             |theme| {
                                 let theme_name = theme.name.clone();
@@ -7892,6 +7905,7 @@ fn preferences_appearance_body(
                                     palette.border
                                 };
                                 div()
+                                    .debug_selector(|| format!("preferences-theme-{theme_name}"))
                                     .w(px(120.))
                                     .p_2()
                                     .rounded_md()
@@ -7933,7 +7947,13 @@ fn preferences_appearance_body(
                                             )
                                             .when(is_active, |row| {
                                                 row.child(
-                                                    div().text_color(palette.active_bg).child("✓"),
+                                                    div()
+                                                        .debug_selector(|| {
+                                                            "preferences-active-theme-marker"
+                                                                .to_string()
+                                                        })
+                                                        .text_color(palette.active_bg)
+                                                        .child("✓"),
                                                 )
                                             }),
                                     )

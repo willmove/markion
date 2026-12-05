@@ -253,12 +253,18 @@ pub(super) fn run_autosave(recovery_dir: &Path, request: AutosaveRequest) -> Aut
 impl MarkionApp {
     #[cfg(test)]
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
-        Self::from_startup_state(AppPreferences::default(), SessionState::default(), cx)
+        Self::from_startup_state(
+            AppPreferences::default(),
+            SessionState::default(),
+            WindowAppearance::Light,
+            cx,
+        )
     }
 
     pub(super) fn from_startup_state(
         preferences: AppPreferences,
         session: SessionState,
+        appearance: WindowAppearance,
         cx: &mut Context<Self>,
     ) -> Self {
         let mut document = MarkdownDocument::new();
@@ -293,26 +299,17 @@ impl MarkionApp {
         initial_tab.line_height = px(typography.editor_line_height);
         let themes_dir = default_themes_dir();
         let custom_themes = list_theme_definitions(&themes_dir).unwrap_or_default();
-        let custom_theme = preferences
-            .custom_theme
-            .as_deref()
-            .and_then(|name| custom_themes.iter().find(|theme| theme.name == name))
-            .cloned();
-        // Resolve the active theme by name. Custom-theme names take precedence
-        // (matching the pre-panel behaviour), otherwise the plain `theme` name
-        // is used. Unknown names fall back to Paper.
-        let selected_theme_name = custom_theme
-            .as_ref()
-            .map(|theme| theme.name.clone())
-            .or_else(|| {
-                let name = preferences.theme.trim();
-                (!name.is_empty()).then(|| name.to_string())
-            })
-            .unwrap_or_else(|| "Paper".to_string());
-        let theme_palette = theme_palette_from_definition(&Self::resolve_theme_definition(
-            &selected_theme_name,
-            &custom_themes,
-        ));
+        let theme_name = if preferences.follow_system_appearance {
+            Self::system_theme_name(appearance)
+        } else {
+            Self::configured_theme_name(
+                &preferences.theme,
+                preferences.custom_theme.as_deref(),
+                &custom_themes,
+            )
+        };
+        let active_theme = Self::resolve_theme_definition(theme_name, &custom_themes);
+        let theme_palette = theme_palette_from_definition(&active_theme);
         let language = Language::from_code(&preferences.language);
         let app = Self {
             tabs: vec![initial_tab],
@@ -356,11 +353,14 @@ impl MarkionApp {
             session_path,
             startup_restore: None,
             session,
-            theme: AppTheme::from_name(&preferences.theme).unwrap_or(AppTheme::Paper),
-            custom_theme,
+            theme: AppTheme::from_name(&active_theme.name).unwrap_or(AppTheme::Paper),
+            manual_theme: preferences.theme,
+            manual_custom_theme: preferences.custom_theme,
+            follow_system_appearance: preferences.follow_system_appearance,
+            appearance_subscription: None,
             custom_themes,
             themes_dir,
-            selected_theme_name,
+            selected_theme_name: active_theme.name,
             theme_palette,
             preferences_panel_open: false,
             preferences_tab: PreferencesTab::default(),
@@ -2543,25 +2543,10 @@ impl MarkionApp {
     }
 
     pub(super) fn current_preferences(&self) -> AppPreferences {
-        // Persist the active selection by name. A selection that resolves to a
-        // custom `.theme` file is written to `custom_theme` (so the loader
-        // re-resolves it next launch); any other built-in name is written to
-        // `theme`.
-        let is_custom = self
-            .custom_themes
-            .iter()
-            .any(|theme| theme.name.eq_ignore_ascii_case(&self.selected_theme_name));
-        let (theme_name, custom_theme_name) = if is_custom {
-            (
-                self.theme.name().to_string(),
-                Some(self.selected_theme_name.clone()),
-            )
-        } else {
-            (self.selected_theme_name.clone(), None)
-        };
         AppPreferences {
-            theme: theme_name,
-            custom_theme: custom_theme_name,
+            theme: self.manual_theme.clone(),
+            custom_theme: self.manual_custom_theme.clone(),
+            follow_system_appearance: self.follow_system_appearance,
             focus_mode: self.focus_mode,
             typewriter_mode: self.typewriter_mode,
             code_line_numbers: self.code_line_numbers,
@@ -2626,7 +2611,10 @@ impl MarkionApp {
         for custom in &self.custom_themes {
             // Skip a user theme that shadows a built-in name — built-ins win
             // so the legacy name-to-palette mapping stays stable.
-            if !themes.iter().any(|theme| theme.name == custom.name) {
+            if !themes
+                .iter()
+                .any(|theme| theme.name.eq_ignore_ascii_case(&custom.name))
+            {
                 themes.push(custom.clone());
             }
         }
@@ -2637,6 +2625,17 @@ impl MarkionApp {
     /// built-ins first, then custom themes, then falling back to Paper.
     pub(super) fn active_theme_definition(&self) -> ThemeDefinition {
         Self::resolve_theme_definition(&self.selected_theme_name, &self.custom_themes)
+    }
+
+    pub(super) fn configured_theme_name<'a>(
+        theme: &'a str,
+        custom_theme: Option<&'a str>,
+        custom_themes: &[ThemeDefinition],
+    ) -> &'a str {
+        custom_theme
+            .filter(|name| custom_themes.iter().any(|theme| theme.name == *name))
+            .unwrap_or(theme)
+            .trim()
     }
 
     fn resolve_theme_definition(name: &str, custom_themes: &[ThemeDefinition]) -> ThemeDefinition {
@@ -2660,36 +2659,40 @@ impl MarkionApp {
         self.theme_palette
     }
 
-    pub(super) fn set_theme_selection(&mut self, name: &str) -> ThemeDefinition {
-        self.selected_theme_name = name.trim().to_string();
-        let resolved = self.active_theme_definition();
+    pub(super) fn set_theme_selection(&mut self, name: &str) {
+        let resolved = Self::resolve_theme_definition(name.trim(), &self.custom_themes);
+        self.theme = AppTheme::from_name(&resolved.name).unwrap_or(AppTheme::Paper);
         self.theme_palette = theme_palette_from_definition(&resolved);
-        resolved
+        self.selected_theme_name = resolved.name;
     }
 
-    /// Apply a theme by its display name (used by the Preferences panel and by
-    /// `cycle_theme`). Updates both the name-based selection and the legacy
-    /// `theme`/`custom_theme` fields so old code paths keep working.
+    /// Select a manual theme from a swatch or Cycle Theme.
     pub(super) fn apply_theme_by_name(&mut self, name: &str, cx: &mut Context<Self>) {
-        let resolved = self.set_theme_selection(name);
-        // Keep the legacy `custom_theme` field in sync: set it only when the
-        // selection is a user-loaded `.theme` file.
-        self.custom_theme = self
-            .custom_themes
+        self.follow_system_appearance = false;
+        self.apply_effective_theme(name);
+        if builtin_theme_definitions()
             .iter()
-            .find(|theme| theme.name.eq_ignore_ascii_case(name.trim()))
-            .cloned();
-        // And the legacy `theme` enum, resolved from the built-in six only.
-        self.theme = AppTheme::from_name(&resolved.name).unwrap_or(AppTheme::Paper);
+            .any(|theme| theme.name == self.selected_theme_name)
+        {
+            self.manual_theme = self.selected_theme_name.clone();
+            self.manual_custom_theme = None;
+        } else {
+            self.manual_theme = AppTheme::Paper.name().to_owned();
+            self.manual_custom_theme = Some(self.selected_theme_name.clone());
+        }
+        self.status = self.trf(Msg::StatusTheme, &[&self.theme_label()]);
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    pub(super) fn apply_effective_theme(&mut self, name: &str) {
+        self.set_theme_selection(name);
         // A new theme may carry different `[fonts]` contributions; re-resolve
         // and invalidate typography only when an effective family changed.
         let previous_fonts = self.resolved_font_families.clone();
         if self.recompute_resolved_font_families() != previous_fonts {
             self.refresh_typography_measurements(true, true);
         }
-        self.status = self.trf(Msg::StatusTheme, &[&self.theme_label()]);
-        self.persist_preferences();
-        cx.notify();
     }
 
     pub(super) fn persist_preferences(&mut self) {

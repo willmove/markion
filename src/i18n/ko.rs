@@ -599,6 +599,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
 
         Msg::PrefPanelTitle => "환경 설정",
         Msg::PrefPanelThemeSection => "테마",
+        Msg::PrefPanelFollowSystemAppearance => "시스템 모양 따르기",
         Msg::PrefPanelLanguageSection => "언어",
         Msg::PrefPanelOtherSection => "기타",
         Msg::PrefPanelStartupSection => "시작",

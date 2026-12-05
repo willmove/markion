@@ -4582,8 +4582,11 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
 ) {
     let config_dir = tempfile::tempdir().unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
-    let (text, version) = app.update(cx, |app, _| {
+    let (text, version) = app.update(cx, |app, cx| {
         app.preferences_path = config_dir.path().join("config.toml");
+        app.apply_theme_by_name("Forest", cx);
+        app.toggle_follow_system_appearance(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Ink");
         app.stable_visual_inline = true;
         app.selection_toolbar_enabled = true;
         app.startup = StartupBehavior::OpenFolder(Some(config_dir.path().to_owned()));
@@ -4609,6 +4612,11 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
     cx.run_until_parked();
 
     app.update(cx, |app, _| {
+        let saved = load_app_preferences(&app.preferences_path).unwrap();
+        assert!(!app.follow_system_appearance);
+        assert!(!saved.follow_system_appearance);
+        assert_eq!(app.selected_theme_name, "Paper");
+        assert_eq!(saved.theme, "Paper");
         assert!(!app.stable_visual_inline);
         assert!(!app.selection_toolbar_enabled);
         assert_eq!(app.startup, StartupBehavior::RestoreSession);
@@ -4854,8 +4862,6 @@ fn about_dialog_renders_with_readable_theme_derived_chrome(cx: &mut TestAppConte
     let mut prior_palette = None;
     for theme in [AppTheme::Paper, AppTheme::Ink] {
         app.update(cx, |app, cx| {
-            app.theme = theme;
-            app.custom_theme = None;
             app.set_theme_selection(theme.name());
             cx.notify();
         });
@@ -5034,8 +5040,6 @@ fn shortcuts_preferences_renders_in_light_and_dark_themes(cx: &mut TestAppContex
 
     for theme in [AppTheme::Paper, AppTheme::Ink] {
         app.update(cx, |app, cx| {
-            app.theme = theme;
-            app.custom_theme = None;
             app.set_theme_selection(theme.name());
             cx.notify();
         });
@@ -15235,6 +15239,172 @@ fn font_picker_toggles_and_choice_applies_and_closes(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn follow_system_appearance_resolves_at_startup_and_handles_late_reports(cx: &mut TestAppContext) {
+    for (appearance, expected) in [
+        (WindowAppearance::Light, "Paper"),
+        (WindowAppearance::VibrantLight, "Paper"),
+        (WindowAppearance::Dark, "Ink"),
+        (WindowAppearance::VibrantDark, "Ink"),
+    ] {
+        let preferences = AppPreferences {
+            theme: "Forest".into(),
+            follow_system_appearance: true,
+            ..AppPreferences::default()
+        };
+        let (app, cx) = cx.add_window_view(|window, cx| {
+            let mut app = MarkionApp::from_startup_state(
+                preferences,
+                SessionState::default(),
+                appearance,
+                cx,
+            );
+            assert_eq!(app.selected_theme_name, expected);
+            app.observe_system_appearance(window, cx);
+            app
+        });
+        app.update(cx, |app, cx| {
+            assert!(app.appearance_subscription.is_some());
+            assert_eq!(app.selected_theme_name, "Paper");
+            assert!(!app.preferences_panel_open);
+            for (appearance, theme) in [
+                (WindowAppearance::Dark, "Ink"),
+                (WindowAppearance::VibrantDark, "Ink"),
+                (WindowAppearance::Light, "Paper"),
+            ] {
+                app.on_system_appearance_changed(appearance, cx);
+                assert_eq!(app.selected_theme_name, theme);
+            }
+            app.toggle_follow_system_appearance(WindowAppearance::Light, cx);
+            app.on_system_appearance_changed(WindowAppearance::Dark, cx);
+            assert_eq!(app.selected_theme_name, "Forest");
+        });
+    }
+}
+
+#[gpui::test]
+fn follow_system_appearance_preserves_manual_theme_preferences_and_document(
+    cx: &mut TestAppContext,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("config.toml");
+    let mut custom_theme = builtin_theme_definitions().remove(0);
+    custom_theme.name = "Midnight".into();
+    custom_theme.fonts.editor = Some("Georgia".into());
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+
+    app.update(cx, |app, cx| {
+        app.preferences_path = config.clone();
+        app.custom_themes = vec![custom_theme.clone()];
+        app.apply_theme_by_name("Midnight", cx);
+        assert_eq!(app.resolved_font_families.editor, "Georgia");
+        app.set_code_theme(CodeTheme::Light, cx);
+        let tab = app.active_tab_mut();
+        tab.push_undo_snapshot();
+        tab.document.insert(0, "# Draft\n\nSelected text");
+        tab.push_undo_snapshot();
+        tab.document.insert(0, "Temporary edit\n");
+        assert!(tab.apply_undo());
+        tab.selected_range = 2..7;
+
+        let tab = app.active_tab();
+        let source = tab.shared_document_text();
+        let version = tab.document.version();
+        let dirty = tab.document.is_dirty();
+        let history = (tab.undo_stack.len(), tab.redo_stack.len());
+        // Visual derivation can populate the shared preview and outline caches.
+        let visual = tab.document.visual_blocks_shared();
+        let preview = tab.document.preview_blocks_shared();
+
+        app.toggle_follow_system_appearance(WindowAppearance::Light, cx);
+        assert_eq!(app.selected_theme_name, "Paper");
+        assert_eq!(app.resolved_font_families.editor, SYSTEM_UI_FONT_FAMILY);
+        let before_event = fs::read(&config).unwrap();
+        app.on_system_appearance_changed(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Ink");
+        assert_eq!(fs::read(&config).unwrap(), before_event);
+        app.toggle_compact_translucency(cx);
+
+        let tab = app.active_tab();
+        assert_eq!(tab.document.version(), version);
+        assert_eq!(tab.document.is_dirty(), dirty);
+        assert_eq!(tab.selected_range, 2..7);
+        assert_eq!((tab.undo_stack.len(), tab.redo_stack.len()), history);
+        assert_eq!(tab.shared_document_text().as_ptr(), source.as_ptr());
+        assert!(Arc::ptr_eq(&preview, &tab.document.preview_blocks_shared()));
+        assert!(Arc::ptr_eq(&visual, &tab.document.visual_blocks_shared()));
+        assert_eq!(app.code_theme, CodeTheme::Light);
+    });
+
+    let saved = load_app_preferences(&config).unwrap();
+    assert!(saved.follow_system_appearance);
+    assert_eq!(saved.custom_theme.as_deref(), Some("Midnight"));
+    let restarted = cx.update(|_, cx| {
+        cx.new(|cx| {
+            MarkionApp::from_startup_state(
+                saved,
+                SessionState::default(),
+                WindowAppearance::Dark,
+                cx,
+            )
+        })
+    });
+    restarted.update(cx, |app, cx| {
+        app.preferences_path = config.clone();
+        app.custom_themes = vec![custom_theme];
+        assert_eq!(app.selected_theme_name, "Ink");
+        app.toggle_follow_system_appearance(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Midnight");
+        assert_eq!(app.resolved_font_families.editor, "Georgia");
+        assert!(
+            !load_app_preferences(&config)
+                .unwrap()
+                .follow_system_appearance
+        );
+    });
+}
+
+#[gpui::test]
+fn follow_system_appearance_switch_and_manual_overrides(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_panel_open = true;
+        app.preferences_tab = PreferencesTab::Appearance;
+        app
+    });
+    cx.simulate_resize(size(px(1040.), px(740.)));
+    cx.run_until_parked();
+    let switch = cx
+        .debug_bounds("preferences-follow-system-appearance")
+        .unwrap();
+    cx.simulate_click(
+        point(switch.right() - px(18.), switch.center().y),
+        gpui::Modifiers::none(),
+    );
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert!(app.follow_system_appearance);
+        assert_eq!(app.selected_theme_name, "Paper");
+    });
+    let paper = cx.debug_bounds("preferences-theme-Paper").unwrap();
+    let marker = cx.debug_bounds("preferences-active-theme-marker").unwrap();
+    assert!(paper.contains(&marker.center()));
+    cx.simulate_click(paper.center(), gpui::Modifiers::none());
+    app.update(cx, |app, cx| {
+        assert!(!app.follow_system_appearance);
+        assert_eq!(app.current_preferences().theme, "Paper");
+        app.toggle_follow_system_appearance(WindowAppearance::Dark, cx);
+    });
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            app.cycle_theme(&CycleTheme, window, cx);
+            assert!(!app.follow_system_appearance);
+            assert_eq!(app.selected_theme_name, "Solar");
+            assert_eq!(app.current_preferences().theme, "Solar");
+        });
+    });
+}
+
+#[gpui::test]
 fn theme_fonts_apply_only_without_explicit_preference(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
 
@@ -19662,8 +19832,8 @@ fn startup_preference_opens_only_the_effective_target(cx: &mut TestAppContext) {
             startup,
             ..AppPreferences::default()
         };
-        let (app, cx) = cx.add_window_view(|_, cx| {
-            MarkionApp::from_startup_state(preferences, session.clone(), cx)
+        let (app, cx) = cx.add_window_view(|window, cx| {
+            MarkionApp::from_startup_state(preferences, session.clone(), window.appearance(), cx)
         });
         app.update(cx, |app, cx| {
             app.apply_launch_layout(&intent);
@@ -28207,8 +28377,6 @@ fn search_overlay_renders_responsively_in_localized_light_dark_and_invalid_state
     ] {
         app.update(cx, |app, cx| {
             app.language = language;
-            app.theme = theme;
-            app.custom_theme = None;
             app.set_theme_selection(theme.name());
             cx.notify();
         });

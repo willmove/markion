@@ -23,8 +23,8 @@ use gpui::{
     MouseUpEvent, PaintQuad, PathPromptOptions, Pixels, Point, PromptButton, PromptLevel,
     RenderImage, Rgba, ScrollHandle, SharedString, Size, Stateful, StrikethroughStyle, Style,
     StyledText, Subscription, TextLayout, TextRun, Timer, TitlebarOptions, UTF16Selection,
-    UnderlineStyle, Window, WindowBounds, WindowOptions, WrappedLine, actions, anchored, canvas,
-    div, fill, font, img, list, point, px, rgb, rgba, size,
+    UnderlineStyle, Window, WindowAppearance, WindowBounds, WindowOptions, WrappedLine, actions,
+    anchored, canvas, div, fill, font, img, list, point, px, rgb, rgba, size,
 };
 #[cfg(test)]
 use markion::OrganizeCandidate;
@@ -3399,12 +3399,13 @@ struct MarkionApp {
     session: SessionState,
     startup_restore: Option<startup_restore::StartupRestore>,
     theme: AppTheme,
-    custom_theme: Option<ThemeDefinition>,
+    manual_theme: String,
+    manual_custom_theme: Option<String>,
+    follow_system_appearance: bool,
+    appearance_subscription: Option<Subscription>,
     custom_themes: Vec<ThemeDefinition>,
     themes_dir: PathBuf,
-    /// Name of the active theme, used to resolve the palette across both the
-    /// built-in theme table and user-loaded `.theme` files. Empty/unknown
-    /// values fall back to the legacy `theme`/`custom_theme` fields.
+    /// Effective theme used for rendering and the swatch marker.
     selected_theme_name: String,
     theme_palette: ThemePalette,
     /// Whether the in-app Preferences panel (theme + language picker +

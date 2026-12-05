@@ -1934,6 +1934,7 @@ pub enum Msg {
     PrefPanelTitle,
     /// Section header for the theme grid.
     PrefPanelThemeSection,
+    PrefPanelFollowSystemAppearance,
     /// Section header for the language row.
     PrefPanelLanguageSection,
     /// Section header for the other-settings summary.
@@ -5190,6 +5191,7 @@ fn en(msg: Msg) -> &'static str {
 
         Msg::PrefPanelTitle => "Preferences",
         Msg::PrefPanelThemeSection => "Theme",
+        Msg::PrefPanelFollowSystemAppearance => "Follow system appearance",
         Msg::PrefPanelLanguageSection => "Language",
         Msg::PrefPanelOtherSection => "Other",
         Msg::PrefPanelStartupSection => "Startup",
@@ -5943,6 +5945,7 @@ fn ja(msg: Msg) -> &'static str {
 
         Msg::PrefPanelTitle => "設定",
         Msg::PrefPanelThemeSection => "テーマ",
+        Msg::PrefPanelFollowSystemAppearance => "システムの外観に合わせる",
         Msg::PrefPanelLanguageSection => "言語",
         Msg::PrefPanelOtherSection => "その他",
         Msg::PrefPanelStartupSection => "起動",
@@ -6714,6 +6717,7 @@ fn fr(msg: Msg) -> &'static str {
         Msg::CustomThemeLabel => "{0} (personnalisé)",
         Msg::PrefPanelTitle => "Préférences",
         Msg::PrefPanelThemeSection => "Thème",
+        Msg::PrefPanelFollowSystemAppearance => "Suivre l’apparence du système",
         Msg::PrefPanelLanguageSection => "Langue",
         Msg::PrefPanelOtherSection => "Autre",
         Msg::PrefPanelStartupSection => "Démarrage",
@@ -7477,6 +7481,7 @@ fn de(msg: Msg) -> &'static str {
         Msg::CustomThemeLabel => "{0} (benutzerdefiniert)",
         Msg::PrefPanelTitle => "Einstellungen",
         Msg::PrefPanelThemeSection => "Design",
+        Msg::PrefPanelFollowSystemAppearance => "Systemdarstellung übernehmen",
         Msg::PrefPanelLanguageSection => "Sprache",
         Msg::PrefPanelOtherSection => "Sonstiges",
         Msg::PrefPanelStartupSection => "Start",
@@ -8232,6 +8237,7 @@ fn es(msg: Msg) -> &'static str {
         Msg::CustomThemeLabel => "{0} (personalizado)",
         Msg::PrefPanelTitle => "Preferencias",
         Msg::PrefPanelThemeSection => "Tema",
+        Msg::PrefPanelFollowSystemAppearance => "Seguir la apariencia del sistema",
         Msg::PrefPanelLanguageSection => "Idioma",
         Msg::PrefPanelOtherSection => "Otro",
         Msg::PrefPanelStartupSection => "Inicio",
@@ -8950,6 +8956,7 @@ fn zh(msg: Msg) -> &'static str {
 
         Msg::PrefPanelTitle => "首选项",
         Msg::PrefPanelThemeSection => "主题",
+        Msg::PrefPanelFollowSystemAppearance => "跟随系统外观",
         Msg::PrefPanelLanguageSection => "语言",
         Msg::PrefPanelOtherSection => "其他",
         Msg::PrefPanelStartupSection => "启动",
@@ -9662,6 +9669,7 @@ fn zh_hant(msg: Msg) -> &'static str {
 
         Msg::PrefPanelTitle => "偏好設定",
         Msg::PrefPanelThemeSection => "佈景主題",
+        Msg::PrefPanelFollowSystemAppearance => "跟隨系統外觀",
         Msg::PrefPanelLanguageSection => "語言",
         Msg::PrefPanelOtherSection => "其他",
         Msg::PrefPanelStartupSection => "啟動",
@@ -10984,6 +10992,7 @@ mod tests {
             Msg::CustomThemeLabel,
             Msg::PrefPanelTitle,
             Msg::PrefPanelThemeSection,
+            Msg::PrefPanelFollowSystemAppearance,
             Msg::PrefPanelLanguageSection,
             Msg::PrefPanelOtherSection,
             Msg::PrefPanelStartupSection,

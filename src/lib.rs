@@ -10713,6 +10713,7 @@ Intro.
         let preferences = AppPreferences {
             theme: "Ink".to_string(),
             custom_theme: Some("Midnight".to_string()),
+            follow_system_appearance: true,
             focus_mode: true,
             typewriter_mode: true,
             code_line_numbers: false,
@@ -10775,6 +10776,7 @@ Intro.
         // The on-disk format is TOML with [auto_save] and [export] tables.
         let written = fs::read_to_string(&path).unwrap();
         assert!(written.contains("theme = \"Ink\""));
+        assert!(written.contains("follow_system_appearance = true"));
         assert!(written.contains("preview_adaptive_width = true"));
         assert!(written.contains("editor_font_size = 18"));
         assert!(written.contains("rendered_font_size = 20"));

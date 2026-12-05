@@ -37,8 +37,6 @@ fn sidebar_tab_bar_keeps_content_gap_across_themes_widths_and_tabs(cx: &mut Test
         for width in [520., 1000.] {
             cx.simulate_resize(size(px(width), px(500.)));
             app.update(cx, |app, cx| {
-                app.theme = theme;
-                app.custom_theme = None;
                 app.set_theme_selection(theme.name());
                 cx.notify();
             });

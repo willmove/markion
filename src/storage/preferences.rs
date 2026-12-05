@@ -37,6 +37,8 @@ struct PreferencesFile {
     theme: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     custom_theme: Option<String>,
+    #[serde(deserialize_with = "deserialize_bool_or_false")]
+    follow_system_appearance: bool,
     language: String,
     #[serde(default)]
     check_for_updates_on_startup: bool,
@@ -574,6 +576,7 @@ impl From<&AppPreferences> for PreferencesFile {
         Self {
             theme: preferences.theme.clone(),
             custom_theme: preferences.custom_theme.clone(),
+            follow_system_appearance: preferences.follow_system_appearance,
             language: preferences.language.clone(),
             check_for_updates_on_startup: preferences.check_for_updates_on_startup,
             automatically_download_updates: preferences.automatically_download_updates,
@@ -656,6 +659,7 @@ impl From<PreferencesFile> for AppPreferences {
         Self {
             theme: file.theme,
             custom_theme: file.custom_theme.filter(|name| !name.is_empty()),
+            follow_system_appearance: file.follow_system_appearance,
             language: file.language,
             check_for_updates_on_startup: file.check_for_updates_on_startup,
             automatically_download_updates: file.automatically_download_updates,
@@ -1078,6 +1082,32 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn follow_system_appearance_defaults_and_round_trips_with_manual_theme() {
+        let older = "theme = 'Forest'\ncustom_theme = 'Midnight'\nlanguage = 'zh'\n";
+        for setting in [
+            "",
+            "follow_system_appearance = false",
+            "follow_system_appearance = 'true'",
+            "follow_system_appearance = 1",
+            "[follow_system_appearance]\nenabled = true",
+        ] {
+            let preferences = parse_app_preferences(&format!("{older}{setting}")).unwrap();
+            assert!(!preferences.follow_system_appearance, "{setting}");
+            assert_eq!(preferences.theme, "Forest");
+            assert_eq!(preferences.custom_theme.as_deref(), Some("Midnight"));
+            assert_eq!(preferences.language, "zh");
+        }
+
+        let enabled =
+            parse_app_preferences(&format!("{older}follow_system_appearance = true")).unwrap();
+        assert!(enabled.follow_system_appearance);
+        assert_eq!(
+            parse_app_preferences(&render_app_preferences(&enabled)).unwrap(),
+            enabled
+        );
+    }
 
     #[test]
     fn interface_zoom_rejects_invalid_values_without_losing_other_settings() {

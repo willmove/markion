@@ -441,6 +441,7 @@ pub const INTERFACE_ZOOM_OPTIONS: [u16; 6] = [80, 90, 100, 110, 125, 150];
 pub struct AppPreferences {
     pub theme: String,
     pub custom_theme: Option<String>,
+    pub follow_system_appearance: bool,
     pub focus_mode: bool,
     pub typewriter_mode: bool,
     pub code_line_numbers: bool,
@@ -562,6 +563,7 @@ impl Default for AppPreferences {
         Self {
             theme: "Paper".to_string(),
             custom_theme: None,
+            follow_system_appearance: false,
             focus_mode: false,
             typewriter_mode: false,
             code_line_numbers: true,
