@@ -289,9 +289,10 @@ impl OverlayScrollBackend {
     fn max_scroll(&self) -> Pixels {
         match self {
             Self::Handle(handle) => handle.max_offset().height.max(px(0.)),
-            Self::List { list_state, .. } => {
-                list_state.max_offset_for_scrollbar().height.max(px(0.))
-            }
+            Self::List { list_state, .. } => list_state
+                .estimated_max_offset_for_scrollbar()
+                .height
+                .max(px(0.)),
         }
     }
 
@@ -299,7 +300,7 @@ impl OverlayScrollBackend {
         match self {
             Self::Handle(handle) => (-handle.offset().y).clamp(px(0.), max_scroll),
             Self::List { list_state, .. } => {
-                (-list_state.scroll_px_offset_for_scrollbar().y).clamp(px(0.), max_scroll)
+                (-list_state.estimated_scroll_px_offset_for_scrollbar().y).clamp(px(0.), max_scroll)
             }
         }
     }
@@ -329,7 +330,7 @@ impl OverlayScrollBackend {
         match self {
             Self::Handle(handle) => handle.set_offset(point(handle.offset().x, -scroll_y)),
             Self::List { list_state, .. } => {
-                list_state.set_offset_from_scrollbar(point(px(0.), -scroll_y))
+                list_state.set_estimated_offset_from_scrollbar(point(px(0.), -scroll_y))
             }
         }
     }

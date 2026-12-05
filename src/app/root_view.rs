@@ -4773,9 +4773,13 @@ pub(super) fn pane_scrollbar_view(
 /// The custom-drawn overlay scrollbar for a virtualized document `list`.
 ///
 /// Mirrors [`pane_scrollbar_view`] but reads geometry from [`ListState`]'s
-/// scrollbar API (`viewport_bounds`, `max_offset_for_scrollbar`,
-/// `scroll_px_offset_for_scrollbar`) instead of a `ScrollHandle`, and drives the
-/// list during a drag via `set_offset_from_scrollbar`. The
+/// estimated scrollbar API (`viewport_bounds`,
+/// `estimated_max_offset_for_scrollbar`,
+/// `estimated_scroll_px_offset_for_scrollbar`) instead of a `ScrollHandle`, and
+/// drives the list during a drag via `set_estimated_offset_from_scrollbar`.
+/// The estimated API counts unmeasured blocks at the average measured block
+/// height, so the thumb size and drag range cover the whole document and not
+/// only the blocks near the viewport that the list has measured. The
 /// `scrollbar_drag_started`/`_ended` calls freeze the reported content height
 /// for the duration of a drag so the thumb does not jump as off-screen blocks
 /// get measured.
