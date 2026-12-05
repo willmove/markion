@@ -13,3 +13,4 @@
 - [x] 3.1 Add `list_estimated_scrollbar_range_covers_unmeasured_rows` in `src/app/tests.rs`.
 - [x] 3.2 Add `long_document_list_scrollbars_reach_the_last_block` in `src/app/tests.rs`. It uses a 400-paragraph document in Read and Visual Edit. It checks that the thumb is less than 10% of the track, that a drag to the bottom reaches the last block, and that the last block is fully visible in Read.
 - [x] 3.3 Run `cargo test --workspace` and confirm that it passes.
+- [x] 3.4 Anchor a drag to the bottom of the track at the actual document end. Add a regression for an unmeasured tail with much taller rows, then rerun the workspace tests.

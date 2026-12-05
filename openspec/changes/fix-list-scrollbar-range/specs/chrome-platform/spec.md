@@ -30,6 +30,7 @@ The application chrome SHALL provide visible, right-side vertical scrollbars for
 - **WHEN** the active document has hundreds of blocks
 - **AND** the user drags the scrollbar thumb to the bottom of the track in Read or Visual Edit
 - **THEN** the last block of the document is scrolled into the list
+- **AND** this holds when the unmeasured blocks near the end are taller than the average measured block
 - **AND** in Read mode the last block is fully visible
 
 #### Scenario: Estimated extent stays fixed during a drag

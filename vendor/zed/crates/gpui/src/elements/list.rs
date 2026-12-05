@@ -989,9 +989,21 @@ impl StateInner {
         }
         .min(current_max);
 
-        if self.alignment == ListAlignment::Bottom && target == current_max {
-            self.logical_scroll_top = None;
-            return;
+        if target == current_max {
+            if self.alignment == ListAlignment::Bottom {
+                self.logical_scroll_top = None;
+                return;
+            }
+            if current_max > Pixels::ZERO {
+                // At the end, let layout fill the viewport upward from the last
+                // item using actual heights. A seek by estimated height can stop
+                // too early when the unmeasured tail has much taller items.
+                self.logical_scroll_top = Some(ListOffset {
+                    item_ix: self.items.summary().count,
+                    offset_in_item: Pixels::ZERO,
+                });
+                return;
+            }
         }
 
         let item_height = self.estimated_item_height();

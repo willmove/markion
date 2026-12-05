@@ -6619,16 +6619,16 @@ fn list_scrollbar_marks_sync_driver_only_for_preview() {
     }
 }
 
-struct UniformRowsList {
+struct ScrollbarTestList {
     state: ListState,
-    row_height: f32,
+    row_height: fn(usize) -> f32,
 }
 
-impl Render for UniformRowsList {
+impl Render for ScrollbarTestList {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let row_height = self.row_height;
-        gpui::list(self.state.clone(), move |_, _, _| {
-            div().w_full().h(px(row_height)).into_any_element()
+        gpui::list(self.state.clone(), move |index, _, _| {
+            div().w_full().h(px(row_height(index))).into_any_element()
         })
         .size_full()
     }
@@ -6642,9 +6642,9 @@ impl Render for UniformRowsList {
 fn list_estimated_scrollbar_range_covers_unmeasured_rows(cx: &mut TestAppContext) {
     const ROWS: usize = 200;
     const ROW_HEIGHT: f32 = 50.;
-    let (view, cx) = cx.add_window_view(|_, _| UniformRowsList {
+    let (view, cx) = cx.add_window_view(|_, _| ScrollbarTestList {
         state: ListState::new(ROWS, ListAlignment::Top, px(100.)),
-        row_height: ROW_HEIGHT,
+        row_height: |_| ROW_HEIGHT,
     });
     cx.simulate_resize(size(px(300.), px(400.)));
     cx.run_until_parked();
@@ -6699,6 +6699,35 @@ fn list_estimated_scrollbar_range_covers_unmeasured_rows(cx: &mut TestAppContext
         (offset - max).abs() < 0.5,
         "thumb must sit at the end: {offset} vs {max}"
     );
+}
+
+#[gpui::test]
+fn list_estimated_scrollbar_reaches_a_tall_unmeasured_tail(cx: &mut TestAppContext) {
+    const ROWS: usize = 200;
+    let (view, cx) = cx.add_window_view(|_, _| ScrollbarTestList {
+        state: ListState::new(ROWS, ListAlignment::Top, px(100.)),
+        row_height: |index| if index < ROWS - 40 { 20. } else { 260. },
+    });
+    cx.simulate_resize(size(px(300.), px(400.)));
+    cx.run_until_parked();
+
+    let state = view.read_with(cx, |view, _| view.state.clone());
+    assert!(state.bounds_for_item(ROWS - 1).is_none());
+    state.scrollbar_drag_started();
+    let max = state.estimated_max_offset_for_scrollbar().height;
+    assert!(max > px(0.));
+    state.set_estimated_offset_from_scrollbar(point(px(0.), -max));
+    cx.update(|window, cx| {
+        window.refresh();
+        let _ = window.draw(cx);
+    });
+    state.scrollbar_drag_ended();
+
+    let last = state
+        .bounds_for_item(ROWS - 1)
+        .expect("last row must render");
+    let viewport = state.viewport_bounds();
+    assert!(last.top() >= viewport.top() && last.bottom() <= viewport.bottom());
 }
 
 /// Regression for long documents: the Read and Visual Edit scrollbar thumbs
