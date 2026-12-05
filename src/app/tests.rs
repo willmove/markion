@@ -6745,8 +6745,8 @@ fn long_document_list_scrollbars_reach_the_last_block(cx: &mut TestAppContext) {
             .unwrap_or_else(|| panic!("{mode:?}: scrollbar track must render"));
         let max_scroll = f32::from(list.estimated_max_offset_for_scrollbar().height);
         let track = viewport - 2. * PANE_SCROLLBAR_EDGE_INSET;
-        let thumb_height =
-            (track * viewport / (viewport + max_scroll)).clamp(PANE_SCROLLBAR_MIN_THUMB_HEIGHT, track);
+        let thumb_height = (track * viewport / (viewport + max_scroll))
+            .clamp(PANE_SCROLLBAR_MIN_THUMB_HEIGHT, track);
         assert!(
             thumb_height < track * 0.1,
             "{mode:?}: thumb must represent the whole document, not only measured rows: \
