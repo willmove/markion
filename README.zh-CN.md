@@ -32,17 +32,17 @@
 
 ## 下载，即刻开始
 
-| 平台 | v0.7.2 下载 |
+| 平台 | v0.7.3 下载 |
 | --- | --- |
-| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.2/markion-0.7.2-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
 
 [全部版本与资源校验信息](https://github.com/willmove/markion/releases)
 
 - **Windows：**运行安装程序或解压 ZIP。暂未提供 Authenticode 签名，SmartScreen 可能需要选择**更多信息 → 仍要运行**。
 - **macOS：**下载与芯片对应的 Apple Silicon 或 Intel DMG，打开后将 Markion 拖入「应用程序」，双击即可启动。两个安装包均已通过 Developer ID 签名和 Apple 公证。[首次启动说明](docs/user-guide.md#安装)。
-- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.7.2-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
+- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
 
 打开任意 Markdown 文件或文件夹即可写作，也可以在应用内通过**帮助 → 示例与模板**直接浏览并试用示例。若直接从磁盘打开内置样例目录，请**先复制整个 examples 文件夹及其中的图片再编辑**。[上手与模板](assets/examples/README.md)。
 
@@ -95,15 +95,15 @@
 
 ## 近期更新
 
-最新正式版本 **v0.7.2** 的主要更新：
+最新正式版本 **v0.7.3** 的主要更新：
 
 | 亮点 | 带来的改变 |
 | --- | --- |
-| **Word 导入直接生成草稿** | 选择**文件 → 导入 Word（.docx）**，或将 DOCX 拖到编辑区或预览区。确认转换报告后，即可在新的未保存标签页中编辑和预览，无需先选择保存位置。 |
-| **导入图片随文档携带** | 支持的图片直接嵌入 Markdown 草稿，保存时建议使用原 Word 文件名；超过大小限制的导入仍可使用独立 `.assets` 目录。 |
-| **空白草稿与紧凑窗口修复** | 空白可视化编辑文档正确显示输入提示；紧凑窗口可从标签栏空白处拖动，且不影响双击新建标签页。 |
+| **跟随系统外观** | 浅色模式使用 Paper，深色模式使用 Ink，关闭后恢复手动选择的主题。 |
+| **更稳定的选区和滚动** | 可视化编辑在打字机模式下拖选可见文本时保持视口稳定，阅读和可视化编辑的滚动条都能拖到长文档末尾。 |
+| **改善图表与预览** | 大型 Mermaid 图表在栅格缓存预算内渲染，降低内存峰值压力。预览支持更多图片格式，引用中的代码和公式保留引用样式，可视化编辑可显示列表续行图片。 |
 
-[v0.7.2 完整发布说明](docs/release-notes/release-notes-v0.7.2.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
+[v0.7.3 完整发布说明](docs/release-notes/release-notes-v0.7.3.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
 
 ## 构建与贡献
 

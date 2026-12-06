@@ -32,17 +32,17 @@
 
 ## Herunterladen und losschreiben
 
-| Plattform | Downloads für v0.7.2 |
+| Plattform | Downloads für v0.7.3 |
 | --- | --- |
-| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.2/markion-0.7.2-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
 
 [Alle Versionen und Prüfinformationen](https://github.com/willmove/markion/releases)
 
 - **Windows:** Installer ausführen oder ZIP entpacken. Noch keine Authenticode-Signatur; SmartScreen erfordert gegebenenfalls **Weitere Informationen → Trotzdem ausführen**.
 - **macOS:** Öffne die passende DMG für Apple Silicon oder Intel, ziehe Markion in „Programme“ und starte es per Doppelklick. Beide DMGs sind mit Developer ID signiert und von Apple notarisiert. [Erster Start](docs/user-guide.md#install).
-- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.2-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
+- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
 
 Öffne eine Markdown-Datei oder einen Ordner oder stöbere direkt in der App unter **Hilfe → Beispiele und Vorlagen**. Wenn du den mitgelieferten Ordner direkt auf der Platte öffnest, **kopiere vor dem Bearbeiten den gesamten examples-Ordner einschließlich Bildern**. [Einstieg und Vorlagen](assets/examples/README.md).
 
@@ -95,15 +95,15 @@ Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Do
 
 ## Aktuelle Änderungen
 
-Highlights der neuesten veröffentlichten Version (**v0.7.2**):
+Highlights der neuesten veröffentlichten Version (**v0.7.3**):
 
 | Highlight | Für deinen Schreiballtag |
 | --- | --- |
-| **Word-Importe beginnen als Entwurf** | Wähle **Datei → Word (.docx) importieren** oder ziehe DOCX-Dateien in den Editor oder die Vorschau. Nach Prüfung des Berichts kannst du das Ergebnis sofort in einem neuen ungespeicherten Tab bearbeiten und ansehen, ohne vorher einen Zielpfad zu wählen. |
-| **Importierte Bilder bleiben beim Dokument** | Unterstützte Bilder werden in den Markdown-Entwurf eingebettet; beim Speichern wird der ursprüngliche Word-Dateiname vorgeschlagen. Zu große Importe verwenden weiterhin einen separaten `.assets`-Ordner. |
-| **Leere Entwürfe und Compact-Fenster korrigiert** | Leere Dokumente im visuellen Editor zeigen den Eingabehinweis. Compact-Fenster lassen sich an freier Fläche der Tableiste ziehen, ohne das Öffnen eines Tabs per Doppelklick zu beeinträchtigen. |
+| **Systemdarstellung übernehmen** | Paper folgt dem hellen, Ink dem dunklen Modus. Beim Ausschalten der Option wird das manuell gewählte Design wiederhergestellt. |
+| **Stabiler auswählen und scrollen** | Die Mausauswahl sichtbarer Texte im visuellen Editor verschiebt den Ausschnitt im Schreibmaschinenmodus nicht mehr. Die Scrollleisten der Leseansicht und des visuellen Editors reichen bis zum Dokumentende. |
+| **Zuverlässigere Diagramme und Vorschauen** | Große Mermaid-Diagramme halten das Rasterbudget ein und verursachen geringere Speicherspitzen. Die Vorschau unterstützt weitere Bildformate, Code und Formeln behalten ihre Zitatformatierung, und der visuelle Editor zeigt Bilder in fortgesetzten Listeneinträgen an. |
 
-[Versionshinweise v0.7.2](docs/release-notes/release-notes-v0.7.2.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
+[Versionshinweise v0.7.3](docs/release-notes/release-notes-v0.7.3.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
 
 ## Bauen und beitragen
 

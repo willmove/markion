@@ -32,17 +32,17 @@
 
 ## ダウンロードして書き始める
 
-| 環境 | v0.7.2のダウンロード |
+| 環境 | v0.7.3のダウンロード |
 | --- | --- |
-| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.2/Markion_0.7.2_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.2/markion_0.7.2_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.2/markion-0.7.2-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
 
 [全リリースと検証情報](https://github.com/willmove/markion/releases)
 
 - **Windows：**インストーラーを実行、またはZIPを展開します。Authenticode署名は未対応のため、SmartScreenで**詳細情報 → 実行**が必要な場合があります。
 - **macOS：**お使いのMacに合ったApple SiliconまたはIntel用のDMGを開き、Markionを「アプリケーション」へドラッグしてダブルクリックします。どちらのDMGもDeveloper IDで署名済みかつAppleの公証を受けています。[初回起動](docs/user-guide.md#install)。
-- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.7.2-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
+- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
 
 Markdownファイルかフォルダーを開くだけで始められ、アプリ内の**ヘルプ → サンプルとテンプレート**からすぐに試すこともできます。ディスク上の同梱フォルダーを直接編集する場合は、**画像を含むexamplesフォルダー全体をコピーしてから編集してください**。[入門とテンプレート](assets/examples/README.md)。
 
@@ -95,15 +95,15 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 
 ## 最近の更新
 
-最新公開バージョン **v0.7.2** の主な変更点：
+最新公開バージョン **v0.7.3** の主な変更点：
 
 | 注目ポイント | 書きやすくなる変化 |
 | --- | --- |
-| **Word文書を下書きとして取り込み** | **ファイル → Word（.docx）の取り込み**を選ぶか、DOCXを編集・プレビュー領域へドロップ。変換結果の確認後、保存先を先に決めなくても、新しい未保存タブですぐに編集とプレビューができます。 |
-| **取り込んだ画像も文書と一緒に保持** | 対応画像はMarkdownの下書きに埋め込まれ、保存時には元のWordファイル名を提案します。サイズ上限を超える場合は、従来の独立した`.assets`フォルダーを使えます。 |
-| **空の下書きとCompactウィンドウの修正** | 空のビジュアル編集ドキュメントに入力案内を正しく表示。Compactウィンドウはタブバーの空白からドラッグでき、ダブルクリックによる新規タブ作成を妨げません。 |
+| **システムの外観に追従** | ライトモードでは Paper、ダークモードでは Ink を使用し、設定をオフにすると手動で選んだテーマに戻ります。 |
+| **選択とスクロールを安定化** | タイプライターモードを有効にしたビジュアル編集で、表示中のテキストをドラッグ選択しても表示位置がずれません。閲覧とビジュアル編集のスクロールバーは長い文書の末尾まで移動できます。 |
+| **図表とプレビューを改善** | 大きな Mermaid 図をラスターキャッシュの上限内で描画し、メモリ使用量のピークを抑えます。プレビューはより多くの画像形式に対応し、引用内のコードや数式は引用書式を保持します。ビジュアル編集ではリストの続きにある画像も表示します。 |
 
-[v0.7.2 リリースノート](docs/release-notes/release-notes-v0.7.2.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
+[v0.7.3 リリースノート](docs/release-notes/release-notes-v0.7.3.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
 
 ## ビルドと貢献
 
