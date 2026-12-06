@@ -18906,6 +18906,99 @@ fn visual_typewriter_centers_far_caret_and_keeps_manual_scroll(cx: &mut TestAppC
 }
 
 #[gpui::test]
+fn visual_typewriter_mouse_selection_preserves_viewport_until_typing(cx: &mut TestAppContext) {
+    let source = visual_edit_paragraph_source(24);
+    let centered_offset = source.find("Paragraph 10").unwrap();
+    let start = source.find("Paragraph 13").unwrap();
+    let end = start + "Paragraph".len();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+        app.view_mode = ViewMode::VisualEdit;
+        app.typewriter_mode = true;
+        app
+    });
+    cx.simulate_resize(size(px(640.), px(480.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle);
+        window.activate_window();
+    });
+    app.update(cx, |app, cx| app.move_to(centered_offset, cx));
+    for _ in 0..TYPEWRITER_VISUAL_REFINEMENT_FRAMES + 2 {
+        app.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+    }
+
+    let (scroll_top, start_point, end_point, version, blocks) = app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        let blocks = tab.document.visual_blocks_shared();
+        let row_index = visual_block_index_for_offset(&blocks, start, source.len()).unwrap();
+        let line = &tab.visual_navigation_snapshots[&row_index].lines[0];
+        let text_window = &line.windows[0];
+        let line_height = text_window.layout.line_height();
+        let position_at = |offset| {
+            let index = text_window.projection.display_for_source(offset).unwrap();
+            let position = text_window.layout.position_for_index(index).unwrap();
+            point(position.x + px(0.25), position.y + line_height * 0.5)
+        };
+        let start_point = position_at(start);
+        let viewport = tab.visual_list.viewport_bounds();
+        assert!(start_point.y > viewport.center().y + line_height * 2.);
+        assert!(start_point.y < viewport.bottom() - line_height * 2.);
+        (
+            tab.visual_list.logical_scroll_top(),
+            start_point,
+            position_at(end),
+            tab.document.version(),
+            blocks,
+        )
+    });
+    let assert_selection = |cx: &mut VisualTestContext, phase, expected| {
+        cx.run_until_parked();
+        app.read_with(cx, |app, _| {
+            let tab = app.active_tab();
+            let top = tab.visual_list.logical_scroll_top();
+            assert_eq!(
+                (top.item_ix, top.offset_in_item),
+                (scroll_top.item_ix, scroll_top.offset_in_item),
+                "{phase} must preserve viewport scroll"
+            );
+            assert_eq!(tab.selected_range, expected, "{phase} source selection");
+            assert_eq!(tab.document.version(), version);
+            assert!(Arc::ptr_eq(&tab.document.visual_blocks_shared(), &blocks));
+        });
+    };
+    cx.simulate_mouse_down(start_point, MouseButton::Left, Modifiers::none());
+    assert_selection(cx, "mouse down", start..start);
+    cx.simulate_mouse_move(end_point, MouseButton::Left, Modifiers::none());
+    assert_selection(cx, "mouse drag", start..end);
+    cx.simulate_mouse_up(end_point, MouseButton::Left, Modifiers::none());
+    assert_selection(cx, "mouse up", start..end);
+
+    cx.simulate_input("Word");
+    for _ in 0..TYPEWRITER_VISUAL_REFINEMENT_FRAMES + 2 {
+        app.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+    }
+    app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        assert_eq!(
+            tab.document.text(),
+            format!("{}Word{}", &source[..start], &source[end..])
+        );
+        let caret = tab
+            .visual_caret_bounds
+            .expect("measured caret after typing");
+        let delta = typewriter_center_delta(tab.visual_list.viewport_bounds(), caret)
+            .expect("valid viewport");
+        assert!(
+            delta.abs() <= caret.size.height,
+            "typing must recenter the caret: {delta:?}"
+        );
+    });
+}
+
+#[gpui::test]
 fn visual_typewriter_stays_centered_after_each_typed_character(cx: &mut TestAppContext) {
     let source = visual_edit_paragraph_source(50);
     let target = source.find("Paragraph 30").expect("middle visual row") + "Paragraph 30 ".len();

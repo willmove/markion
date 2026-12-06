@@ -125,7 +125,7 @@ The editor SHALL ship a fixed catalog of built-in themes (the original six — P
 - **THEN** it is applied immediately and its name is persisted to the preferences file
 
 ### Requirement: Focus mode and typewriter mode
-The editor SHALL provide a focus mode that dims text outside the current paragraph and a typewriter mode that keeps the active caret's visual row at the vertical center of the currently edited surface. In Edit mode and the source pane of Split Preview mode, typewriter positioning SHALL use the current measured wrapped source layout and actual source viewport height. In Visual Edit mode, it SHALL use the current measured visual caret and virtual-list viewport geometry. The editor SHALL reconcile typewriter positioning after every typing action, caret navigation, enabling the mode, entering or switching an editable view or document, and layout-affecting width or typography change; it SHALL defer positioning until geometry for the current document version is available rather than applying stale geometry. Presentation-only boundary space SHALL make both the first and final editable rows centerable. Each mode SHALL be independently toggleable and persisted.
+The editor SHALL provide a focus mode that dims text outside the current paragraph and a typewriter mode that keeps the active caret's visual row at the vertical center of the currently edited surface. In Edit mode and the source pane of Split Preview mode, typewriter positioning SHALL use the current measured wrapped source layout and actual source viewport height. In Visual Edit mode, it SHALL use the current measured visual caret and virtual-list viewport geometry. The editor SHALL reconcile typewriter positioning after every typing action, caret navigation, enabling the mode, entering or switching an editable view or document, and layout-affecting width or typography change; it SHALL defer positioning until geometry for the current document version is available rather than applying stale geometry. During a Visual Edit mouse text selection whose anchor and endpoint are within the viewport inset, the editor SHALL preserve the viewport from mouse-down through dragging and mouse-up. The next typing action SHALL resume typewriter centering, including when input replaces the selection. Presentation-only boundary space SHALL make both the first and final editable rows centerable. Each mode SHALL be independently toggleable and persisted.
 
 #### Scenario: Focus mode dims non-current paragraphs
 - **WHEN** focus mode is enabled and the cursor is in a paragraph
@@ -139,9 +139,20 @@ The editor SHALL provide a focus mode that dims text outside the current paragra
 
 #### Scenario: Typewriter mode centers the Visual Edit caret
 - **WHEN** typewriter mode is enabled in Visual Edit mode
-- **AND** the user types or moves the caret to another rendered row
+- **AND** the user types or navigates with the keyboard to another rendered row
 - **THEN** the visible Visual Edit caret is positioned within one current caret-row height of the virtual-list viewport's vertical center, except where the valid scroll range clamps the target
 - **AND** an initially unmeasured target row is revealed and then refined after its current caret geometry is measured
+
+#### Scenario: Visual Edit mouse drag selection preserves the viewport
+- **WHEN** typewriter mode is enabled in Visual Edit and the user starts dragging from a visible text row away from the viewport center
+- **AND** the anchor and endpoint stay inside the viewport inset
+- **THEN** the selection follows the pointer
+- **AND** the viewport stays at its existing scroll position from the initial press through release
+
+#### Scenario: Typing after a Visual Edit mouse selection recenters the caret
+- **WHEN** typewriter mode is enabled in Visual Edit and the user types after releasing a mouse text selection away from the viewport center
+- **THEN** the selected text is replaced by the typed text
+- **AND** the resulting caret is positioned within one current caret-row height of the viewport's vertical center, except where the valid scroll range clamps the target
 
 #### Scenario: Typewriter mode follows current layout geometry
 - **WHEN** typewriter mode is enabled and a tab switch, view switch, pane or window resize, font change, or document edit invalidates the active editing surface's layout

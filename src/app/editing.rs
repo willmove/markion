@@ -7744,6 +7744,16 @@ impl MarkionApp {
             .then(|| candidates.resolve(direction))
     }
 
+    fn center_caret_after_navigation(&mut self) {
+        if matches!(self.view_mode, ViewMode::VisualEdit) && self.active_tab().is_selecting {
+            // A text drag starts at mouse-down. Keep the row under the pointer
+            // on the first press as well as during each selection update.
+            self.active_tab_mut().clear_typewriter_recenter();
+            return;
+        }
+        self.center_cursor_if_typewriter();
+    }
+
     pub(super) fn move_to(&mut self, offset: usize, cx: &mut Context<Self>) {
         if matches!(self.view_mode, ViewMode::VisualEdit) {
             let image = self
@@ -7789,7 +7799,7 @@ impl MarkionApp {
         tab.marked_range = None;
         tab.visual_cursor_reveal_pending = true;
         tab.visual_caret_bounds = None;
-        self.center_cursor_if_typewriter();
+        self.center_caret_after_navigation();
         cx.notify();
     }
 
@@ -7905,7 +7915,7 @@ impl MarkionApp {
         tab.marked_range = None;
         tab.visual_cursor_reveal_pending = true;
         tab.visual_caret_bounds = None;
-        self.center_cursor_if_typewriter();
+        self.center_caret_after_navigation();
         cx.notify();
     }
 
@@ -7939,7 +7949,7 @@ impl MarkionApp {
         }
         tab.visual_cursor_reveal_pending = true;
         tab.visual_caret_bounds = None;
-        self.center_cursor_if_typewriter();
+        self.center_caret_after_navigation();
         cx.notify();
     }
 

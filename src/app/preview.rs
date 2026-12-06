@@ -1615,17 +1615,19 @@ impl Element for VisualEditableText {
                 app.search_control_focus = None;
                 app.input_marked_len = 0;
                 app.active_tab_mut().clear_preview_selection();
-                app.active_tab_mut().is_selecting = true;
                 if app.token_editor.is_some() {
                     app.cancel_token_editor(cx);
                 }
+                if event.modifiers.secondary() && !event.modifiers.shift {
+                    app.active_tab_mut().is_selecting = false;
+                    if app.activate_visual_navigation_at(source, cx) {
+                        return;
+                    }
+                }
+                app.active_tab_mut().is_selecting = true;
                 if event.modifiers.shift {
                     app.select_to(source, cx);
                     app.active_tab_mut().set_visual_caret_affinity(affinity);
-                } else if event.modifiers.secondary()
-                    && app.activate_visual_navigation_at(source, cx)
-                {
-                    app.active_tab_mut().is_selecting = false;
                 } else if let Some(range) = block_click_selection {
                     // move_to_visual_editor_target clears caret affinity
                     // itself; a selection has no collapsed-affinity side.
