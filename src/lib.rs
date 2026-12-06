@@ -26,6 +26,7 @@ mod editing;
 mod emoji;
 mod escape;
 mod export;
+pub use export::{configure_generic_font_families, system_fontdb};
 pub mod external_command;
 mod frontmatter;
 mod highlight;
@@ -107,8 +108,8 @@ pub use visual::{
     build_visual_projection, build_visual_projection_with_marked_range, data_uri_payload_ranges,
     destination_data_uri_fingerprint, elided_payload_token, format_byte_size,
     indented_code_display, indented_code_indent_unit, indented_code_line_indent,
-    task_checkbox_toggle, visual_word_selection_range, whitespace_collapses_separator,
-    whitespace_visible_line_count,
+    quoted_code_display, quoted_code_line_prefix, task_checkbox_toggle,
+    visual_word_selection_range, whitespace_collapses_separator, whitespace_visible_line_count,
 };
 
 /// Parsed fenced-code text for Copy: trailing blank lines survive and the
@@ -4504,6 +4505,11 @@ impl MarkdownDocument {
                         }
                         let list_depth = list_stack.len();
                         let code = code.trim_end_matches('\n').to_string();
+                        let target = if quote_depth > 0 {
+                            &mut quote_children
+                        } else {
+                            &mut blocks
+                        };
                         if language
                             .as_deref()
                             .is_some_and(|language| language.eq_ignore_ascii_case("math"))
@@ -4511,7 +4517,7 @@ impl MarkdownDocument {
                             let authored = text
                                 .get(code_range.clone())
                                 .map_or_else(|| code.clone(), str::to_string);
-                            blocks.push(PreviewBlock::MathBlock {
+                            target.push(PreviewBlock::MathBlock {
                                 error: validate_latex(&code).err(),
                                 latex: code,
                                 authored,
@@ -4520,7 +4526,7 @@ impl MarkdownDocument {
                                 list_depth,
                             });
                         } else {
-                            blocks.push(PreviewBlock::CodeBlock {
+                            target.push(PreviewBlock::CodeBlock {
                                 language,
                                 code,
                                 source_range: code_range,
@@ -5513,6 +5519,16 @@ fn sanitize_visual_field_replacement(
                 .replace("\r\n", "\n")
                 .replace('\r', "\n")
                 .replace('\n', &format!("\n{indent}"))
+        }
+        // Every inserted line break inside a blockquote-nested fenced code
+        // block must keep the blockquote prefix so the lines remain inside the
+        // quote container.
+        VisualEditorFieldKind::QuotedCodePayload { depth } => {
+            let prefix = quoted_code_line_prefix(&source[field_range.clone()], depth);
+            replacement
+                .replace("\r\n", "\n")
+                .replace('\r', "\n")
+                .replace('\n', &format!("\n{prefix}"))
         }
         VisualEditorFieldKind::CodeInfo => replacement
             .chars()

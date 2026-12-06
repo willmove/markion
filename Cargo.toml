@@ -77,7 +77,7 @@ rfd = { version = "=0.17.2", default-features = false, features = ["xdg-portal",
 raw-window-handle = "0.6"
 reqwest = { package = "zed-reqwest", version = "0.12.15-zed", default-features = false, features = ["rustls-tls-native-roots"] }
 tokio.workspace = true
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "ico", "tiff"] }
 pulldown-cmark.workspace = true
 percent-encoding.workspace = true
 # Spec-compliant (RFC 2397) `data:` URI parsing for base64/URL-encoded inline

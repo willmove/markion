@@ -653,14 +653,103 @@ pub(crate) enum EmbeddableImage {
     Svg(String),
 }
 
-/// System-font database for export-time SVG rasterization — usvg drops
-/// `<text>` nodes when no fonts are loaded, which would strip labels from
-/// vector illustrations.
+/// Populates missing generic font family bindings (`sans-serif`, `serif`,
+/// `monospace`) when `fontdb`'s platform defaults (for example, `FreeSans` on
+/// Linux) are not installed. Preserves any generic family that already
+/// resolves to a loaded face.
+pub fn configure_generic_font_families(db: &mut usvg::fontdb::Database) {
+    let has_family = |db: &usvg::fontdb::Database, family: usvg::fontdb::Family<'_>| {
+        db.query(&usvg::fontdb::Query {
+            families: &[family],
+            ..usvg::fontdb::Query::default()
+        })
+        .is_some()
+    };
+    let pick_installed = |db: &usvg::fontdb::Database, candidates: &[&str]| -> Option<String> {
+        for &name in candidates {
+            if has_family(db, usvg::fontdb::Family::Name(name)) {
+                return Some(name.to_owned());
+            }
+        }
+        db.faces()
+            .find_map(|face| face.families.first().map(|(name, _)| name.clone()))
+    };
+
+    if !has_family(db, usvg::fontdb::Family::SansSerif)
+        && let Some(family) = pick_installed(
+            db,
+            &[
+                "Source Han Sans SC",
+                "Noto Sans CJK SC",
+                "思源黑体",
+                "PingFang SC",
+                "Microsoft YaHei",
+                "Noto Sans",
+                "DejaVu Sans",
+                "Liberation Sans",
+                "WenQuanYi Micro Hei",
+                "WenQuanYi Zen Hei",
+                "Ubuntu",
+                "Helvetica",
+                "Arial",
+                "Segoe UI",
+            ],
+        )
+    {
+        db.set_sans_serif_family(family);
+    }
+
+    if !has_family(db, usvg::fontdb::Family::Serif)
+        && let Some(family) = pick_installed(
+            db,
+            &[
+                "Source Han Serif SC",
+                "Noto Serif CJK SC",
+                "Noto Serif",
+                "DejaVu Serif",
+                "Liberation Serif",
+                "Times New Roman",
+                "Georgia",
+            ],
+        )
+    {
+        db.set_serif_family(family);
+    }
+
+    if !has_family(db, usvg::fontdb::Family::Monospace)
+        && let Some(family) = pick_installed(
+            db,
+            &[
+                "DejaVu Sans Mono",
+                "Noto Sans Mono",
+                "Noto Mono",
+                "Liberation Mono",
+                "Ubuntu Mono",
+                "SF Mono",
+                "Consolas",
+                "Courier New",
+            ],
+        )
+    {
+        db.set_monospace_family(family);
+    }
+}
+
+/// System-font database shared across diagram, preview SVG, and export SVG
+/// rasterization — usvg drops `<text>` nodes when no fonts or generic families
+/// match, which would strip labels from vector illustrations.
 static EXPORT_FONT_DB: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
     let mut db = usvg::fontdb::Database::new();
     db.load_system_fonts();
+    configure_generic_font_families(&mut db);
     Arc::new(db)
 });
+
+/// Returns the shared process-wide system font database with resolved generic
+/// family fallbacks.
+pub fn system_fontdb() -> Arc<usvg::fontdb::Database> {
+    EXPORT_FONT_DB.clone()
+}
 
 /// Supersampling factor for export-time SVG rasterization (DOCX embedding):
 /// the raster doubles in resolution while the reported size stays natural.
@@ -1676,7 +1765,9 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
                             text,
                         );
                     }
-                    PreviewBlock::Table { .. } => render_docx_block(state, child),
+                    PreviewBlock::Table { .. }
+                    | PreviewBlock::CodeBlock { .. }
+                    | PreviewBlock::MathBlock { .. } => render_docx_block(state, child),
                     other => {
                         state.end_list_group();
                         let child_text = other.plain_text();

@@ -1364,11 +1364,17 @@ fn block_body(source: &str, block: &VisualBlock) -> Result<String, BlockEditErro
         // An indented code body sheds its per-line indentation, or the
         // transformed block would still parse as indented code.
         let dedented;
-        let payload = if payload.kind == crate::VisualEditorFieldKind::IndentedCodePayload {
-            dedented = crate::indented_code_display(authored, payload.source_range.start).0;
-            dedented.as_str()
-        } else {
-            authored
+        let payload = match payload.kind {
+            crate::VisualEditorFieldKind::IndentedCodePayload => {
+                dedented = crate::indented_code_display(authored, payload.source_range.start).0;
+                dedented.as_str()
+            }
+            crate::VisualEditorFieldKind::QuotedCodePayload { depth } => {
+                dedented =
+                    crate::quoted_code_display(authored, payload.source_range.start, depth).0;
+                dedented.as_str()
+            }
+            _ => authored,
         };
         return Ok(payload
             .strip_suffix("\r\n")

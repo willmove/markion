@@ -169,7 +169,7 @@ pub fn resolve_local_reference(document_dir: &Path, reference: &str) -> Option<P
 /// Local image extensions supported consistently by import, workspace scans,
 /// file icons, and the read-only image viewer.
 pub const IMAGE_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff", "svg",
+    "png", "apng", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "tif", "tiff", "svg",
 ];
 
 pub fn image_extension_supported(path: &Path) -> bool {

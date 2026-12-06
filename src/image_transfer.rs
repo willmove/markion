@@ -435,6 +435,8 @@ fn detect_image_extension(bytes: &[u8]) -> Option<&'static str> {
         Some("webp")
     } else if bytes.starts_with(b"BM") {
         Some("bmp")
+    } else if bytes.starts_with(b"\x00\x00\x01\x00") {
+        Some("ico")
     } else if bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*") {
         Some("tiff")
     } else {

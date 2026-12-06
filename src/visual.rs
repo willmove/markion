@@ -1596,9 +1596,27 @@ fn visual_block_from_preview(
         // the view layer) for editing raw HTML.
         (Vec::new(), Vec::new(), false)
     } else {
+        // A multiline list item with an indented continuation paragraph (for
+        // example `  - text\n\n    ![alt](url)`) loses its list-item container
+        // column if we strip `block_prefix` before parsing, causing
+        // pulldown-cmark to treat 4-space continuations as indented code
+        // blocks. Parse the full `source_range` and ignore bytes before
+        // `inline_source_range.start` so continuation paragraphs and images
+        // parse accurately with exact source byte offsets.
+        let multiline_list_item = matches!(kind, VisualBlockKind::ListItem { .. })
+            && block_prefix.is_some()
+            && text[inline_source_range.clone()]
+                .trim_end_matches(['\r', '\n'])
+                .contains('\n');
+        let parse_range = if multiline_list_item {
+            source_range.clone()
+        } else {
+            inline_source_range.clone()
+        };
         inline_runs(
             text,
-            inline_source_range,
+            parse_range,
+            inline_source_range.start,
             reference_definitions,
             punctuation_adjacent_bold,
         )
@@ -1667,8 +1685,34 @@ fn visual_block_editor(
             if !fenced {
                 return indented_code_editor(text, source_range);
             }
-            let (payload_range, info_range, opening_fence, closing_fence) =
-                fenced_payload_ranges(text, source_range, '`', '~', true)?;
+            let (payload_range, info_range, opening_fence, closing_fence, payload_kind) =
+                if let Some(quote) = quote {
+                    let (payload, info, opening, closing) = quoted_fenced_payload_ranges(
+                        text,
+                        source_range,
+                        quote.depth,
+                        '`',
+                        '~',
+                        true,
+                    )?;
+                    (
+                        payload,
+                        info,
+                        opening,
+                        closing,
+                        VisualEditorFieldKind::QuotedCodePayload { depth: quote.depth },
+                    )
+                } else {
+                    let (payload, info, opening, closing) =
+                        fenced_payload_ranges(text, source_range, '`', '~', true)?;
+                    (
+                        payload,
+                        info,
+                        opening,
+                        closing,
+                        VisualEditorFieldKind::CodePayload,
+                    )
+                };
             // Diagram fences (e.g. `mermaid`) used to bail out here and fall
             // back to a complete source island, because Visual Edit had no way
             // to present a rendered diagram. The view layer now routes diagram
@@ -1690,7 +1734,7 @@ fn visual_block_editor(
             Some(VisualBlockEditor::Code {
                 opening_fence,
                 payload: VisualEditorField {
-                    kind: VisualEditorFieldKind::CodePayload,
+                    kind: payload_kind,
                     source_range: payload_range,
                 },
                 info_range,
@@ -2024,6 +2068,168 @@ pub fn indented_code_display(body: &str, body_start: usize) -> (String, Vec<Disp
     (text, segments)
 }
 
+/// Leading blockquote prefix length on a single line, consuming at most
+/// `max_depth` nested `>` markers (each with optional trailing space/tab) so
+/// literal `>` characters in quoted code are preserved.
+fn quote_prefix_len_up_to(line: &str, max_depth: usize) -> usize {
+    let line = line.trim_end_matches(['\r', '\n']);
+    let bytes = line.as_bytes();
+    let mut cursor = bytes
+        .iter()
+        .take_while(|byte| matches!(byte, b' ' | b'\t'))
+        .count();
+    let mut depth = 0;
+    while depth < max_depth && bytes.get(cursor) == Some(&b'>') {
+        depth += 1;
+        cursor += 1;
+        if matches!(bytes.get(cursor), Some(b' ' | b'\t')) {
+            cursor += 1;
+        }
+        if depth < max_depth {
+            let indentation = bytes[cursor..]
+                .iter()
+                .take(3)
+                .take_while(|byte| **byte == b' ')
+                .count();
+            if bytes.get(cursor + indentation) == Some(&b'>') {
+                cursor += indentation;
+            }
+        }
+    }
+    if depth > 0 { cursor } else { 0 }
+}
+
+/// Display text of a blockquote-nested fenced code body with each line's
+/// blockquote markers hidden, plus `(display range, source range)` pairs
+/// covering every shown byte.
+pub fn quoted_code_display(
+    body: &str,
+    body_start: usize,
+    quote_depth: usize,
+) -> (String, Vec<DisplaySourcePair>) {
+    let mut text = String::with_capacity(body.len());
+    let mut segments = Vec::new();
+    let mut offset = 0usize;
+    let max_depth = quote_depth.max(1);
+    for line in body.split_inclusive('\n') {
+        let hidden = quote_prefix_len_up_to(line, max_depth);
+        let shown = &line[hidden..];
+        if !shown.is_empty() {
+            let display_start = text.len();
+            text.push_str(shown);
+            segments.push((
+                display_start..text.len(),
+                body_start + offset + hidden..body_start + offset + line.len(),
+            ));
+        }
+        offset += line.len();
+    }
+    (text, segments)
+}
+
+/// Canonical per-line blockquote prefix used when inserting newlines into a
+/// blockquote-nested code payload.
+pub fn quoted_code_line_prefix(body: &str, quote_depth: usize) -> String {
+    let max_depth = quote_depth.max(1);
+    if let Some(first_line) = body.lines().next() {
+        let len = quote_prefix_len_up_to(first_line, max_depth);
+        if len > 0 {
+            return first_line[..len].to_string();
+        }
+    }
+    let mut fallback = String::with_capacity(max_depth * 2);
+    for _ in 0..max_depth {
+        fallback.push_str("> ");
+    }
+    fallback
+}
+
+type FencedPayloadRanges = (
+    Range<usize>,
+    Option<Range<usize>>,
+    Range<usize>,
+    Range<usize>,
+);
+
+fn quoted_fenced_payload_ranges(
+    text: &str,
+    source_range: Range<usize>,
+    quote_depth: usize,
+    first_marker: char,
+    second_marker: char,
+    allow_unclosed: bool,
+) -> Option<FencedPayloadRanges> {
+    let source = text.get(source_range.clone())?;
+    let max_depth = quote_depth.max(1);
+    let opening_end = source.find('\n').map_or(source.len(), |offset| offset + 1);
+    let opening_line = source[..opening_end].trim_end_matches(['\r', '\n']);
+    let opening_quote_len = quote_prefix_len_up_to(opening_line, max_depth);
+    let opening_after_quote = &opening_line[opening_quote_len..];
+    let indentation = opening_after_quote.len() - opening_after_quote.trim_start_matches(' ').len();
+    if indentation > 3 {
+        return None;
+    }
+    let opening_trimmed = &opening_after_quote[indentation..];
+    let marker = opening_trimmed.chars().next()?;
+    if marker != first_marker && marker != second_marker {
+        return None;
+    }
+    let marker_len = opening_trimmed
+        .chars()
+        .take_while(|ch| *ch == marker)
+        .count();
+    if marker_len < 3 {
+        return None;
+    }
+    let fence_local_start = opening_quote_len + indentation;
+    let info_local_start = fence_local_start + marker_len;
+    let info = &opening_line[info_local_start..];
+    let leading = info.len() - info.trim_start().len();
+    let trailing = info.len() - info.trim_end().len();
+    let info_range = (leading + trailing < info.len()).then(|| {
+        source_range.start + info_local_start + leading
+            ..source_range.start + opening_line.len() - trailing
+    });
+    let opening_fence =
+        source_range.start + fence_local_start..source_range.start + fence_local_start + marker_len;
+
+    let mut closing = None;
+    let mut offset = opening_end;
+    for line_with_newline in source[opening_end..].split_inclusive('\n') {
+        let line = line_with_newline.trim_end_matches(['\r', '\n']);
+        let line_quote_len = quote_prefix_len_up_to(line, max_depth);
+        let after_quote = &line[line_quote_len..];
+        let trimmed = after_quote.trim_start_matches(' ');
+        let indent = after_quote.len() - trimmed.len();
+        let run = trimmed.chars().take_while(|ch| *ch == marker).count();
+        if indent <= 3 && run >= marker_len && trimmed[run..].trim().is_empty() {
+            closing = Some((offset, line_quote_len + indent, run));
+        }
+        offset += line_with_newline.len();
+    }
+
+    let (closing_start, closing_offset, closing_len) = match closing {
+        Some(closing) => closing,
+        None if allow_unclosed => (source.len(), 0, 0),
+        None => return None,
+    };
+    let closing_fence = source_range.start + closing_start + closing_offset
+        ..source_range.start + closing_start + closing_offset + closing_len;
+    let mut payload_end = closing_start;
+    if closing_len > 0 && payload_end > opening_end && source.as_bytes()[payload_end - 1] == b'\n' {
+        payload_end -= 1;
+        if payload_end > opening_end && source.as_bytes()[payload_end - 1] == b'\r' {
+            payload_end -= 1;
+        }
+    }
+    Some((
+        source_range.start + opening_end..source_range.start + payload_end,
+        info_range,
+        opening_fence,
+        closing_fence,
+    ))
+}
+
 pub(crate) fn fenced_payload_ranges(
     text: &str,
     source_range: Range<usize>,
@@ -2132,12 +2338,10 @@ pub(crate) fn fenced_payload_ranges(
     let closing_fence = source_range.start + closing_start + closing_indent
         ..source_range.start + closing_start + closing_indent + closing_len;
     let mut payload_end = closing_start;
-    if closing_len > 0 && payload_end > opening_end {
-        if source.as_bytes()[payload_end - 1] == b'\n' {
+    if closing_len > 0 && payload_end > opening_end && source.as_bytes()[payload_end - 1] == b'\n' {
+        payload_end -= 1;
+        if payload_end > opening_end && source.as_bytes()[payload_end - 1] == b'\r' {
             payload_end -= 1;
-            if payload_end > opening_end && source.as_bytes()[payload_end - 1] == b'\r' {
-                payload_end -= 1;
-            }
         }
     }
     Some((
@@ -2263,10 +2467,12 @@ struct HtmlStyleFrame {
 fn inline_runs(
     text: &str,
     block_range: Range<usize>,
+    content_start: usize,
     reference_definitions: &str,
     punctuation_adjacent_bold: bool,
 ) -> (Vec<VisualInlineRun>, Vec<VisualRevealGroup>, bool) {
     let source = &text[block_range.clone()];
+    let content_start = content_start.clamp(block_range.start, block_range.end);
     // Reference-style links resolve against document-scoped definitions that
     // live outside this block's slice. Appending them after a blank line lets
     // pulldown-cmark resolve the references without shifting any in-block
@@ -2287,7 +2493,7 @@ fn inline_runs(
         owned_parse_input = input;
         &owned_parse_input
     };
-    let mut runs = Vec::new();
+    let mut runs: Vec<VisualInlineRun> = Vec::new();
     let mut candidates = Vec::new();
     // Depth counters for Markdown emphasis/strikethrough delimiters so nested
     // same-kind constructs (e.g. `**outer **inner** tail**`) keep outer styles
@@ -2309,8 +2515,9 @@ fn inline_runs(
     // event while leaving the backslash byte uncovered between events, so an
     // uncovered one-byte `\` gap before a Text event starting with ASCII
     // punctuation marks an escape whose character must be claimed separately.
-    let mut previous_leaf_end = 0usize;
+    let mut previous_leaf_end = content_start.saturating_sub(block_range.start);
     let mut image_open: Option<(String, Option<String>, Range<usize>, String)> = None;
+    let mut saw_closed_paragraph = false;
 
     for (event, relative_range) in coalesced_offset_events(
         parse_input,
@@ -2322,6 +2529,9 @@ fn inline_runs(
         }
         let event_range =
             block_range.start + relative_range.start..block_range.start + relative_range.end;
+        if event_range.end <= content_start {
+            continue;
+        }
         let current_link = link_stack.last().cloned().or_else(|| {
             html_style_stack
                 .iter()
@@ -2356,6 +2566,30 @@ fn inline_runs(
                 compose_inline_style(style, frame.element.style)
             });
         match event {
+            Event::Start(Tag::Paragraph) => {
+                if saw_closed_paragraph
+                    && let Some(prev_end) = runs.last().map(|run| run.source_range.end)
+                    && prev_end < event_range.start
+                    && let Some(nl_offset) = text[prev_end..event_range.start].find('\n')
+                {
+                    let nl_pos = prev_end + nl_offset;
+                    push_run(
+                        &mut runs,
+                        text,
+                        "\n",
+                        nl_pos..nl_pos + 1,
+                        InlineStyle::default(),
+                        None,
+                        None,
+                        false,
+                    );
+                }
+            }
+            Event::End(TagEnd::Paragraph) => {
+                if !runs.is_empty() {
+                    saw_closed_paragraph = true;
+                }
+            }
             Event::Start(Tag::Strong) => {
                 candidates.push(RevealCandidate {
                     kind: VisualRevealKind::Strong,
@@ -2433,7 +2667,7 @@ fn inline_runs(
                     } else {
                         event_range.clone()
                     };
-                    let range = range.start.max(block_range.start)..range.end.min(block_range.end);
+                    let range = range.start.max(content_start)..range.end.min(block_range.end);
                     let identity = crate::ImageSourceIdentity::for_url(&url);
                     if range.start < range.end
                         && text.is_char_boundary(range.start)
@@ -3734,6 +3968,7 @@ pub(crate) fn clear_inline_formatting(
                 let (_, groups, _) = inline_runs(
                     text,
                     cell.field.source_range.clone(),
+                    cell.field.source_range.start,
                     "",
                     punctuation_adjacent_bold,
                 );
@@ -10133,6 +10368,107 @@ Reference-style links work too: [Markion repository][markion-repo].\n\n\
                 .spans
                 .iter()
                 .all(|s| !s.style.highlight && !s.style.subscript)
+        );
+    }
+
+    #[test]
+    fn blockquote_nested_fenced_code_block_stays_quoted_and_hides_markers() {
+        let source = "> 引用块中的代码：\n>\n> ```python\n> def hello():\n>     print(\"Hello from blockquote\")\n> ```\n";
+        let mut doc = MarkdownDocument::from_text(source);
+        let preview = doc.preview_blocks();
+        let PreviewBlock::BlockQuote { children, .. } = &preview[0] else {
+            panic!("expected blockquote, got {:?}", preview[0]);
+        };
+        assert!(
+            children.iter().any(|child| matches!(
+                child,
+                PreviewBlock::CodeBlock {
+                    language: Some(lang),
+                    code,
+                    fenced: true,
+                    ..
+                } if lang == "python" && code.contains("def hello():") && !code.contains("> ")
+            )),
+            "expected fenced code block inside blockquote children, got {children:?}"
+        );
+
+        let visual = doc.visual_blocks();
+        let code_block = visual
+            .iter()
+            .find(|block| matches!(block.kind, VisualBlockKind::CodeBlock { .. }))
+            .expect("quoted visual code block");
+        assert!(
+            code_block.quote_context.is_some(),
+            "quoted code block must retain quote_context"
+        );
+        let Some(VisualBlockEditor::Code {
+            payload,
+            info,
+            closing_fence,
+            ..
+        }) = &code_block.editor
+        else {
+            panic!("expected VisualBlockEditor::Code");
+        };
+        assert_eq!(
+            payload.kind,
+            VisualEditorFieldKind::QuotedCodePayload { depth: 1 }
+        );
+        assert_eq!(&source[info.source_range.clone()], "python");
+        assert_eq!(&source[closing_fence.clone()], "```");
+        let (display, segments) = crate::quoted_code_display(
+            &source[payload.source_range.clone()],
+            payload.source_range.start,
+            1,
+        );
+        assert_eq!(
+            display,
+            "def hello():\n    print(\"Hello from blockquote\")"
+        );
+        for (disp_range, src_range) in segments {
+            assert_eq!(&display[disp_range], &source[src_range]);
+        }
+
+        // Inserting a newline inside the quoted code payload preserves `> `.
+        let insert_at = source.find("def hello():").unwrap() + "def hello():".len();
+        let edit = doc
+            .direct_visual_block_edit(insert_at..insert_at, "\n    pass")
+            .expect("quoted code edit");
+        doc.replace_range(edit.range, &edit.replacement);
+        assert!(
+            doc.text()
+                .contains("> def hello():\n>     pass\n>     print"),
+            "newline edit must preserve blockquote prefix: {:?}",
+            doc.text()
+        );
+    }
+
+    #[test]
+    fn nested_list_item_continuation_image_renders_as_image_run() {
+        let source = "- 一级列表项\n  - 二级列表项中的图片：\n\n    ![列表中的图片](https://example.com/in-list.png)\n";
+        let doc = MarkdownDocument::from_text(source);
+        let visual = doc.visual_blocks();
+        let item = visual
+            .iter()
+            .find(|block| {
+                matches!(block.kind, VisualBlockKind::ListItem { level: 2, .. })
+                    && source[block.source_range.clone()].contains("二级列表项中的图片")
+            })
+            .expect("nested list item");
+        assert!(
+            item.editable_runs.iter().any(|run| {
+                run.html_image
+                    .as_ref()
+                    .is_some_and(|img| img.url == "https://example.com/in-list.png")
+            }),
+            "expected inline image run inside nested list item, got {:?}",
+            item.editable_runs
+        );
+        assert!(
+            item.editable_runs
+                .iter()
+                .any(|run| run.visible_text == "\n"),
+            "expected paragraph break newline before continuation image"
         );
     }
 }

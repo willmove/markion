@@ -349,15 +349,32 @@ impl MarkionApp {
             return;
         };
         for block in math_viewport_blocks(preview, &tab.preview_list) {
-            if let PreviewBlock::MathBlock { latex, .. } = block {
-                request(self.math_key(
-                    latex,
-                    MathLayoutStyle::Display,
-                    typography.display_math_font_size,
-                    zoom,
-                    display_scale,
-                    foreground,
-                ));
+            match block {
+                PreviewBlock::MathBlock { latex, .. } => {
+                    request(self.math_key(
+                        latex,
+                        MathLayoutStyle::Display,
+                        typography.display_math_font_size,
+                        zoom,
+                        display_scale,
+                        foreground,
+                    ));
+                }
+                PreviewBlock::BlockQuote { children, .. } => {
+                    for child in children {
+                        if let PreviewBlock::MathBlock { latex, .. } = child {
+                            request(self.math_key(
+                                latex,
+                                MathLayoutStyle::Display,
+                                typography.display_math_font_size,
+                                zoom,
+                                display_scale,
+                                foreground,
+                            ));
+                        }
+                    }
+                }
+                _ => {}
             }
             preview_inline_math(block, &mut |math| {
                 request(inline_key(math));

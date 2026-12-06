@@ -7165,10 +7165,21 @@ pub(super) fn visual_editor_field_projection(
     field: &VisualEditorField,
 ) -> VisualProjection {
     let authored = &source[field.source_range.clone()];
-    if field.kind == VisualEditorFieldKind::IndentedCodePayload {
-        // Each body line's indentation stays in the source but is not shown:
-        // its bytes belong to no segment, so the caret skips over them.
-        let (text, pieces) = markion::indented_code_display(authored, field.source_range.start);
+    let hidden_prefix_pieces =
+        match field.kind {
+            VisualEditorFieldKind::IndentedCodePayload => Some(markion::indented_code_display(
+                authored,
+                field.source_range.start,
+            )),
+            VisualEditorFieldKind::QuotedCodePayload { depth } => Some(
+                markion::quoted_code_display(authored, field.source_range.start, depth),
+            ),
+            _ => None,
+        };
+    if let Some((text, pieces)) = hidden_prefix_pieces {
+        // Each body line's container prefix (four-space indent or blockquote
+        // `> `) stays in the source but is not shown: its bytes belong to no
+        // segment, so the caret skips over them.
         return VisualProjection {
             text,
             segments: pieces
@@ -7198,6 +7209,7 @@ pub(super) fn visual_editor_field_projection(
         VisualEditorFieldKind::TableCell { .. } => Some('|'),
         VisualEditorFieldKind::CodePayload
         | VisualEditorFieldKind::IndentedCodePayload
+        | VisualEditorFieldKind::QuotedCodePayload { .. }
         | VisualEditorFieldKind::MathPayload
         | VisualEditorFieldKind::HtmlSource
         | VisualEditorFieldKind::FrontMatterSource
@@ -7328,16 +7340,25 @@ fn visual_code_editor(
                     .child(format!("{} · {count}", language.unwrap_or(""))),
             );
     }
-    // An indented code body is highlighted (and copied) as its display text,
-    // with each line's indentation removed, so highlight ranges line up with
-    // the dedented projection.
+    // An indented or blockquote-nested code body is highlighted (and copied) as
+    // its display text, with each line's container prefix removed, so highlight
+    // ranges line up with the projected text.
     let indented = payload.kind == VisualEditorFieldKind::IndentedCodePayload;
+    let quoted = matches!(
+        payload.kind,
+        VisualEditorFieldKind::QuotedCodePayload { .. }
+    );
     let dedented;
-    let code: &str = if indented {
-        dedented = markion::indented_code_display(authored, payload.source_range.start).0;
-        &dedented
-    } else {
-        authored
+    let code: &str = match payload.kind {
+        VisualEditorFieldKind::IndentedCodePayload => {
+            dedented = markion::indented_code_display(authored, payload.source_range.start).0;
+            &dedented
+        }
+        VisualEditorFieldKind::QuotedCodePayload { depth } => {
+            dedented = markion::quoted_code_display(authored, payload.source_range.start, depth).0;
+            &dedented
+        }
+        _ => authored,
     };
     let highlighted = app.highlighted_code(language, code);
     let (styled, _) = code_block_text(&highlighted, palette);
@@ -7396,7 +7417,7 @@ fn visual_code_editor(
             .unwrap_or_else(|| code.to_string()),
             palette,
             label,
-            (!indented).then(|| {
+            (!indented && !quoted).then(|| {
                 (
                     payload.source_range.clone(),
                     Some(block_id),
@@ -10050,6 +10071,67 @@ pub(super) fn preview_block_view(
                                     ),
                                 )),
                         );
+                    }
+                    PreviewBlock::CodeBlock {
+                        language,
+                        code,
+                        source_range,
+                        ..
+                    } => {
+                        container = container.child(code_block_view(
+                            app,
+                            language,
+                            code,
+                            source_range,
+                            block_index,
+                            show_code_line_numbers,
+                            code_theme,
+                            code_wrap,
+                            None,
+                            cx,
+                        ));
+                    }
+                    PreviewBlock::MathBlock {
+                        latex,
+                        authored,
+                        error,
+                        ..
+                    } => {
+                        let entry = app.math_entry(
+                            latex,
+                            MathLayoutStyle::Display,
+                            typography.display_math_font_size,
+                            1.0,
+                            display_scale,
+                            app.palette().text,
+                        );
+                        if error.is_none()
+                            && let MathCacheEntry::Ready(image) = &entry
+                        {
+                            container = container.child(
+                                div().my_2().w_full().flex().justify_center().child(
+                                    preview_math_atom(
+                                        app,
+                                        image.clone(),
+                                        block_index,
+                                        PreviewTextRunId::QuoteChild(child_index),
+                                        0..authored.len(),
+                                        SharedString::from(authored.clone()),
+                                        None,
+                                        false,
+                                        cx,
+                                    ),
+                                ),
+                            );
+                        } else {
+                            container = container.child(
+                                div()
+                                    .my_2()
+                                    .font(code_slot_font(&app.resolved_font_families.code))
+                                    .text_size(px(typography.code_font_size))
+                                    .child(authored.clone()),
+                            );
+                        }
                     }
                     _ => {}
                 }

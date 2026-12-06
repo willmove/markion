@@ -11,23 +11,125 @@ pub(super) const DIAGRAM_CACHE_CAPACITY: usize = 128;
 /// Completed diagram raster budget (mirrors MathCache's byte bound).
 pub(super) const DIAGRAM_CACHE_MAX_BYTES: usize = 32 * 1024 * 1024;
 
-/// Diagrams are rasterized above one device pixel per SVG unit and presented at
+/// Diagrams are rasterized above one device pixel per SVG unit when the result
+/// fits inside the raster byte budget and texture edge cap, and presented at
 /// their intrinsic size, because `RenderImage::scale_factor` is `pub(crate)` and
 /// cannot tell GPUI these pixels are supersampled. Matches the factor GPUI uses
 /// for its own SVG resources.
 const DIAGRAM_SUPERSAMPLE: f32 = 2.0;
 
+/// Upper bound for either rasterized axis in device pixels, matching
+/// `math_render::MAX_RASTER_EDGE` and staying within common GPU texture limits.
+const DIAGRAM_MAX_RASTER_EDGE: u32 = 8_192;
+
+/// Maximum simultaneous background diagram renders. Serializing diagram work
+/// prevents parallel background threads from retaining separate multi-megabyte
+/// allocator arenas while scrolling across diagram-heavy documents.
+pub(super) const DIAGRAM_RENDER_CONCURRENCY: usize = 1;
+
 /// `usvg::Options::default()` carries an empty font database, and usvg converts
 /// text to paths at parse time — every `<text>` node would be dropped without a
-/// diagnostic, leaving diagrams as unlabelled boxes and arrows.
-pub(super) static DIAGRAM_FONT_DB: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
-    let mut db = usvg::fontdb::Database::new();
-    db.load_system_fonts();
-    Arc::new(db)
-});
+/// diagnostic, leaving diagrams as unlabelled boxes and arrows. Shares the
+/// single system font database (with resolved generic families) used by export.
+pub(super) static DIAGRAM_FONT_DB: LazyLock<Arc<usvg::fontdb::Database>> =
+    LazyLock::new(markion::system_fontdb);
+
+pub(super) fn system_svg_font_resolver() -> usvg::FontResolver<'static> {
+    fonts::system_resolver()
+}
 
 fn raster_failure(detail: impl Into<String>) -> DiagramError {
     DiagramError::new(DiagramErrorKind::RenderFailed, detail)
+}
+
+/// Computes the raster pixel dimensions and uniform scale factor for an SVG
+/// tree within `max_raster_bytes` and [`DIAGRAM_MAX_RASTER_EDGE`].
+///
+/// Uses [`DIAGRAM_SUPERSAMPLE`] whenever the supersampled raster fits; for
+/// larger diagrams (for example, flowcharts widened by platform fallback
+/// fonts), clamps scale uniformly so the raster still fits the cache budget
+/// instead of failing to render.
+fn diagram_raster_geometry(
+    tree_size: usvg::Size,
+    max_raster_bytes: usize,
+) -> Result<(u32, u32, f32), DiagramError> {
+    let tree_w = f64::from(tree_size.width());
+    let tree_h = f64::from(tree_size.height());
+    if !tree_w.is_finite() || !tree_h.is_finite() || tree_w <= 0.0 || tree_h <= 0.0 {
+        return Err(raster_failure(format!(
+            "diagram intrinsic size {}x{} is not valid",
+            tree_size.width(),
+            tree_size.height()
+        )));
+    }
+    let max_pixels = (max_raster_bytes / 4) as u64;
+    if max_pixels == 0 {
+        return Err(raster_failure(
+            "diagram raster exceeds the total diagram cache memory bound",
+        ));
+    }
+
+    let max_edge = f64::from(DIAGRAM_MAX_RASTER_EDGE);
+    let target_scale = f64::from(DIAGRAM_SUPERSAMPLE);
+
+    // Fast path: full supersampling fits within both edge and byte limits.
+    let ideal_w = (tree_w * target_scale).ceil();
+    let ideal_h = (tree_h * target_scale).ceil();
+    if ideal_w >= 1.0
+        && ideal_h >= 1.0
+        && ideal_w <= max_edge
+        && ideal_h <= max_edge
+        && (ideal_w as u64).saturating_mul(ideal_h as u64) <= max_pixels
+    {
+        return Ok((ideal_w as u32, ideal_h as u32, DIAGRAM_SUPERSAMPLE));
+    }
+
+    let edge_scale = (max_edge / tree_w).min(max_edge / tree_h);
+    let area_scale = (max_pixels as f64 / (tree_w * tree_h)).sqrt();
+    let initial_scale = target_scale.min(edge_scale).min(area_scale);
+    if !initial_scale.is_finite() || initial_scale <= 0.0 {
+        return Err(raster_failure(
+            "diagram raster exceeds the total diagram cache memory bound",
+        ));
+    }
+
+    let mut width = (tree_w * initial_scale).floor().clamp(1.0, max_edge) as u32;
+    let mut height = (tree_h * initial_scale).floor().clamp(1.0, max_edge) as u32;
+
+    if u64::from(width) * u64::from(height) > max_pixels {
+        if width >= height {
+            width = (max_pixels / u64::from(height)).clamp(1, u64::from(DIAGRAM_MAX_RASTER_EDGE))
+                as u32;
+        } else {
+            height =
+                (max_pixels / u64::from(width)).clamp(1, u64::from(DIAGRAM_MAX_RASTER_EDGE)) as u32;
+        }
+    }
+
+    // Derive the largest uniform f32 scale that fits the full SVG inside
+    // `width x height` without clipping either axis.
+    let mut scale = (f64::from(width) / tree_w)
+        .min(f64::from(height) / tree_h)
+        .min(target_scale) as f32;
+    if !scale.is_finite() || scale <= 0.0 {
+        return Err(raster_failure(
+            "diagram raster exceeds the total diagram cache memory bound",
+        ));
+    }
+    if f64::from(scale) * tree_w > f64::from(width) || f64::from(scale) * tree_h > f64::from(height)
+    {
+        let next = scale.next_down();
+        if next > 0.0 {
+            scale = next;
+        }
+    }
+
+    width = ((tree_w * f64::from(scale)).ceil().max(1.0) as u32).min(width);
+    height = ((tree_h * f64::from(scale)).ceil().max(1.0) as u32).min(height);
+
+    debug_assert!(width <= DIAGRAM_MAX_RASTER_EDGE && height <= DIAGRAM_MAX_RASTER_EDGE);
+    debug_assert!(u64::from(width) * u64::from(height) <= max_pixels);
+    Ok((width, height, scale))
 }
 
 /// Rasterizes sanitized diagram SVG into a GPUI-ready image and the size it
@@ -39,11 +141,12 @@ fn raster_failure(detail: impl Into<String>) -> DiagramError {
 /// configure the renderer it uses for its own SVG resources.
 fn rasterize_diagram(
     render: DiagramRender,
+    max_raster_bytes: usize,
 ) -> Result<(Arc<RenderImage>, Size<Pixels>), DiagramError> {
     let intrinsic = render.intrinsic_size();
     let fontdb = DIAGRAM_FONT_DB.clone();
     let options = usvg::Options {
-        font_resolver: fonts::resolver(fontdb.clone()),
+        font_resolver: fonts::system_resolver(),
         fontdb,
         ..usvg::Options::default()
     };
@@ -51,14 +154,13 @@ fn rasterize_diagram(
         .map_err(|error| raster_failure(format!("diagram SVG could not be parsed: {error}")))?;
 
     let tree_size = tree.size();
-    let width = (tree_size.width() * DIAGRAM_SUPERSAMPLE).ceil() as u32;
-    let height = (tree_size.height() * DIAGRAM_SUPERSAMPLE).ceil() as u32;
+    let (width, height, scale) = diagram_raster_geometry(tree_size, max_raster_bytes)?;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height).ok_or_else(|| {
         raster_failure(format!("diagram raster size {width}x{height} is not valid"))
     })?;
     resvg::render(
         &tree,
-        resvg::tiny_skia::Transform::from_scale(DIAGRAM_SUPERSAMPLE, DIAGRAM_SUPERSAMPLE),
+        resvg::tiny_skia::Transform::from_scale(scale, scale),
         &mut pixmap.as_mut(),
     );
 
@@ -118,6 +220,8 @@ pub(super) struct DiagramCache {
     completed_order: VecDeque<DiagramCacheKey>,
     visible: HashSet<DiagramCacheKey>,
     painted: Rc<RefCell<Vec<DiagramCacheKey>>>,
+    in_flight: HashSet<DiagramCacheKey>,
+    render_queue: VecDeque<DiagramCacheKey>,
 }
 
 impl DiagramCache {
@@ -134,6 +238,8 @@ impl DiagramCache {
             completed_order: VecDeque::new(),
             visible: HashSet::new(),
             painted: Rc::default(),
+            in_flight: HashSet::new(),
+            render_queue: VecDeque::new(),
         }
     }
 
@@ -154,8 +260,33 @@ impl DiagramCache {
                 }
             }
         }
-        self.entries.insert(key, DiagramCacheEntry::Pending);
+        self.entries.insert(key.clone(), DiagramCacheEntry::Pending);
+        if !self.in_flight.contains(&key) && !self.render_queue.contains(&key) {
+            self.render_queue.push_back(key);
+        }
         true
+    }
+
+    /// Pops the next queued pending render if an in-flight slot is available,
+    /// prioritizing keys currently visible in the viewport.
+    pub(super) fn pop_next_render(&mut self) -> Option<DiagramCacheKey> {
+        if self.in_flight.len() >= DIAGRAM_RENDER_CONCURRENCY {
+            return None;
+        }
+        loop {
+            let next_index = self
+                .render_queue
+                .iter()
+                .position(|key| self.visible.contains(key))
+                .unwrap_or(0);
+            let key = self.render_queue.remove(next_index)?;
+            if matches!(self.entries.get(&key), Some(DiagramCacheEntry::Pending))
+                && !self.in_flight.contains(&key)
+            {
+                self.in_flight.insert(key.clone());
+                return Some(key);
+            }
+        }
     }
 
     pub(super) fn complete(
@@ -163,6 +294,7 @@ impl DiagramCache {
         key: &DiagramCacheKey,
         result: Result<(Arc<RenderImage>, Size<Pixels>), DiagramError>,
     ) -> Vec<Arc<RenderImage>> {
+        self.in_flight.remove(key);
         let mut dropped = Vec::new();
         if !matches!(self.entries.get(key), Some(DiagramCacheEntry::Pending)) {
             return dropped;
@@ -171,17 +303,37 @@ impl DiagramCache {
             Ok((image, size)) => {
                 let byte_len = render_image_byte_len(&image);
                 if byte_len > self.max_completed_bytes {
+                    tracing::warn!(
+                        backend = %key.backend_id,
+                        bytes = byte_len,
+                        budget = self.max_completed_bytes,
+                        "diagram raster exceeds cache byte budget"
+                    );
                     DiagramCacheEntry::Error(Arc::new(raster_failure(
                         "diagram raster exceeds the total diagram cache memory bound",
                     )))
                 } else if !self.make_raster_space(byte_len, &mut dropped) {
+                    tracing::warn!(
+                        backend = %key.backend_id,
+                        bytes = byte_len,
+                        budget = self.max_completed_bytes,
+                        "diagram raster deferred; visible rasters fill cache budget"
+                    );
                     DiagramCacheEntry::NeedsSpace(byte_len)
                 } else {
                     self.completed_bytes += byte_len;
                     DiagramCacheEntry::Ready(image, size)
                 }
             }
-            Err(error) => DiagramCacheEntry::Error(Arc::new(error)),
+            Err(error) => {
+                tracing::warn!(
+                    backend = %key.backend_id,
+                    kind = ?error.kind(),
+                    detail = %error,
+                    "diagram render failed"
+                );
+                DiagramCacheEntry::Error(Arc::new(error))
+            }
         };
         self.entries.insert(key.clone(), entry);
         self.completed_order.push_back(key.clone());
@@ -739,12 +891,17 @@ impl MarkionApp {
     fn schedule_diagram_renders(&mut self, keys: Vec<DiagramCacheKey>, cx: &mut Context<Self>) {
         let mut dropped = Vec::new();
         for key in keys {
-            if !self
-                .diagram_cache
-                .reserve_pending(key.clone(), &mut dropped)
-            {
-                continue;
-            }
+            let _ = self.diagram_cache.reserve_pending(key, &mut dropped);
+        }
+        for image in dropped {
+            cx.drop_image(image, None);
+        }
+        self.drain_diagram_render_queue(cx);
+    }
+
+    fn drain_diagram_render_queue(&mut self, cx: &mut Context<Self>) {
+        let max_raster_bytes = self.diagram_cache.max_completed_bytes;
+        while let Some(key) = self.diagram_cache.pop_next_render() {
             let registry = builtin_diagram_registry();
             let render_key = key.clone();
             cx.spawn(async move |this, cx| {
@@ -752,20 +909,18 @@ impl MarkionApp {
                     .background_spawn(async move {
                         registry
                             .render(&render_key.backend_id, &render_key.source, render_key.theme)
-                            .and_then(rasterize_diagram)
+                            .and_then(|render| rasterize_diagram(render, max_raster_bytes))
                     })
                     .await;
                 let _ = this.update(cx, |app, cx| {
                     for image in app.diagram_cache.complete(&key, result) {
                         cx.drop_image(image, None);
                     }
+                    app.drain_diagram_render_queue(cx);
                     cx.notify();
                 });
             })
             .detach();
-        }
-        for image in dropped {
-            cx.drop_image(image, None);
         }
     }
 
@@ -870,6 +1025,13 @@ mod tests {
     }
 
     fn rasterize(svg: &str) -> (Arc<RenderImage>, Size<Pixels>) {
+        rasterize_with_budget(svg, DIAGRAM_CACHE_MAX_BYTES).expect("stub SVG rasterizes")
+    }
+
+    fn rasterize_with_budget(
+        svg: &str,
+        max_raster_bytes: usize,
+    ) -> Result<(Arc<RenderImage>, Size<Pixels>), DiagramError> {
         let mut registry = markion_diagram::DiagramRegistry::new();
         registry
             .register(StubBackend(svg.to_string()))
@@ -877,7 +1039,7 @@ mod tests {
         let render = registry
             .render("stub", "source", DiagramTheme::Light)
             .expect("stub SVG sanitizes");
-        rasterize_diagram(render).expect("stub SVG rasterizes")
+        rasterize_diagram(render, max_raster_bytes)
     }
 
     /// Feeds fixed SVG through the real sanitize boundary, so these tests cover
@@ -957,6 +1119,209 @@ mod tests {
         let pixels = image.size(0);
         assert_eq!(pixels.width.0, (30. * DIAGRAM_SUPERSAMPLE) as i32);
         assert_eq!(pixels.height.0, (10. * DIAGRAM_SUPERSAMPLE) as i32);
+    }
+
+    #[test]
+    fn diagram_raster_geometry_clamps_to_budget_and_edge_limits() {
+        let size_of = |w: f32, h: f32| usvg::Size::from_wh(w, h).expect("positive SVG size");
+
+        // Normal diagram uses exact 2x supersampling.
+        assert_eq!(
+            diagram_raster_geometry(size_of(30.0, 10.0), DIAGRAM_CACHE_MAX_BYTES).unwrap(),
+            (60, 20, DIAGRAM_SUPERSAMPLE)
+        );
+
+        // Diagram whose 2x raster slightly exceeds 32 MiB (e.g. Linux DejaVu Sans
+        // metrics on a dense flowchart: 1716.98x1222.4 -> 32.03 MiB at 2x) clamps
+        // cleanly inside the 32 MiB bound while staying supersampled.
+        let (w, h, scale) =
+            diagram_raster_geometry(size_of(1716.9756, 1222.4), DIAGRAM_CACHE_MAX_BYTES).unwrap();
+        assert!(scale > 1.9 && scale < DIAGRAM_SUPERSAMPLE);
+        assert!(w <= DIAGRAM_MAX_RASTER_EDGE && h <= DIAGRAM_MAX_RASTER_EDGE);
+        assert!((w as usize) * (h as usize) * 4 <= DIAGRAM_CACHE_MAX_BYTES);
+        assert!(f64::from(scale) * 1716.9756 <= f64::from(w));
+        assert!(f64::from(scale) * 1222.4 <= f64::from(h));
+
+        // Giant diagram that exceeds 32 MiB even at 1x scales down uniformly.
+        let (w, h, scale) =
+            diagram_raster_geometry(size_of(4000.0, 3000.0), DIAGRAM_CACHE_MAX_BYTES).unwrap();
+        assert!(scale > 0.8 && scale < 1.0);
+        assert!((w as usize) * (h as usize) * 4 <= DIAGRAM_CACHE_MAX_BYTES);
+        assert!(((w as f64 / h as f64) - (4000.0 / 3000.0)).abs() < 0.01);
+
+        // Very wide diagram is bounded by DIAGRAM_MAX_RASTER_EDGE.
+        let (w, h, scale) =
+            diagram_raster_geometry(size_of(5000.0, 300.0), DIAGRAM_CACHE_MAX_BYTES).unwrap();
+        assert!(w <= DIAGRAM_MAX_RASTER_EDGE && h <= DIAGRAM_MAX_RASTER_EDGE);
+        assert!(scale > 1.6 && scale < DIAGRAM_SUPERSAMPLE);
+        assert!((w as usize) * (h as usize) * 4 <= DIAGRAM_CACHE_MAX_BYTES);
+
+        // Extreme aspect ratio with tiny budget still obeys the byte limit.
+        let (w, h, scale) = diagram_raster_geometry(size_of(100.0, 1.0), 16).unwrap();
+        assert_eq!((w, h), (4, 1));
+        assert!(scale > 0.0 && f64::from(scale) * 100.0 <= 4.0);
+
+        // Sub-pixel budget fails cleanly.
+        let err = diagram_raster_geometry(size_of(10.0, 10.0), 3).unwrap_err();
+        assert_eq!(err.kind(), DiagramErrorKind::RenderFailed);
+    }
+
+    #[test]
+    fn oversized_diagram_clamps_raster_to_budget_and_preserves_intrinsic_size() {
+        // 400x300 at 2x = 800x600x4 = 1,920,000 bytes, above this 1,000,000-byte budget.
+        let budget = 1_000_000;
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#FF0000"/></svg>"##;
+        let (image, presentation) = rasterize_with_budget(svg, budget).unwrap();
+
+        assert_eq!(presentation.width, px(400.));
+        assert_eq!(presentation.height, px(300.));
+        let byte_len = render_image_byte_len(&image);
+        assert!(byte_len <= budget, "clamped raster {byte_len} > {budget}");
+        let px_size = image.size(0);
+        assert!(px_size.width.0 > 400 && px_size.width.0 < 800);
+        assert!(px_size.height.0 > 300 && px_size.height.0 < 600);
+        let bytes = image.as_bytes(0).expect("frame 0 has bytes");
+        assert_eq!(&bytes[0..4], &[0, 0, 255, 255]);
+        // Bottom-right corner of the scaled SVG rectangle is also rendered
+        // (unclipped; fractional edge coverage produces premultiplied red).
+        let bottom_right = &bytes[bytes.len() - 4..];
+        assert_eq!(bottom_right[0], 0);
+        assert_eq!(bottom_right[1], 0);
+        assert!(bottom_right[2] > 0 && bottom_right[2] == bottom_right[3]);
+
+        let mut cache = DiagramCache::with_limits(4, budget);
+        let k = key("oversized", DiagramTheme::Light);
+        assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
+        cache.complete(&k, Ok((image, presentation)));
+        assert!(matches!(
+            cache.get(&k),
+            Some(DiagramCacheEntry::Ready(_, _))
+        ));
+    }
+
+    #[gpui::test]
+    fn visual_edit_renders_budget_clamped_diagram_end_to_end(cx: &mut TestAppContext) {
+        let body = "flowchart LR\nA[Planning and request collection] --> B[Processing and validation] --> C[Review and final delivery]";
+        let source = format!("```mermaid\n{body}\n```\n");
+        let full_render = builtin_diagram_registry()
+            .render("mermaid", body, DiagramTheme::Light)
+            .expect("mermaid diagram renders");
+        let (full_image, intrinsic) =
+            rasterize_diagram(full_render, DIAGRAM_CACHE_MAX_BYTES).expect("full 2x raster");
+        let full_bytes = render_image_byte_len(&full_image);
+        // Set a cache budget strictly below the 2x raster so the async Visual Edit
+        // pipeline must clamp raster scale instead of failing admission.
+        let tight_budget = full_bytes / 2;
+        assert!(tight_budget >= 4096);
+
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.diagram_cache.max_completed_bytes = tight_budget;
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source.clone()))];
+            app.view_mode = ViewMode::VisualEdit;
+            app
+        });
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle);
+            window.activate_window();
+        });
+        cx.run_until_parked();
+
+        app.update(cx, |app, _| {
+            let Some(DiagramCacheEntry::Ready(image, presentation)) =
+                app.diagram_entry(Some("mermaid"), body)
+            else {
+                panic!(
+                    "budget-clamped diagram should become Ready in Visual Edit, got {:?}",
+                    app.diagram_entry(Some("mermaid"), body)
+                );
+            };
+            let clamped_bytes = render_image_byte_len(&image);
+            assert!(
+                clamped_bytes <= tight_budget,
+                "clamped raster {clamped_bytes} exceeded tight budget {tight_budget}"
+            );
+            assert_eq!(presentation, intrinsic);
+        });
+        cx.update(|window, cx| {
+            window.refresh();
+            let _ = window.draw(cx);
+        });
+        assert!(
+            cx.debug_bounds("visual-diagram-ready-0").is_some(),
+            "Visual Edit should paint the budget-clamped diagram"
+        );
+    }
+
+    #[test]
+    fn large_multigroup_mermaid_flowchart_fits_default_diagram_cache_budget() {
+        let source = r#"flowchart TB
+    subgraph INFRA["底层：硬件与基础设施集群层 (算力节点、高速互联与存储网络)"]
+        H1["通用加速节点与高速互联计算集群<br/>Node-A200 / Node-B200 / Node-C40 / Node-D5090 / Interconnect-Fabric"]
+        H2["异构计算与专用硬件加速计算阵列<br/>Cluster-910B / Cluster-910C / Unit-C500 / Unit-M5000 / Tensor-Engine"]
+        H3["私有化一体机与本地多卡推理节点<br/>预置并行调度加速引擎 + 本地资产微调舱 + 高速全闪存NVMe缓存池"]
+    end
+
+    subgraph PLAT["中层：模型、工作流与分发服务层 (生态编排、路由与调度中枢)"]
+        P1["核心多模态基座与在线创作工作台<br/>Engine-Alpha (Version 2.0) / Studio-3.0 / Engine-Q3 / Director-Pro"]
+        P2["开放权重模型与社区插件运行生态<br/>OpenModel-2.2 (MoE) / Community-Runtime-Pro / LoRA-Hub"]
+        P3["模型路由中间商与工业画布工作流<br/>Canvas-Hub (Workflow) / Enterprise-Pipeline-Cloud / Agent-API"]
+        P4["内容分发渠道与商业化结算终端层<br/>Channel-A / Channel-B / Channel-C / Global-Store / Ad-Exchange"]
+    end
+
+    subgraph APP["上层：垂直业务团队与生产管线层 (工业化内容交付与商业变现)"]
+        A1["标准化动画与系列内容制作工作组<br/>脚本结构化拆解 / 动态分镜生成 / 长周期千集系列连载"]
+        A2["混合实拍与视觉特效制作核心团队<br/>实拍人物面部特写 + 合成视觉奇观特效 / 多区域海外本地化"]
+        A3["跨境商品展示与多语种运营矩阵组<br/>商品图转动态裂变素材 / 7x24h自动化数字人播流 / 多语种适配"]
+    end
+
+    H1 & H2 --> P1 & P3
+    H1 & H2 --> H3
+    P2 --> H3 & P3
+    H3 --> A1 & A2 & A3
+    P1 & P3 --> A1 & A2 & A3
+    A1 & A2 --> P4
+    A3 --> P4
+    P4 -- "渠道广告分账 / 订阅会员分成 / 交易服务佣金" --> A1 & A2 & A3
+    A1 & A2 & A3 -- "算力积分充值 / SaaS团队订阅 / 流量采买预算" --> P1 & P3 & P4
+    A1 & A2 & A3 -- "私有化硬件与一体机采购CapEx" --> H3"#;
+
+        let registry = builtin_diagram_registry();
+        for theme in [DiagramTheme::Light, DiagramTheme::Dark] {
+            let render = registry
+                .render("mermaid", source, theme)
+                .expect("dense Mermaid flowchart renders to sanitized SVG");
+            let intrinsic = render.intrinsic_size().expect("intrinsic SVG size");
+            let unclamped_2x_bytes = ((intrinsic.width * DIAGRAM_SUPERSAMPLE).ceil() as usize)
+                * ((intrinsic.height * DIAGRAM_SUPERSAMPLE).ceil() as usize)
+                * 4;
+            assert!(
+                unclamped_2x_bytes > DIAGRAM_CACHE_MAX_BYTES,
+                "regression fixture should exercise clamping (2x size was {unclamped_2x_bytes} bytes, intrinsic={intrinsic:?})"
+            );
+            let (image, presentation) = rasterize_diagram(render, DIAGRAM_CACHE_MAX_BYTES)
+                .expect("dense Mermaid flowchart rasterizes within cache budget");
+
+            assert_eq!(presentation.width, px(intrinsic.width));
+            assert_eq!(presentation.height, px(intrinsic.height));
+            let byte_len = render_image_byte_len(&image);
+            assert!(
+                byte_len <= DIAGRAM_CACHE_MAX_BYTES,
+                "raster byte_len {byte_len} exceeded budget {DIAGRAM_CACHE_MAX_BYTES}"
+            );
+            let px_size = image.size(0);
+            assert!(px_size.width.0 > 0 && px_size.width.0 <= DIAGRAM_MAX_RASTER_EDGE as i32);
+            assert!(px_size.height.0 > 0 && px_size.height.0 <= DIAGRAM_MAX_RASTER_EDGE as i32);
+
+            let mut cache = DiagramCache::new(DIAGRAM_CACHE_CAPACITY);
+            let k = key(source, theme);
+            assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
+            cache.complete(&k, Ok((image, presentation)));
+            assert!(
+                matches!(cache.get(&k), Some(DiagramCacheEntry::Ready(_, _))),
+                "flowchart must be admitted into default DiagramCache for {theme:?}"
+            );
+        }
     }
 
     #[test]
@@ -1124,5 +1489,55 @@ mod tests {
             live_tab.shared_document_text().as_ptr()
         );
         assert!(Rc::ptr_eq(&line_offsets, &live_tab.shared_line_offsets()));
+    }
+
+    #[test]
+    fn generic_sans_serif_svg_text_renders_with_system_fontdb() {
+        let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="160" height="60"><rect width="160" height="60" fill="#ffffff"/><text x="16" y="38" font-family='"Arial", "Helvetica", sans-serif' font-size="22" fill="#000000">SVG Test</text></svg>"##;
+        let (image, _) = rasterize(svg);
+        let bytes = image.as_bytes(0).expect("BGRA frame bytes");
+        let dark_pixels = bytes
+            .chunks_exact(4)
+            .filter(|px| px[0] < 128 && px[1] < 128 && px[2] < 128 && px[3] > 128)
+            .count();
+        assert!(
+            dark_pixels > 20,
+            "expected visible SVG <text> pixels for generic sans-serif, got {dark_pixels}"
+        );
+    }
+
+    #[test]
+    fn diagram_cache_bounds_in_flight_renders_and_prioritizes_visible_queue() {
+        let mut cache = DiagramCache::new(8);
+        let k1 = key("A --> B", DiagramTheme::Light);
+        let k2 = key("B --> C", DiagramTheme::Light);
+        let k3 = key("C --> D", DiagramTheme::Light);
+
+        assert!(cache.reserve_pending(k1.clone(), &mut Vec::new()));
+        assert!(cache.reserve_pending(k2.clone(), &mut Vec::new()));
+        assert!(cache.reserve_pending(k3.clone(), &mut Vec::new()));
+        // Mark k3 visible so it jumps ahead of offscreen k2 once k1 finishes.
+        cache.visible.insert(k1.clone());
+        cache.visible.insert(k3.clone());
+
+        let first = cache.pop_next_render().expect("first render slot");
+        assert_eq!(first, k1);
+        assert!(
+            cache.pop_next_render().is_none(),
+            "in-flight concurrency cap must block second simultaneous render"
+        );
+
+        let _ = cache.complete(&k1, Ok(image(1)));
+        let second = cache
+            .pop_next_render()
+            .expect("visible queued key runs next");
+        assert_eq!(second, k3);
+        assert!(cache.pop_next_render().is_none());
+
+        let _ = cache.complete(&k3, Ok(image(3)));
+        let third = cache.pop_next_render().expect("remaining queued key runs");
+        assert_eq!(third, k2);
+        let _ = cache.complete(&k2, Ok(image(2)));
+        assert!(cache.pop_next_render().is_none());
     }
 }

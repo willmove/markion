@@ -6210,6 +6210,7 @@ impl MarkionApp {
                 // replacement sanitizer, like a pasted line break.
                 VisualEditorFieldKind::CodePayload
                 | VisualEditorFieldKind::IndentedCodePayload
+                | VisualEditorFieldKind::QuotedCodePayload { .. }
                 | VisualEditorFieldKind::MathPayload
                 | VisualEditorFieldKind::HtmlSource
                 | VisualEditorFieldKind::FrontMatterSource => {

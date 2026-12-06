@@ -40,6 +40,7 @@ pub fn is_auto_pair_restricted_field(kind: VisualEditorFieldKind) -> bool {
         kind,
         VisualEditorFieldKind::CodePayload
             | VisualEditorFieldKind::IndentedCodePayload
+            | VisualEditorFieldKind::QuotedCodePayload { .. }
             | VisualEditorFieldKind::MathPayload
             | VisualEditorFieldKind::HtmlSource
             | VisualEditorFieldKind::FrontMatterSource

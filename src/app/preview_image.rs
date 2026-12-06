@@ -551,7 +551,7 @@ pub(super) fn load_preview_image(
 fn looks_like_svg(bytes: &[u8]) -> bool {
     bytes
         .windows(4)
-        .take(64)
+        .take(512)
         .any(|window| window == b"<svg" || window == b"<SVG")
 }
 
@@ -684,6 +684,7 @@ fn resize_dynamic_to_display_edge(image: DynamicImage, max_edge: u32) -> Dynamic
 /// diagram pipeline's approach.
 fn rasterize_svg_bytes(bytes: &[u8]) -> Result<(RgbaImage, u32, u32), String> {
     let options = usvg::Options {
+        font_resolver: diagram::system_svg_font_resolver(),
         fontdb: DIAGRAM_FONT_DB.clone(),
         ..usvg::Options::default()
     };
@@ -2219,5 +2220,92 @@ mod tests {
             display.contains("not-a-real-welcome-doc-dir"),
             "named documents must keep document-dir resolution, got {display}"
         );
+    }
+
+    #[test]
+    fn decodes_bmp_ico_tiff_apng_and_xml_prolog_svg_formats() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let img = image::RgbaImage::from_pixel(4, 4, Rgba([0x22, 0x88, 0xcc, 0xff]));
+        let dyn_img = DynamicImage::ImageRgba8(img.clone());
+
+        for (filename, format) in [
+            ("sample.bmp", image::ImageFormat::Bmp),
+            ("sample.ico", image::ImageFormat::Ico),
+            ("sample.tiff", image::ImageFormat::Tiff),
+            ("sample.apng", image::ImageFormat::Png),
+        ] {
+            let path = dir.path().join(filename);
+            let mut file = std::fs::File::create(&path).expect("create image");
+            dyn_img.write_to(&mut file, format).expect("encode format");
+            assert!(
+                markion::image_extension_supported(&path),
+                "{filename} should be recognized as supported"
+            );
+            let key = PreviewImageKey::from_local_path(&path);
+            let ready = load_preview_image(&key, None)
+                .unwrap_or_else(|err| panic!("failed to decode {filename}: {err}"));
+            assert_eq!((ready.width, ready.height), (4, 4), "{filename} dims");
+        }
+
+        // An SVG whose XML declaration + DOCTYPE pushes `<svg` past byte 64
+        // must still route through SVG rasterization.
+        let svg_with_prolog = concat!(
+            r#"<?xml version="1.0" encoding="UTF-8" standalone="no"?>"#,
+            "\n",
+            r#"<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">"#,
+            "\n",
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><rect width="32" height="16" fill="#00aa55"/></svg>"##
+        );
+        assert!(
+            svg_with_prolog.find("<svg").unwrap() > 64,
+            "prolog must push <svg past old 64-byte cutoff"
+        );
+        assert!(looks_like_svg(svg_with_prolog.as_bytes()));
+        let svg_path = dir.path().join("prolog.bin");
+        std::fs::write(&svg_path, svg_with_prolog).expect("write svg");
+        let svg_key = PreviewImageKey::from_local_path(&svg_path);
+        let ready = load_preview_image(&svg_key, None).expect("decode prolog svg");
+        assert_eq!((ready.display_width, ready.display_height), (32, 16));
+    }
+
+    #[gpui::test]
+    fn preview_image_error_card_renders_legible_truncated_text_width(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let source = "![Missing](https://example.invalid/320x180.bmp)\n";
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+            app.view_mode = ViewMode::VisualEdit;
+            let key = PreviewImageKey::from_url("https://example.invalid/320x180.bmp", None);
+            app.preview_image_cache.reserve_pending(key.clone());
+            let _ = app
+                .preview_image_cache
+                .complete(&key, Err("404 Not Found".to_string()));
+            app
+        });
+        cx.simulate_resize(size(px(900.), px(600.)));
+        cx.run_until_parked();
+
+        let card_bounds = cx
+            .debug_bounds("preview-image-error")
+            .expect("error card bounds");
+        let filename_bounds = cx
+            .debug_bounds("preview-image-error-filename")
+            .expect("error filename bounds");
+        assert!(
+            card_bounds.size.width > px(300.),
+            "error card should fill column width, got {:?}",
+            card_bounds.size
+        );
+        assert!(
+            filename_bounds.size.width > px(200.),
+            "truncated filename container should expand to full column width, got {:?}",
+            filename_bounds.size
+        );
+        // Verify app did not mutate document state.
+        app.read_with(cx, |app, _| {
+            assert_eq!(app.active_tab().document.text(), source);
+        });
     }
 }

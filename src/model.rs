@@ -2016,6 +2016,13 @@ pub enum VisualEditorFieldKind {
     /// line's four-column indentation; Visual Edit hides it and re-adds it
     /// on Enter and paste.
     IndentedCodePayload,
+    /// Body of a fenced code block nested inside a blockquote. Each line in
+    /// the canonical source retains its leading `> ` quote markers; Visual Edit
+    /// hides them during highlighting/projection and re-adds them on Enter and
+    /// paste.
+    QuotedCodePayload {
+        depth: usize,
+    },
     MathPayload,
     HtmlSource,
     /// Complete authored YAML front-matter span, including `---` delimiters.

@@ -1,0 +1,9 @@
+## Context
+
+Profiling `/proc/<pid>/smaps` on Linux while loading a document with 9 Mermaid diagrams showed anonymous RSS rising from ~73 MiB to ~204 MiB (+131 MiB), dominated by six 14–24 MiB anonymous glibc per-thread arenas created when `fonts::resolver` copied 16–20 MiB CJK font files and cloned `fontdb::Database` on separate background executor threads. Meanwhile, `usvg` logged `No match for '"Arial", "Helvetica", sans-serif' font-family` and dropped SVG `<text>` nodes because `FreeSans` is absent on the system.
+
+## Decisions
+
+- **Process-shared bounded font cache (`DiagramFontCache`)**: Keep one lazily initialized shared cache bound to `DIAGRAM_FONT_DB` containing an additive `Arc<fontdb::Database>`, a byte-bounded map of `PathBuf -> fontdb::Source::Binary`, and a bounded `CharacterMaps` table. Reuse `Arc<fontdb::Database>` across renders so selected font files are read at most once rather than per render and per worker thread. Preserve an isolated constructor for unit tests.
+- **Bounded diagram render concurrency**: Track `in_flight` keys and a FIFO `pending_queue` in `DiagramCache` with `DIAGRAM_RENDER_CONCURRENCY = 1`. Visible keys reserve `Pending` as before and enqueue once; completions pop the next pending key and trigger `cx.notify()`. Pending entries remain deduplicated and non-evictable.
+- **Installed generic font families**: After `db.load_system_fonts()`, query `Family::SansSerif`, `Family::Serif`, and `Family::Monospace`. Only when a generic family fails to resolve, bind it to the first installed family from a cross-platform preference list (preferring Noto/Source Han/DejaVu/Liberation/system defaults), falling back to the first available family in `db`. Reuse this helper in both `DIAGRAM_FONT_DB` and `EXPORT_FONT_DB`, and pass `fonts::system_resolver()` to `preview_image::rasterize_svg_bytes`.
