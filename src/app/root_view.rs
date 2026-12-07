@@ -74,6 +74,10 @@ impl Render for MarkionApp {
         let preview_blocks: std::sync::Arc<Vec<PreviewBlock>> =
             if active_is_image || matches!(view_mode, ViewMode::Edit | ViewMode::VisualEdit) {
                 std::sync::Arc::new(Vec::new())
+            } else if active_kind.is_diagram() {
+                let blocks = self.active_tab().diagram_preview_blocks();
+                self.active_tab_mut().sync_preview_list(&blocks);
+                blocks
             } else {
                 // Debounced: mid-typing renders reuse the previous parse and a
                 // timer re-renders once typing settles (see PREVIEW_DEBOUNCE).
@@ -361,6 +365,7 @@ impl Render for MarkionApp {
             .on_action(cx.listener(Self::open_folder))
             .on_action(cx.listener(Self::import_docx))
             .on_action(cx.listener(Self::cancel_docx_import))
+            .on_action(cx.listener(Self::import_document))
             .on_action(cx.listener(Self::show_git_sync))
             .on_action(cx.listener(Self::show_file_version_history))
             .on_action(cx.listener(Self::commit_locally))
@@ -4479,7 +4484,7 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
     // the panel blank for them instead of parsing `#` comments as headings
     // (and paying a Markdown parse on their source surface).
     let outline = match tab.document_kind() {
-        Some(kind) if kind.is_source_only() => Vec::new(),
+        Some(kind) if kind.bypasses_markdown_pipeline() => Vec::new(),
         _ => tab.document.outline(),
     };
     let current = if outline.is_empty() {
@@ -5606,6 +5611,11 @@ pub(super) fn active_menu_dropdown(
                     CancelDocxImport
                 ))
             })
+            .child(file_action_item!(
+                Msg::ItemImportDocument,
+                import_document,
+                ImportDocument
+            ))
             .child(menu_separator(palette))
             .child(menu_submenu_parent_button(
                 t(language, Msg::ItemOpenRecent),

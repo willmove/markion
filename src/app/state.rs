@@ -1014,6 +1014,12 @@ pub(super) struct DocumentTabState {
     /// immediately re-highlight. Unused for Markdown-kind tabs.
     pub(super) data_highlight_cache:
         RefCell<Option<(u64, Option<PathBuf>, std::sync::Arc<Vec<HighlightedSpan>>)>>,
+    /// Synthetic single-block preview cache for standalone Mermaid diagram
+    /// files (`DocumentKind::Diagram`), cached per document version so Split
+    /// Preview and Read reuse the same `Arc` across frames without parsing
+    /// Markdown or reallocating on every repaint.
+    pub(super) diagram_preview_cache:
+        RefCell<Option<(u64, std::sync::Arc<Vec<PreviewBlock>>)>>,
     /// Byte offset of each logical line start, cached per document version:
     /// prepaint needs the table every frame and rebuilding it is an
     /// O(document) `match_indices` scan.
@@ -1231,6 +1237,29 @@ impl DocumentTabState {
         spans
     }
 
+    /// Memoized single-block Mermaid preview for standalone `.mmd`/`.mermaid`
+    /// tabs, keyed by document version. Reuses the exact `PreviewBlock::CodeBlock`
+    /// path that drives Markion's async Mermaid diagram cache and zoom modal.
+    pub(super) fn diagram_preview_blocks(&self) -> std::sync::Arc<Vec<PreviewBlock>> {
+        let version = self.document.version();
+        if let Some((cached_version, blocks)) = self.diagram_preview_cache.borrow().as_ref()
+            && *cached_version == version
+        {
+            return blocks.clone();
+        }
+        let code = self.document.text().to_string();
+        let len = code.len();
+        let blocks = std::sync::Arc::new(vec![PreviewBlock::CodeBlock {
+            language: Some("mermaid".to_string()),
+            code,
+            source_range: 0..len,
+            list_depth: 0,
+            fenced: true,
+        }]);
+        *self.diagram_preview_cache.borrow_mut() = Some((version, blocks.clone()));
+        blocks
+    }
+
     /// Explicit-discard cleanup: cancel any in-flight autosave (removing a
     /// recovery snapshot it already wrote) and delete the known snapshot.
     pub(super) fn discard_recovery_state(&mut self) {
@@ -1332,6 +1361,7 @@ impl DocumentTabState {
             display_text_cache: RefCell::new(None),
             measured_height_cache: RefCell::new(None),
             data_highlight_cache: RefCell::new(None),
+            diagram_preview_cache: RefCell::new(None),
             line_offsets_cache: RefCell::new(None),
             last_recovery_file: None,
             autosave_generation: 0,

@@ -1037,7 +1037,10 @@ impl Element for EditorElement {
         let cursor_offset = tab.cursor_offset();
         let selected_range = tab.selected_range.clone();
         let text: SharedString = if is_empty {
-            if tab.document_kind().is_some_and(DocumentKind::is_source_only) {
+            if tab
+                .document_kind()
+                .is_some_and(DocumentKind::bypasses_markdown_pipeline)
+            {
                 SharedString::from(t(app.language, Msg::EditorPlaceholderSource))
             } else {
                 SharedString::from("Type Markdown here...")

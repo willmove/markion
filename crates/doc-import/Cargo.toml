@@ -1,0 +1,13 @@
+[package]
+name = "markion-doc-import"
+version.workspace = true
+edition.workspace = true
+description = "Lightweight, bounded, GUI-free HTML, ODT, and EPUB to Markdown importer for Markion"
+license = "MIT"
+
+[dependencies]
+markion-html-import = { path = "../html-import" }
+percent-encoding.workspace = true
+roxmltree.workspace = true
+thiserror.workspace = true
+zip.workspace = true

@@ -20220,6 +20220,116 @@ fn p0_and_p1_config_and_code_files_open_highlight_and_toggle_in_tree(cx: &mut Te
     });
 }
 
+#[gpui::test]
+fn p2_mermaid_diagram_live_preview_and_writing_formats_route_cleanly(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let mmd = root.join("architecture.mmd");
+    let mdx = root.join("guide.mdx");
+    let qmd = root.join("report.qmd");
+    let csv = root.join("metrics.csv");
+    let tex = root.join("paper.tex");
+    let typ = root.join("slides.typ");
+
+    fs::write(&mmd, "flowchart LR\n  A[Editor] --> B[DiagramCache]\n").unwrap();
+    fs::write(&mdx, "# Guide\n\n<Callout>MDX content</Callout>\n").unwrap();
+    fs::write(&qmd, "# Report\n\n```r\nx <- 1\n```\n").unwrap();
+    fs::write(&csv, "name,value\nmarkion,42\n").unwrap();
+    fs::write(&tex, "\\documentclass{article}\n\\section{Intro}\n").unwrap();
+    fs::write(&typ, "= Heading\n#let x = 1\n").unwrap();
+
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+
+    app.update(cx, |app, cx| {
+        app.switch_to_workspace(root.to_path_buf(), cx);
+        app.set_view_mode(ViewMode::VisualEdit, cx);
+    });
+    cx.run_until_parked();
+
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            // Default file tree includes .mmd, .mdx, .qmd, .csv, .tex, .typ
+            let names: Vec<&str> = app
+                .file_tree
+                .as_ref()
+                .unwrap()
+                .entries
+                .iter()
+                .map(|e| e.name.as_str())
+                .collect();
+            for expected in [
+                "architecture.mmd",
+                "guide.mdx",
+                "report.qmd",
+                "metrics.csv",
+                "paper.tex",
+                "slides.typ",
+            ] {
+                assert!(
+                    names.contains(&expected),
+                    "default file tree should contain {expected}, got {names:?}"
+                );
+            }
+
+            // Open standalone Mermaid file: VisualEdit clamps to Split
+            app.open_supported_path(mmd.clone(), OpenPathIntent::OpenInNewTab, cx)
+                .unwrap();
+            assert_eq!(app.active_document_kind(), DocumentKind::Diagram);
+            assert_eq!(app.rendered_view_mode(), ViewMode::Split);
+
+            // Per-version memoized diagram_preview_blocks() returns a single mermaid CodeBlock
+            let first = app.active_tab().diagram_preview_blocks();
+            let second = app.active_tab().diagram_preview_blocks();
+            assert!(std::sync::Arc::ptr_eq(&first, &second));
+            assert_eq!(first.len(), 1);
+            assert!(matches!(
+                &first[0],
+                PreviewBlock::CodeBlock {
+                    language: Some(lang),
+                    code,
+                    ..
+                } if lang == "mermaid" && code.contains("flowchart LR")
+            ));
+
+            // Mermaid source highlighting produces non-empty spans covering exact text
+            let spans = app.active_tab().data_highlight_spans();
+            assert!(spans.iter().any(|s| s.kind != markion::HighlightKind::Plain));
+            let joined: String = spans.iter().map(|s| s.text.as_str()).collect();
+            assert_eq!(joined, app.active_tab().document.text());
+
+            // Diagram view cycling: Split (clamped from VisualEdit) -> Read -> Edit -> Split
+            app.toggle_view_mode(&ToggleViewMode, window, cx);
+            assert_eq!(app.rendered_view_mode(), ViewMode::Read);
+            app.toggle_view_mode(&ToggleViewMode, window, cx);
+            assert_eq!(app.rendered_view_mode(), ViewMode::Edit);
+            app.toggle_view_mode(&ToggleViewMode, window, cx);
+            assert_eq!(app.rendered_view_mode(), ViewMode::Split);
+            // VisualEdit stays clamped/no-op on Diagram tab
+            app.set_view_mode(ViewMode::VisualEdit, cx);
+            assert_eq!(app.rendered_view_mode(), ViewMode::Split);
+
+            // MDX / QMD open as Markdown; CSV / TeX / Typst open as Data
+            for (path, expected_kind) in [
+                (&mdx, DocumentKind::Markdown),
+                (&qmd, DocumentKind::Markdown),
+                (&csv, DocumentKind::Data),
+                (&tex, DocumentKind::Data),
+                (&typ, DocumentKind::Data),
+            ] {
+                app.open_supported_path(path.clone(), OpenPathIntent::OpenInNewTab, cx)
+                    .unwrap();
+                assert_eq!(app.active_document_kind(), expected_kind);
+                if expected_kind.is_source_only() {
+                    assert_eq!(app.rendered_view_mode(), ViewMode::Edit);
+                    let spans = app.active_tab().data_highlight_spans();
+                    let joined: String = spans.iter().map(|s| s.text.as_str()).collect();
+                    assert_eq!(joined, app.active_tab().document.text());
+                }
+            }
+        });
+    });
+}
+
 /// The session/workspace restore open path accepts every openable text kind
 /// (curated plain text and data/config files included) and still rejects
 /// unsupported extensions, mirroring the tree-click and drop gates.

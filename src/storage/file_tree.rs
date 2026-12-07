@@ -17,10 +17,10 @@ pub enum FileTreeEntryKind {
 /// tree's scan filter and the OS drag-and-drop open path so the two never
 /// drift apart. Case-insensitive (compared on the ASCII-lowercased form to
 /// match Windows's case-insensitive filesystem).
-pub const MARKDOWN_EXTENSIONS: &[&str] = &["md", "markdown", "mdown"];
+pub const MARKDOWN_EXTENSIONS: &[&str] = &["md", "markdown", "mdown", "mdx", "qmd"];
 
 /// Returns `true` when `path` has a Markdown extension (`md` / `markdown` /
-/// `mdown`), compared case-insensitively. Used both by the file-tree scan
+/// `mdown` / `mdx` / `qmd`), compared case-insensitively. Used both by the file-tree scan
 /// (below) and by the external drag-and-drop open handler in `main.rs`, so the
 /// "what counts as a Markdown file" rule is defined in one place.
 pub fn is_markdown_path(path: &Path) -> bool {
@@ -28,6 +28,24 @@ pub fn is_markdown_path(path: &Path) -> bool {
         .and_then(|extension| extension.to_str())
         .is_some_and(|extension| {
             MARKDOWN_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
+        })
+}
+
+/// Subset of [`TEXT_EXTENSIONS`] that represent structured markup, delimited
+/// data, or logs rather than Markdown-compatible prose. They remain listed
+/// under `FileTreeFileKind::Text` in the file tree, but route to
+/// [`DocumentKind::Data`] so they bypass `pulldown-cmark` misrendering and
+/// receive bundled whole-file highlighting (CSV, Org Mode, reStructuredText,
+/// AsciiDoc) in the code font.
+const STRUCTURED_TEXT_EXTENSIONS: &[&str] = &[
+    "log", "csv", "tsv", "org", "rst", "adoc", "asciidoc",
+];
+
+fn is_structured_text_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            STRUCTURED_TEXT_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
         })
 }
 
@@ -102,6 +120,13 @@ pub const DATA_EXTENSIONS: &[&str] = &[
     "dockerfile",
     "diff",
     "patch",
+    // Academic writing & graph source formats (covered by bundled two-face grammars)
+    "tex",
+    "latex",
+    "bib",
+    "typ",
+    "dot",
+    "gv",
 ];
 
 /// Exact filenames (case-insensitive for uppercase project meta files, exact
@@ -366,11 +391,30 @@ pub const CODE_EXTENSIONS: &[&str] = &[
     "applescript",
 ];
 
+/// Standalone Mermaid diagram file extensions. Listed in the writing-focused
+/// file tree by default and opened as [`DocumentKind::Diagram`] with source
+/// editing alongside live Split Preview / Read diagram rendering.
+pub const DIAGRAM_EXTENSIONS: &[&str] = &["mmd", "mermaid"];
+
+/// Returns `true` when `path` has a standalone Mermaid diagram extension
+/// (`mmd` / `mermaid`), compared case-insensitively.
+pub fn is_diagram_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            DIAGRAM_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
+        })
+}
+
 /// Returns `true` when `path` has a curated source-code extension (matched
-/// case-insensitively) and is not already classified as Markdown, text, or
-/// data/config.
+/// case-insensitively) and is not already classified as Markdown, text,
+/// data/config, or diagram.
 pub fn is_code_path(path: &Path) -> bool {
-    if is_markdown_path(path) || is_text_path(path) || is_data_path(path) {
+    if is_markdown_path(path)
+        || is_text_path(path)
+        || is_data_path(path)
+        || is_diagram_path(path)
+    {
         return false;
     }
     path.extension()
@@ -379,22 +423,28 @@ pub fn is_code_path(path: &Path) -> bool {
 }
 
 /// Which editing surface and derivation pipeline a document gets. Markdown
-/// and curated plain text share the `Markdown` kind (both run the existing
-/// preview pipeline); data/config (`Data`) and source code (`Code`) use the
-/// source-only highlighted pipeline with no Markdown derivation. Derived from
-/// the file path, so untitled or extension-less unknown documents default to
-/// `Markdown`.
+/// and `.txt`/`.text` prose share the `Markdown` kind (full preview, outline,
+/// stats, Visual Edit); structured data/config/academic/tabular files (`Data`)
+/// and source code (`Code`) use the source-only highlighted pipeline;
+/// standalone Mermaid files (`Diagram`) use source editing with live diagram
+/// preview in Split and Read modes. Derived from the file path, so untitled or
+/// unknown documents default to `Markdown`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DocumentKind {
     /// Parsed through the Markdown pipeline (preview, outline, stats, Visual
-    /// Edit). Covers Markdown files and curated plain text.
+    /// Edit). Covers Markdown files and `.txt`/`.text` prose.
     Markdown,
-    /// Structured data, configuration, and project-meta text: never parsed as
-    /// Markdown, edited on the source surface only, highlighted by path.
+    /// Structured data, configuration, academic markup, logs/CSV, and
+    /// project-meta text: never parsed as Markdown, edited on the source
+    /// surface only, highlighted by path.
     Data,
     /// Web, scripting, and programming source code: never parsed as Markdown,
     /// edited on the source surface only, highlighted by path.
     Code,
+    /// Standalone Mermaid diagram file (`.mmd` / `.mermaid`): source editing in
+    /// the code font paired with live rendered SVG diagram preview in Split and
+    /// Read modes (no `pulldown-cmark` parse or Markdown outline).
+    Diagram,
 }
 
 impl DocumentKind {
@@ -404,43 +454,62 @@ impl DocumentKind {
     }
 
     /// Returns `true` when this document bypasses Markdown derivation and
-    /// clamps view modes to the source editing surface.
+    /// clamps all view modes to the source editing surface.
     pub const fn is_source_only(self) -> bool {
         matches!(self, Self::Data | Self::Code)
+    }
+
+    /// Returns `true` when this document is a standalone Mermaid diagram.
+    pub const fn is_diagram(self) -> bool {
+        matches!(self, Self::Diagram)
+    }
+
+    /// Returns `true` when this document never runs `pulldown-cmark` derivation
+    /// (outline, Markdown stats, Visual Edit block tree).
+    pub const fn bypasses_markdown_pipeline(self) -> bool {
+        !self.is_markdown()
     }
 
     /// Returns `true` when the editor surface should render in the code font
     /// slot rather than the prose editor font slot.
     pub const fn uses_code_font(self) -> bool {
-        self.is_source_only()
+        !self.is_markdown()
     }
 
     /// Returns `true` when the editor should run memoized whole-file grammar
     /// highlighting over the buffer.
     pub const fn uses_whole_file_highlight(self) -> bool {
-        self.is_source_only()
+        !self.is_markdown()
     }
 }
 
-/// The document kind a tab should carry for `path`. Data/config paths map to
+/// The document kind a tab should carry for `path`. Diagram paths map to
+/// [`DocumentKind::Diagram`]; data/config/academic and structured text paths
+/// (`.log`/`.csv`/`.tsv`/`.org`/`.rst`/`.adoc`/`.asciidoc`) map to
 /// [`DocumentKind::Data`]; source-code paths map to [`DocumentKind::Code`];
-/// everything else (including untitled documents with no path) maps to
-/// [`DocumentKind::Markdown`] so existing behavior is the default.
+/// Markdown, `.txt`/`.text`, and untitled documents map to
+/// [`DocumentKind::Markdown`].
 pub fn document_kind_for_path(path: Option<&Path>) -> DocumentKind {
     match path {
-        Some(path) if is_data_path(path) => DocumentKind::Data,
+        Some(path) if is_diagram_path(path) => DocumentKind::Diagram,
+        Some(path) if is_data_path(path) || is_structured_text_path(path) => DocumentKind::Data,
         Some(path) if is_code_path(path) => DocumentKind::Code,
         _ => DocumentKind::Markdown,
     }
 }
 
 /// Returns `true` when `path` may be opened as a text document (Markdown,
-/// curated plain text, data/config text, or source code), compared
-/// case-insensitively. This is the single gate every open path (file-tree
-/// click, external drag-and-drop, CLI open intent, session restore, workspace
-/// switch, git panel) routes through so the surfaces can never drift apart.
+/// curated plain text, data/config/academic text, standalone Mermaid diagram,
+/// or source code), compared case-insensitively. This is the single gate every
+/// open path (file-tree click, external drag-and-drop, CLI open intent,
+/// session restore, workspace switch, git panel) routes through so the
+/// surfaces can never drift apart.
 pub fn is_openable_text_path(path: &Path) -> bool {
-    is_markdown_path(path) || is_text_path(path) || is_data_path(path) || is_code_path(path)
+    is_markdown_path(path)
+        || is_text_path(path)
+        || is_data_path(path)
+        || is_diagram_path(path)
+        || is_code_path(path)
 }
 
 /// The category of a regular file listed in the tree. Only meaningful when
@@ -450,6 +519,7 @@ pub enum FileTreeFileKind {
     Markdown,
     Text,
     Data,
+    Diagram,
     Code,
     Image,
 }
@@ -849,6 +919,8 @@ fn collect_file_tree_entries(
             FileTreeFileKind::Text
         } else if is_data_path(&path) {
             FileTreeFileKind::Data
+        } else if is_diagram_path(&path) {
+            FileTreeFileKind::Diagram
         } else if show_code_files && is_code_path(&path) {
             FileTreeFileKind::Code
         } else if image_extension_supported(&path) {
@@ -1211,6 +1283,7 @@ mod tests {
                 Some(FileTreeFileKind::Markdown) => assert!(is_markdown_path(&entry.path)),
                 Some(FileTreeFileKind::Text) => assert!(is_text_path(&entry.path)),
                 Some(FileTreeFileKind::Data) => assert!(is_data_path(&entry.path)),
+                Some(FileTreeFileKind::Diagram) => assert!(is_diagram_path(&entry.path)),
                 Some(FileTreeFileKind::Code) => assert!(is_code_path(&entry.path)),
                 Some(FileTreeFileKind::Image) => assert!(image_extension_supported(&entry.path)),
                 None => panic!("file entry missing file_kind: {:?}", entry.path),
@@ -1747,6 +1820,16 @@ mod tests {
             ".env.example",
             "Dockerfile",
             "Makefile",
+            "run.csv",
+            "table.tsv",
+            "trace.log",
+            "notes.org",
+            "guide.rst",
+            "manual.adoc",
+            "paper.tex",
+            "refs.bib",
+            "report.typ",
+            "graph.dot",
         ] {
             assert_eq!(
                 document_kind_for_path(Some(Path::new(path))),
@@ -1761,6 +1844,16 @@ mod tests {
             DocumentKind::Data
         );
 
+        for path in ["flow.mmd", "architecture.mermaid", "DIAGRAM.MMD"] {
+            assert_eq!(
+                document_kind_for_path(Some(Path::new(path))),
+                DocumentKind::Diagram,
+                "{path} should be Diagram"
+            );
+            assert!(document_kind_for_path(Some(Path::new(path))).is_diagram());
+            assert!(document_kind_for_path(Some(Path::new(path))).bypasses_markdown_pipeline());
+        }
+
         for path in ["code.rs", "app.tsx", "main.py", "style.css", "run.sh", "q.sql"] {
             assert_eq!(
                 document_kind_for_path(Some(Path::new(path))),
@@ -1770,7 +1863,15 @@ mod tests {
             assert!(document_kind_for_path(Some(Path::new(path))).is_source_only());
         }
 
-        for path in ["note.md", "readme.txt", "run.csv", "image.png", "unknownfile"] {
+        for path in [
+            "note.md",
+            "guide.mdx",
+            "report.qmd",
+            "readme.txt",
+            "notes.text",
+            "image.png",
+            "unknownfile",
+        ] {
             assert_eq!(
                 document_kind_for_path(Some(Path::new(path))),
                 DocumentKind::Markdown,

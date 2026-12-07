@@ -70,8 +70,22 @@ pub(super) struct SaveTargetProfile {
 impl SaveTarget {
     pub(super) fn for_document_path(path: Option<&Path>) -> Self {
         match path {
-            Some(path) if !markion::is_markdown_path(path) => Self::PreserveSource,
-            _ => Self::Markdown,
+            Some(path) => {
+                let is_canonical_markdown = path
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| {
+                        ["md", "markdown", "mdown"]
+                            .iter()
+                            .any(|canonical| ext.eq_ignore_ascii_case(canonical))
+                    });
+                if is_canonical_markdown {
+                    Self::Markdown
+                } else {
+                    Self::PreserveSource
+                }
+            }
+            None => Self::Markdown,
         }
     }
 

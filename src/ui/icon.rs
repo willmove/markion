@@ -14,7 +14,7 @@ use std::path::Path;
 
 use gpui::{AssetSource, Rgba, SharedString, Svg, prelude::*, px, svg};
 
-use markion::{image_extension_supported, is_code_path, is_data_path};
+use markion::{image_extension_supported, is_code_path, is_data_path, is_diagram_path};
 
 /// Declares the icon set: variant name → `assets/icons/ui/<file>.svg`.
 ///
@@ -187,8 +187,9 @@ pub fn icon_for(path: &Path, is_dir: bool) -> IconKind {
         "html" | "htm" | "xhtml" => IconKind::Html,
         "css" | "scss" | "sass" | "less" | "styl" => IconKind::Css,
         "json" | "jsonc" | "json5" | "jsonl" | "ndjson" => IconKind::Json,
-        "md" | "markdown" | "mdown" => IconKind::Markdown,
+        "md" | "markdown" | "mdown" | "mdx" | "qmd" => IconKind::Markdown,
         _ if image_extension_supported(path) => IconKind::Image,
+        _ if is_diagram_path(path) => IconKind::Code,
         _ if is_data_path(path) => IconKind::Config,
         _ if is_code_path(path) => IconKind::Code,
         _ => IconKind::File,

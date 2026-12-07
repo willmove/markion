@@ -33,6 +33,11 @@ pub(super) fn assign_view_mode(current: &mut ViewMode, target: ViewMode) {
 pub(super) fn effective_view_mode(view_mode: ViewMode, kind: DocumentKind) -> ViewMode {
     if kind.is_source_only() {
         ViewMode::Edit
+    } else if kind.is_diagram() {
+        match view_mode {
+            ViewMode::VisualEdit => ViewMode::Split,
+            other => other,
+        }
     } else {
         view_mode
     }

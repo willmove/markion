@@ -119,6 +119,7 @@ notify = "6.1"
 typune-markdown = { package = "markdown", path = "crates/markdown" }
 typune-export = { package = "export", path = "crates/export" }
 markion-docx-import = { path = "crates/docx-import" }
+markion-doc-import = { path = "crates/doc-import" }
 markion-html-import = { path = "crates/html-import" }
 same-file.workspace = true
 markion-diagram = { path = "crates/diagram", features = ["mermaid"] }
@@ -157,6 +158,7 @@ tempfile = "3.20"
 
 [dev-dependencies]
 gpui = { version = "0.2.2", features = ["test-support"] }
+zip.workspace = true
 
 # GPUI 0.2.2 predates the upstream Windows international-input fix from Zed
 # commit 2ead8c42fb6792095d7cb02f7b89e467421dc8a0. Keep the published crate
@@ -227,6 +229,9 @@ opt-level = 2
 opt-level = 2
 
 [profile.dev.package.markion-docx-import]
+opt-level = 2
+
+[profile.dev.package.markion-doc-import]
 opt-level = 2
 
 # HTML→Markdown runs on the paste path; keep large Word/browser clipboard

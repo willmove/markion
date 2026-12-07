@@ -10,6 +10,7 @@ pub(super) enum OpenPathIntent {
 pub(super) enum ExternalDropIntent {
     OpenDocument,
     ImportDocx,
+    ImportDocument,
     ImportImage,
     Ignore,
 }
@@ -22,6 +23,10 @@ pub(super) fn classify_external_drop_path(path: &Path) -> ExternalDropIntent {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("docx"))
     {
         ExternalDropIntent::ImportDocx
+    } else if path.extension().is_some_and(|extension| {
+        extension.eq_ignore_ascii_case("odt") || extension.eq_ignore_ascii_case("epub")
+    }) {
+        ExternalDropIntent::ImportDocument
     } else if image_extension_supported(path) {
         ExternalDropIntent::ImportImage
     } else {
@@ -44,6 +49,9 @@ impl MarkionApp {
         // source surface and the stored app-level mode is kept so a Markdown
         // tab resumes it when reactivated.
         if self.active_document_kind().is_source_only() {
+            return;
+        }
+        if self.active_document_kind().is_diagram() && matches!(view_mode, ViewMode::VisualEdit) {
             return;
         }
         assign_view_mode(&mut self.view_mode, view_mode);
@@ -100,7 +108,16 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.set_view_mode(self.view_mode.next(), cx);
+        let next = if self.active_document_kind().is_diagram() {
+            match self.rendered_view_mode() {
+                ViewMode::Edit => ViewMode::Split,
+                ViewMode::Split | ViewMode::VisualEdit => ViewMode::Read,
+                ViewMode::Read => ViewMode::Edit,
+            }
+        } else {
+            self.view_mode.next()
+        };
+        self.set_view_mode(next, cx);
     }
 
     pub(super) fn toggle_source_split_mode(
@@ -109,7 +126,7 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let target = if matches!(self.view_mode, ViewMode::Edit) {
+        let target = if matches!(self.rendered_view_mode(), ViewMode::Edit) {
             ViewMode::Split
         } else {
             ViewMode::Edit
@@ -653,6 +670,7 @@ impl MarkionApp {
         let mut images = Vec::new();
         let mut documents = Vec::new();
         let mut word_documents = Vec::new();
+        let mut import_documents = Vec::new();
         for path in paths {
             if !path.is_file() {
                 continue;
@@ -660,6 +678,7 @@ impl MarkionApp {
             match classify_external_drop_path(path) {
                 ExternalDropIntent::OpenDocument => documents.push(path.clone()),
                 ExternalDropIntent::ImportDocx => word_documents.push(path.clone()),
+                ExternalDropIntent::ImportDocument => import_documents.push(path.clone()),
                 ExternalDropIntent::ImportImage => {
                     images.push(PendingImageInput {
                         label: path
@@ -681,6 +700,9 @@ impl MarkionApp {
         }
         if !word_documents.is_empty() {
             self.import_dropped_docx(word_documents, window, cx);
+        }
+        if !import_documents.is_empty() {
+            self.import_dropped_documents(import_documents, cx);
         }
     }
 

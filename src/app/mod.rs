@@ -169,6 +169,7 @@ actions!(
         OpenFolder,
         ImportDocx,
         CancelDocxImport,
+        ImportDocument,
         ClearRecentFiles,
         SaveDocument,
         SaveDocumentAs,
@@ -3235,6 +3236,7 @@ mod bootstrap;
 mod code_format_prefs;
 mod compact_chrome;
 mod diagram;
+mod doc_import;
 mod documents;
 mod docx_import;
 mod editing;

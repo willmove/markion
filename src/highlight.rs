@@ -59,7 +59,12 @@ fn classify_scopes(scopes: &[Scope]) -> HighlightKind {
         if name.starts_with("comment") {
             return HighlightKind::Comment;
         }
-        if name.starts_with("string") || name.starts_with("markup.inserted") {
+        if name.starts_with("string")
+            || name.starts_with("markup.inserted")
+            || name.starts_with("markup.raw")
+            || name.starts_with("markup.inline.raw")
+            || name.starts_with("markup.underline.link")
+        {
             return HighlightKind::String;
         }
         if name.starts_with("constant.numeric") {
@@ -68,6 +73,8 @@ fn classify_scopes(scopes: &[Scope]) -> HighlightKind {
         if name.starts_with("constant.language")
             || name.starts_with("entity.name.tag")
             || name.starts_with("markup.deleted")
+            || name.starts_with("markup.heading")
+            || name.starts_with("support.directive")
         {
             return HighlightKind::Keyword;
         }
@@ -90,6 +97,8 @@ fn classify_scopes(scopes: &[Scope]) -> HighlightKind {
             || name.starts_with("support.type")
             || name.starts_with("support.class")
             || name.starts_with("meta.diff.range")
+            || name.starts_with("markup.bold")
+            || name.starts_with("markup.italic")
         {
             return HighlightKind::Type;
         }
@@ -803,6 +812,15 @@ fn resolve_source_syntax(text: &str, path: &Path) -> Option<&'static SyntaxRefer
             "vert" | "frag" | "comp" => Some(&["GLSL", "glsl"]),
             "proto" => Some(&["Protocol Buffer", "Protobuf", "proto"]),
             "wat" | "wast" => Some(&["Lisp"]),
+            // Phase 2: structured plain-text, academic writing, and graph source formats
+            "csv" | "tsv" => Some(&["CSV", "csv"]),
+            "org" => Some(&["Org Mode", "org"]),
+            "rst" => Some(&["reStructuredText", "rst"]),
+            "adoc" | "asciidoc" => Some(&["AsciiDoc", "asciidoc"]),
+            "tex" | "latex" => Some(&["LaTeX", "TeX", "tex"]),
+            "bib" => Some(&["BibTeX", "bib"]),
+            "typ" => Some(&["Typst", "typ"]),
+            "dot" | "gv" => Some(&["Graphviz (DOT)", "dot"]),
             _ => None,
         };
         if let Some(candidates) = ext_candidates
@@ -827,15 +845,134 @@ fn resolve_source_syntax(text: &str, path: &Path) -> Option<&'static SyntaxRefer
     None
 }
 
-/// Highlights a whole configuration or source-code document by resolving its
-/// path (filename rules, extension aliases, bundled `two-face` registry, and
-/// first-line shebang fallback). Returns a flat span list whose concatenated
-/// bytes reproduce `text` exactly (newline separators included). Returns
-/// `None` when the file exceeds size/line-length guardrails, has no matching
-/// grammar, or parsing fails — callers render plain text in the code font.
+fn is_mermaid_path(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("mmd") || ext.eq_ignore_ascii_case("mermaid"))
+}
+
+fn highlight_mermaid_line(line: &str) -> Vec<HighlightedSpan> {
+    let mut spans = Vec::new();
+    let mut index = 0usize;
+    while index < line.len() {
+        let rest = &line[index..];
+        if rest.starts_with("%%") {
+            push_highlight_span(&mut spans, rest, HighlightKind::Comment);
+            break;
+        }
+        let Some(ch) = rest.chars().next() else {
+            break;
+        };
+        if ch.is_whitespace() {
+            let end = consume_while(line, index, char::is_whitespace);
+            push_highlight_span(&mut spans, &line[index..end], HighlightKind::Plain);
+            index = end;
+        } else if ch == '"' || ch == '\'' {
+            let end = consume_string(line, index, ch);
+            push_highlight_span(&mut spans, &line[index..end], HighlightKind::String);
+            index = end;
+        } else if ch.is_ascii_digit() {
+            let end = consume_while(line, index, |c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'));
+            push_highlight_span(&mut spans, &line[index..end], HighlightKind::Number);
+            index = end;
+        } else if ch == '_' || ch.is_ascii_alphabetic() {
+            let end = consume_while(line, index, |c| {
+                c == '_' || c == '-' || c.is_ascii_alphanumeric()
+            });
+            let word = &line[index..end];
+            let kind = if matches!(
+                word,
+                "flowchart"
+                    | "graph"
+                    | "sequenceDiagram"
+                    | "classDiagram"
+                    | "stateDiagram"
+                    | "stateDiagram-v2"
+                    | "erDiagram"
+                    | "gantt"
+                    | "pie"
+                    | "mindmap"
+                    | "timeline"
+                    | "gitGraph"
+                    | "journey"
+                    | "quadrantChart"
+                    | "xychart-beta"
+                    | "subgraph"
+                    | "end"
+                    | "participant"
+                    | "actor"
+                    | "loop"
+                    | "alt"
+                    | "else"
+                    | "opt"
+                    | "par"
+                    | "and"
+                    | "rect"
+                    | "note"
+                    | "Note"
+                    | "over"
+                    | "left"
+                    | "right"
+                    | "of"
+                    | "class"
+                    | "classDef"
+                    | "style"
+                    | "linkStyle"
+                    | "click"
+                    | "direction"
+                    | "section"
+                    | "title"
+                    | "dateFormat"
+                    | "axisFormat"
+            ) {
+                HighlightKind::Keyword
+            } else if matches!(word, "TB" | "TD" | "BT" | "RL" | "LR") {
+                HighlightKind::Type
+            } else {
+                HighlightKind::Plain
+            };
+            push_highlight_span(&mut spans, word, kind);
+            index = end;
+        } else {
+            let end = index + ch.len_utf8();
+            push_highlight_span(&mut spans, &line[index..end], HighlightKind::Plain);
+            index = end;
+        }
+    }
+    if spans.is_empty() {
+        spans.push(HighlightedSpan {
+            text: String::new(),
+            kind: HighlightKind::Plain,
+        });
+    }
+    spans
+}
+
+fn highlight_mermaid_document(text: &str) -> Vec<HighlightedSpan> {
+    let lines: Vec<Vec<HighlightedSpan>> = if text.is_empty() {
+        vec![vec![HighlightedSpan {
+            text: String::new(),
+            kind: HighlightKind::Plain,
+        }]]
+    } else {
+        text.lines().map(highlight_mermaid_line).collect()
+    };
+    flatten_highlighted_lines(text, lines)
+}
+
+/// Highlights a whole configuration, academic, diagram, or source-code
+/// document by resolving its path (filename rules, extension aliases, bundled
+/// `two-face` registry, lightweight Mermaid lexer, and first-line shebang
+/// fallback). Returns a flat span list whose concatenated bytes reproduce
+/// `text` exactly (newline separators included). Returns `None` when the file
+/// exceeds size/line-length guardrails, has no matching grammar, or parsing
+/// fails — callers render plain text in the code font.
 pub fn highlight_source_document(text: &str, path: &Path) -> Option<Vec<HighlightedSpan>> {
     if exceeds_whole_file_highlight_limits(text) {
         return None;
+    }
+    if is_mermaid_path(path) {
+        return Some(highlight_mermaid_document(text));
     }
     let syntax = resolve_source_syntax(text, path)?;
     let lines = syntect_highlight_with_syntax(text, syntax)?;
@@ -1037,5 +1174,32 @@ mod tests {
             highlight_source_document(&minified_line, Path::new("app.min.js")).is_none(),
             "files with minified single lines above MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES must degrade to plain text"
         );
+    }
+
+    #[test]
+    fn source_document_highlights_p2_academic_structured_text_and_mermaid() {
+        let cases: &[(&str, &str)] = &[
+            ("table.csv", "name,score\n\"Alice\",95\n"),
+            ("notes.org", "* Heading\n#+TITLE: Notes\n"),
+            ("guide.rst", "Title\n=====\n\n.. note:: Hello\n"),
+            ("manual.adoc", "= Guide\n// comment\n*bold*\n"),
+            ("paper.tex", "% comment\n\\section{Intro}\n\\textbf{Hi}\n"),
+            ("refs.bib", "@article{key2026,\n  title = \"Markion\",\n  year = 2026\n}\n"),
+            ("report.typ", "// comment\n= Heading\n#let x = 42\n"),
+            ("graph.dot", "digraph G {\n  // edge\n  a -> b [label=\"go\"];\n}\n"),
+            ("flow.mmd", "%% Architecture\nflowchart LR\n  A[\"Client\"] --> B[\"Server\"]\n"),
+            ("seq.mermaid", "sequenceDiagram\n  participant A\n  A->>B: \"ping\"\n"),
+        ];
+        for (path, source) in cases {
+            let spans = highlight_source_document(source, Path::new(path))
+                .unwrap_or_else(|| panic!("{path} should resolve a grammar"));
+            assert_eq!(joined_text(&spans), *source, "{path} spans rebuild source");
+            assert!(
+                span_kinds(&spans)
+                    .iter()
+                    .any(|kind| *kind != HighlightKind::Plain),
+                "{path} should classify at least one non-plain token"
+            );
+        }
     }
 }

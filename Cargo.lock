@@ -3451,6 +3451,7 @@ dependencies = [
  "markdown",
  "markion-ai",
  "markion-diagram",
+ "markion-doc-import",
  "markion-docx-import",
  "markion-git-sync",
  "markion-html-import",
@@ -3487,6 +3488,7 @@ dependencies = [
  "windows 0.61.3",
  "winresource",
  "zed-reqwest",
+ "zip",
 ]
 
 [[package]]
@@ -3514,6 +3516,17 @@ dependencies = [
  "mermaid-rs-renderer",
  "svg-hush",
  "usvg 0.45.1",
+]
+
+[[package]]
+name = "markion-doc-import"
+version = "0.7.3"
+dependencies = [
+ "markion-html-import",
+ "percent-encoding",
+ "roxmltree 0.21.1",
+ "thiserror 1.0.69",
+ "zip",
 ]
 
 [[package]]
