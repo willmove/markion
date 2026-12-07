@@ -2957,6 +2957,7 @@ fn nested_file_tree_fixture(root: &Path) -> FileTree {
     FileTree {
         root: root.to_path_buf(),
         show_hidden: false,
+        show_code_files: false,
         entries: vec![
             FileTreeEntry {
                 path: docs.clone(),
@@ -3015,6 +3016,7 @@ pub(super) fn overflowing_flat_file_tree(root: &Path, count: usize) -> FileTree 
     FileTree {
         root: root.to_path_buf(),
         show_hidden: false,
+        show_code_files: false,
         entries: (0..count)
             .map(|index| FileTreeEntry {
                 path: root.join(format!("note-{index:03}.md")),
@@ -3231,6 +3233,7 @@ fn file_tree_visibility_hides_collapsed_descendants() {
     let tree = FileTree {
         root: root.clone(),
         show_hidden: false,
+        show_code_files: false,
         entries: vec![
             FileTreeEntry {
                 path: docs.clone(),
@@ -20085,14 +20088,16 @@ fn startup_restore_accepts_text_and_images_in_saved_order(cx: &mut TestAppContex
     let png = root.join("c.png");
     let json = root.join("d.json");
     let toml = root.join("e.toml");
-    let unsupported = root.join("f.rs");
+    let rust = root.join("f.rs");
+    let unsupported = root.join("g.bin");
     let missing = root.join("gone.md");
     fs::write(&md, "# a\n").unwrap();
     fs::write(&txt, "plain\n").unwrap();
     fs::write(&png, [0x89, b'P', b'N', b'G']).unwrap();
     fs::write(&json, "{}\n").unwrap();
     fs::write(&toml, "a = 1\n").unwrap();
-    fs::write(&unsupported, "fn main() {}\n").unwrap();
+    fs::write(&rust, "fn main() {}\n").unwrap();
+    fs::write(&unsupported, [0x00, 0x01, 0x02]).unwrap();
 
     let session = SessionState {
         workspaces: vec![WorkspaceSnapshot::new(
@@ -20103,6 +20108,7 @@ fn startup_restore_accepts_text_and_images_in_saved_order(cx: &mut TestAppContex
                 png.clone(),
                 json.clone(),
                 toml.clone(),
+                rust.clone(),
                 unsupported,
                 missing,
             ],
@@ -20127,8 +20133,90 @@ fn startup_restore_accepts_text_and_images_in_saved_order(cx: &mut TestAppContex
             .iter()
             .filter_map(|tab| tab.path().map(Path::to_owned))
             .collect();
-        assert_eq!(paths, vec![md, txt.clone(), png, json, toml]);
+        assert_eq!(paths, vec![md, txt.clone(), png, json, toml, rust]);
         assert_eq!(app.active_tab().path(), Some(txt.as_path()));
+    });
+}
+
+#[gpui::test]
+fn p0_and_p1_config_and_code_files_open_highlight_and_toggle_in_tree(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let readme = root.join("README.md");
+    let dockerfile = root.join("Dockerfile");
+    let dotenv = root.join(".env");
+    let xml = root.join("config.xml");
+    let rust = root.join("main.rs");
+    let tsx = root.join("App.tsx");
+    fs::write(&readme, "# Readme\n").unwrap();
+    fs::write(&dockerfile, "FROM rust:1.80\nRUN cargo build\n").unwrap();
+    fs::write(&dotenv, "# env\nPORT=8080\n").unwrap();
+    fs::write(&xml, "<root attr=\"1\">ok</root>\n").unwrap();
+    fs::write(&rust, "fn main() {\n    let count = 42;\n}\n").unwrap();
+    fs::write(&tsx, "export const App = () => <div className=\"ok\">1</div>;\n").unwrap();
+
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    app.update(cx, |app, cx| {
+        app.view_mode = ViewMode::Split;
+        app.switch_to_workspace(root.to_path_buf(), cx);
+    });
+    cx.run_until_parked();
+
+    app.update(cx, |app, cx| {
+        // Default file tree shows P0 configs (`Dockerfile`, `config.xml`) and
+        // hides P1 code (`main.rs`, `App.tsx`) and hidden dotfiles (`.env`).
+        let names: Vec<&str> = app
+            .file_tree
+            .as_ref()
+            .unwrap()
+            .entries
+            .iter()
+            .map(|e| e.name.as_str())
+            .collect();
+        assert!(names.contains(&"README.md"));
+        assert!(names.contains(&"Dockerfile"));
+        assert!(names.contains(&"config.xml"));
+        assert!(!names.contains(&"main.rs"));
+        assert!(!names.contains(&"App.tsx"));
+        assert!(!names.contains(&".env"));
+
+        // Direct open gate opens P0 dotfiles/extensionless and P1 code files.
+        for (path, expected_kind) in [
+            (&dockerfile, DocumentKind::Data),
+            (&dotenv, DocumentKind::Data),
+            (&xml, DocumentKind::Data),
+            (&rust, DocumentKind::Code),
+            (&tsx, DocumentKind::Code),
+        ] {
+            app.open_supported_path(path.clone(), OpenPathIntent::OpenInNewTab, cx)
+                .unwrap_or_else(|err| panic!("{} should open: {err}", path.display()));
+            assert_eq!(app.active_document_kind(), expected_kind);
+            assert_eq!(app.rendered_view_mode(), ViewMode::Edit);
+            assert_eq!(app.view_mode, ViewMode::Split);
+            let spans = app.active_tab().data_highlight_spans();
+            assert!(!spans.is_empty(), "{} should produce highlight spans", path.display());
+            let joined: String = spans.iter().map(|s| s.text.as_str()).collect();
+            assert_eq!(joined, app.active_tab().document.text());
+        }
+
+        // Toggling show_code_files and show_hidden_files reveals code + .env.
+        app.toggle_show_code_files(cx);
+        app.toggle_show_hidden_files(cx);
+    });
+    cx.run_until_parked();
+
+    app.update(cx, |app, _| {
+        let names: Vec<&str> = app
+            .file_tree
+            .as_ref()
+            .unwrap()
+            .entries
+            .iter()
+            .map(|e| e.name.as_str())
+            .collect();
+        assert!(names.contains(&"main.rs"));
+        assert!(names.contains(&"App.tsx"));
+        assert!(names.contains(&".env"));
     });
 }
 

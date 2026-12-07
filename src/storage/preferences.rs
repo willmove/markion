@@ -102,6 +102,8 @@ struct PreferencesFile {
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     show_hidden_files: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
+    show_code_files: bool,
+    #[serde(deserialize_with = "deserialize_bool_or_false")]
     stable_visual_inline: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     selection_toolbar_enabled: bool,
@@ -610,6 +612,7 @@ impl From<&AppPreferences> for PreferencesFile {
             interface_zoom: preferences.interface_zoom,
             sync_scroll: preferences.sync_scroll,
             show_hidden_files: preferences.show_hidden_files,
+            show_code_files: preferences.show_code_files,
             stable_visual_inline: preferences.stable_visual_inline,
             selection_toolbar_enabled: preferences.selection_toolbar_enabled,
             punctuation_adjacent_bold: preferences.punctuation_adjacent_bold,
@@ -691,6 +694,7 @@ impl From<PreferencesFile> for AppPreferences {
             interface_zoom: file.interface_zoom,
             sync_scroll: file.sync_scroll,
             show_hidden_files: file.show_hidden_files,
+            show_code_files: file.show_code_files,
             stable_visual_inline: file.stable_visual_inline,
             selection_toolbar_enabled: file.selection_toolbar_enabled,
             punctuation_adjacent_bold: file.punctuation_adjacent_bold,
@@ -1665,6 +1669,34 @@ mod tests {
         let text = "theme = \"Paper\"\nshow_hidden_files = \"yes\"\n";
         let parsed = parse_app_preferences(text).unwrap();
         assert!(!parsed.show_hidden_files);
+    }
+
+    #[test]
+    fn show_code_files_defaults_to_false_and_round_trips() {
+        assert!(!AppPreferences::default().show_code_files);
+        let preferences = AppPreferences {
+            show_code_files: true,
+            ..AppPreferences::default()
+        };
+        let rendered = render_app_preferences(&preferences);
+        assert!(
+            rendered.contains("show_code_files = true"),
+            "rendered TOML should set show_code_files = true: {rendered}"
+        );
+        let parsed = parse_app_preferences(&rendered).unwrap();
+        assert!(parsed.show_code_files);
+
+        // Missing or corrupt values degrade safely to false.
+        assert!(
+            !parse_app_preferences("theme = \"Paper\"\n")
+                .unwrap()
+                .show_code_files
+        );
+        assert!(
+            !parse_app_preferences("theme = \"Paper\"\nshow_code_files = \"yes\"\n")
+                .unwrap()
+                .show_code_files
+        );
     }
 
     #[test]

@@ -6,6 +6,7 @@ fn small_file_tree(root: &Path) -> FileTree {
     FileTree {
         root: root.to_path_buf(),
         show_hidden: false,
+        show_code_files: false,
         entries: (0..3)
             .map(|index| FileTreeEntry {
                 path: root.join(format!("note-{index}.md")),

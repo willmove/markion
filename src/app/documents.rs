@@ -468,12 +468,13 @@ impl MarkionApp {
             .or(self.active_tab().draft_title.as_deref())
             .unwrap_or("Untitled.md")
             .to_string();
+        let save_target = SaveTarget::for_document_path(self.active_tab().document.path());
         let save_future = prompt_for_save_path(
             window,
             &directory,
             &suggested_name,
             self.language,
-            SaveTarget::Markdown,
+            save_target,
         );
         self.status = t(self.language, Msg::StatusChoosingSaveLocation).into();
         cx.notify();
@@ -520,12 +521,13 @@ impl MarkionApp {
             .to_string();
         self.status = t(self.language, Msg::StatusChoosingSaveLocation).into();
         cx.notify();
+        let save_target = SaveTarget::for_document_path(self.active_tab().document.path());
         Some(prompt_for_save_path(
             window,
             &directory,
             &suggested_name,
             self.language,
-            SaveTarget::Markdown,
+            save_target,
         ))
     }
 
@@ -949,7 +951,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let target = SaveTarget::Markdown;
+        let target = SaveTarget::for_document_path(self.active_tab().document.path());
         let directory = self.suggested_directory();
         let suggested_name = self.active_tab().title();
         let tab_target = TabContextTarget::capture(self.active_tab, self.active_tab());

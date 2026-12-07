@@ -206,7 +206,8 @@ pub use emoji::{
     emoji_shortcodes_matching, emoji_tokens_in,
 };
 pub use highlight::{
-    highlight_code, highlight_data_document, supported_highlight_languages, warm_highlighter,
+    highlight_code, highlight_data_document, highlight_source_document,
+    supported_highlight_languages, warm_highlighter,
 };
 pub use i18n::{
     Language, MarkdownReferenceSection, Msg, P0Msg, P1Msg, ShortcutAction, ShortcutCatalog,
@@ -235,14 +236,15 @@ pub use image_operations::{
     build_image_application_plan, plan_image_operation, prepare_image_recovery_action,
 };
 pub use storage::{
-    DATA_EXTENSIONS, DocumentKind, FileTree, FileTreeEntry, FileTreeEntryKind, FileTreeFileKind,
-    IMAGE_EXTENSIONS, ImageRecoveryEntry, ImportedImage, MARKDOWN_EXTENSIONS, OrganizeCandidate,
-    PublishedDocxImport, RecoveryInventoryEntry, RecoverySourceState, ResourceDirectory,
-    StagedImagePublication, TEXT_EXTENSIONS, default_image_recovery_dir, delete_recovery_file,
-    discard_image_recovery_record, document_asset_dir, document_kind_for_path, document_scope_root,
-    encode_local_reference_url, file_tree_watch_path_is_relevant, image_extension_supported,
-    import_image_bytes, import_image_bytes_to, import_image_file, import_image_file_to,
-    init_logging, inspect_recovery_files, is_data_path, is_markdown_path, is_openable_text_path,
+    CODE_EXTENSIONS, DATA_EXTENSIONS, DATA_FILENAMES, DocumentKind, FileTree, FileTreeEntry,
+    FileTreeEntryKind, FileTreeFileKind, IMAGE_EXTENSIONS, ImageRecoveryEntry, ImportedImage,
+    MARKDOWN_EXTENSIONS, OrganizeCandidate, PublishedDocxImport, RecoveryInventoryEntry,
+    RecoverySourceState, ResourceDirectory, StagedImagePublication, TEXT_EXTENSIONS,
+    default_image_recovery_dir, delete_recovery_file, discard_image_recovery_record,
+    document_asset_dir, document_kind_for_path, document_scope_root, encode_local_reference_url,
+    file_tree_watch_path_is_relevant, image_extension_supported, import_image_bytes,
+    import_image_bytes_to, import_image_file, import_image_file_to, init_logging,
+    inspect_recovery_files, is_code_path, is_data_path, is_markdown_path, is_openable_text_path,
     is_text_path, list_image_recovery_records, list_recovery_files, list_theme_definitions,
     load_app_preferences, load_recovery_file, load_session_state, load_theme_definition,
     organize_candidates, parse_app_preferences, parse_legacy_app_preferences, parse_session_state,
@@ -430,20 +432,27 @@ pub fn check_path_state(
         }
     } else {
         let reload = read_for_reload.then(|| {
-            String::from_utf8(bytes)
-                .map(|text| (text, current))
-                .map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))
+            decode_utf8_text_bytes(bytes).map(|text| (text, current))
         });
         ExternalCheckOutcome::Modified { reload }
     }
+}
+
+fn decode_utf8_text_bytes(bytes: Vec<u8>) -> io::Result<String> {
+    if bytes.contains(&0) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "file appears to be binary (contains NUL bytes)",
+        ));
+    }
+    String::from_utf8(bytes).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))
 }
 
 /// Background-safe read of a document destination: full content + identity.
 /// This is the disk-side half of [`MarkdownDocument::open`].
 pub fn read_document_source(path: &Path) -> io::Result<(String, DiskIdentity)> {
     let (identity, bytes) = DiskIdentity::read(path)?;
-    let text =
-        String::from_utf8(bytes).map_err(|err| io::Error::new(io::ErrorKind::InvalidData, err))?;
+    let text = decode_utf8_text_bytes(bytes)?;
     Ok((text, identity))
 }
 
@@ -10751,6 +10760,7 @@ Intro.
             interface_zoom: 125,
             sync_scroll: true,
             show_hidden_files: true,
+            show_code_files: true,
             stable_visual_inline: true,
             selection_toolbar_enabled: true,
             punctuation_adjacent_bold: false,
@@ -12733,5 +12743,15 @@ Intro.
         let quality_spec = include_str!("../openspec/specs/engineering-quality/spec.md");
         assert!(quality_spec.contains("Visual Edit invariant evidence"));
         assert!(!quality_spec.contains("TBD - created by archiving change"));
+    }
+
+    #[test]
+    fn read_document_source_rejects_binary_nul_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let binary_conf = dir.path().join("binary.conf");
+        fs::write(&binary_conf, b"key=value\0\x01binary").unwrap();
+        let error = read_document_source(&binary_conf)
+            .expect_err("payload containing NUL bytes must be rejected");
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     }
 }

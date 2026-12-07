@@ -707,6 +707,22 @@ impl MarkionApp {
         cx.notify();
     }
 
+    pub(super) fn toggle_show_code_files(&mut self, cx: &mut Context<Self>) {
+        self.show_code_files = !self.show_code_files;
+        self.status = t(
+            self.language,
+            if self.show_code_files {
+                Msg::StatusShowCodeFilesOn
+            } else {
+                Msg::StatusShowCodeFilesOff
+            },
+        )
+        .into();
+        self.persist_preferences();
+        self.refresh_file_tree(cx);
+        cx.notify();
+    }
+
     pub(super) fn toggle_stable_visual_inline(&mut self, cx: &mut Context<Self>) {
         self.stable_visual_inline = !self.stable_visual_inline;
         self.status = t(

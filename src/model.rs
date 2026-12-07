@@ -493,6 +493,12 @@ pub struct AppPreferences {
     /// Disabled by default; the always-excluded build/dependency noise list
     /// (`target`, `node_modules`, …) stays excluded regardless of this flag.
     pub show_hidden_files: bool,
+    /// When enabled, the file-tree panel also lists P1 source-code files
+    /// (`.rs`, `.ts`, `.py`, `.html`, `.css`, `.sh`, …) alongside Markdown,
+    /// curated text, P0 config/data files, and supported images. Disabled by
+    /// default so writing workspaces stay low-noise; direct open gates accept
+    /// code files regardless of this flag.
+    pub show_code_files: bool,
     /// When enabled, Visual Edit keeps non-empty inline syntax out of the
     /// text flow. Disabled by default, which preserves caret-triggered reveal.
     pub stable_visual_inline: bool,
@@ -585,6 +591,7 @@ impl Default for AppPreferences {
             interface_zoom: DEFAULT_INTERFACE_ZOOM,
             sync_scroll: false,
             show_hidden_files: false,
+            show_code_files: false,
             stable_visual_inline: false,
             selection_toolbar_enabled: false,
             punctuation_adjacent_bold: true,

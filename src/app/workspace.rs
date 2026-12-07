@@ -43,7 +43,7 @@ impl MarkionApp {
         // active, every view-mode write is a no-op — the document stays on its
         // source surface and the stored app-level mode is kept so a Markdown
         // tab resumes it when reactivated.
-        if self.active_document_kind() == DocumentKind::Data {
+        if self.active_document_kind().is_source_only() {
             return;
         }
         assign_view_mode(&mut self.view_mode, view_mode);
@@ -1046,12 +1046,17 @@ impl MarkionApp {
                 let result = self
                     .file_tree
                     .get_or_insert_with(|| {
-                        FileTree::scan_with_options(&self.workspace_root, self.show_hidden_files)
-                            .unwrap_or(FileTree {
-                                root: self.workspace_root.clone(),
-                                entries: Vec::new(),
-                                show_hidden: self.show_hidden_files,
-                            })
+                        FileTree::scan_with_filters(
+                            &self.workspace_root,
+                            self.show_hidden_files,
+                            self.show_code_files,
+                        )
+                        .unwrap_or(FileTree {
+                            root: self.workspace_root.clone(),
+                            entries: Vec::new(),
+                            show_hidden: self.show_hidden_files,
+                            show_code_files: self.show_code_files,
+                        })
                     })
                     .create_unique_file(&pending.parent, name);
                 match result {
@@ -1068,12 +1073,17 @@ impl MarkionApp {
                 let result = self
                     .file_tree
                     .get_or_insert_with(|| {
-                        FileTree::scan_with_options(&self.workspace_root, self.show_hidden_files)
-                            .unwrap_or(FileTree {
-                                root: self.workspace_root.clone(),
-                                entries: Vec::new(),
-                                show_hidden: self.show_hidden_files,
-                            })
+                        FileTree::scan_with_filters(
+                            &self.workspace_root,
+                            self.show_hidden_files,
+                            self.show_code_files,
+                        )
+                        .unwrap_or(FileTree {
+                            root: self.workspace_root.clone(),
+                            entries: Vec::new(),
+                            show_hidden: self.show_hidden_files,
+                            show_code_files: self.show_code_files,
+                        })
                     })
                     .create_unique_directory(&pending.parent, name);
                 match result {

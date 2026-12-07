@@ -1008,11 +1008,12 @@ pub(super) struct DocumentTabState {
     /// line; this memo makes repeat measures O(1). (`text_version` values are
     /// globally unique, so a replaced document can never alias a stale entry.)
     pub(super) measured_height_cache: RefCell<Option<(MeasuredHeightKey, Pixels)>>,
-    /// Whole-file syntax-highlight spans for data documents, cached per
-    /// document version (same memoization contract as code blocks: renders
-    /// reuse the memoized spans; an edit bumps the version and recomputes
-    /// once). Unused for Markdown-kind tabs.
-    pub(super) data_highlight_cache: RefCell<Option<(u64, std::sync::Arc<Vec<HighlightedSpan>>)>>,
+    /// Whole-file syntax-highlight spans for data/code documents, cached per
+    /// `(document version, path)` so renders reuse the memoized spans, edits
+    /// recompute once, and in-place renames/Save As to a new extension
+    /// immediately re-highlight. Unused for Markdown-kind tabs.
+    pub(super) data_highlight_cache:
+        RefCell<Option<(u64, Option<PathBuf>, std::sync::Arc<Vec<HighlightedSpan>>)>>,
     /// Byte offset of each logical line start, cached per document version:
     /// prepaint needs the table every frame and rebuilding it is an
     /// O(document) `match_indices` scan.
@@ -1205,26 +1206,28 @@ impl DocumentTabState {
         document_kind_for_path(self.document.path())
     }
 
-    /// Memoized whole-file highlight spans for data documents. Recomputed
-    /// only when the document version changes (renders across one version
-    /// reuse the memoized `Arc`; an edit bumps the version and recomputes
-    /// once). Non-data or grammar-less documents get an empty list, which
-    /// renders as today's plain runs.
+    /// Memoized whole-file highlight spans for data/code documents. Recomputed
+    /// only when the document version or path changes (renders across one
+    /// version reuse the memoized `Arc`; an edit bumps the version and
+    /// recomputes once; a rename/Save As invalidates via the path key).
+    /// Non-source or grammar-less documents get an empty list, which renders
+    /// as plain runs.
     pub(super) fn data_highlight_spans(&self) -> std::sync::Arc<Vec<HighlightedSpan>> {
         let version = self.document.version();
-        if let Some((cached_version, spans)) = self.data_highlight_cache.borrow().as_ref()
+        let current_path = self.document.path();
+        if let Some((cached_version, cached_path, spans)) =
+            self.data_highlight_cache.borrow().as_ref()
             && *cached_version == version
+            && cached_path.as_deref() == current_path
         {
             return spans.clone();
         }
-        let spans = self
-            .document
-            .path()
-            .and_then(|path| path.extension().and_then(|extension| extension.to_str()))
-            .and_then(|extension| highlight_data_document(&self.document.text(), extension))
+        let spans = current_path
+            .and_then(|path| highlight_source_document(&self.document.text(), path))
             .unwrap_or_default();
         let spans = std::sync::Arc::new(spans);
-        *self.data_highlight_cache.borrow_mut() = Some((version, spans.clone()));
+        *self.data_highlight_cache.borrow_mut() =
+            Some((version, current_path.map(Path::to_path_buf), spans.clone()));
         spans
     }
 

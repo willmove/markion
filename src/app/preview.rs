@@ -31,9 +31,10 @@ pub(super) fn assign_view_mode(current: &mut ViewMode, target: ViewMode) {
 /// `Edit`. The stored app-level mode is untouched by this clamp and resumes
 /// when a Markdown/plain-text tab becomes active again.
 pub(super) fn effective_view_mode(view_mode: ViewMode, kind: DocumentKind) -> ViewMode {
-    match kind {
-        DocumentKind::Data => ViewMode::Edit,
-        DocumentKind::Markdown => view_mode,
+    if kind.is_source_only() {
+        ViewMode::Edit
+    } else {
+        view_mode
     }
 }
 

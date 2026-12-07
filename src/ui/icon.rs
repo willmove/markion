@@ -14,7 +14,7 @@ use std::path::Path;
 
 use gpui::{AssetSource, Rgba, SharedString, Svg, prelude::*, px, svg};
 
-use markion::image_extension_supported;
+use markion::{image_extension_supported, is_code_path, is_data_path};
 
 /// Declares the icon set: variant name → `assets/icons/ui/<file>.svg`.
 ///
@@ -155,6 +155,7 @@ pub enum IconKind {
     Markdown,
     Image,
     Config,
+    Code,
     File,
 }
 
@@ -180,15 +181,16 @@ pub fn icon_for(path: &Path, is_dir: bool) -> IconKind {
         "rs" => IconKind::Rust,
         "js" | "jsx" | "mjs" | "cjs" => IconKind::JavaScript,
         "ts" | "tsx" | "mts" | "cts" => IconKind::TypeScript,
-        "py" | "pyi" => IconKind::Python,
+        "py" | "pyi" | "pyw" => IconKind::Python,
         "go" => IconKind::Go,
         "java" => IconKind::Java,
-        "html" | "htm" => IconKind::Html,
-        "css" | "scss" | "sass" | "less" => IconKind::Css,
-        "json" | "jsonc" => IconKind::Json,
-        "md" | "markdown" => IconKind::Markdown,
+        "html" | "htm" | "xhtml" => IconKind::Html,
+        "css" | "scss" | "sass" | "less" | "styl" => IconKind::Css,
+        "json" | "jsonc" | "json5" | "jsonl" | "ndjson" => IconKind::Json,
+        "md" | "markdown" | "mdown" => IconKind::Markdown,
         _ if image_extension_supported(path) => IconKind::Image,
-        "toml" | "yaml" | "yml" | "ini" => IconKind::Config,
+        _ if is_data_path(path) => IconKind::Config,
+        _ if is_code_path(path) => IconKind::Code,
         _ => IconKind::File,
     }
 }
@@ -211,7 +213,8 @@ pub fn file_tree_icon(kind: IconKind, expanded: bool, file_color: Rgba, folder_c
         | IconKind::Go
         | IconKind::Java
         | IconKind::Html
-        | IconKind::Css => (Icon::FileCode, file_color),
+        | IconKind::Css
+        | IconKind::Code => (Icon::FileCode, file_color),
         IconKind::Json => (Icon::Braces, file_color),
         // Markdown keeps the "text document" glyph; plain-text files
         // (`.txt`/`.log`/`.csv`/…, which `icon_for` maps to `IconKind::File`)
@@ -264,7 +267,7 @@ mod tests {
         // glyphs: JSON gets its own kind, YAML/TOML share the config kind.
         for extension in markion::DATA_EXTENSIONS {
             let expected = match *extension {
-                "json" => IconKind::Json,
+                "json" | "jsonc" | "json5" | "jsonl" | "ndjson" => IconKind::Json,
                 _ => IconKind::Config,
             };
             assert_eq!(
@@ -273,6 +276,10 @@ mod tests {
                 ".{extension} should map to {expected:?}"
             );
         }
+        assert_eq!(icon_for(Path::new("Dockerfile"), false), IconKind::Config);
+        assert_eq!(icon_for(Path::new(".gitignore"), false), IconKind::Config);
+        assert_eq!(icon_for(Path::new("deploy.sh"), false), IconKind::Code);
+        assert_eq!(icon_for(Path::new("query.sql"), false), IconKind::Code);
         for extension in markion::IMAGE_EXTENSIONS {
             assert_eq!(
                 icon_for(Path::new(&format!("logo.{extension}")), false),

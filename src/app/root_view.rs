@@ -40,9 +40,10 @@ impl Render for MarkionApp {
         let active_kind = self.active_document_kind();
         // Data-text documents render their source surface in the code font
         // slot (monospace fallback chain); prose keeps the editor slot.
-        let source_font_family = match active_kind {
-            DocumentKind::Data => self.resolved_font_families.code.clone(),
-            DocumentKind::Markdown => self.resolved_font_families.editor.clone(),
+        let source_font_family = if active_kind.uses_code_font() {
+            self.resolved_font_families.code.clone()
+        } else {
+            self.resolved_font_families.editor.clone()
         };
         #[cfg(test)]
         if matches!(view_mode, ViewMode::VisualEdit)
@@ -4182,35 +4183,80 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                 })
                 .child(
                     div()
-                        .id("file-tree-workspace-switcher-toggle")
                         .w_full()
-                        .cursor_pointer()
                         .flex()
-                        .gap_1()
                         .items_center()
-                        .px_2()
-                        .py_1()
-                        .rounded_md()
-                        .text_size(px(13.))
-                        .text_color(palette.text)
-                        .hover(move |style| style.bg(drop_highlight))
-                        // Keep workspace-row close_menu from eating the toggle
-                        // mouse-down when the switcher is already open (otherwise
-                        // down closes and up re-opens).
-                        .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                            cx.stop_propagation();
-                        })
-                        .on_mouse_up(MouseButton::Left, {
-                            let entity = app_entity.clone();
-                            move |event, _, cx| {
-                                cx.stop_propagation();
-                                entity.update(cx, |app, cx| {
-                                    app.toggle_workspace_switcher(event.position, cx);
-                                });
-                            }
-                        })
-                        .child(root_label)
-                        .child(div().text_color(palette.muted).child("▾")),
+                        .gap_1()
+                        .child(
+                            div()
+                                .id("file-tree-workspace-switcher-toggle")
+                                .flex_1()
+                                .min_w_0()
+                                .cursor_pointer()
+                                .flex()
+                                .gap_1()
+                                .items_center()
+                                .px_2()
+                                .py_1()
+                                .rounded_md()
+                                .text_size(px(13.))
+                                .text_color(palette.text)
+                                .hover(move |style| style.bg(drop_highlight))
+                                // Keep workspace-row close_menu from eating the toggle
+                                // mouse-down when the switcher is already open (otherwise
+                                // down closes and up re-opens).
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                                    cx.stop_propagation();
+                                })
+                                .on_mouse_up(MouseButton::Left, {
+                                    let entity = app_entity.clone();
+                                    move |event, _, cx| {
+                                        cx.stop_propagation();
+                                        entity.update(cx, |app, cx| {
+                                            app.toggle_workspace_switcher(event.position, cx);
+                                        });
+                                    }
+                                })
+                                .child(div().truncate().child(root_label))
+                                .child(div().flex_none().text_color(palette.muted).child("▾")),
+                        )
+                        .child({
+                            let code_on = app.show_code_files;
+                            let code_bg = if code_on {
+                                drop_highlight
+                            } else {
+                                palette.panel_bg
+                            };
+                            let code_color = if code_on {
+                                palette.active_text
+                            } else {
+                                palette.muted
+                            };
+                            let code_entity = app_entity.clone();
+                            div()
+                                .id("file-tree-code-files-toggle")
+                                .debug_selector(|| "file-tree-code-files-toggle".to_string())
+                                .flex_none()
+                                .cursor_pointer()
+                                .p_1()
+                                .rounded_md()
+                                .bg(code_bg)
+                                .hover(move |style| style.bg(drop_highlight))
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| {
+                                    cx.stop_propagation();
+                                })
+                                .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                                    cx.stop_propagation();
+                                    code_entity.update(cx, |app, cx| {
+                                        app.toggle_show_code_files(cx);
+                                    });
+                                })
+                                .child(crate::ui::icon::icon(
+                                    crate::ui::icon::Icon::FileCode,
+                                    14.0,
+                                    code_color,
+                                ))
+                        }),
                 ),
         )
         // Inline name editor for create/rename. When the target row is among
@@ -4433,7 +4479,7 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
     // the panel blank for them instead of parsing `#` comments as headings
     // (and paying a Markdown parse on their source surface).
     let outline = match tab.document_kind() {
-        Some(DocumentKind::Data) => Vec::new(),
+        Some(kind) if kind.is_source_only() => Vec::new(),
         _ => tab.document.outline(),
     };
     let current = if outline.is_empty() {
@@ -6919,6 +6965,22 @@ pub(super) fn preferences_panel_view(
                                                     },
                                                 ),
                                             ))
+                                            .child(
+                                                preference_boolean_row(
+                                                    app.tr(Msg::PrefPanelShowCodeFiles),
+                                                    app.show_code_files,
+                                                    app.language,
+                                                    palette,
+                                                    cx.listener(
+                                                        |app, _: &MouseUpEvent, _window, cx| {
+                                                            app.toggle_show_code_files(cx);
+                                                        },
+                                                    ),
+                                                )
+                                                .debug_selector(|| {
+                                                    "preference-show-code-files".to_string()
+                                                }),
+                                            )
                                             .child(preference_boolean_row(
                                                 app.tr(Msg::PrefPanelStableVisualInline),
                                                 app.stable_visual_inline,

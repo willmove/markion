@@ -410,6 +410,7 @@ impl MarkionApp {
             compact_backdrop_blurred: true,
             sync_scroll: preferences.sync_scroll,
             show_hidden_files: preferences.show_hidden_files,
+            show_code_files: preferences.show_code_files,
             stable_visual_inline: preferences.stable_visual_inline,
             selection_toolbar_enabled: preferences.selection_toolbar_enabled,
             punctuation_adjacent_bold: preferences.punctuation_adjacent_bold,
@@ -1458,7 +1459,8 @@ impl MarkionApp {
             self.file_tree = Some(FileTree {
                 root: root.clone(),
                 entries: Vec::new(),
-                show_hidden: false,
+                show_hidden: self.show_hidden_files,
+                show_code_files: self.show_code_files,
             });
         }
 
@@ -1521,11 +1523,14 @@ impl MarkionApp {
         let requested_root = self.workspace_root.clone();
         let scan_root = requested_root.clone();
         let show_hidden = self.show_hidden_files;
+        let show_code_files = self.show_code_files;
         cx.spawn(async move |this, cx| {
             // Run the filesystem traversal off the main thread.
             let scanned = cx
                 .background_executor()
-                .spawn(async move { FileTree::scan_with_options(&scan_root, show_hidden) })
+                .spawn(async move {
+                    FileTree::scan_with_filters(&scan_root, show_hidden, show_code_files)
+                })
                 .await;
             let _ = this.update(cx, |app, cx| {
                 let (generation_current, follow_up) = app.file_tree_scan_gate.finish(generation);
@@ -2568,6 +2573,7 @@ impl MarkionApp {
             interface_zoom: self.interface_zoom,
             sync_scroll: self.sync_scroll,
             show_hidden_files: self.show_hidden_files,
+            show_code_files: self.show_code_files,
             stable_visual_inline: self.stable_visual_inline,
             selection_toolbar_enabled: self.selection_toolbar_enabled,
             punctuation_adjacent_bold: self.punctuation_adjacent_bold,

@@ -64,7 +64,7 @@ use markion::{
     default_recovery_dir, default_session_path, default_themes_dir, delete_block,
     delete_recovery_file, diagram_backend_id, document_kind_for_path, duplicate_block,
     elided_payload_token, emoji_confirm_replacement, emoji_query_at, emoji_shortcodes_matching,
-    equal_column_percents, highlight_code, highlight_data_document, html_preview_parts,
+    equal_column_percents, highlight_code, highlight_source_document, html_preview_parts,
     html_preview_plain_text, html_table_column_weights, html_table_grid_line_end,
     html_table_row_has_visible_header, image_extension_supported, inline_image_at, inline_link_at,
     inspect_recovery_files, is_auto_pair_restricted_field, is_openable_text_path,
@@ -3485,6 +3485,9 @@ struct MarkionApp {
     /// plus Windows-hidden-attribute entries on Windows). Persisted; disabled
     /// by default. The always-excluded noise list stays excluded regardless.
     show_hidden_files: bool,
+    /// When enabled, the file-tree panel also lists P1 source-code files
+    /// (`FileTreeFileKind::Code`). Persisted; disabled by default.
+    show_code_files: bool,
     /// When enabled, Visual Edit keeps non-empty inline syntax out of the
     /// text flow. Persisted; disabled by default.
     stable_visual_inline: bool,

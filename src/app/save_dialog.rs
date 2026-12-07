@@ -51,6 +51,9 @@ fn set_dialog_parent(dialog: AsyncFileDialog, window: &Window) -> AsyncFileDialo
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum SaveTarget {
     Markdown,
+    /// Preserves the user's chosen filename and extension for non-Markdown
+    /// text, config, and source-code documents without rewriting to `.md`.
+    PreserveSource,
     DocxImportMarkdown,
     Export(ExportFormat),
 }
@@ -65,6 +68,13 @@ pub(super) struct SaveTargetProfile {
 }
 
 impl SaveTarget {
+    pub(super) fn for_document_path(path: Option<&Path>) -> Self {
+        match path {
+            Some(path) if !markion::is_markdown_path(path) => Self::PreserveSource,
+            _ => Self::Markdown,
+        }
+    }
+
     pub(super) const fn profile(self) -> SaveTargetProfile {
         match self {
             Self::Markdown | Self::Export(ExportFormat::Markdown) => SaveTargetProfile {
@@ -73,6 +83,13 @@ impl SaveTarget {
                 accepted_extensions: &["md", "markdown", "mdown"],
                 canonical_extension: "md",
                 suggested_suffix: "md",
+            },
+            Self::PreserveSource => SaveTargetProfile {
+                title: Msg::ItemSaveAs,
+                filter_label: Msg::FileTypeMarkdown,
+                accepted_extensions: &[],
+                canonical_extension: "",
+                suggested_suffix: "",
             },
             Self::DocxImportMarkdown => SaveTargetProfile {
                 title: Msg::PromptSaveImportedMarkdown,
@@ -134,8 +151,11 @@ impl SaveTarget {
     }
 
     pub(super) fn normalize_path(self, path: impl AsRef<Path>) -> PathBuf {
-        let profile = self.profile();
         let path = path.as_ref();
+        if matches!(self, Self::PreserveSource) {
+            return path.to_path_buf();
+        }
+        let profile = self.profile();
         let accepted = path
             .extension()
             .and_then(|extension| extension.to_str())
@@ -189,14 +209,16 @@ pub(super) fn prompt_for_save_path(
     target: SaveTarget,
 ) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
     let profile = target.profile();
-    let dialog = set_dialog_parent(AsyncFileDialog::new(), window)
+    let mut dialog = set_dialog_parent(AsyncFileDialog::new(), window)
         .set_directory(directory)
         .set_file_name(suggested_name)
-        .set_title(t(language, profile.title))
-        .add_filter(
+        .set_title(t(language, profile.title));
+    if !profile.accepted_extensions.is_empty() {
+        dialog = dialog.add_filter(
             t(language, profile.filter_label),
             profile.accepted_extensions,
         );
+    }
 
     Box::pin(async move {
         dialog
@@ -385,6 +407,33 @@ mod tests {
             SaveTarget::Export(ExportFormat::PlainHtml).normalize_path("report.plain.html"),
             PathBuf::from("report.plain.html")
         );
+
+        let preserve = SaveTarget::PreserveSource;
+        assert_eq!(
+            preserve.normalize_path("backup.toml"),
+            PathBuf::from("backup.toml")
+        );
+        assert_eq!(
+            preserve.normalize_path("copy.rs"),
+            PathBuf::from("copy.rs")
+        );
+        assert_eq!(
+            preserve.normalize_path("Dockerfile"),
+            PathBuf::from("Dockerfile")
+        );
+        assert_eq!(
+            SaveTarget::for_document_path(Some(Path::new("settings.toml"))),
+            SaveTarget::PreserveSource
+        );
+        assert_eq!(
+            SaveTarget::for_document_path(Some(Path::new("main.rs"))),
+            SaveTarget::PreserveSource
+        );
+        assert_eq!(
+            SaveTarget::for_document_path(Some(Path::new("notes.md"))),
+            SaveTarget::Markdown
+        );
+        assert_eq!(SaveTarget::for_document_path(None), SaveTarget::Markdown);
     }
 
     #[test]

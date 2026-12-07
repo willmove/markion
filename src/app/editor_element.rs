@@ -973,9 +973,10 @@ impl Element for EditorElement {
                 // wrapped height has changed since the last pass. The family
                 // follows the active tab's kind: data documents render in the
                 // code font slot, prose in the editor slot.
-                let measured_font_family = match app.active_document_kind() {
-                    DocumentKind::Data => app.resolved_font_families.code.clone(),
-                    DocumentKind::Markdown => app.resolved_font_families.editor.clone(),
+                let measured_font_family = if app.active_document_kind().uses_code_font() {
+                    app.resolved_font_families.code.clone()
+                } else {
+                    app.resolved_font_families.editor.clone()
                 };
                 let cache_key = MeasuredHeightKey {
                     version: app.active_tab().document.version(),
@@ -1036,7 +1037,11 @@ impl Element for EditorElement {
         let cursor_offset = tab.cursor_offset();
         let selected_range = tab.selected_range.clone();
         let text: SharedString = if is_empty {
-            SharedString::from("Type Markdown here...")
+            if tab.document_kind().is_some_and(DocumentKind::is_source_only) {
+                SharedString::from(t(app.language, Msg::EditorPlaceholderSource))
+            } else {
+                SharedString::from("Type Markdown here...")
+            }
         } else {
             // Cached per document version; avoids copying the whole document
             // text on every frame.
@@ -1065,7 +1070,7 @@ impl Element for EditorElement {
             None
         } else {
             match tab.document_tab().map(DocumentTabState::kind) {
-                Some(DocumentKind::Data) => {
+                Some(kind) if kind.uses_whole_file_highlight() => {
                     let spans = tab.document_tab().map(|tab| tab.data_highlight_spans());
                     spans.filter(|spans| !spans.is_empty())
                 }

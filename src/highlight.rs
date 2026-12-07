@@ -8,12 +8,22 @@
 //! fall back to the hand-written token-class lexer below, so no advertised
 //! language regresses to plain text.
 
-use std::sync::OnceLock;
+use std::{path::Path, sync::OnceLock};
 
-use syntect::parsing::{ParseState, Scope, ScopeStack};
+use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxReference};
 use typune_markdown::highlight::LanguageRegistry;
 
 use crate::model::{HighlightKind, HighlightedSpan};
+
+/// Maximum whole-file byte size for synchronous source highlighting. Larger
+/// files (minified bundles, lockfiles, multi-megabyte logs) degrade cleanly to
+/// plain text in the code font so the UI thread never stalls.
+pub const MAX_WHOLE_FILE_HIGHLIGHT_BYTES: usize = 512 * 1024;
+
+/// Maximum single-line byte length for synchronous source highlighting.
+/// Catches single-line minified JS/CSS/JSON payloads even below the total size
+/// cap, where regex grammars can exhibit pathological line-scan latency.
+pub const MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES: usize = 16 * 1024;
 
 /// Shared grammar registry. Loading the bundled grammars costs ~100ms, so it
 /// is created once, lazily; `warm_highlighter` lets startup pay that cost on a
@@ -49,13 +59,16 @@ fn classify_scopes(scopes: &[Scope]) -> HighlightKind {
         if name.starts_with("comment") {
             return HighlightKind::Comment;
         }
-        if name.starts_with("string") {
+        if name.starts_with("string") || name.starts_with("markup.inserted") {
             return HighlightKind::String;
         }
         if name.starts_with("constant.numeric") {
             return HighlightKind::Number;
         }
-        if name.starts_with("constant.language") {
+        if name.starts_with("constant.language")
+            || name.starts_with("entity.name.tag")
+            || name.starts_with("markup.deleted")
+        {
             return HighlightKind::Keyword;
         }
         if name.starts_with("keyword") && !name.starts_with("keyword.operator") {
@@ -66,9 +79,17 @@ fn classify_scopes(scopes: &[Scope]) -> HighlightKind {
         }
         if name.starts_with("entity.name.type")
             || name.starts_with("entity.name.class")
+            || name.starts_with("entity.name.struct")
+            || name.starts_with("entity.name.enum")
+            || name.starts_with("entity.name.trait")
+            || name.starts_with("entity.name.interface")
+            || name.starts_with("entity.name.function")
+            || name.starts_with("entity.name.section")
             || name.starts_with("entity.other.inherited-class")
+            || name.starts_with("entity.other.attribute-name")
             || name.starts_with("support.type")
             || name.starts_with("support.class")
+            || name.starts_with("meta.diff.range")
         {
             return HighlightKind::Type;
         }
@@ -82,9 +103,15 @@ fn classify_scopes(scopes: &[Scope]) -> HighlightKind {
 /// persist across lines, so multi-line strings and block comments highlight
 /// correctly (the legacy lexer is line-local).
 fn syntect_highlight(code: &str, language: &str) -> Option<Vec<Vec<HighlightedSpan>>> {
-    let registry = registry();
-    let syntax = registry.find(language)?;
-    let syntax_set = registry.syntax_set();
+    let syntax = registry().find(language)?;
+    syntect_highlight_with_syntax(code, syntax)
+}
+
+fn syntect_highlight_with_syntax(
+    code: &str,
+    syntax: &SyntaxReference,
+) -> Option<Vec<Vec<HighlightedSpan>>> {
+    let syntax_set = registry().syntax_set();
 
     let mut parse_state = ParseState::new(syntax);
     let mut stack = ScopeStack::new();
@@ -640,18 +667,17 @@ fn is_type_word(word: &str, language: &str) -> bool {
     }
 }
 
-/// Highlights a whole data/config document (`json` / `yaml` / `yml` / `toml`,
-/// matched case-insensitively by file extension) as one unit through the same
-/// grammar registry and scope classifier as fenced code blocks, so colors
-/// come from the same theme-mapped `HighlightKind` token classes. Returns a
-/// flat span list whose concatenated bytes reproduce `text` exactly
-/// (newline separators included) — the editor element turns spans into text
-/// runs by cumulative length. `None` when the extension has no data-language
-/// mapping, no grammar covers it, or parsing fails; callers render plain
-/// text then.
-pub fn highlight_data_document(text: &str, extension: &str) -> Option<Vec<HighlightedSpan>> {
-    let language = data_document_language(extension)?;
-    let lines = syntect_highlight(text, language)?;
+fn exceeds_whole_file_highlight_limits(text: &str) -> bool {
+    text.len() > MAX_WHOLE_FILE_HIGHLIGHT_BYTES
+        || text
+            .lines()
+            .any(|line| line.len() > MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES)
+}
+
+fn flatten_highlighted_lines(
+    text: &str,
+    lines: Vec<Vec<HighlightedSpan>>,
+) -> Vec<HighlightedSpan> {
     let mut spans: Vec<HighlightedSpan> = Vec::new();
     let mut cursor = 0usize;
     for line_spans in lines {
@@ -677,7 +703,161 @@ pub fn highlight_data_document(text: &str, extension: &str) -> Option<Vec<Highli
         );
         cursor = line_end;
     }
-    Some(spans)
+    spans
+}
+
+fn find_first_syntax(candidates: &[&str]) -> Option<&'static SyntaxReference> {
+    let reg = registry();
+    for candidate in candidates {
+        if let Some(syntax) = reg.find(candidate)
+            && !syntax.name.eq_ignore_ascii_case("Plain Text")
+        {
+            return Some(syntax);
+        }
+    }
+    None
+}
+
+fn resolve_source_syntax(text: &str, path: &Path) -> Option<&'static SyntaxReference> {
+    if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
+        let lower = name.to_ascii_lowercase();
+        let filename_candidates: Option<&[&str]> = match lower.as_str() {
+            ".gitignore" | ".dockerignore" | ".npmignore" | ".prettierignore"
+            | ".eslintignore" => Some(&["Git Ignore", "gitignore"]),
+            ".gitattributes" => Some(&["Git Attributes", "gitattributes"]),
+            ".gitmodules" | ".gitconfig" => Some(&["Git Config", "gitconfig", "INI"]),
+            ".env" => Some(&["DotENV", "env", "INI", "Bash"]),
+            ".editorconfig" | ".npmrc" | ".yarnrc" => Some(&["INI", "ini"]),
+            ".prettierrc" | ".eslintrc" | ".babelrc" | "flake.lock" => Some(&["JSON", "json"]),
+            ".htaccess" => Some(&["Apache Conf", "htaccess"]),
+            ".bashrc" | ".zshrc" | ".profile" | ".bash_profile" | ".zprofile" => {
+                Some(&["Bash", "sh"])
+            }
+            ".vimrc" => Some(&["VimL", "vim"]),
+            "dockerfile" | "containerfile" => Some(&["Dockerfile", "dockerfile"]),
+            "makefile" | "gnumakefile" | "bsdmakefile" | "justfile" => {
+                Some(&["Makefile", "makefile"])
+            }
+            "cmakelists.txt" => Some(&["CMake", "cmake"]),
+            "requirements.txt" => Some(&["Requirements.txt", "INI"]),
+            "cargo.lock" | "pipfile" => Some(&["TOML", "toml"]),
+            "gemfile" | "rakefile" | "brewfile" | "vagrantfile" | "podfile" | "fastfile"
+            | "appfile" => Some(&["Ruby", "ruby"]),
+            "jenkinsfile" => Some(&["Groovy", "groovy"]),
+            "build" | "workspace" => Some(&["Python", "python"]),
+            "nginx.conf" => Some(&["Nginx", "nginx"]),
+            "caddyfile" => Some(&["Nginx", "INI"]),
+            _ if lower.starts_with(".env.") => Some(&["DotENV", "env", "INI", "Bash"]),
+            _ if lower.starts_with("dockerfile.") || lower.starts_with("containerfile.") => {
+                Some(&["Dockerfile", "dockerfile"])
+            }
+            _ if lower.starts_with("makefile.") => Some(&["Makefile", "makefile"]),
+            _ => None,
+        };
+        if let Some(candidates) = filename_candidates
+            && let Some(syntax) = find_first_syntax(candidates)
+        {
+            return Some(syntax);
+        }
+    }
+
+    if let Some(ext) = path.extension().and_then(|ext| ext.to_str()) {
+        let lower = ext.to_ascii_lowercase();
+        let ext_candidates: Option<&[&str]> = match lower.as_str() {
+            "json" | "jsonl" | "ndjson" | "avsc" => Some(&["JSON", "json"]),
+            "jsonc" | "json5" => Some(&["JavaScript", "JSON"]),
+            "yaml" | "yml" => Some(&["YAML", "yaml"]),
+            "toml" => Some(&["TOML", "toml"]),
+            "xml" | "xsd" | "xsl" | "xslt" | "plist" | "csproj" | "fsproj" | "vbproj"
+            | "props" | "targets" | "xhtml" => Some(&["XML", "xml"]),
+            "ini" | "cfg" | "conf" | "config" | "editorconfig" | "service" | "socket"
+            | "timer" | "desktop" | "reg" => Some(&["INI", "ini"]),
+            "properties" => Some(&["Java Properties", "INI"]),
+            "env" => Some(&["DotENV", "INI", "Bash"]),
+            "tf" | "tfvars" | "hcl" => Some(&["Terraform", "hcl"]),
+            "mk" | "mak" => Some(&["Makefile", "makefile"]),
+            "dockerfile" => Some(&["Dockerfile", "dockerfile"]),
+            "diff" | "patch" => Some(&["Diff", "diff"]),
+            "mjs" | "cjs" => Some(&["JavaScript", "js"]),
+            "jsx" => Some(&["JavaScript (Babel)", "JavaScript"]),
+            "mts" | "cts" => Some(&["TypeScript", "ts"]),
+            "tsx" => Some(&["TypeScriptReact", "TypeScript"]),
+            "gql" | "graphql" => Some(&["GraphQL", "graphql"]),
+            "jinja" | "jinja2" | "j2" => Some(&["Jinja2", "HTML"]),
+            "hbs" | "handlebars" | "ejs" | "twig" | "erb" | "astro" => Some(&["HTML"]),
+            "psql" => Some(&["SQL", "sql"]),
+            "sh" | "bash" | "zsh" | "ksh" | "csh" | "tcsh" => Some(&["Bash", "sh"]),
+            "ps1" | "psm1" | "psd1" => Some(&["PowerShell", "ps1"]),
+            "bat" | "cmd" => Some(&["Batch File", "bat"]),
+            "pyi" | "pyw" => Some(&["Python", "py"]),
+            "h" | "hpp" | "hh" | "hxx" | "h++" | "inl" | "cc" | "cxx" | "c++" => {
+                Some(&["C++", "cpp"])
+            }
+            "m" => Some(&["Objective-C", "objc"]),
+            "mm" => Some(&["Objective-C++", "C++"]),
+            "csx" => Some(&["C#", "cs"]),
+            "fsi" | "fsx" => Some(&["F#", "fs"]),
+            "gemspec" | "rake" => Some(&["Ruby", "rb"]),
+            "phtml" => Some(&["PHP", "php"]),
+            "gradle" => Some(&["Groovy", "groovy"]),
+            "vert" | "frag" | "comp" => Some(&["GLSL", "glsl"]),
+            "proto" => Some(&["Protocol Buffer", "Protobuf", "proto"]),
+            "wat" | "wast" => Some(&["Lisp"]),
+            _ => None,
+        };
+        if let Some(candidates) = ext_candidates
+            && let Some(syntax) = find_first_syntax(candidates)
+        {
+            return Some(syntax);
+        }
+        if let Some(syntax) = registry().find(&lower)
+            && !syntax.name.eq_ignore_ascii_case("Plain Text")
+        {
+            return Some(syntax);
+        }
+    }
+
+    if let Some(first_line) = text.lines().next()
+        && let Some(syntax) = registry().syntax_set().find_syntax_by_first_line(first_line)
+        && !syntax.name.eq_ignore_ascii_case("Plain Text")
+    {
+        return Some(syntax);
+    }
+
+    None
+}
+
+/// Highlights a whole configuration or source-code document by resolving its
+/// path (filename rules, extension aliases, bundled `two-face` registry, and
+/// first-line shebang fallback). Returns a flat span list whose concatenated
+/// bytes reproduce `text` exactly (newline separators included). Returns
+/// `None` when the file exceeds size/line-length guardrails, has no matching
+/// grammar, or parsing fails — callers render plain text in the code font.
+pub fn highlight_source_document(text: &str, path: &Path) -> Option<Vec<HighlightedSpan>> {
+    if exceeds_whole_file_highlight_limits(text) {
+        return None;
+    }
+    let syntax = resolve_source_syntax(text, path)?;
+    let lines = syntect_highlight_with_syntax(text, syntax)?;
+    Some(flatten_highlighted_lines(text, lines))
+}
+
+/// Highlights a whole data/config document (`json` / `yaml` / `yml` / `toml`,
+/// matched case-insensitively by file extension) as one unit through the same
+/// grammar registry and scope classifier as fenced code blocks, so colors
+/// come from the same theme-mapped `HighlightKind` token classes. Returns a
+/// flat span list whose concatenated bytes reproduce `text` exactly
+/// (newline separators included) — the editor element turns spans into text
+/// runs by cumulative length. `None` when the extension has no data-language
+/// mapping, no grammar covers it, size limits are exceeded, or parsing fails;
+/// callers render plain text then.
+pub fn highlight_data_document(text: &str, extension: &str) -> Option<Vec<HighlightedSpan>> {
+    if exceeds_whole_file_highlight_limits(text) {
+        return None;
+    }
+    let language = data_document_language(extension)?;
+    let lines = syntect_highlight(text, language)?;
+    Some(flatten_highlighted_lines(text, lines))
 }
 
 /// The grammar-language identifier for a data-document file extension, or
@@ -790,5 +970,72 @@ mod tests {
             }
             assert_eq!(cumulative, text.len());
         }
+    }
+
+    #[test]
+    fn source_document_highlights_p0_configs_dotfiles_and_extensionless_files() {
+        let cases: &[(&str, &str)] = &[
+            ("Dockerfile", "FROM rust:1.80\n# build stage\nRUN cargo build\n"),
+            ("Dockerfile.prod", "FROM alpine:3.20\nENV APP_ENV=prod\n"),
+            ("Makefile", "build:\n\t# compile\n\tcargo build --release\n"),
+            (".env", "# secret config\nAPI_KEY=\"abc123\"\nPORT=8080\n"),
+            (".env.local", "DEBUG=true\nHOST=\"localhost\"\n"),
+            (".gitignore", "# build output\ntarget/\n*.log\n"),
+            ("config.xml", "<!-- comment -->\n<root attr=\"1\">hello</root>\n"),
+            ("settings.ini", "; comment\n[server]\nport = 8080\n"),
+            ("changes.diff", "@@ -1,2 +1,2 @@\n-old line\n+new line\n"),
+        ];
+        for (path, source) in cases {
+            let spans = highlight_source_document(source, Path::new(path))
+                .unwrap_or_else(|| panic!("{path} should resolve a bundled grammar"));
+            assert_eq!(joined_text(&spans), *source, "{path} spans rebuild source");
+            assert!(
+                span_kinds(&spans)
+                    .iter()
+                    .any(|kind| *kind != HighlightKind::Plain),
+                "{path} should classify at least one non-plain token"
+            );
+        }
+    }
+
+    #[test]
+    fn source_document_highlights_p1_code_and_shebang_fallback() {
+        let cases: &[(&str, &str)] = &[
+            ("src/main.rs", "fn main() {\n    let x: usize = 42;\n    println!(\"hi\");\n}\n"),
+            ("web/App.tsx", "export function App(): JSX.Element {\n  return <div className=\"ok\">1</div>;\n}\n"),
+            ("scripts/worker.py", "# worker\ndef run(n: int) -> bool:\n    return n > 0\n"),
+            ("index.html", "<!DOCTYPE html>\n<html><body><h1>Hi</h1></body></html>\n"),
+            ("styles.css", "/* theme */\nbody { color: #111; font-size: 14px; }\n"),
+            ("deploy.sh", "#!/usr/bin/env bash\nset -euo pipefail\necho \"done\"\n"),
+            ("query.sql", "-- select users\nSELECT id, name FROM users WHERE active = 1;\n"),
+            ("extensionless_script", "#!/usr/bin/env python3\ndef hi():\n    return \"ok\"\n"),
+        ];
+        for (path, source) in cases {
+            let spans = highlight_source_document(source, Path::new(path))
+                .unwrap_or_else(|| panic!("{path} should resolve a bundled grammar"));
+            assert_eq!(joined_text(&spans), *source, "{path} spans rebuild source");
+            assert!(
+                span_kinds(&spans)
+                    .iter()
+                    .any(|kind| *kind != HighlightKind::Plain),
+                "{path} should classify at least one non-plain token"
+            );
+        }
+    }
+
+    #[test]
+    fn source_document_skips_highlighting_above_size_or_line_limits() {
+        let oversized = "let x = 1;\n".repeat((MAX_WHOLE_FILE_HIGHLIGHT_BYTES / 10) + 16);
+        assert!(oversized.len() > MAX_WHOLE_FILE_HIGHLIGHT_BYTES);
+        assert!(
+            highlight_source_document(&oversized, Path::new("bundle.js")).is_none(),
+            "files larger than MAX_WHOLE_FILE_HIGHLIGHT_BYTES must degrade to plain text"
+        );
+
+        let minified_line = format!("const a = \"{}\";\n", "x".repeat(MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES + 64));
+        assert!(
+            highlight_source_document(&minified_line, Path::new("app.min.js")).is_none(),
+            "files with minified single lines above MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES must degrade to plain text"
+        );
     }
 }
