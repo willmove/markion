@@ -13,6 +13,7 @@ On 2026-12-08 (Asia/Shanghai) the maintainer instructed: “如果有未执行�
 - `cargo test --workspace` passed 2,538 tests across 54 result groups. Five tests were ignored, covering external Pandoc or PDF export, an external image, and the live GitHub updater endpoint.
 - The pinned MarkNice verifier checked 23 files at upstream revision `c009c1ec7e7c92f89afa5a32edcb126b5296bda7`. The example verifier checked 144 Markdown files across eight languages. Strict OpenSpec validation passed 130 items. The isolated acceptance run verified 160 fixture files with manifest SHA-256 `f2ea48d67f62b383cdc92dce5772fa379cbb495f0dd93dc050ccae3b303723aa`, and the working copies matched their baselines after the run.
 - [Candidate packaging](https://github.com/willmove/markion/actions/runs/47963680838) and the [candidate quality gate](https://github.com/willmove/markion/actions/runs/47963680649) passed on the candidate commit, including the four packaging jobs and AppImage startup.
+- The native callback replay of a release build was attempted after the workstation had locked and stopped at `native clipboard is empty` after four fixture observations. That is the symptom recorded for lock-screen runs on 2026-11-11. The attempt is not evidence for this release.
 
 ## Candidate Windows packages
 
@@ -21,7 +22,7 @@ On 2026-12-08 (Asia/Shanghai) the maintainer instructed: “如果有未执行�
 
 ## Native method
 
-A purpose-written harness sent every mouse and keyboard event through `SendInput`, the system input queue, to the foreground candidate window in an isolated profile. No event was posted to the window and no application callback was invoked. A burst ran only after four seconds without other input, the test window was minimized between bursts, and input that the harness did not inject discarded the step. All results below come from fresh instances with no detected foreign input. Three earlier instances were discarded and are not evidence: two received keys from a scan-code injection that the Chinese IME turned into compositions, and one kept the foreground between bursts.
+A purpose-written harness sent every mouse and keyboard event through `SendInput`, the system input queue, to the foreground candidate window in an isolated profile. No event was posted to the window and no application callback was invoked. A burst ran only after four seconds without other input, the test window was minimized between bursts, and input that the harness did not inject discarded the step. All results below come from fresh instances with no detected foreign input. Two earlier instances were discarded and are not evidence: both received keys from a scan-code injection that the Chinese IME turned into compositions, and one of them also kept the foreground between bursts.
 
 ## Issue checks
 
