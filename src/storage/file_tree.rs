@@ -37,9 +37,8 @@ pub fn is_markdown_path(path: &Path) -> bool {
 /// [`DocumentKind::Data`] so they bypass `pulldown-cmark` misrendering and
 /// receive bundled whole-file highlighting (CSV, Org Mode, reStructuredText,
 /// AsciiDoc) in the code font.
-const STRUCTURED_TEXT_EXTENSIONS: &[&str] = &[
-    "log", "csv", "tsv", "org", "rst", "adoc", "asciidoc",
-];
+const STRUCTURED_TEXT_EXTENSIONS: &[&str] =
+    &["log", "csv", "tsv", "org", "rst", "adoc", "asciidoc"];
 
 fn is_structured_text_path(path: &Path) -> bool {
     path.extension()
@@ -410,11 +409,7 @@ pub fn is_diagram_path(path: &Path) -> bool {
 /// case-insensitively) and is not already classified as Markdown, text,
 /// data/config, or diagram.
 pub fn is_code_path(path: &Path) -> bool {
-    if is_markdown_path(path)
-        || is_text_path(path)
-        || is_data_path(path)
-        || is_diagram_path(path)
-    {
+    if is_markdown_path(path) || is_text_path(path) || is_data_path(path) || is_diagram_path(path) {
         return false;
     }
     path.extension()
@@ -952,23 +947,26 @@ pub fn file_tree_watch_path_is_relevant(root: &Path, path: &Path, show_hidden: b
     };
     let components: Vec<_> = relative.components().collect();
     let last_index = components.len().saturating_sub(1);
-    !components.into_iter().enumerate().any(|(index, component)| {
-        let std::path::Component::Normal(name) = component else {
-            return false;
-        };
-        let name_str = name.to_str();
-        let is_hidden = !show_hidden && name_str.is_some_and(|name| name.starts_with('.'));
-        if is_hidden {
-            return true;
-        }
-        // A regular `.env` file at the leaf obeys `show_hidden`; non-leaf
-        // `.env/...` paths (Python virtualenv directories) and all other
-        // noise directory names remain always excluded.
-        if index == last_index && name_str == Some(".env") {
-            return false;
-        }
-        is_always_excluded(Path::new(name))
-    })
+    !components
+        .into_iter()
+        .enumerate()
+        .any(|(index, component)| {
+            let std::path::Component::Normal(name) = component else {
+                return false;
+            };
+            let name_str = name.to_str();
+            let is_hidden = !show_hidden && name_str.is_some_and(|name| name.starts_with('.'));
+            if is_hidden {
+                return true;
+            }
+            // A regular `.env` file at the leaf obeys `show_hidden`; non-leaf
+            // `.env/...` paths (Python virtualenv directories) and all other
+            // noise directory names remain always excluded.
+            if index == last_index && name_str == Some(".env") {
+                return false;
+            }
+            is_always_excluded(Path::new(name))
+        })
 }
 
 fn should_skip_file_tree_entry(
@@ -1760,7 +1758,10 @@ mod tests {
             "main.tf",
             "changes.patch",
         ] {
-            assert!(is_data_path(Path::new(path)), "{path} should count as data/config");
+            assert!(
+                is_data_path(Path::new(path)),
+                "{path} should count as data/config"
+            );
         }
 
         // Unknown extensionless name or directory path.
@@ -1854,7 +1855,14 @@ mod tests {
             assert!(document_kind_for_path(Some(Path::new(path))).bypasses_markdown_pipeline());
         }
 
-        for path in ["code.rs", "app.tsx", "main.py", "style.css", "run.sh", "q.sql"] {
+        for path in [
+            "code.rs",
+            "app.tsx",
+            "main.py",
+            "style.css",
+            "run.sh",
+            "q.sql",
+        ] {
             assert_eq!(
                 document_kind_for_path(Some(Path::new(path))),
                 DocumentKind::Code,

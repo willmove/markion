@@ -683,10 +683,7 @@ fn exceeds_whole_file_highlight_limits(text: &str) -> bool {
             .any(|line| line.len() > MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES)
 }
 
-fn flatten_highlighted_lines(
-    text: &str,
-    lines: Vec<Vec<HighlightedSpan>>,
-) -> Vec<HighlightedSpan> {
+fn flatten_highlighted_lines(text: &str, lines: Vec<Vec<HighlightedSpan>>) -> Vec<HighlightedSpan> {
     let mut spans: Vec<HighlightedSpan> = Vec::new();
     let mut cursor = 0usize;
     for line_spans in lines {
@@ -731,8 +728,9 @@ fn resolve_source_syntax(text: &str, path: &Path) -> Option<&'static SyntaxRefer
     if let Some(name) = path.file_name().and_then(|name| name.to_str()) {
         let lower = name.to_ascii_lowercase();
         let filename_candidates: Option<&[&str]> = match lower.as_str() {
-            ".gitignore" | ".dockerignore" | ".npmignore" | ".prettierignore"
-            | ".eslintignore" => Some(&["Git Ignore", "gitignore"]),
+            ".gitignore" | ".dockerignore" | ".npmignore" | ".prettierignore" | ".eslintignore" => {
+                Some(&["Git Ignore", "gitignore"])
+            }
             ".gitattributes" => Some(&["Git Attributes", "gitattributes"]),
             ".gitmodules" | ".gitconfig" => Some(&["Git Config", "gitconfig", "INI"]),
             ".env" => Some(&["DotENV", "env", "INI", "Bash"]),
@@ -777,10 +775,10 @@ fn resolve_source_syntax(text: &str, path: &Path) -> Option<&'static SyntaxRefer
             "jsonc" | "json5" => Some(&["JavaScript", "JSON"]),
             "yaml" | "yml" => Some(&["YAML", "yaml"]),
             "toml" => Some(&["TOML", "toml"]),
-            "xml" | "xsd" | "xsl" | "xslt" | "plist" | "csproj" | "fsproj" | "vbproj"
-            | "props" | "targets" | "xhtml" => Some(&["XML", "xml"]),
-            "ini" | "cfg" | "conf" | "config" | "editorconfig" | "service" | "socket"
-            | "timer" | "desktop" | "reg" => Some(&["INI", "ini"]),
+            "xml" | "xsd" | "xsl" | "xslt" | "plist" | "csproj" | "fsproj" | "vbproj" | "props"
+            | "targets" | "xhtml" => Some(&["XML", "xml"]),
+            "ini" | "cfg" | "conf" | "config" | "editorconfig" | "service" | "socket" | "timer"
+            | "desktop" | "reg" => Some(&["INI", "ini"]),
             "properties" => Some(&["Java Properties", "INI"]),
             "env" => Some(&["DotENV", "INI", "Bash"]),
             "tf" | "tfvars" | "hcl" => Some(&["Terraform", "hcl"]),
@@ -836,7 +834,9 @@ fn resolve_source_syntax(text: &str, path: &Path) -> Option<&'static SyntaxRefer
     }
 
     if let Some(first_line) = text.lines().next()
-        && let Some(syntax) = registry().syntax_set().find_syntax_by_first_line(first_line)
+        && let Some(syntax) = registry()
+            .syntax_set()
+            .find_syntax_by_first_line(first_line)
         && !syntax.name.eq_ignore_ascii_case("Plain Text")
     {
         return Some(syntax);
@@ -872,7 +872,9 @@ fn highlight_mermaid_line(line: &str) -> Vec<HighlightedSpan> {
             push_highlight_span(&mut spans, &line[index..end], HighlightKind::String);
             index = end;
         } else if ch.is_ascii_digit() {
-            let end = consume_while(line, index, |c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'));
+            let end = consume_while(line, index, |c| {
+                c.is_ascii_alphanumeric() || matches!(c, '_' | '.')
+            });
             push_highlight_span(&mut spans, &line[index..end], HighlightKind::Number);
             index = end;
         } else if ch == '_' || ch.is_ascii_alphabetic() {
@@ -1112,13 +1114,19 @@ mod tests {
     #[test]
     fn source_document_highlights_p0_configs_dotfiles_and_extensionless_files() {
         let cases: &[(&str, &str)] = &[
-            ("Dockerfile", "FROM rust:1.80\n# build stage\nRUN cargo build\n"),
+            (
+                "Dockerfile",
+                "FROM rust:1.80\n# build stage\nRUN cargo build\n",
+            ),
             ("Dockerfile.prod", "FROM alpine:3.20\nENV APP_ENV=prod\n"),
             ("Makefile", "build:\n\t# compile\n\tcargo build --release\n"),
             (".env", "# secret config\nAPI_KEY=\"abc123\"\nPORT=8080\n"),
             (".env.local", "DEBUG=true\nHOST=\"localhost\"\n"),
             (".gitignore", "# build output\ntarget/\n*.log\n"),
-            ("config.xml", "<!-- comment -->\n<root attr=\"1\">hello</root>\n"),
+            (
+                "config.xml",
+                "<!-- comment -->\n<root attr=\"1\">hello</root>\n",
+            ),
             ("settings.ini", "; comment\n[server]\nport = 8080\n"),
             ("changes.diff", "@@ -1,2 +1,2 @@\n-old line\n+new line\n"),
         ];
@@ -1138,14 +1146,38 @@ mod tests {
     #[test]
     fn source_document_highlights_p1_code_and_shebang_fallback() {
         let cases: &[(&str, &str)] = &[
-            ("src/main.rs", "fn main() {\n    let x: usize = 42;\n    println!(\"hi\");\n}\n"),
-            ("web/App.tsx", "export function App(): JSX.Element {\n  return <div className=\"ok\">1</div>;\n}\n"),
-            ("scripts/worker.py", "# worker\ndef run(n: int) -> bool:\n    return n > 0\n"),
-            ("index.html", "<!DOCTYPE html>\n<html><body><h1>Hi</h1></body></html>\n"),
-            ("styles.css", "/* theme */\nbody { color: #111; font-size: 14px; }\n"),
-            ("deploy.sh", "#!/usr/bin/env bash\nset -euo pipefail\necho \"done\"\n"),
-            ("query.sql", "-- select users\nSELECT id, name FROM users WHERE active = 1;\n"),
-            ("extensionless_script", "#!/usr/bin/env python3\ndef hi():\n    return \"ok\"\n"),
+            (
+                "src/main.rs",
+                "fn main() {\n    let x: usize = 42;\n    println!(\"hi\");\n}\n",
+            ),
+            (
+                "web/App.tsx",
+                "export function App(): JSX.Element {\n  return <div className=\"ok\">1</div>;\n}\n",
+            ),
+            (
+                "scripts/worker.py",
+                "# worker\ndef run(n: int) -> bool:\n    return n > 0\n",
+            ),
+            (
+                "index.html",
+                "<!DOCTYPE html>\n<html><body><h1>Hi</h1></body></html>\n",
+            ),
+            (
+                "styles.css",
+                "/* theme */\nbody { color: #111; font-size: 14px; }\n",
+            ),
+            (
+                "deploy.sh",
+                "#!/usr/bin/env bash\nset -euo pipefail\necho \"done\"\n",
+            ),
+            (
+                "query.sql",
+                "-- select users\nSELECT id, name FROM users WHERE active = 1;\n",
+            ),
+            (
+                "extensionless_script",
+                "#!/usr/bin/env python3\ndef hi():\n    return \"ok\"\n",
+            ),
         ];
         for (path, source) in cases {
             let spans = highlight_source_document(source, Path::new(path))
@@ -1169,7 +1201,10 @@ mod tests {
             "files larger than MAX_WHOLE_FILE_HIGHLIGHT_BYTES must degrade to plain text"
         );
 
-        let minified_line = format!("const a = \"{}\";\n", "x".repeat(MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES + 64));
+        let minified_line = format!(
+            "const a = \"{}\";\n",
+            "x".repeat(MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES + 64)
+        );
         assert!(
             highlight_source_document(&minified_line, Path::new("app.min.js")).is_none(),
             "files with minified single lines above MAX_WHOLE_FILE_HIGHLIGHT_LINE_BYTES must degrade to plain text"
@@ -1184,11 +1219,23 @@ mod tests {
             ("guide.rst", "Title\n=====\n\n.. note:: Hello\n"),
             ("manual.adoc", "= Guide\n// comment\n*bold*\n"),
             ("paper.tex", "% comment\n\\section{Intro}\n\\textbf{Hi}\n"),
-            ("refs.bib", "@article{key2026,\n  title = \"Markion\",\n  year = 2026\n}\n"),
+            (
+                "refs.bib",
+                "@article{key2026,\n  title = \"Markion\",\n  year = 2026\n}\n",
+            ),
             ("report.typ", "// comment\n= Heading\n#let x = 42\n"),
-            ("graph.dot", "digraph G {\n  // edge\n  a -> b [label=\"go\"];\n}\n"),
-            ("flow.mmd", "%% Architecture\nflowchart LR\n  A[\"Client\"] --> B[\"Server\"]\n"),
-            ("seq.mermaid", "sequenceDiagram\n  participant A\n  A->>B: \"ping\"\n"),
+            (
+                "graph.dot",
+                "digraph G {\n  // edge\n  a -> b [label=\"go\"];\n}\n",
+            ),
+            (
+                "flow.mmd",
+                "%% Architecture\nflowchart LR\n  A[\"Client\"] --> B[\"Server\"]\n",
+            ),
+            (
+                "seq.mermaid",
+                "sequenceDiagram\n  participant A\n  A->>B: \"ping\"\n",
+            ),
         ];
         for (path, source) in cases {
             let spans = highlight_source_document(source, Path::new(path))

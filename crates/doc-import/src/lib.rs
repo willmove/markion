@@ -154,9 +154,12 @@ mod tests {
             <a href=\"https://example.com\">links</a>.</p>\
             <ul><li>First</li><li>Second</li></ul></body></html>";
 
-        let doc =
-            import_document_bytes(ImportFormat::Html, html.as_bytes(), DocImportLimits::default())
-                .unwrap();
+        let doc = import_document_bytes(
+            ImportFormat::Html,
+            html.as_bytes(),
+            DocImportLimits::default(),
+        )
+        .unwrap();
 
         assert_eq!(doc.title.as_deref(), Some("Spec & Guide"));
         assert!(doc.markdown.contains("# Welcome"));
@@ -232,8 +235,8 @@ mod tests {
             ("meta.xml", meta_xml.as_bytes()),
         ]);
 
-        let doc = import_document_bytes(ImportFormat::Odt, &odt, DocImportLimits::default())
-            .unwrap();
+        let doc =
+            import_document_bytes(ImportFormat::Odt, &odt, DocImportLimits::default()).unwrap();
 
         assert_eq!(doc.title.as_deref(), Some("Quarterly Spec"));
         assert!(doc.markdown.contains("# Project Notes"));
@@ -243,7 +246,10 @@ mod tests {
         assert!(doc.markdown.contains("1. Step one"));
         assert!(doc.markdown.contains("  - *Nested detail*"));
         assert!(doc.markdown.contains("2. Step two"));
-        assert!(doc.markdown.contains("| Format | Status |\n| --- | --- |\n| ODT | Ready |"));
+        assert!(
+            doc.markdown
+                .contains("| Format | Status |\n| --- | --- |\n| ODT | Ready |")
+        );
     }
 
     #[test]
@@ -285,8 +291,8 @@ mod tests {
             ("OEBPS/Text/chapter2.xhtml", ch2.as_bytes()),
         ]);
 
-        let doc = import_document_bytes(ImportFormat::Epub, &epub, DocImportLimits::default())
-            .unwrap();
+        let doc =
+            import_document_bytes(ImportFormat::Epub, &epub, DocImportLimits::default()).unwrap();
 
         assert_eq!(doc.title.as_deref(), Some("Handbook"));
         assert!(!doc.markdown.contains("TOC"));
@@ -349,8 +355,8 @@ mod tests {
   </office:text></office:body>
 </office:document-content>"#;
         let odt = build_zip(&[("content.xml", odt_xml.as_bytes())]);
-        let doc = import_document_bytes(ImportFormat::Odt, &odt, DocImportLimits::default())
-            .unwrap();
+        let doc =
+            import_document_bytes(ImportFormat::Odt, &odt, DocImportLimits::default()).unwrap();
         assert_eq!(doc.markdown, "Safe label");
 
         let container = r#"<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book/opf/content.opf"/></rootfiles></container>"#;

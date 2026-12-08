@@ -427,10 +427,7 @@ mod tests {
             preserve.normalize_path("backup.toml"),
             PathBuf::from("backup.toml")
         );
-        assert_eq!(
-            preserve.normalize_path("copy.rs"),
-            PathBuf::from("copy.rs")
-        );
+        assert_eq!(preserve.normalize_path("copy.rs"), PathBuf::from("copy.rs"));
         assert_eq!(
             preserve.normalize_path("Dockerfile"),
             PathBuf::from("Dockerfile")

@@ -431,9 +431,8 @@ pub fn check_path_state(
             refreshed: Some(current),
         }
     } else {
-        let reload = read_for_reload.then(|| {
-            decode_utf8_text_bytes(bytes).map(|text| (text, current))
-        });
+        let reload =
+            read_for_reload.then(|| decode_utf8_text_bytes(bytes).map(|text| (text, current)));
         ExternalCheckOutcome::Modified { reload }
     }
 }

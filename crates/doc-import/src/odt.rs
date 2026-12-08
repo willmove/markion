@@ -191,9 +191,7 @@ fn parse_text_properties(node: Node<'_, '_>) -> InlineStyle {
             "font-weight" | "font-weight-asian" | "font-weight-complex" => {
                 let value = attr.value().trim();
                 if value.eq_ignore_ascii_case("bold")
-                    || value
-                        .parse::<u16>()
-                        .is_ok_and(|numeric| numeric >= 600)
+                    || value.parse::<u16>().is_ok_and(|numeric| numeric >= 600)
                 {
                     style.bold = true;
                 }
@@ -314,7 +312,10 @@ fn collect_list(
         };
 
         let mut first_line_emitted = false;
-        for item_child in child.children().filter(|item_child| item_child.is_element()) {
+        for item_child in child
+            .children()
+            .filter(|item_child| item_child.is_element())
+        {
             match item_child.tag_name().name() {
                 "p" | "h" => {
                     let para_style = styles.style_for(attr_local(item_child, "style-name"));
@@ -361,10 +362,7 @@ fn render_table(table_node: Node<'_, '_>, styles: &StyleTable) -> Option<String>
 
     let mut lines = Vec::with_capacity(rows.len() + 1);
     let format_row = |cells: &[String]| -> String {
-        let escaped: Vec<String> = cells
-            .iter()
-            .map(|cell| cell.replace('|', "\\|"))
-            .collect();
+        let escaped: Vec<String> = cells.iter().map(|cell| cell.replace('|', "\\|")).collect();
         format!("| {} |", escaped.join(" | "))
     };
 

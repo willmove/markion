@@ -22,11 +22,7 @@ impl MarkionApp {
         self.start_document_import(cx, async move { picker.await.into_iter().collect() });
     }
 
-    pub(super) fn import_dropped_documents(
-        &mut self,
-        paths: Vec<PathBuf>,
-        cx: &mut Context<Self>,
-    ) {
+    pub(super) fn import_dropped_documents(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
         self.active_menu = None;
         self.start_document_import(cx, std::future::ready(paths));
     }

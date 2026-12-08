@@ -20256,7 +20256,11 @@ fn p0_and_p1_config_and_code_files_open_highlight_and_toggle_in_tree(cx: &mut Te
     fs::write(&dotenv, "# env\nPORT=8080\n").unwrap();
     fs::write(&xml, "<root attr=\"1\">ok</root>\n").unwrap();
     fs::write(&rust, "fn main() {\n    let count = 42;\n}\n").unwrap();
-    fs::write(&tsx, "export const App = () => <div className=\"ok\">1</div>;\n").unwrap();
+    fs::write(
+        &tsx,
+        "export const App = () => <div className=\"ok\">1</div>;\n",
+    )
+    .unwrap();
 
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     app.update(cx, |app, cx| {
@@ -20297,7 +20301,11 @@ fn p0_and_p1_config_and_code_files_open_highlight_and_toggle_in_tree(cx: &mut Te
             assert_eq!(app.rendered_view_mode(), ViewMode::Edit);
             assert_eq!(app.view_mode, ViewMode::Split);
             let spans = app.active_tab().data_highlight_spans();
-            assert!(!spans.is_empty(), "{} should produce highlight spans", path.display());
+            assert!(
+                !spans.is_empty(),
+                "{} should produce highlight spans",
+                path.display()
+            );
             let joined: String = spans.iter().map(|s| s.text.as_str()).collect();
             assert_eq!(joined, app.active_tab().document.text());
         }
@@ -20396,7 +20404,11 @@ fn p2_mermaid_diagram_live_preview_and_writing_formats_route_cleanly(cx: &mut Te
 
             // Mermaid source highlighting produces non-empty spans covering exact text
             let spans = app.active_tab().data_highlight_spans();
-            assert!(spans.iter().any(|s| s.kind != markion::HighlightKind::Plain));
+            assert!(
+                spans
+                    .iter()
+                    .any(|s| s.kind != markion::HighlightKind::Plain)
+            );
             let joined: String = spans.iter().map(|s| s.text.as_str()).collect();
             assert_eq!(joined, app.active_tab().document.text());
 

@@ -1018,8 +1018,7 @@ pub(super) struct DocumentTabState {
     /// files (`DocumentKind::Diagram`), cached per document version so Split
     /// Preview and Read reuse the same `Arc` across frames without parsing
     /// Markdown or reallocating on every repaint.
-    pub(super) diagram_preview_cache:
-        RefCell<Option<(u64, std::sync::Arc<Vec<PreviewBlock>>)>>,
+    pub(super) diagram_preview_cache: RefCell<Option<(u64, std::sync::Arc<Vec<PreviewBlock>>)>>,
     /// Byte offset of each logical line start, cached per document version:
     /// prepaint needs the table every frame and rebuilding it is an
     /// O(document) `match_indices` scan.
