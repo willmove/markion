@@ -121,15 +121,17 @@ impl Render for MarkionApp {
                 {
                     let list = self.active_tab().visual_list.clone();
                     let caret = self.active_tab().visual_caret_bounds;
-                    let visible_table = matches!(blocks[index].kind, VisualBlockKind::Table { .. })
-                        && list.bounds_for_item(index).is_some_and(|bounds| {
-                            let viewport = list.viewport_bounds();
-                            bounds.bottom() > viewport.top() && bounds.top() < viewport.bottom()
-                        });
-                    if visible_table_remeasure || visible_table {
-                        // A table is one list item. Even a fully visible cell
-                        // can belong to a table taller than the viewport.
-                        // Use the newly painted caret for cell-level follow.
+                    let viewport = list.viewport_bounds();
+                    let is_table = matches!(blocks[index].kind, VisualBlockKind::Table { .. });
+                    let follow_after_paint = list.bounds_for_item(index).is_some_and(|bounds| {
+                        bounds.intersects(&viewport)
+                            && (is_table
+                                || (caret.is_none()
+                                    && visual_caret_pixel_delta(viewport, bounds, inset).is_some()))
+                    });
+                    if visible_table_remeasure || follow_after_paint {
+                        // A visible row can belong to a clipped list item.
+                        // Let the freshly painted caret decide how far to scroll.
                         self.active_tab_mut().visual_caret_bounds = None;
                     } else {
                         apply_visual_caret_reveal(&list, index, caret, inset);

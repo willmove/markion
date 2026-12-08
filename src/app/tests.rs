@@ -18909,6 +18909,109 @@ fn visual_typewriter_centers_far_caret_and_keeps_manual_scroll(cx: &mut TestAppC
 }
 
 #[gpui::test]
+fn visual_edit_tall_content_click_and_drag_preserve_viewport(cx: &mut TestAppContext) {
+    let code = (0..100)
+        .map(|row| format!("Code row {row:03} contains some editable text.\n"))
+        .collect::<String>();
+    let code = format!("```text\n{code}```\n\nAfter the code.");
+    let prose = format!(
+        "{}\n\nAfter the paragraph.",
+        "Ordinary words wrap across many rendered lines. ".repeat(100)
+    );
+    for (kind, source) in [("code", code), ("prose", prose)] {
+        for typewriter in [false, true] {
+            let (app, cx) = cx.add_window_view(|_, cx| {
+                let mut app = MarkionApp::new(cx);
+                app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+                app.view_mode = ViewMode::VisualEdit;
+                app.typewriter_mode = typewriter;
+                app
+            });
+            cx.simulate_resize(size(px(640.), px(480.)));
+            cx.update(|window, cx| {
+                window.focus(&app.read(cx).focus_handle);
+                window.activate_window();
+            });
+            app.update(cx, |app, cx| app.move_to(12, cx));
+            cx.run_until_parked();
+            app.update(cx, |app, cx| {
+                let tab = app.active_tab_mut();
+                tab.clear_typewriter_recenter();
+                tab.visual_cursor_reveal_pending = false;
+                tab.visual_caret_follow_frames = 0;
+                // Use geometry from the scrolled frame to pick the test positions.
+                tab.visual_navigation_snapshots.clear();
+                tab.visual_list.scroll_to(gpui::ListOffset {
+                    item_ix: 0,
+                    offset_in_item: px(96.),
+                });
+                cx.notify();
+            });
+            cx.run_until_parked();
+
+            let (scroll_top, (start, start_point), (end, end_point), version, blocks) = app
+                .read_with(cx, |app, _| {
+                    let tab = app.active_tab();
+                    let viewport = tab.visual_list.viewport_bounds();
+                    let item = tab.visual_list.bounds_for_item(0).unwrap();
+                    assert!(item.size.height > viewport.size.height);
+                    let inset = px(app.typography_metrics().preview_row_line_height) * 2.;
+                    let mut targets =
+                        tab.visual_navigation_snapshots[&0]
+                            .lines
+                            .iter()
+                            .filter_map(|line| {
+                                let window = line.windows.first()?;
+                                let index = window.start_display + 1;
+                                let position = window.layout.position_for_index(index)?;
+                                let y = position.y + window.layout.line_height() * 0.5;
+                                (y > viewport.top() + inset && y < viewport.bottom() - inset).then(
+                                    || {
+                                        let source = window.projection.boundary_candidates(index);
+                                        (source.downstream_source, point(position.x + px(0.25), y))
+                                    },
+                                )
+                            });
+                    let start = targets.next().expect("first visible text row");
+                    let end = targets.last().expect("another visible text row");
+                    assert!(start.0 < end.0 && start.1.y < end.1.y);
+                    (
+                        tab.visual_list.logical_scroll_top(),
+                        start,
+                        end,
+                        tab.document.version(),
+                        tab.document.visual_blocks_shared(),
+                    )
+                });
+            let assert_selection = |cx: &mut VisualTestContext, phase, expected| {
+                cx.run_until_parked();
+                app.read_with(cx, |app, _| {
+                    let tab = app.active_tab();
+                    let top = tab.visual_list.logical_scroll_top();
+                    assert_eq!(
+                        (top.item_ix, top.offset_in_item),
+                        (scroll_top.item_ix, scroll_top.offset_in_item),
+                        "{kind}, typewriter {typewriter}, {phase}"
+                    );
+                    assert_eq!(tab.selected_range, expected, "{kind}, {phase}");
+                    assert_eq!(tab.document.version(), version);
+                    assert!(Arc::ptr_eq(&tab.document.visual_blocks_shared(), &blocks));
+                });
+            };
+
+            cx.simulate_click(end_point, Modifiers::none());
+            assert_selection(cx, "click", end..end);
+            cx.simulate_mouse_down(start_point, MouseButton::Left, Modifiers::none());
+            assert_selection(cx, "press", start..start);
+            cx.simulate_mouse_move(end_point, MouseButton::Left, Modifiers::none());
+            assert_selection(cx, "drag", start..end);
+            cx.simulate_mouse_up(end_point, MouseButton::Left, Modifiers::none());
+            assert_selection(cx, "release", start..end);
+        }
+    }
+}
+
+#[gpui::test]
 fn visual_typewriter_mouse_selection_preserves_viewport_until_typing(cx: &mut TestAppContext) {
     let source = visual_edit_paragraph_source(24);
     let centered_offset = source.find("Paragraph 10").unwrap();
