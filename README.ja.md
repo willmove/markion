@@ -22,27 +22,27 @@
 
 | ⚡ Rust + GPUIのネイティブ高速動作 | ✍️ 本格ビジュアル編集と4モード切替 | 📁 ローカル完結、標準Markdownそのまま |
 | --- | --- | --- |
-| ElectronやWebViewを使わないGPUアクセラレーション対応のネイティブアプリ。局所インクリメンタル更新により、100 KiB文書で**編集P50 0.64 ms**、**1 MiB**の長文でも軽快に動作します。 | 表、コードブロック、LaTeX数式、Mermaid図、タスクリスト、`/`コマンドやブロックメニューをレンダリング画面上で直接編集。ソース・分割プレビュー・閲覧へカーソル位置や取り消し履歴を保ったまま即座に切り替えられます。 | 通常のローカル`.md`ファイルのまま保存され、アカウントやロックインは不要。ファイルツリーと独立した幅調整可能な右側**アウトライン**に加え、プレーンテキスト・JSON・YAML・TOMLやアプリ内**サンプルとテンプレート**ギャラリーも備えています。 |
+| ElectronやWebViewを使わないGPUアクセラレーション対応のネイティブアプリ。局所インクリメンタル更新により、100 KiB文書で**編集P50 0.64 ms**、**1 MiB**の長文でも軽快に動作します。 | 表、コードブロック、LaTeX数式、Mermaid図、タスクリスト、`/`コマンドやブロックメニューをレンダリング画面上で直接編集。ソース・分割プレビュー・閲覧へカーソル位置や取り消し履歴を保ったまま即座に切り替えられます。 | 通常のローカル`.md`ファイルのまま保存され、アカウントやロックインは不要。ファイルツリーと独立した幅調整可能な右側**アウトライン**に加え、プレーンテキスト・設定ファイル・JSON/YAML/TOML・ソースコードやアプリ内**サンプルとテンプレート**ギャラリーも備えています。 |
 
-| 📄 Word取り込み＆単体で多形式書き出し | 🎨 集中と読みやすさのための細部設計 | 🔒 プライバシー重視の任意拡張 |
+| 📄 Word・HTML・ODT・EPUB取り込み＆単体で多形式書き出し | 🎨 集中と読みやすさのための細部設計 | 🔒 プライバシー重視の任意拡張 |
 | --- | --- | --- |
-| ローカル`.docx`を見出し・リスト・表・書式・Word数式（LaTeX変換）ごと取り込み。外部変換器なしで**PDF、Word（DOCX）、HTML、LaTeX、PNG/JPEG**へ直接書き出せ、WeChat向けローカル**MarkNice**ワークスペースも内蔵。 | 内蔵・カスタムテーマ、**設定 → 外観**での表示面別フォント・行間・段落間隔、集中・タイプライターモード、カスタムショートカット、**8言語UI**に対応。 | 履歴表示と競合解決を備えたGit**バックアップと同期**、および自身のAPIキーやローカルモデルを使う**AI Agent**（**初期状態で無効**）を必要なときだけ有効化できます。 |
+| ローカル`.docx`を見出し・リスト・表・書式・Word数式（LaTeX変換）ごと取り込み、`.html`・`.odt`・`.epub`文書はMarkdown下書きとして読み込みます。外部変換器なしで**PDF、Word（DOCX）、HTML、LaTeX、PNG/JPEG**へ直接書き出せ、WeChat向けローカル**MarkNice**ワークスペースも内蔵。 | 内蔵・カスタムテーマ、**設定 → 外観**での表示面別フォント・行間・段落間隔、集中・タイプライターモード、カスタムショートカット、**8言語UI**に対応。 | 履歴表示と競合解決を備えたGit**バックアップと同期**、および自身のAPIキーやローカルモデルを使う**AI Agent**（**初期状態で無効**）を必要なときだけ有効化できます。 |
 
 <a id="install"></a>
 
 ## ダウンロードして書き始める
 
-| 環境 | v0.7.3のダウンロード |
+| 環境 | v0.7.4のダウンロード |
 | --- | --- |
-| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
 
 [全リリースと検証情報](https://github.com/willmove/markion/releases)
 
 - **Windows：**インストーラーを実行、またはZIPを展開します。Authenticode署名は未対応のため、SmartScreenで**詳細情報 → 実行**が必要な場合があります。
 - **macOS：**お使いのMacに合ったApple SiliconまたはIntel用のDMGを開き、Markionを「アプリケーション」へドラッグしてダブルクリックします。どちらのDMGもDeveloper IDで署名済みかつAppleの公証を受けています。[初回起動](docs/user-guide.md#install)。
-- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
+- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
 
 Markdownファイルかフォルダーを開くだけで始められ、アプリ内の**ヘルプ → サンプルとテンプレート**からすぐに試すこともできます。ディスク上の同梱フォルダーを直接編集する場合は、**画像を含むexamplesフォルダー全体をコピーしてから編集してください**。[入門とテンプレート](assets/examples/README.md)。
 
@@ -63,7 +63,7 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 | 下書きから完成まで | できること |
 | --- | --- |
 | **技術・学術文書** | 列幅均等化やマトリクス貼り付け対応のGFM表、任意折りたたみ・整形対応のコード強調、LaTeX数式、Mermaid図、脚注、コールアウト、移動できるアウトライン。 |
-| **既存の文書を取り込む** | ローカルDOCX取り込み（構造・書式・数式を保持）と、Word・Google Docs・Webのリッチテキスト貼り付け。[Word取り込み](docs/word-import.md) |
+| **既存の文書を取り込む** | ローカルDOCX取り込み（構造・書式・数式を保持）、HTML/ODT/EPUBのMarkdown下書き取り込み、Word・Google Docs・Webのリッチテキスト貼り付け。[Word取り込み](docs/word-import.md) |
 | **書き出しと公開** | Markdown、装飾付き/プレーンHTML、LaTeX、DOCX、PDF、PNG/JPEG、WeChat用のローカルMarkNiceワークスペース。[公開ガイド](docs/marknice-workspace.md) |
 | **画像とリソース** | 貼り付け、ドロップ、ローカル整理/コピー/ダウンロード、PicGoや独自コマンドによるアップロード。[画像ガイド](docs/image-handling.md) |
 | **好みに合わせる** | **設定 → 外観**でテーマ、表示面ごとのフォント・行間・段落間隔やコードブロックを設定。集中・タイプライターモード、独自ショートカットも。 |
@@ -95,15 +95,15 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 
 ## 最近の更新
 
-最新公開バージョン **v0.7.3** の主な変更点：
+最新公開バージョン **v0.7.4** の主な変更点：
 
 | 注目ポイント | 書きやすくなる変化 |
 | --- | --- |
-| **システムの外観に追従** | ライトモードでは Paper、ダークモードでは Ink を使用し、設定をオフにすると手動で選んだテーマに戻ります。 |
-| **選択とスクロールを安定化** | タイプライターモードを有効にしたビジュアル編集で、表示中のテキストをドラッグ選択しても表示位置がずれません。閲覧とビジュアル編集のスクロールバーは長い文書の末尾まで移動できます。 |
-| **図表とプレビューを改善** | 大きな Mermaid 図をラスターキャッシュの上限内で描画し、メモリ使用量のピークを抑えます。プレビューはより多くの画像形式に対応し、引用内のコードや数式は引用書式を保持します。ビジュアル編集ではリストの続きにある画像も表示します。 |
+| **設定ファイルとコードをそのまま開く** | `.env`、`.gitignore`、Dockerfile、Makefile、XML、YAML、JSONのほか、Python・Rust・TypeScript・シェルなどのソースファイルをシンタックスハイライト付きで開けます。**コードファイルを表示**（ファイルパネルの切り替えまたは**設定 → 一般**）でコードファイルを一覧表示し、名前を付けて保存では元の拡張子を維持します。 |
+| **より多くの執筆形式とMermaidのライブプレビュー** | `.mdx`と`.qmd`はMarkdownとして編集し、LaTeX・Typst・BibTeX・Graphvizのソースはハイライト付きで開きます。`.mmd`/`.mermaid`ファイルはソースの横にレンダリング済みの図を表示します。 |
+| **HTML・ODT・EPUBの取り込みと、より安定した編集** | **ファイル → 文書をインポート（.html / .odt / .epub）…**を選ぶか、`.odt`/`.epub`ファイルをウィンドウにドロップするとMarkdownの下書きとして開きます。ウィンドウより高いコードブロックや段落の中でクリックやドラッグ選択をしても表示位置が動かなくなり、更新ダイアログはテーマに従って切れずに表示されます。 |
 
-[v0.7.3 リリースノート](docs/release-notes/release-notes-v0.7.3.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
+[v0.7.4 リリースノート](docs/release-notes/release-notes-v0.7.4.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
 
 ## ビルドと貢献
 

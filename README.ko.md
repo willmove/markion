@@ -29,27 +29,27 @@
 
 | ⚡ Rust + GPUI 네이티브 속도 | ✍️ 진짜 시각 편집, 4가지 모드 즉시 전환 | 📁 로컬 우선, 표준 Markdown 그대로 |
 | --- | --- | --- |
-| Electron이나 WebView 부담 없는 GPU 가속 네이티브 앱입니다. 영역 단위 증분 갱신으로 100 KiB 문서 **편집 P50 0.64 ms**, **1 MiB** 대용량 문서에서도 쾌적하게 반응합니다. | 렌더링된 화면에서 표, 코드 블록, LaTeX 수식, Mermaid 다이어그램, 할 일 목록, `/` 명령과 블록 메뉴를 바로 편집하고, 커서·선택·실행 취소 기록을 유지한 채 소스·분할 미리보기·읽기 모드로 즉시 전환합니다. | 계정이나 종속 없이 일반 로컬 `.md` 파일로 저장됩니다. 왼쪽 파일 트리와 독립적인 크기 조절 가능 오른쪽 **개요**, 일반 텍스트·JSON·YAML·TOML 편집, 앱 내 **예제 및 템플릿** 갤러리를 제공합니다. |
+| Electron이나 WebView 부담 없는 GPU 가속 네이티브 앱입니다. 영역 단위 증분 갱신으로 100 KiB 문서 **편집 P50 0.64 ms**, **1 MiB** 대용량 문서에서도 쾌적하게 반응합니다. | 렌더링된 화면에서 표, 코드 블록, LaTeX 수식, Mermaid 다이어그램, 할 일 목록, `/` 명령과 블록 메뉴를 바로 편집하고, 커서·선택·실행 취소 기록을 유지한 채 소스·분할 미리보기·읽기 모드로 즉시 전환합니다. | 계정이나 종속 없이 일반 로컬 `.md` 파일로 저장됩니다. 왼쪽 파일 트리와 독립적인 크기 조절 가능 오른쪽 **개요**, 일반 텍스트·설정 파일·JSON/YAML/TOML·소스 코드 편집, 앱 내 **예제 및 템플릿** 갤러리를 제공합니다. |
 
-| 📄 학술 Word 가져오기 & 내장 다중 내보내기 | 🎨 집중과 편안함을 위한 세심한 구성 | 🔒 프라이버시 우선 선택 확장 |
+| 📄 학술 Word·HTML·ODT·EPUB 가져오기 & 내장 다중 내보내기 | 🎨 집중과 편안함을 위한 세심한 구성 | 🔒 프라이버시 우선 선택 확장 |
 | --- | --- | --- |
-| 로컬 `.docx`의 제목 책갈피, 목록, 표, 서식과 Word 수식(LaTeX 변환)을 유지해 가져옵니다. 외부 변환기 없이 **PDF, Word(DOCX), HTML, LaTeX, PNG/JPEG**로 직접 내보내고 WeChat용 로컬 **MarkNice** 작업 공간도 지원합니다. | 내장·사용자 정의 테마, **환경 설정 → 모양**의 영역별 글꼴과 줄/문단 간격, 집중·타자기 모드, 사용자 단축키와 **8개 UI 언어**를 지원합니다. | 파일 기록과 충돌 복구를 포함한 Git 기반 **백업 및 동기화**, 사용자 API 키나 로컬 모델을 쓰는 **AI Agent**(**기본 꺼짐**)를 원할 때만 켜서 사용할 수 있습니다. |
+| 로컬 `.docx`의 제목 책갈피, 목록, 표, 서식과 Word 수식(LaTeX 변환)을 유지해 가져오고, `.html`·`.odt`·`.epub` 문서는 Markdown 초안으로 가져옵니다. 외부 변환기 없이 **PDF, Word(DOCX), HTML, LaTeX, PNG/JPEG**로 직접 내보내고 WeChat용 로컬 **MarkNice** 작업 공간도 지원합니다. | 내장·사용자 정의 테마, **환경 설정 → 모양**의 영역별 글꼴과 줄/문단 간격, 집중·타자기 모드, 사용자 단축키와 **8개 UI 언어**를 지원합니다. | 파일 기록과 충돌 복구를 포함한 Git 기반 **백업 및 동기화**, 사용자 API 키나 로컬 모델을 쓰는 **AI Agent**(**기본 꺼짐**)를 원할 때만 켜서 사용할 수 있습니다. |
 
 <a id="install"></a>
 
 ## 다운로드하고 바로 시작하세요
 
-| 플랫폼 | v0.7.3 다운로드 |
+| 플랫폼 | v0.7.4 다운로드 |
 | --- | --- |
-| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
 
 [모든 릴리스와 검증 정보](https://github.com/willmove/markion/releases)
 
 - **Windows:** 설치 프로그램을 실행하거나 ZIP을 풀어 주세요. 아직 Authenticode 서명이 없어 SmartScreen에서 **추가 정보 → 실행**이 필요할 수 있습니다.
 - **macOS:** Mac에 맞는 Apple Silicon 또는 Intel DMG를 열고 Markion을 응용 프로그램 폴더로 옮긴 다음 두 번 클릭하세요. 두 DMG 모두 Developer ID 서명과 Apple 공증을 받았습니다. [첫 실행 안내](docs/user-guide.md#install).
-- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
+- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
 
 Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **도움말 → 예제 및 템플릿**을 열어 보세요. 디스크의 내장 예제 폴더를 직접 수정할 때는 **이미지를 포함한 examples 폴더 전체를 먼저 복사하세요**. [시작 안내와 템플릿](assets/examples/README.md).
 
@@ -70,7 +70,7 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 | 초안에서 완성까지 | 지원 기능 |
 | --- | --- |
 | **기술 및 학술 문서** | 열 너비 균등 분배·행렬 붙여넣기 지원 GFM 표, 선택 접기·서식 지정 코드 강조, LaTeX 수식, Mermaid 다이어그램, 각주, 콜아웃과 이동 가능한 개요. |
-| **기존 작업 가져오기** | 로컬 DOCX 가져오기(구조·서식·수식 보존) 및 Word, Google Docs, 웹의 서식 있는 텍스트 붙여넣기. [Word 가져오기](docs/word-import.md) |
+| **기존 작업 가져오기** | 로컬 DOCX 가져오기(구조·서식·수식 보존), HTML/ODT/EPUB 문서를 Markdown 초안으로 가져오기 및 Word, Google Docs, 웹의 서식 있는 텍스트 붙여넣기. [Word 가져오기](docs/word-import.md) |
 | **내보내기와 발행** | Markdown, 스타일 적용/일반 HTML, LaTeX, DOCX, PDF, PNG/JPEG 및 WeChat용 로컬 MarkNice 작업 공간. [발행 안내](docs/marknice-workspace.md) |
 | **이미지와 리소스** | 붙여넣기, 끌어놓기, 로컬 정리/복사/다운로드 및 PicGo·사용자 명령 업로드. [이미지 안내](docs/image-handling.md) |
 | **나에게 맞게 설정** | **환경 설정 → 모양**에서 테마, 영역별 글꼴, 줄/문단 간격과 코드 블록을 조절하세요. 집중·타자기 모드와 사용자 단축키도 지원합니다. |
@@ -102,15 +102,15 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 ## 최근 업데이트
 
-최신 정식 릴리스(**v0.7.3**)의 주요 변경 사항:
+최신 정식 릴리스(**v0.7.4**)의 주요 변경 사항:
 
 | 주요 내용 | 글쓰기가 더 편해지는 변화 |
 | --- | --- |
-| **시스템 모양 따르기** | 밝은 모드에서는 Paper, 어두운 모드에서는 Ink를 사용합니다. 옵션을 끄면 수동으로 선택한 테마로 돌아갑니다. |
-| **안정적인 선택과 스크롤** | 타자기 모드의 시각적 편집에서 화면에 보이는 텍스트를 드래그해 선택해도 표시 위치가 유지됩니다. 읽기와 시각적 편집의 스크롤 막대로 긴 문서 끝까지 이동할 수 있습니다. |
-| **다이어그램과 미리보기 개선** | 큰 Mermaid 다이어그램을 래스터 캐시 한도 내에서 렌더링해 메모리 사용량의 급증을 줄였습니다. 미리보기는 더 많은 이미지 형식을 지원하고, 인용문 속 코드와 수식은 인용 서식을 유지합니다. 시각적 편집에서 목록 항목의 이어지는 줄에 있는 이미지도 표시됩니다. |
+| **설정 파일과 코드 파일을 바로 열기** | `.env`, `.gitignore`, Dockerfile, Makefile, XML, YAML, JSON은 물론 Python, Rust, TypeScript, 셸 등의 소스 파일을 구문 강조와 함께 바로 열 수 있습니다. **코드 파일 표시**(파일 패널 토글 또는 **환경 설정 → 일반**)를 켜면 코드 파일이 목록에 표시되고, 다른 이름으로 저장 시 원래 확장자를 유지합니다. |
+| **더 많은 글쓰기 형식과 Mermaid 실시간 미리보기** | `.mdx`와 `.qmd`는 Markdown으로 편집하고, LaTeX·Typst·BibTeX·Graphviz 소스는 강조 표시로 열며, `.mmd`/`.mermaid` 파일은 소스 옆에 렌더링된 다이어그램을 실시간으로 보여 줍니다. |
+| **HTML/ODT/EPUB 가져오기와 더 안정적인 편집** | **파일 → 문서 가져오기 (.html / .odt / .epub)…**를 선택하거나 `.odt`/`.epub` 파일을 창에 놓으면 Markdown 초안으로 열립니다. 창보다 긴 코드 블록과 단락 안에서 클릭하거나 드래그로 선택해도 화면 위치가 더 이상 이동하지 않고, 업데이트 대화 상자는 테마를 따르며 잘리지 않습니다. |
 
-[v0.7.3 릴리스 노트](docs/release-notes/release-notes-v0.7.3.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
+[v0.7.4 릴리스 노트](docs/release-notes/release-notes-v0.7.4.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
 
 ## 빌드와 기여
 

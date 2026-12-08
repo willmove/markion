@@ -24,27 +24,27 @@
 
 | ⚡ Native Rust + GPUI speed | ✍️ True Visual Edit, 4 seamless modes | 📁 Local-first, plain Markdown always |
 | --- | --- | --- |
-| GPU-accelerated desktop app with zero Electron or WebView overhead. Region-local incremental updates keep edits at **0.64 ms P50** on 100 KiB and responsive even on **1 MiB** documents. | Edit directly in rendered Markdown — tables, code blocks, LaTeX math, Mermaid diagrams, task lists, `/` commands and block menus — or switch instantly to Source, Split Preview or Read without losing your place or undo history. | Ordinary local `.md` files on disk, no account and no lock-in. Independent resizable right **Outline** alongside your **File Tree**, plus plain text, JSON, YAML, TOML and an in-app **Examples & Templates** gallery. |
+| GPU-accelerated desktop app with zero Electron or WebView overhead. Region-local incremental updates keep edits at **0.64 ms P50** on 100 KiB and responsive even on **1 MiB** documents. | Edit directly in rendered Markdown — tables, code blocks, LaTeX math, Mermaid diagrams, task lists, `/` commands and block menus — or switch instantly to Source, Split Preview or Read without losing your place or undo history. | Ordinary local `.md` files on disk, no account and no lock-in. Independent resizable right **Outline** alongside your **File Tree**, plus plain text, config files, JSON/YAML/TOML, source code and an in-app **Examples & Templates** gallery. |
 
-| 📄 Word import & built-in multi-format export | 🎨 Crafted for focus & comfort | 🔒 Privacy-first optional extensions |
+| 📄 Word, HTML, ODT & EPUB import; built-in multi-format export | 🎨 Crafted for focus & comfort | 🔒 Privacy-first optional extensions |
 | --- | --- | --- |
-| Import local `.docx` files with headings, lists, tables, formatting and Word equations converted to LaTeX; export directly to **PDF, Word (DOCX), HTML, LaTeX and PNG/JPEG** with no external converter, or use the local **MarkNice** workspace for WeChat publishing. | Built-in and custom themes, per-surface fonts and spacing in **Preferences → Appearance**, Focus and Typewriter modes, custom shortcuts and **8 UI languages**. | Built-in **Git Backup & Sync** with version history and conflict recovery, plus an optional **AI Agent** using your own API keys or local models (**off by default**). |
+| Import local `.docx` files with headings, lists, tables, formatting and Word equations converted to LaTeX, and bring in `.html`, `.odt` and `.epub` documents as Markdown drafts; export directly to **PDF, Word (DOCX), HTML, LaTeX and PNG/JPEG** with no external converter, or use the local **MarkNice** workspace for WeChat publishing. | Built-in and custom themes, per-surface fonts and spacing in **Preferences → Appearance**, Focus and Typewriter modes, custom shortcuts and **8 UI languages**. | Built-in **Git Backup & Sync** with version history and conflict recovery, plus an optional **AI Agent** using your own API keys or local models (**off by default**). |
 
 <a id="install"></a><a id="安装"></a>
 
 ## Download and start writing
 
-| Platform | v0.7.3 downloads |
+| Platform | v0.7.4 downloads |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
 
 [All releases and verification](https://github.com/willmove/markion/releases)
 
 - **Windows:** run the installer or extract the ZIP. No Authenticode signature yet; SmartScreen may require **More info → Run anyway**.
 - **macOS:** choose the Apple Silicon or Intel DMG for your Mac, drag Markion to Applications, then double-click to open. Both DMGs are Developer ID signed and Apple notarized. [First-launch details](docs/user-guide.md#install).
-- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
+- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
 
 Open any Markdown file or folder to begin, or explore **Help → Examples and Templates** right inside the app. When opening the bundled folder directly on disk, **copy the entire examples folder, including images, before editing**. [Getting started](assets/examples/README.md).
 
@@ -73,7 +73,7 @@ Switch modes at any time while keeping your cursor, selection and undo history. 
 | From first draft to delivery | Included |
 | --- | --- |
 | **Technical & academic writing** | GFM tables with column equalization and matrix paste, syntax-highlighted code with optional folding and formatting, LaTeX math, Mermaid diagrams, footnotes, callouts and a linked outline. |
-| **Bring existing work** | Local DOCX import (preserving structure, styling and formulas) plus rich-text paste from Word, Google Docs or the web. [Word import](docs/word-import.md) |
+| **Bring existing work** | Local DOCX import (preserving structure, styling and formulas), HTML/ODT/EPUB import to Markdown drafts, plus rich-text paste from Word, Google Docs or the web. [Word import](docs/word-import.md) |
 | **Export and publish** | Markdown, styled/plain HTML, LaTeX, DOCX, PDF, PNG/JPEG and a local MarkNice workspace for WeChat publishing. [Publishing](docs/marknice-workspace.md) |
 | **Images and assets** | Paste, drop, organize/copy/download locally or upload through PicGo and custom commands. [Image guide](docs/image-handling.md) |
 | **Make it yours** | Themes, per-surface fonts, line/paragraph spacing and code-block options in **Preferences → Appearance**; focus/typewriter modes and custom shortcuts. |
@@ -107,15 +107,15 @@ In a separate **1080-system-key-event** run on a 1 MiB document, application cal
 
 ## Recent updates
 
-Highlights from the latest published release (**v0.7.3**):
+Highlights from the latest published release (**v0.7.4**):
 
 | Highlight | What it means for your writing |
 | --- | --- |
-| **Follow system appearance** | Use Paper in light mode and Ink in dark mode, with your manual theme restored when you turn the option off. |
-| **Steadier editing and scrolling** | Drag-select visible text in Visual Edit without typewriter mode shifting the viewport. The Read and Visual Edit scrollbars reach the end of long documents. |
-| **More reliable diagrams and previews** | Large Mermaid diagrams fit the raster cache with less memory pressure. More image formats can be previewed, quoted code and math keep their formatting, and Visual Edit renders images in list continuation lines. |
+| **Open config and code files** | `.env`, `.gitignore`, Dockerfiles, Makefiles, XML, YAML, JSON and source files such as Python, Rust, TypeScript or shell open with syntax highlighting. Turn on **Show code files** (Files panel toggle or **Preferences → General**) to list code files, and Save As keeps the original extension. |
+| **More writing formats and live Mermaid preview** | Edit `.mdx` and `.qmd` as Markdown, open LaTeX, Typst, BibTeX and Graphviz sources with highlighting, and preview `.mmd`/`.mermaid` files as a live rendered diagram beside the source. |
+| **Import HTML, ODT and EPUB, with steadier editing** | Choose **File → Import Document (.html / .odt / .epub)…** or drop `.odt`/`.epub` files on the window to open them as Markdown drafts. Clicking or drag-selecting inside tall code blocks and paragraphs no longer moves the viewport, and update dialogs follow your theme without clipping. |
 
-[v0.7.3 release notes](docs/release-notes/release-notes-v0.7.3.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
+[v0.7.4 release notes](docs/release-notes/release-notes-v0.7.4.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
 
 <a id="development"></a><a id="开发"></a>
 

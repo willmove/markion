@@ -22,27 +22,27 @@
 
 | ⚡ Native Rust + GPUI-Geschwindigkeit | ✍️ Echtes visuelles Bearbeiten, 4 nahtlose Modi | 📁 Lokal zuerst, immer pures Markdown |
 | --- | --- | --- |
-| GPU-beschleunigte native Desktop-App ohne Electron- oder WebView-Ballast. Regionale inkrementelle Updates halten Bearbeitungen bei **0,64 ms P50** auf 100 KiB und bleiben selbst bei **1 MiB** flüssig. | Direkt im gerenderten Markdown schreiben — Tabellen, Codeblöcke, LaTeX-Formeln, Mermaid-Diagramme, Aufgaben, `/`-Befehle und Blockmenüs — und jederzeit verlustfrei zu Quelltext, geteilter Vorschau oder Lesen wechseln. | Gewöhnliche lokale `.md`-Dateien ohne Konto und ohne Lock-in. Eigenständige, größenverstellbare rechte **Gliederung** neben dem **Dateibaum**, plus Klartext, JSON, YAML, TOML und eine integrierte Galerie für **Beispiele & Vorlagen**. |
+| GPU-beschleunigte native Desktop-App ohne Electron- oder WebView-Ballast. Regionale inkrementelle Updates halten Bearbeitungen bei **0,64 ms P50** auf 100 KiB und bleiben selbst bei **1 MiB** flüssig. | Direkt im gerenderten Markdown schreiben — Tabellen, Codeblöcke, LaTeX-Formeln, Mermaid-Diagramme, Aufgaben, `/`-Befehle und Blockmenüs — und jederzeit verlustfrei zu Quelltext, geteilter Vorschau oder Lesen wechseln. | Gewöhnliche lokale `.md`-Dateien ohne Konto und ohne Lock-in. Eigenständige, größenverstellbare rechte **Gliederung** neben dem **Dateibaum**, plus Klartext, Konfigurationsdateien, JSON/YAML/TOML, Quelltext und eine integrierte Galerie für **Beispiele & Vorlagen**. |
 
-| 📄 Word-Import & integrierter Multi-Format-Export | 🎨 Gemacht für Fokus und Lesekomfort | 🔒 Datenschutzfreundliche optionale Erweiterungen |
+| 📄 Word-, HTML-, ODT- & EPUB-Import; integrierter Multi-Format-Export | 🎨 Gemacht für Fokus und Lesekomfort | 🔒 Datenschutzfreundliche optionale Erweiterungen |
 | --- | --- | --- |
-| Lokalen `.docx`-Import mit Struktur, Listen, Tabellen, Formatierung und in LaTeX konvertierten Word-Formeln nutzen; ohne externen Konverter direkt nach **PDF, Word (DOCX), HTML, LaTeX und PNG/JPEG** exportieren oder den lokalen **MarkNice**-Bereich für WeChat öffnen. | Eingebaute und eigene Themes, Schriftarten und Abstände je Oberfläche unter **Einstellungen → Darstellung**, Fokus- und Schreibmaschinenmodus, eigene Tastenkürzel und **8 UI-Sprachen**. | Integrierte **Git-Sicherung & Synchronisierung** mit Dateiverlauf und Konfliktwiederherstellung sowie ein optionaler **AI Agent** mit eigenem API-Schlüssel oder lokalen Modellen (**standardmäßig aus**). |
+| Lokalen `.docx`-Import mit Struktur, Listen, Tabellen, Formatierung und in LaTeX konvertierten Word-Formeln nutzen und `.html`-, `.odt`- und `.epub`-Dokumente als Markdown-Entwürfe öffnen; ohne externen Konverter direkt nach **PDF, Word (DOCX), HTML, LaTeX und PNG/JPEG** exportieren oder den lokalen **MarkNice**-Bereich für WeChat öffnen. | Eingebaute und eigene Themes, Schriftarten und Abstände je Oberfläche unter **Einstellungen → Darstellung**, Fokus- und Schreibmaschinenmodus, eigene Tastenkürzel und **8 UI-Sprachen**. | Integrierte **Git-Sicherung & Synchronisierung** mit Dateiverlauf und Konfliktwiederherstellung sowie ein optionaler **AI Agent** mit eigenem API-Schlüssel oder lokalen Modellen (**standardmäßig aus**). |
 
 <a id="install"></a>
 
 ## Herunterladen und losschreiben
 
-| Plattform | Downloads für v0.7.3 |
+| Plattform | Downloads für v0.7.4 |
 | --- | --- |
-| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
 
 [Alle Versionen und Prüfinformationen](https://github.com/willmove/markion/releases)
 
 - **Windows:** Installer ausführen oder ZIP entpacken. Noch keine Authenticode-Signatur; SmartScreen erfordert gegebenenfalls **Weitere Informationen → Trotzdem ausführen**.
 - **macOS:** Öffne die passende DMG für Apple Silicon oder Intel, ziehe Markion in „Programme“ und starte es per Doppelklick. Beide DMGs sind mit Developer ID signiert und von Apple notarisiert. [Erster Start](docs/user-guide.md#install).
-- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
+- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
 
 Öffne eine Markdown-Datei oder einen Ordner oder stöbere direkt in der App unter **Hilfe → Beispiele und Vorlagen**. Wenn du den mitgelieferten Ordner direkt auf der Platte öffnest, **kopiere vor dem Bearbeiten den gesamten examples-Ordner einschließlich Bildern**. [Einstieg und Vorlagen](assets/examples/README.md).
 
@@ -63,7 +63,7 @@ Cursorposition, Auswahl und Rückgängig-Verlauf bleiben beim Wechsel erhalten. 
 | Vom Entwurf zur Ausgabe | Enthalten |
 | --- | --- |
 | **Technisches & wissenschaftliches Schreiben** | GFM-Tabellen mit Spaltenangleichung und Matrix-Einfügen, Syntaxhervorhebung mit optionalem Einklappen und Formatierung, LaTeX-Formeln, Mermaid-Diagramme, Fußnoten, Hinweisblöcke und navigierbare Gliederung. |
-| **Vorhandene Inhalte übernehmen** | Lokaler DOCX-Import (erhält Struktur, Formatierung und Formeln) und formatiertes Einfügen aus Word, Google Docs oder dem Web. [Word-Import](docs/word-import.md) |
+| **Vorhandene Inhalte übernehmen** | Lokaler DOCX-Import (erhält Struktur, Formatierung und Formeln), HTML/ODT/EPUB-Import als Markdown-Entwürfe und formatiertes Einfügen aus Word, Google Docs oder dem Web. [Word-Import](docs/word-import.md) |
 | **Export und Veröffentlichung** | Markdown, HTML mit/ohne Stil, LaTeX, DOCX, PDF, PNG/JPEG und lokaler MarkNice-Arbeitsbereich für WeChat. [Veröffentlichung](docs/marknice-workspace.md) |
 | **Bilder und Ressourcen** | Einfügen, Ziehen, lokal organisieren/kopieren/herunterladen oder Hochladen über PicGo und eigene Befehle. [Bildanleitung](docs/image-handling.md) |
 | **Individuell einrichten** | Themes, Schriftarten, Zeilen-/Absatzabstände und Codeblock-Optionen unter **Einstellungen → Darstellung**; Fokus-/Schreibmaschinenmodus und eigene Tastenkürzel. |
@@ -95,15 +95,15 @@ Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Do
 
 ## Aktuelle Änderungen
 
-Highlights der neuesten veröffentlichten Version (**v0.7.3**):
+Highlights der neuesten veröffentlichten Version (**v0.7.4**):
 
 | Highlight | Für deinen Schreiballtag |
 | --- | --- |
-| **Systemdarstellung übernehmen** | Paper folgt dem hellen, Ink dem dunklen Modus. Beim Ausschalten der Option wird das manuell gewählte Design wiederhergestellt. |
-| **Stabiler auswählen und scrollen** | Die Mausauswahl sichtbarer Texte im visuellen Editor verschiebt den Ausschnitt im Schreibmaschinenmodus nicht mehr. Die Scrollleisten der Leseansicht und des visuellen Editors reichen bis zum Dokumentende. |
-| **Zuverlässigere Diagramme und Vorschauen** | Große Mermaid-Diagramme halten das Rasterbudget ein und verursachen geringere Speicherspitzen. Die Vorschau unterstützt weitere Bildformate, Code und Formeln behalten ihre Zitatformatierung, und der visuelle Editor zeigt Bilder in fortgesetzten Listeneinträgen an. |
+| **Konfigurations- und Code-Dateien öffnen** | `.env`, `.gitignore`, Dockerfiles, Makefiles, XML, YAML, JSON sowie Quelldateien etwa in Python, Rust, TypeScript oder Shell öffnen mit Syntaxhervorhebung. **Codedateien anzeigen** (Schalter im Dateien-Panel oder **Einstellungen → Allgemein**) listet Codedateien auf, und „Speichern unter“ behält die ursprüngliche Erweiterung. |
+| **Weitere Schreibformate und Live-Mermaid-Vorschau** | `.mdx` und `.qmd` als Markdown bearbeiten, LaTeX-, Typst-, BibTeX- und Graphviz-Quellen hervorgehoben öffnen und `.mmd`/`.mermaid`-Dateien als live gerendertes Diagramm neben dem Quelltext ansehen. |
+| **Import von HTML, ODT und EPUB, ruhigeres Bearbeiten** | **Datei → Dokument importieren (.html / .odt / .epub)…** wählen oder `.odt`/`.epub`-Dateien ins Fenster ziehen, um sie als Markdown-Entwürfe zu öffnen. Klicken und Ziehen-Auswählen in höheren Codeblöcken und Absätzen verschiebt den Ausschnitt nicht mehr, und Update-Dialoge folgen dem Theme ohne abgeschnittene Texte. |
 
-[Versionshinweise v0.7.3](docs/release-notes/release-notes-v0.7.3.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
+[Versionshinweise v0.7.4](docs/release-notes/release-notes-v0.7.4.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
 
 ## Bauen und beitragen
 

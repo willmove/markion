@@ -22,27 +22,27 @@
 
 | ⚡ Rust + GPUI 原生快感 | ✍️ 真正的視覺化編輯，四種模式無縫切換 | 📁 本地優先，檔案始終屬於你 |
 | --- | --- | --- |
-| GPU 加速原生桌面應用，告別 Electron 與內嵌 WebView 負擔。區域局部增量更新讓 100 KiB 文件編輯中位數低至 **0.64 ms**，**1 MiB** 長文依然跟手。 | 在渲染後的介面中直接編輯正文、表格、程式碼區塊、LaTeX 公式、Mermaid 圖表與任務清單，搭配 `/` 斜線命令與區塊選單；隨時切換原始碼、分欄預覽或閱讀模式，保留游標、選區與復原歷史。 | 普通本地 `.md` 檔案，無需帳號，絕不鎖定。左側檔案樹與可獨立縮放的右側大綱並排協作，同時支援純文字、JSON/YAML/TOML 與內建範例範本畫廊。 |
+| GPU 加速原生桌面應用，告別 Electron 與內嵌 WebView 負擔。區域局部增量更新讓 100 KiB 文件編輯中位數低至 **0.64 ms**，**1 MiB** 長文依然跟手。 | 在渲染後的介面中直接編輯正文、表格、程式碼區塊、LaTeX 公式、Mermaid 圖表與任務清單，搭配 `/` 斜線命令與區塊選單；隨時切換原始碼、分欄預覽或閱讀模式，保留游標、選區與復原歷史。 | 普通本地 `.md` 檔案，無需帳號，絕不鎖定。左側檔案樹與可獨立縮放的右側大綱並排協作，同時支援純文字、設定檔、JSON/YAML/TOML、原始碼與內建範例範本畫廊。 |
 
-| 📄 學術級 Word 匯入與免依賴多格式匯出 | 🎨 為專注與舒適打磨 | 🔒 隱私優先的可選擴充 |
+| 📄 學術級 Word 匯入、HTML/ODT/EPUB 匯入與免依賴多格式匯出 | 🎨 為專注與舒適打磨 | 🔒 隱私優先的可選擴充 |
 | --- | --- | --- |
-| 本地匯入 `.docx`，保留標題書籤、清單層級、表格與 Word 數學公式（自動轉為 LaTeX）；無需外部轉換器即可原生匯出 **PDF、Word（DOCX）、HTML、LaTeX、PNG/JPEG**，並內建本地 **MarkNice** 公眾號排版工作區。 | 內建與自訂主題，在**偏好設定 → 外觀**中細調各編輯平面的字型、行距與段距；提供專注模式、打字機模式、自訂快捷鍵與 **8 種介面語言**。 | 內建 Git 驅動的**備份與同步**（支援版本歷史與衝突復原），以及支援自備 API Key 或本地模型的 **AI Agent**（**預設關閉**）。 |
+| 本地匯入 `.docx`，保留標題書籤、清單層級、表格與 Word 數學公式（自動轉為 LaTeX），`.html`、`.odt`、`.epub` 文件可匯入為 Markdown 草稿；無需外部轉換器即可原生匯出 **PDF、Word（DOCX）、HTML、LaTeX、PNG/JPEG**，並內建本地 **MarkNice** 公眾號排版工作區。 | 內建與自訂主題，在**偏好設定 → 外觀**中細調各編輯平面的字型、行距與段距；提供專注模式、打字機模式、自訂快捷鍵與 **8 種介面語言**。 | 內建 Git 驅動的**備份與同步**（支援版本歷史與衝突復原），以及支援自備 API Key 或本地模型的 **AI Agent**（**預設關閉**）。 |
 
 <a id="install"></a>
 
 ## 下載，即刻開始
 
-| 平臺 | v0.7.3 下載 |
+| 平臺 | v0.7.4 下載 |
 | --- | --- |
-| **Windows x64** | [安裝程式](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [便攜 ZIP](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [安裝程式](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [便攜 ZIP](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
 
 [全部版本與資源校驗資訊](https://github.com/willmove/markion/releases)
 
 - **Windows：**執行安裝程式或解壓 ZIP。暫未提供 Authenticode 簽名，SmartScreen 可能需要選擇**更多資訊 → 仍要執行**。
 - **macOS：**下載與晶片對應的 Apple Silicon 或 Intel DMG，開啟後將 Markion 拖到「應用程式」，按兩下即可啟動。兩個安裝檔皆已通過 Developer ID 簽署與 Apple 公證。[首次啟動說明](docs/user-guide.md#安装)。
-- **Linux：**為 AppImage 新增執行權限（`chmod +x markion*.AppImage`）後執行，或安裝 DEB/RPM/pacman。Arch Linux 與 Omarchy 執行 `sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`。無 FUSE 時可用 `--appimage-extract-and-run`。
+- **Linux：**為 AppImage 新增執行權限（`chmod +x markion*.AppImage`）後執行，或安裝 DEB/RPM/pacman。Arch Linux 與 Omarchy 執行 `sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`。無 FUSE 時可用 `--appimage-extract-and-run`。
 
 開啟任意 Markdown 檔案或資料夾即可寫作，也可以在應用內透過**說明 → 範例與範本**直接瀏覽並試用範例。若直接從磁碟開啟內建樣例目錄，請**先複製整個 examples 資料夾及其中的圖片再編輯**。[上手與模板](assets/examples/README.md)。
 
@@ -63,7 +63,7 @@
 | 從構思到交付 | 已有能力 |
 | --- | --- |
 | **技術與學術寫作** | GFM 表格（支援均分欄寬與矩陣貼上）、程式碼高亮（可選摺疊與格式化）、LaTeX 公式、Mermaid 圖表、腳註、提示塊與可跳轉大綱。 |
-| **遷入既有內容** | 本地 DOCX 匯入（保留結構、格式與公式）；貼上 Word、Google Docs 或網頁中的富文字。[Word 匯入](docs/word-import.md) |
+| **遷入既有內容** | 本地 DOCX 匯入（保留結構、格式與公式），HTML/ODT/EPUB 可匯入為 Markdown 草稿；貼上 Word、Google Docs 或網頁中的富文字。[Word 匯入](docs/word-import.md) |
 | **匯出與發布** | Markdown、帶樣式/純 HTML、LaTeX、DOCX、PDF、PNG/JPEG，以及本地 MarkNice 公眾號排版工作區。[發布指南](docs/marknice-workspace.md) |
 | **圖片與資源** | 貼上、拖入、本地整理/複製/下載，或透過 PicGo、自訂命令上傳。[圖片指南](docs/image-handling.md) |
 | **調整到順手** | 在**偏好設定 → 外觀**中配置主題、各編輯平面字型、行距/段距及程式碼區塊選項；支援專注/打字機模式與自訂快捷鍵。 |
@@ -95,15 +95,15 @@
 
 ## 近期更新
 
-最新正式版本 **v0.7.3** 的主要更新：
+最新正式版本 **v0.7.4** 的主要更新：
 
 | 亮點 | 帶來的改變 |
 | --- | --- |
-| **跟隨系統外觀** | 淺色模式使用 Paper，深色模式使用 Ink，關閉後恢復手動選擇的主題。 |
-| **更穩定的選取與捲動** | 在打字機模式下拖曳選取可視化編輯中的可見文字時，視窗保持穩定。閱讀與可視化編輯的捲軸都能拖到長文件末尾。 |
-| **改善圖表與預覽** | 大型 Mermaid 圖表在點陣快取預算內算繪，降低尖峰記憶體用量。預覽支援更多圖片格式，引用中的程式碼與公式保留引用樣式，可視化編輯可顯示清單續行圖片。 |
+| **直接開啟設定與程式碼檔案** | `.env`、`.gitignore`、Dockerfile、Makefile、XML、YAML、JSON，以及 Python、Rust、TypeScript、Shell 等原始碼檔案可直接開啟並語法高亮。開啟**顯示程式碼檔案**（檔案面板開關或**偏好設定 → 一般**）即可列出程式碼檔案，另存新檔時保留原副檔名。 |
+| **更多寫作格式與 Mermaid 即時預覽** | `.mdx`、`.qmd` 以 Markdown 編輯；LaTeX、Typst、BibTeX、Graphviz 原始碼高亮開啟；`.mmd`/`.mermaid` 檔案在原始碼旁即時渲染圖表。 |
+| **匯入 HTML/ODT/EPUB，編輯更穩定** | 選擇**檔案 → 匯入文件（.html / .odt / .epub）…** 或將 `.odt`/`.epub` 檔案拖入視窗，即可轉為 Markdown 草稿。在高出視窗的程式碼區塊與段落中點擊或拖曳選取不再移動視窗，更新對話框依主題顯示且不再截斷。 |
 
-[v0.7.3 完整發布說明](docs/release-notes/release-notes-v0.7.3.md) · [全部歷史版本](https://github.com/willmove/markion/releases) · [專案進展與驗證記錄](docs/project-status.md)
+[v0.7.4 完整發布說明](docs/release-notes/release-notes-v0.7.4.md) · [全部歷史版本](https://github.com/willmove/markion/releases) · [專案進展與驗證記錄](docs/project-status.md)
 
 ## 建置與貢獻
 

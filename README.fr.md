@@ -22,27 +22,27 @@
 
 | ⚡ Vitesse native Rust + GPUI | ✍️ Vraie édition visuelle, 4 modes fluides | 📁 Local d’abord, Markdown pur toujours |
 | --- | --- | --- |
-| Application native accélérée par GPU, sans Electron ni WebView. Les mises à jour incrémentales locales maintiennent l’édition à **0,64 ms P50** sur 100 KiB et restent réactives jusqu’à **1 MiB**. | Modifiez directement dans le Markdown rendu — tableaux, blocs de code, formules LaTeX, diagrammes Mermaid, tâches, commandes `/` et menus de bloc — ou basculez vers Source, Aperçu partagé ou Lecture sans perdre curseur ni historique d’annulation. | De simples fichiers `.md` locaux, sans compte ni enfermement. Un **Plan** indépendant et redimensionnable à droite à côté de l’**Arborescence**, le support texte brut/JSON/YAML/TOML et une galerie intégrée **Exemples et modèles**. |
+| Application native accélérée par GPU, sans Electron ni WebView. Les mises à jour incrémentales locales maintiennent l’édition à **0,64 ms P50** sur 100 KiB et restent réactives jusqu’à **1 MiB**. | Modifiez directement dans le Markdown rendu — tableaux, blocs de code, formules LaTeX, diagrammes Mermaid, tâches, commandes `/` et menus de bloc — ou basculez vers Source, Aperçu partagé ou Lecture sans perdre curseur ni historique d’annulation. | De simples fichiers `.md` locaux, sans compte ni enfermement. Un **Plan** indépendant et redimensionnable à droite à côté de l’**Arborescence**, le support texte brut, fichiers de configuration, JSON/YAML/TOML et code source, et une galerie intégrée **Exemples et modèles**. |
 
-| 📄 Import Word et export multi-format intégré | 🎨 Pensé pour la concentration et le confort | 🔒 Extensions facultatives respectueuses de la vie privée |
+| 📄 Import Word, HTML, ODT, EPUB et export multi-format intégré | 🎨 Pensé pour la concentration et le confort | 🔒 Extensions facultatives respectueuses de la vie privée |
 | --- | --- | --- |
-| Importez vos `.docx` localement en préservant structure, listes, tableaux, mise en forme et équations Word converties en LaTeX ; exportez en **PDF, Word (DOCX), HTML, LaTeX et PNG/JPEG** sans convertisseur externe, ou ouvrez l’espace local **MarkNice** pour WeChat. | Thèmes intégrés et personnalisés, polices par surface et espacements dans **Préférences → Apparence**, modes Concentration et Machine à écrire, raccourcis personnalisés et **8 langues d’interface**. | **Sauvegarde et synchronisation Git** intégrées avec historique et résolution de conflits, plus un **AI Agent** facultatif avec votre propre clé API ou des modèles locaux (**désactivé par défaut**). |
+| Importez vos `.docx` localement en préservant structure, listes, tableaux, mise en forme et équations Word converties en LaTeX, et ouvrez les documents `.html`, `.odt` et `.epub` comme brouillons Markdown ; exportez en **PDF, Word (DOCX), HTML, LaTeX et PNG/JPEG** sans convertisseur externe, ou ouvrez l’espace local **MarkNice** pour WeChat. | Thèmes intégrés et personnalisés, polices par surface et espacements dans **Préférences → Apparence**, modes Concentration et Machine à écrire, raccourcis personnalisés et **8 langues d’interface**. | **Sauvegarde et synchronisation Git** intégrées avec historique et résolution de conflits, plus un **AI Agent** facultatif avec votre propre clé API ou des modèles locaux (**désactivé par défaut**). |
 
 <a id="install"></a>
 
 ## Téléchargez et commencez à écrire
 
-| Plateforme | Téléchargements v0.7.3 |
+| Plateforme | Téléchargements v0.7.4 |
 | --- | --- |
-| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.3/Markion_0.7.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.3/markion_0.7.3_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.3/markion-0.7.3-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
 
 [Toutes les versions et vérifications](https://github.com/willmove/markion/releases)
 
 - **Windows :** lancez l’installateur ou décompressez le ZIP. Pas encore de signature Authenticode ; SmartScreen peut demander **Informations complémentaires → Exécuter quand même**.
 - **macOS :** ouvrez le DMG Apple Silicon ou Intel adapté à votre Mac, glissez Markion dans Applications puis double-cliquez dessus. Les deux DMG sont signés avec Developer ID et notarisés par Apple. [Premier lancement](docs/user-guide.md#install).
-- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.7.3-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
+- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
 
 Ouvrez un fichier ou dossier Markdown, ou parcourez **Aide → Exemples et modèles** directement dans l’application. Avant de modifier le dossier d’exemples sur disque, **copiez tout le dossier examples, images comprises**. [Premiers pas et modèles](assets/examples/README.md).
 
@@ -63,7 +63,7 @@ Changez de mode en conservant curseur, sélection et historique d’annulation. 
 | Du brouillon au document final | Fonctions incluses |
 | --- | --- |
 | **Rédaction technique et académique** | Tableaux GFM avec égalisation de colonnes et collage matriciel, coloration du code avec repli et formatage facultatifs, formules LaTeX, diagrammes Mermaid, notes de bas de page, encadrés et plan navigable. |
-| **Reprendre un travail existant** | Import DOCX local (structure, styles et formules préservés) et collage enrichi depuis Word, Google Docs ou le Web. [Import Word](docs/word-import.md) |
+| **Reprendre un travail existant** | Import DOCX local (structure, styles et formules préservés), import HTML/ODT/EPUB en brouillons Markdown, et collage enrichi depuis Word, Google Docs ou le Web. [Import Word](docs/word-import.md) |
 | **Exporter et publier** | Markdown, HTML avec/sans styles, LaTeX, DOCX, PDF, PNG/JPEG et espace MarkNice local pour WeChat. [Publication](docs/marknice-workspace.md) |
 | **Images et ressources** | Collage, glisser-déposer, organisation/copie/téléchargement local ou envoi via PicGo et commandes personnalisées. [Images](docs/image-handling.md) |
 | **À votre goût** | Thèmes, polices par surface, espacements et options de blocs de code dans **Préférences → Apparence** ; modes concentration/machine à écrire et raccourcis personnalisés. |
@@ -95,15 +95,15 @@ Lors d’un essai distinct de **1080 événements clavier système** sur 1 MiB, 
 
 ## Mises à jour récentes
 
-Points forts de la dernière version publiée (**v0.7.3**) :
+Points forts de la dernière version publiée (**v0.7.4**) :
 
 | Nouveauté | Pour votre écriture |
 | --- | --- |
-| **Suivre l’apparence du système** | Paper s’applique en mode clair et Ink en mode sombre. Désactiver l’option rétablit le thème choisi manuellement. |
-| **Sélection et défilement plus stables** | En édition visuelle avec le mode machine à écrire, la vue reste fixe pendant la sélection du texte visible à la souris. Les barres de défilement des modes Lecture et Édition visuelle atteignent la fin des longs documents. |
-| **Diagrammes et aperçus plus fiables** | Les grands diagrammes Mermaid respectent la limite du cache de rastérisation et réduisent les pics de mémoire. L’aperçu accepte davantage de formats d’image, le code et les formules conservent leur mise en forme de citation, et l’édition visuelle affiche les images dans les continuations de listes. |
+| **Ouvrez fichiers de configuration et de code** | `.env`, `.gitignore`, Dockerfiles, Makefiles, XML, YAML, JSON et fichiers sources Python, Rust, TypeScript ou shell s’ouvrent avec coloration syntaxique. Activez **Afficher les fichiers de code** (bouton du panneau Fichiers ou **Préférences → Général**) pour lister les fichiers de code ; « Enregistrer sous » conserve l’extension d’origine. |
+| **Davantage de formats d’écriture et aperçu Mermaid en direct** | Éditez `.mdx` et `.qmd` comme du Markdown, ouvrez les sources LaTeX, Typst, BibTeX et Graphviz avec coloration, et prévisualisez `.mmd`/`.mermaid` sous forme de diagramme rendu à côté du source. |
+| **Import HTML, ODT et EPUB, édition plus stable** | Choisissez **Fichier → Importer un document (.html / .odt / .epub)…** ou déposez des fichiers `.odt`/`.epub` pour les ouvrir comme brouillons Markdown. Cliquer ou sélectionner par glissement dans de hauts blocs de code ou paragraphes ne déplace plus la vue, et les boîtes de mise à jour suivent le thème sans texte tronqué. |
 
-[Notes de version v0.7.3](docs/release-notes/release-notes-v0.7.3.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
+[Notes de version v0.7.4](docs/release-notes/release-notes-v0.7.4.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
 
 ## Compiler et contribuer
 
