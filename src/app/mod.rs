@@ -3136,10 +3136,10 @@ enum UnsavedChoice {
 }
 
 impl UnsavedChoice {
-    fn from_prompt(answer: Result<usize, impl Sized>) -> Self {
+    fn from_prompt(answer: Option<usize>) -> Self {
         match answer {
-            Ok(0) => Self::Save,
-            Ok(1) => Self::Discard,
+            Some(0) => Self::Save,
+            Some(1) => Self::Discard,
             _ => Self::Cancel,
         }
     }
@@ -3272,7 +3272,7 @@ mod startup_restore;
 mod state;
 mod status_bar;
 mod structured_editing;
-mod unsaved_dialog;
+mod themed_dialog;
 mod update;
 mod window_controls;
 mod workspace;

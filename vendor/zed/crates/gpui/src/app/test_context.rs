@@ -822,6 +822,31 @@ impl VisualTestContext {
         self.update(|window, _| window.rendered_frame.debug_bounds.get(selector).copied())
     }
 
+    /// Returns the solid fill and border painted at a debug element's bounds.
+    pub fn debug_quad_colors(
+        &mut self,
+        selector: &'static str,
+    ) -> Option<(crate::Background, crate::Hsla)> {
+        self.update(|window, _| {
+            let bounds = window
+                .rendered_frame
+                .debug_bounds
+                .get(selector)?
+                .scale(window.scale_factor());
+            let mut quads = window
+                .rendered_frame
+                .scene
+                .quads
+                .iter()
+                .rev()
+                .filter(|quad| quad.bounds == bounds);
+            // A bordered element can emit separate fill and border quads.
+            let fill = quads.clone().find(|quad| quad.background.solid.a > 0.)?;
+            let border = quads.find(|quad| quad.border_color.a > 0.)?;
+            Some((fill.background, border.border_color))
+        })
+    }
+
     /// Draw an element to the window. Useful for simulating events or actions
     pub fn draw<E>(
         &mut self,

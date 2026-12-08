@@ -38,7 +38,13 @@ impl PromptHandle {
         cx: &mut App,
     ) -> RenderablePromptHandle {
         let mut sender = Some(self.sender);
-        let previous_focus = window.focused(cx);
+        // A window-close confirmation may replace another prompt. Restore
+        // the focus below the prompt layer, since the old view will be gone.
+        let previous_focus = match &window.prompt {
+            Some(prompt) => prompt.previous_focus.clone(),
+            None => window.focused(cx),
+        };
+        let restore_focus = previous_focus.clone();
         let window_handle = window.window_handle();
         cx.subscribe(&view, move |_: Entity<V>, e: &PromptResponse, cx| {
             if let Some(sender) = sender.take() {
@@ -46,8 +52,10 @@ impl PromptHandle {
                 window_handle
                     .update(cx, |_, window, _cx| {
                         window.prompt.take();
-                        if let Some(previous_focus) = &previous_focus {
+                        if let Some(previous_focus) = &restore_focus {
                             window.focus(previous_focus);
+                        } else {
+                            window.blur();
                         }
                     })
                     .ok();
@@ -59,6 +67,8 @@ impl PromptHandle {
 
         RenderablePromptHandle {
             view: Box::new(view),
+            previous_focus,
+            dismissal_waiters: Vec::new(),
         }
     }
 }
@@ -66,6 +76,17 @@ impl PromptHandle {
 /// A prompt handle capable of being rendered in a window.
 pub struct RenderablePromptHandle {
     pub(crate) view: Box<dyn PromptViewHandle>,
+    previous_focus: Option<FocusHandle>,
+    dismissal_waiters: Vec<oneshot::Sender<()>>,
+}
+
+impl RenderablePromptHandle {
+    pub(super) fn dismissal(&mut self) -> oneshot::Receiver<()> {
+        let (sender, receiver) = oneshot::channel();
+        // The waiters wake when the prompt handle is dropped.
+        self.dismissal_waiters.push(sender);
+        receiver
+    }
 }
 
 /// Use this function in conjunction with [App::set_prompt_builder] to force

@@ -4246,6 +4246,14 @@ impl Window {
         receiver
     }
 
+    /// Wait for the current in-window prompt to close or be replaced.
+    pub fn prompt_dismissal(&mut self) -> Option<impl std::future::Future<Output = ()> + use<>> {
+        let dismissal = self.prompt.as_mut()?.dismissal();
+        Some(async move {
+            let _ = dismissal.await;
+        })
+    }
+
     /// Present an application-owned prompt using the window prompt layer.
     pub fn show_prompt_view<V: Prompt + Render>(
         &mut self,

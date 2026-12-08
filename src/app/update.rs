@@ -22,8 +22,23 @@ use gpui::AnyWindowHandle;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::env::consts;
+use std::ops::ControlFlow;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::sync::OnceLock;
+
+const UPDATE_ACKNOWLEDGE: &[(&str, Msg)] = &[("update-dialog-ok", Msg::DialogButtonOk)];
+const UPDATE_AVAILABLE: &[(&str, Msg)] = &[
+    ("update-dialog-download", Msg::DialogButtonDownloadUpdate),
+    ("update-dialog-later", Msg::DialogButtonLater),
+];
+const UPDATE_FAILURE: &[(&str, Msg)] = &[
+    ("update-dialog-download", Msg::DialogButtonDownloadManually),
+    ("update-dialog-later", Msg::DialogButtonLater),
+];
+const UPDATE_READY: &[(&str, Msg)] = &[
+    ("update-dialog-restart", Msg::DialogButtonRestartAndUpdate),
+    ("update-dialog-later", Msg::DialogButtonLater),
+];
 
 /// GitHub's unauthenticated "Get the latest release" endpoint. GitHub Releases
 /// remains the source of truth, and the shared HTTP helper supplies the
@@ -104,7 +119,7 @@ struct GitHubReleaseAsset {
 }
 
 /// Outcome of a single update check. Built off the UI thread, then applied on
-/// the app context to set `status` and show a `window.prompt` dialog.
+/// the app context to set `status` and show an update dialog.
 #[derive(Debug)]
 enum UpdateCheckOutcome {
     UpToDate,
@@ -380,16 +395,7 @@ impl MarkionApp {
         }
         let handle = window.window_handle();
         if self.update_state.ready.is_some() {
-            // The action currently owns `window`; handle.update cannot borrow
-            // it again until this callback returns. Reserve the prompt slot.
-            self.update_state.prompt_open = true;
-            cx.spawn(async move |this, cx| {
-                let _ = this.update(cx, |app, cx| {
-                    app.update_state.prompt_open = false;
-                    app.prompt_update_ready(handle, cx);
-                });
-            })
-            .detach();
+            self.prompt_update_ready(handle, cx);
         } else {
             self.begin_update_check(true, handle, cx);
         }
@@ -430,17 +436,7 @@ impl MarkionApp {
                 app.update_state.busy = false;
                 match outcome {
                     UpdateCheckOutcome::UpToDate if manual => {
-                        app.status = app.tr(Msg::StatusUpdateUpToDate).into();
-                        let language = app.language;
-                        let _ = handle.update(cx, |_, window, cx| {
-                            std::mem::drop(window.prompt(
-                                PromptLevel::Info,
-                                t(language, Msg::DialogUpToDateTitle),
-                                Some(t(language, Msg::DialogUpToDateDetail)),
-                                &[PromptButton::ok(t(language, Msg::DialogButtonOk))],
-                                cx,
-                            ));
-                        });
+                        app.show_update_up_to_date(handle, cx);
                     }
                     UpdateCheckOutcome::Available { version, url } => {
                         app.status =
@@ -465,6 +461,67 @@ impl MarkionApp {
         .detach();
     }
 
+    fn show_update_prompt(
+        &mut self,
+        handle: AnyWindowHandle,
+        title: Msg,
+        detail: SharedString,
+        choices: &'static [(&'static str, Msg)],
+        on_confirm: impl FnOnce(&mut Self, &mut Context<Self>) + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        if self.update_state.prompt_open {
+            return;
+        }
+        self.update_state.prompt_open = true;
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            // A check can complete while a document-close confirmation has focus.
+            let answer = loop {
+                let prompt = this.update(cx, |app, cx| {
+                    handle.update(cx, |_, window, cx| {
+                        if let Some(dismissed) = window.prompt_dismissal() {
+                            return ControlFlow::Continue(dismissed);
+                        }
+                        ControlFlow::Break(app.show_themed_prompt(
+                            "update-dialog",
+                            app.tr(title).into(),
+                            detail.clone(),
+                            choices,
+                            window,
+                            cx,
+                        ))
+                    })
+                });
+                match prompt {
+                    Ok(Ok(ControlFlow::Continue(dismissed))) => dismissed.await,
+                    Ok(Ok(ControlFlow::Break(answer))) => break answer.await,
+                    _ => break None,
+                }
+            };
+            let _ = this.update(cx, |app, cx| {
+                app.update_state.prompt_open = false;
+                cx.notify();
+                if answer == Some(0) {
+                    on_confirm(app, cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn show_update_up_to_date(&mut self, handle: AnyWindowHandle, cx: &mut Context<Self>) {
+        self.status = self.tr(Msg::StatusUpdateUpToDate).into();
+        self.show_update_prompt(
+            handle,
+            Msg::DialogUpToDateTitle,
+            self.tr(Msg::DialogUpToDateDetail).into(),
+            UPDATE_ACKNOWLEDGE,
+            |_, _| {},
+            cx,
+        );
+    }
+
     fn show_update_check_failure(
         &mut self,
         error: String,
@@ -485,33 +542,14 @@ impl MarkionApp {
         handle: AnyWindowHandle,
         cx: &mut Context<Self>,
     ) {
-        let language = self.language;
-        let Ok(answer) = handle.update(cx, |_, window, cx| {
-            window.prompt(
-                PromptLevel::Warning,
-                t(language, title),
-                Some(&detail),
-                &[
-                    PromptButton::ok(t(language, Msg::DialogButtonDownloadManually)),
-                    PromptButton::cancel(t(language, Msg::DialogButtonLater)),
-                ],
-                cx,
-            )
-        }) else {
-            return;
-        };
-        self.update_state.prompt_open = true;
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            let download = matches!(answer.await, Ok(0));
-            let _ = this.update(cx, |app, cx| {
-                app.update_state.prompt_open = false;
-                if download {
-                    cx.open_url(&url);
-                }
-            });
-        })
-        .detach();
+        self.show_update_prompt(
+            handle,
+            title,
+            detail.into(),
+            UPDATE_FAILURE,
+            move |_, cx| cx.open_url(&url),
+            cx,
+        );
     }
 
     fn prompt_update_available(
@@ -522,38 +560,20 @@ impl MarkionApp {
         cx: &mut Context<Self>,
     ) {
         let action = current_update_primary_action();
-        let language = self.language;
-        let detail = tf(language, Msg::DialogUpdateAvailableDetail, &[&version]);
-        let Ok(answer) = handle.update(cx, |_, window, cx| {
-            window.prompt(
-                PromptLevel::Info,
-                t(language, Msg::DialogUpdateAvailableTitle),
-                Some(&detail),
-                &[
-                    PromptButton::ok(t(language, Msg::DialogButtonDownloadUpdate)),
-                    PromptButton::cancel(t(language, Msg::DialogButtonLater)),
-                ],
-                cx,
-            )
-        }) else {
-            return;
-        };
-        self.update_state.prompt_open = true;
-        cx.spawn(async move |this, cx| {
-            let download = matches!(answer.await, Ok(0));
-            let _ = this.update(cx, |app, cx| {
-                app.update_state.prompt_open = false;
-                if download {
-                    match action {
-                        UpdatePrimaryAction::BrowserDownload => cx.open_url(&url),
-                        UpdatePrimaryAction::SignedInstall => {
-                            app.download_update(version, url, true, handle, cx)
-                        }
-                    }
+        let detail = tf(self.language, Msg::DialogUpdateAvailableDetail, &[&version]);
+        self.show_update_prompt(
+            handle,
+            Msg::DialogUpdateAvailableTitle,
+            detail.into(),
+            UPDATE_AVAILABLE,
+            move |app, cx| match action {
+                UpdatePrimaryAction::BrowserDownload => cx.open_url(&url),
+                UpdatePrimaryAction::SignedInstall => {
+                    app.download_update(version, url, true, handle, cx)
                 }
-            });
-        })
-        .detach();
+            },
+            cx,
+        );
     }
 
     fn download_update(
@@ -618,33 +638,14 @@ impl MarkionApp {
             &[&ready.version],
         );
         self.status = tf(self.language, Msg::StatusUpdateReady, &[&ready.version]).into();
-        let language = self.language;
-        let Ok(answer) = handle.update(cx, |_, window, cx| {
-            window.prompt(
-                PromptLevel::Info,
-                t(language, Msg::DialogUpdateReadyTitle),
-                Some(&detail),
-                &[
-                    PromptButton::ok(t(language, Msg::DialogButtonRestartAndUpdate)),
-                    PromptButton::cancel(t(language, Msg::DialogButtonLater)),
-                ],
-                cx,
-            )
-        }) else {
-            return;
-        };
-        self.update_state.prompt_open = true;
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            let restart = matches!(answer.await, Ok(0));
-            let _ = this.update(cx, |app, cx| {
-                app.update_state.prompt_open = false;
-                if restart {
-                    app.install_ready_update(handle, cx);
-                }
-            });
-        })
-        .detach();
+        self.show_update_prompt(
+            handle,
+            Msg::DialogUpdateReadyTitle,
+            detail.into(),
+            UPDATE_READY,
+            move |app, cx| app.install_ready_update(handle, cx),
+            cx,
+        );
     }
 
     fn update_documents_are_clean(
@@ -655,16 +656,14 @@ impl MarkionApp {
         if !self.tabs.iter().any(EditorTab::is_dirty) {
             return true;
         }
-        let language = self.language;
-        let _ = handle.update(cx, |_, window, cx| {
-            std::mem::drop(window.prompt(
-                PromptLevel::Warning,
-                t(language, Msg::DialogUpdateSaveFirstTitle),
-                Some(t(language, Msg::DialogUpdateSaveFirstDetail)),
-                &[PromptButton::ok(t(language, Msg::DialogButtonOk))],
-                cx,
-            ));
-        });
+        self.show_update_prompt(
+            handle,
+            Msg::DialogUpdateSaveFirstTitle,
+            self.tr(Msg::DialogUpdateSaveFirstDetail).into(),
+            UPDATE_ACKNOWLEDGE,
+            |_, _| {},
+            cx,
+        );
         false
     }
 
@@ -765,16 +764,14 @@ impl MarkionApp {
     fn show_manual_restart_notice(&mut self, handle: AnyWindowHandle, cx: &mut Context<Self>) {
         self.update_state.ready = None;
         self.status = self.tr(Msg::StatusUpdateInstalledRestart).into();
-        let language = self.language;
-        let _ = handle.update(cx, |_, window, cx| {
-            std::mem::drop(window.prompt(
-                PromptLevel::Info,
-                t(language, Msg::DialogUpdateInstalledTitle),
-                Some(t(language, Msg::DialogUpdateInstalledRestartDetail)),
-                &[PromptButton::ok(t(language, Msg::DialogButtonOk))],
-                cx,
-            ));
-        });
+        self.show_update_prompt(
+            handle,
+            Msg::DialogUpdateInstalledTitle,
+            self.tr(Msg::DialogUpdateInstalledRestartDetail).into(),
+            UPDATE_ACKNOWLEDGE,
+            |_, _| {},
+            cx,
+        );
     }
 
     fn finish_signed_update(
@@ -1958,6 +1955,7 @@ fn parse_semver(text: &str) -> Option<(u64, u64, u64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::Modifiers;
 
     #[test]
     fn automatic_update_interval_handles_boundaries_and_invalid_clocks() {
@@ -2155,8 +2153,8 @@ mod tests {
             })
         });
         cx.run_until_parked();
-        let later = app.update(cx, |app, _| app.tr(Msg::DialogButtonLater).to_string());
-        cx.simulate_prompt_answer(&later);
+        let later = cx.debug_bounds("update-dialog-later").unwrap();
+        cx.simulate_click(later.center(), Modifiers::none());
         cx.run_until_parked();
         app.update(cx, |app, _| {
             assert!(Arc::ptr_eq(
@@ -2172,11 +2170,14 @@ mod tests {
             })
         });
         cx.run_until_parked();
-        let restart = app.update(cx, |app, _| {
+        app.update(cx, |app, _| {
             app.active_tab_mut().document.insert(0, "unsaved");
-            app.tr(Msg::DialogButtonRestartAndUpdate).to_string()
         });
-        cx.simulate_prompt_answer(&restart);
+        let restart = cx.debug_bounds("update-dialog-restart").unwrap();
+        cx.simulate_click(restart.center(), Modifiers::none());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("update-dialog-ok").is_some());
+        cx.simulate_keystrokes("escape");
         cx.run_until_parked();
         app.update(cx, |app, _| {
             assert!(app.active_tab().is_dirty());
@@ -2185,8 +2186,159 @@ mod tests {
                 &ready
             ));
             assert!(!app.update_state.busy);
+            assert!(!app.update_state.prompt_open);
             assert!(!app.update_state.installing);
             assert!(read_verified_package(&ready.package).is_ok());
+        });
+    }
+
+    #[gpui::test]
+    fn update_dialog_uses_active_theme_and_restores_focus(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        for theme in ["One Light", "One Dark"] {
+            let (focus, palette) = cx.update(|window, cx| {
+                app.update(cx, |app, cx| {
+                    app.set_theme_selection(theme);
+                    let focus = app.focus_handle.clone();
+                    window.focus(&focus);
+                    app.show_update_up_to_date(window.window_handle(), cx);
+                    (focus, app.palette())
+                })
+            });
+            cx.run_until_parked();
+            assert_eq!(
+                cx.debug_quad_colors("update-dialog"),
+                Some((palette.panel_bg.into(), palette.border.into())),
+                "{theme}"
+            );
+            assert_eq!(
+                cx.debug_quad_colors("update-dialog-ok"),
+                Some((
+                    palette.control_hover_bg.into(),
+                    palette.control_hover_text.into()
+                )),
+                "{theme}"
+            );
+            assert!(cx.update(|window, _| !focus.is_focused(window)));
+            if theme == "One Dark" {
+                let ok = cx.debug_bounds("update-dialog-ok").unwrap();
+                cx.simulate_click(ok.center(), Modifiers::none());
+            } else {
+                cx.simulate_keystrokes("escape");
+            }
+            cx.run_until_parked();
+            assert!(cx.update(|window, _| {
+                window.prompt_dismissal().is_none() && focus.is_focused(window)
+            }));
+            app.read_with(cx, |app, _| assert!(!app.update_state.prompt_open));
+        }
+    }
+
+    #[gpui::test]
+    fn update_dialog_wraps_and_scrolls_long_details_in_a_narrow_window(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        cx.simulate_resize(size(px(320.), px(260.)));
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                app.language = Language::De;
+                let error = "An unusually long update error with a long path: ".to_owned()
+                    + &"detail/".repeat(200);
+                app.show_update_check_failure(
+                    error,
+                    GITHUB_LATEST_RELEASE_URL.to_owned(),
+                    window.window_handle(),
+                    cx,
+                );
+            });
+        });
+        cx.run_until_parked();
+        let dialog = cx.debug_bounds("update-dialog").unwrap();
+        let details_viewport = cx.debug_bounds("themed-dialog-detail-scroll").unwrap();
+        let details = cx.debug_bounds("themed-dialog-detail").unwrap();
+        let later = cx.debug_bounds("update-dialog-later").unwrap();
+        let primary = cx.debug_bounds("update-dialog-download").unwrap();
+        assert!(dialog.left() >= px(0.) && dialog.right() <= px(320.));
+        assert!(dialog.top() >= px(0.) && dialog.bottom() <= px(260.));
+        assert!(details.size.width <= details_viewport.size.width);
+        assert!(details_viewport.size.height > px(0.));
+        assert!(details.size.height > details_viewport.size.height);
+        for action in [primary, later] {
+            assert!(action.left() >= dialog.left() && action.right() <= dialog.right());
+            assert!(
+                action.top() >= details_viewport.bottom() && action.bottom() <= dialog.bottom()
+            );
+        }
+
+        cx.simulate_keystrokes("pagedown");
+        cx.run_until_parked();
+        let scrolled = cx.debug_bounds("themed-dialog-detail").unwrap();
+        assert!(scrolled.top() < details.top());
+        assert_eq!(cx.debug_bounds("update-dialog-later"), Some(later));
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(cx.update(|window, _| window.prompt_dismissal().is_none()));
+        app.read_with(cx, |app, _| assert!(!app.update_state.prompt_open));
+    }
+
+    #[gpui::test]
+    fn update_dialog_waits_for_unsaved_changes_confirmation(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        let focus = app.read_with(cx, |app, _| app.focus_handle.clone());
+        cx.update(|window, cx| {
+            window.focus(&focus);
+            app.update(cx, |app, cx| {
+                app.active_tab_mut().document.insert(0, "unsaved");
+                app.request_window_close(window, cx);
+                app.show_update_up_to_date(window.window_handle(), cx);
+            });
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("unsaved-changes-dialog").is_some());
+        assert!(cx.debug_bounds("update-dialog").is_none());
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(cx.debug_quad_colors("update-dialog").is_some());
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        app.read_with(cx, |app, _| {
+            assert!(app.active_tab().is_dirty());
+            assert!(!app.update_state.prompt_open);
+        });
+        assert!(cx.update(|window, _| focus.is_focused(window)));
+    }
+
+    #[gpui::test]
+    fn unsaved_changes_can_replace_update_dialog_and_restore_editor_focus(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        let focus = app.read_with(cx, |app, _| app.focus_handle.clone());
+        cx.update(|window, cx| {
+            window.focus(&focus);
+            app.update(cx, |app, cx| {
+                app.active_tab_mut().document.insert(0, "unsaved");
+                app.show_update_up_to_date(window.window_handle(), cx);
+            });
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("update-dialog").is_some());
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| app.request_window_close(window, cx));
+        });
+        cx.run_until_parked();
+        assert!(cx.debug_quad_colors("unsaved-changes-dialog").is_some());
+        app.read_with(cx, |app, _| {
+            assert!(app.confirming_close);
+            assert!(!app.update_state.prompt_open);
+        });
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        assert!(cx.update(|window, _| focus.is_focused(window)));
+        app.read_with(cx, |app, _| {
+            assert!(app.active_tab().is_dirty());
+            assert!(!app.update_state.prompt_open);
         });
     }
 
