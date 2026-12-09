@@ -27,11 +27,28 @@ impl MarkionApp {
         cx.notify();
     }
 
-    pub(super) fn system_theme_name(appearance: WindowAppearance) -> &'static str {
-        match appearance {
-            WindowAppearance::Light | WindowAppearance::VibrantLight => AppTheme::Paper.name(),
-            WindowAppearance::Dark | WindowAppearance::VibrantDark => AppTheme::Ink.name(),
+    pub(super) fn configured_system_theme_name(&self, slot: SystemAppearanceSlot) -> &str {
+        match slot {
+            SystemAppearanceSlot::Light => &self.system_light_theme,
+            SystemAppearanceSlot::Dark => &self.system_dark_theme,
         }
+    }
+
+    pub(super) fn resolve_system_theme_definition(
+        &self,
+        slot: SystemAppearanceSlot,
+    ) -> ThemeDefinition {
+        Self::resolve_theme_definition_with_fallback(
+            self.configured_system_theme_name(slot),
+            &self.custom_themes,
+            slot.default_theme_name(),
+        )
+    }
+
+    pub(super) fn apply_system_theme(&mut self, appearance: WindowAppearance) {
+        let slot = SystemAppearanceSlot::from_window_appearance(appearance);
+        let configured = self.configured_system_theme_name(slot).to_owned();
+        self.apply_effective_theme_with_fallback(&configured, slot.default_theme_name());
     }
 
     pub(super) fn observe_system_appearance(&mut self, window: &mut Window, cx: &Context<Self>) {
@@ -46,9 +63,16 @@ impl MarkionApp {
         appearance: WindowAppearance,
         cx: &mut Context<Self>,
     ) {
-        let name = Self::system_theme_name(appearance);
-        if self.follow_system_appearance && self.selected_theme_name != name {
-            self.apply_effective_theme(name);
+        if !self.follow_system_appearance {
+            return;
+        }
+        let slot = SystemAppearanceSlot::from_window_appearance(appearance);
+        let resolved = self.resolve_system_theme_definition(slot);
+        if !self
+            .selected_theme_name
+            .eq_ignore_ascii_case(&resolved.name)
+        {
+            self.apply_effective_theme_with_fallback(&resolved.name, slot.default_theme_name());
             cx.notify();
         }
     }
@@ -60,11 +84,55 @@ impl MarkionApp {
     ) {
         self.follow_system_appearance = !self.follow_system_appearance;
         if self.follow_system_appearance {
-            self.apply_effective_theme(Self::system_theme_name(appearance));
+            self.system_theme_slot = SystemAppearanceSlot::from_window_appearance(appearance);
+            self.apply_system_theme(appearance);
         } else {
             self.apply_manual_theme();
         }
         self.status = self.trf(Msg::StatusTheme, &[&self.theme_label()]);
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    pub(super) fn select_system_theme_slot(
+        &mut self,
+        slot: SystemAppearanceSlot,
+        cx: &mut Context<Self>,
+    ) {
+        if self.system_theme_slot != slot {
+            self.system_theme_slot = slot;
+            cx.notify();
+        }
+    }
+
+    pub(super) fn set_system_theme(
+        &mut self,
+        slot: SystemAppearanceSlot,
+        name: &str,
+        appearance: WindowAppearance,
+        cx: &mut Context<Self>,
+    ) {
+        let resolved = Self::resolve_theme_definition_with_fallback(
+            name,
+            &self.custom_themes,
+            slot.default_theme_name(),
+        );
+        match slot {
+            SystemAppearanceSlot::Light => self.system_light_theme = resolved.name.clone(),
+            SystemAppearanceSlot::Dark => self.system_dark_theme = resolved.name.clone(),
+        }
+        let active_slot = SystemAppearanceSlot::from_window_appearance(appearance);
+        let label = self.theme_display_label(&resolved.name);
+        if self.follow_system_appearance && slot == active_slot {
+            self.apply_effective_theme_with_fallback(&resolved.name, slot.default_theme_name());
+            self.status = self.trf(Msg::StatusTheme, &[&label]);
+        } else {
+            let msg = match slot {
+                SystemAppearanceSlot::Light => Msg::StatusSystemLightTheme,
+                SystemAppearanceSlot::Dark => Msg::StatusSystemDarkTheme,
+            };
+            self.status = self.trf(msg, &[&label]);
+        }
         self.persist_preferences();
         cx.notify();
     }
@@ -97,11 +165,21 @@ impl MarkionApp {
 
     pub(super) fn theme_label(&self) -> String {
         let name = self.active_theme_definition().name;
-        let is_custom = self.custom_themes.iter().any(|theme| theme.name == name);
+        self.theme_display_label(&name)
+    }
+
+    pub(super) fn theme_display_label(&self, name: &str) -> String {
+        let is_custom = self
+            .custom_themes
+            .iter()
+            .any(|theme| theme.name.eq_ignore_ascii_case(name))
+            && !builtin_theme_definitions()
+                .iter()
+                .any(|theme| theme.name.eq_ignore_ascii_case(name));
         if is_custom {
-            tf(self.language, Msg::CustomThemeLabel, &[&name])
+            tf(self.language, Msg::CustomThemeLabel, &[name])
         } else {
-            name
+            name.to_string()
         }
     }
 
@@ -117,7 +195,11 @@ impl MarkionApp {
         // installed-font list so the panel's advisory warning stays current.
         self.ensure_sample_custom_theme();
         self.custom_themes = list_theme_definitions(&self.themes_dir).unwrap_or_default();
-        if !self.follow_system_appearance {
+        if self.follow_system_appearance {
+            self.system_theme_slot =
+                SystemAppearanceSlot::from_window_appearance(window.appearance());
+            self.apply_system_theme(window.appearance());
+        } else {
             self.apply_manual_theme();
         }
         self.installed_font_names = cx.text_system().all_font_names();
@@ -274,6 +356,9 @@ impl MarkionApp {
                     app.manual_theme = preferences.theme;
                     app.manual_custom_theme = preferences.custom_theme;
                     app.follow_system_appearance = preferences.follow_system_appearance;
+                    app.system_light_theme = preferences.system_light_theme;
+                    app.system_dark_theme = preferences.system_dark_theme;
+                    app.system_theme_slot = SystemAppearanceSlot::Light;
                     app.preferences_panel_open = false;
                     app.focus_mode = preferences.focus_mode;
                     app.typewriter_mode = preferences.typewriter_mode;

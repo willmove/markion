@@ -299,16 +299,31 @@ impl MarkionApp {
         initial_tab.line_height = px(typography.editor_line_height);
         let themes_dir = default_themes_dir();
         let custom_themes = list_theme_definitions(&themes_dir).unwrap_or_default();
-        let theme_name = if preferences.follow_system_appearance {
-            Self::system_theme_name(appearance)
+        let system_light_theme = normalize_system_theme_name(
+            &preferences.system_light_theme,
+            DEFAULT_SYSTEM_LIGHT_THEME,
+        );
+        let system_dark_theme =
+            normalize_system_theme_name(&preferences.system_dark_theme, DEFAULT_SYSTEM_DARK_THEME);
+        let initial_slot = SystemAppearanceSlot::from_window_appearance(appearance);
+        let active_theme = if preferences.follow_system_appearance {
+            let configured = match initial_slot {
+                SystemAppearanceSlot::Light => system_light_theme.as_str(),
+                SystemAppearanceSlot::Dark => system_dark_theme.as_str(),
+            };
+            Self::resolve_theme_definition_with_fallback(
+                configured,
+                &custom_themes,
+                initial_slot.default_theme_name(),
+            )
         } else {
-            Self::configured_theme_name(
+            let theme_name = Self::configured_theme_name(
                 &preferences.theme,
                 preferences.custom_theme.as_deref(),
                 &custom_themes,
-            )
+            );
+            Self::resolve_theme_definition(theme_name, &custom_themes)
         };
-        let active_theme = Self::resolve_theme_definition(theme_name, &custom_themes);
         let theme_palette = theme_palette_from_definition(&active_theme);
         let language = Language::from_code(&preferences.language);
         let app = Self {
@@ -357,6 +372,9 @@ impl MarkionApp {
             manual_theme: preferences.theme,
             manual_custom_theme: preferences.custom_theme,
             follow_system_appearance: preferences.follow_system_appearance,
+            system_light_theme,
+            system_dark_theme,
+            system_theme_slot: initial_slot,
             appearance_subscription: None,
             custom_themes,
             themes_dir,
@@ -2552,6 +2570,8 @@ impl MarkionApp {
             theme: self.manual_theme.clone(),
             custom_theme: self.manual_custom_theme.clone(),
             follow_system_appearance: self.follow_system_appearance,
+            system_light_theme: self.system_light_theme.clone(),
+            system_dark_theme: self.system_dark_theme.clone(),
             focus_mode: self.focus_mode,
             typewriter_mode: self.typewriter_mode,
             code_line_numbers: self.code_line_numbers,
@@ -2645,20 +2665,40 @@ impl MarkionApp {
     }
 
     fn resolve_theme_definition(name: &str, custom_themes: &[ThemeDefinition]) -> ThemeDefinition {
-        let mut builtins = builtin_theme_definitions().into_iter();
-        let fallback = builtins.next().expect("builtin theme table is non-empty");
-        if fallback.name.eq_ignore_ascii_case(name) {
-            return fallback;
-        }
+        Self::resolve_theme_definition_with_fallback(
+            name,
+            custom_themes,
+            DEFAULT_SYSTEM_LIGHT_THEME,
+        )
+    }
+
+    pub(super) fn resolve_theme_definition_with_fallback(
+        name: &str,
+        custom_themes: &[ThemeDefinition],
+        fallback_name: &str,
+    ) -> ThemeDefinition {
+        let builtins = builtin_theme_definitions();
+        let trimmed = name.trim();
         builtins
-            .find(|theme| theme.name.eq_ignore_ascii_case(name))
+            .iter()
+            .find(|theme| theme.name.eq_ignore_ascii_case(trimmed))
             .or_else(|| {
                 custom_themes
                     .iter()
-                    .find(|theme| theme.name.eq_ignore_ascii_case(name))
-                    .cloned()
+                    .find(|theme| theme.name.eq_ignore_ascii_case(trimmed))
             })
-            .unwrap_or(fallback)
+            .or_else(|| {
+                builtins
+                    .iter()
+                    .find(|theme| theme.name.eq_ignore_ascii_case(fallback_name))
+            })
+            .cloned()
+            .unwrap_or_else(|| {
+                builtins
+                    .into_iter()
+                    .next()
+                    .expect("builtin theme table is non-empty")
+            })
     }
 
     pub(super) fn palette(&self) -> ThemePalette {
@@ -2666,7 +2706,12 @@ impl MarkionApp {
     }
 
     pub(super) fn set_theme_selection(&mut self, name: &str) {
-        let resolved = Self::resolve_theme_definition(name.trim(), &self.custom_themes);
+        self.set_theme_selection_with_fallback(name, DEFAULT_SYSTEM_LIGHT_THEME);
+    }
+
+    pub(super) fn set_theme_selection_with_fallback(&mut self, name: &str, fallback_name: &str) {
+        let resolved =
+            Self::resolve_theme_definition_with_fallback(name, &self.custom_themes, fallback_name);
         self.theme = AppTheme::from_name(&resolved.name).unwrap_or(AppTheme::Paper);
         self.theme_palette = theme_palette_from_definition(&resolved);
         self.selected_theme_name = resolved.name;
@@ -2692,7 +2737,11 @@ impl MarkionApp {
     }
 
     pub(super) fn apply_effective_theme(&mut self, name: &str) {
-        self.set_theme_selection(name);
+        self.apply_effective_theme_with_fallback(name, DEFAULT_SYSTEM_LIGHT_THEME);
+    }
+
+    pub(super) fn apply_effective_theme_with_fallback(&mut self, name: &str, fallback_name: &str) {
+        self.set_theme_selection_with_fallback(name, fallback_name);
         // A new theme may carry different `[fonts]` contributions; re-resolve
         // and invalidate typography only when an effective family changed.
         let previous_fonts = self.resolved_font_families.clone();

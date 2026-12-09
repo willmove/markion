@@ -111,7 +111,7 @@ Rendered preview supports:
 ## Themes, languages, and preferences
 
 - Fourteen built-in themes: Paper, Ink, Solar, Forest, Rose, Graphite, GitHub Light/Dark, Solarized Light/Dark, One Light/Dark, and Tokyo Night/Light.
-- Turn on **Follow system appearance** in **Preferences → Appearance** to use Paper in light mode and Ink in dark mode, with live switching. Turning it off restores your saved theme. Selecting a swatch or using Cycle Theme saves a new manual choice and turns the switch off. If the desktop supplies no color-scheme preference, Markion uses Paper.
+- Turn on **Follow system appearance** in **Preferences → Appearance** to switch automatically between a configurable **Light theme** (default `Paper`) and **Dark theme** (default `Ink`) when your desktop appearance changes. While enabled, pick either slot below the switch and click any matching built-in or custom `.toml` swatch to customize that side without leaving automatic mode. Turning the switch off restores your saved manual theme; using Cycle Theme also returns to manual selection from the active theme. If the desktop supplies no color-scheme preference, Markion uses your configured light theme.
 - Custom themes use `.toml` files in Markion's local themes directory. On first use a `typewriter.toml` sample — including the optional `[fonts]` table (`editor`, `rendered`, `code`) that supplies font families for the Markdown source editor, rendered body text, and code surfaces whenever the user has no explicit preference — is installed there as a starting point. Legacy `.theme` files migrate automatically when first loaded.
 - Eight interface languages in current source: English, Simplified Chinese, Traditional Chinese, Japanese, Korean, French, German, and Spanish. Select 한국어 in Preferences; v0.6.1 includes the Korean interface.
 - The in-app Preferences panel covers language, sidebar visibility, Preview adaptive width, focus/typewriter modes, Markdown auto-pairing, code line numbers, Sync scroll, show-hidden-files, and heading-menu depth on **General**; theme, per-plane font families (source, reading, code), font sizes, the Visual Edit code-folding switch, and paragraph spacing on **Appearance**.
@@ -122,6 +122,8 @@ All configuration fields are optional. The main defaults and file-only settings 
 ```toml
 theme = "Paper"
 follow_system_appearance = false
+system_light_theme = "Paper"
+system_dark_theme = "Ink"
 language = "en"
 focus_mode = false
 typewriter_mode = false
@@ -366,7 +368,7 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 ## 主题、语言与偏好设置
 
 - 十四款内置主题：Paper、Ink、Solar、Forest、Rose、Graphite、GitHub Light/Dark、Solarized Light/Dark、One Light/Dark 和 Tokyo Night/Light。
-- 在**偏好设置 → 外观**开启**跟随系统外观**后，浅色模式使用 Paper，深色模式使用 Ink，系统切换时即时生效。关闭开关会恢复原先保存的主题。点击色板或使用「循环主题」会保存新的手动选择并关闭开关。桌面未提供配色偏好时使用 Paper。
+- 在**偏好设置 → 外观**开启**跟随系统外观**后，可分别为**浅色主题**（默认 `Paper`）和**深色主题**（默认 `Ink`）选择任意匹配的内置或自定义 `.toml` 主题，系统切换深浅模式时即时生效。开启状态下，在开关下方切换浅色/深色槽位后点击下方色板即可修改对应主题，而不会退出跟随系统模式。关闭开关会恢复原先保存的手动主题；使用「循环主题」也会从当前生效主题切换并退出跟随系统模式。桌面未提供配色偏好时使用已配置的浅色主题。
 - 自定义主题使用 Markion 本地主题目录中的 `.toml` 文件；首次使用时会安装 `typewriter.toml` 示范文件(含可选的 `[fonts]` 表——`editor`、`rendered`、`code`,在用户没有显式偏好时为源码编辑器、正文和代码平面提供字体)。旧版 `.theme` 文件会在首次加载时自动迁移。
 - 当前源码支持八种界面语言：英语、简体中文、繁體中文、日语、韩语、法语、德语和西班牙语。在偏好设置中选择 한국어；v0.6.1 包含韩语界面。
 - 应用内偏好设置面板在**通用**中可配置语言、侧边栏显示、预览自适应宽度、专注/打字机模式、Markdown 自动配对、代码行号、同步滚动、显示隐藏文件和标题菜单层级；在**外观**中可配置主题、按平面的字体（源码/阅读/代码，默认跟随主题）、字号、可视化编辑代码折叠开关和段落间距。
@@ -377,6 +379,8 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 ```toml
 theme = "Paper"
 follow_system_appearance = false
+system_light_theme = "Paper"
+system_dark_theme = "Ink"
 language = "en"
 focus_mode = false
 typewriter_mode = false

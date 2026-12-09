@@ -15,13 +15,14 @@ use serde::{Deserialize, Serialize};
 use crate::model::{
     AppPreferences, AutoSavePreferences, ClipboardImagePolicy, CodeBlockFormatPreferences,
     CodeTheme, CustomImageCommandPreferences, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_PARAGRAPH_SPACING,
-    DEFAULT_RENDERED_FONT_SIZE, DocxExportOptions, DocxImagePolicy, DocxPageSize,
-    ExportBackendPreference, ExportPreferences, GitPreferences, ImagePreferences,
-    ImageUploaderKind, JsTsFormatterBackend, LocalImagePolicy, OutlinePosition, PdfExportOptions,
-    PdfPageSize, PicGoCorePreferences, PicGoHttpPreferences, RemoteImagePolicy, SidebarTab,
-    StartupBehavior, normalize_code_font_size, normalize_editor_font_size,
-    normalize_heading_menu_max_level, normalize_image_transfer_timeout_secs,
-    normalize_paragraph_spacing, normalize_rendered_font_size,
+    DEFAULT_RENDERED_FONT_SIZE, DEFAULT_SYSTEM_DARK_THEME, DEFAULT_SYSTEM_LIGHT_THEME,
+    DocxExportOptions, DocxImagePolicy, DocxPageSize, ExportBackendPreference, ExportPreferences,
+    GitPreferences, ImagePreferences, ImageUploaderKind, JsTsFormatterBackend, LocalImagePolicy,
+    OutlinePosition, PdfExportOptions, PdfPageSize, PicGoCorePreferences, PicGoHttpPreferences,
+    RemoteImagePolicy, SidebarTab, StartupBehavior, normalize_code_font_size,
+    normalize_editor_font_size, normalize_heading_menu_max_level,
+    normalize_image_transfer_timeout_secs, normalize_paragraph_spacing,
+    normalize_rendered_font_size, normalize_system_theme_name,
 };
 
 /// File name of the retired `key=value` preferences format, looked for next
@@ -39,6 +40,10 @@ struct PreferencesFile {
     custom_theme: Option<String>,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     follow_system_appearance: bool,
+    #[serde(deserialize_with = "deserialize_system_light_theme")]
+    system_light_theme: String,
+    #[serde(deserialize_with = "deserialize_system_dark_theme")]
+    system_dark_theme: String,
     language: String,
     #[serde(default)]
     check_for_updates_on_startup: bool,
@@ -579,6 +584,14 @@ impl From<&AppPreferences> for PreferencesFile {
             theme: preferences.theme.clone(),
             custom_theme: preferences.custom_theme.clone(),
             follow_system_appearance: preferences.follow_system_appearance,
+            system_light_theme: normalize_system_theme_name(
+                &preferences.system_light_theme,
+                DEFAULT_SYSTEM_LIGHT_THEME,
+            ),
+            system_dark_theme: normalize_system_theme_name(
+                &preferences.system_dark_theme,
+                DEFAULT_SYSTEM_DARK_THEME,
+            ),
             language: preferences.language.clone(),
             check_for_updates_on_startup: preferences.check_for_updates_on_startup,
             automatically_download_updates: preferences.automatically_download_updates,
@@ -663,6 +676,14 @@ impl From<PreferencesFile> for AppPreferences {
             theme: file.theme,
             custom_theme: file.custom_theme.filter(|name| !name.is_empty()),
             follow_system_appearance: file.follow_system_appearance,
+            system_light_theme: normalize_system_theme_name(
+                &file.system_light_theme,
+                DEFAULT_SYSTEM_LIGHT_THEME,
+            ),
+            system_dark_theme: normalize_system_theme_name(
+                &file.system_dark_theme,
+                DEFAULT_SYSTEM_DARK_THEME,
+            ),
             language: file.language,
             check_for_updates_on_startup: file.check_for_updates_on_startup,
             automatically_download_updates: file.automatically_download_updates,
@@ -978,6 +999,28 @@ where
         .collect())
 }
 
+fn deserialize_system_light_theme<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = toml::Value::deserialize(deserializer)?;
+    Ok(value
+        .as_str()
+        .map(|name| normalize_system_theme_name(name, DEFAULT_SYSTEM_LIGHT_THEME))
+        .unwrap_or_else(|| DEFAULT_SYSTEM_LIGHT_THEME.to_string()))
+}
+
+fn deserialize_system_dark_theme<'de, D>(deserializer: D) -> Result<String, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = toml::Value::deserialize(deserializer)?;
+    Ok(value
+        .as_str()
+        .map(|name| normalize_system_theme_name(name, DEFAULT_SYSTEM_DARK_THEME))
+        .unwrap_or_else(|| DEFAULT_SYSTEM_DARK_THEME.to_string()))
+}
+
 fn deserialize_interface_zoom<'de, D>(deserializer: D) -> Result<u16, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -1099,14 +1142,36 @@ mod tests {
         ] {
             let preferences = parse_app_preferences(&format!("{older}{setting}")).unwrap();
             assert!(!preferences.follow_system_appearance, "{setting}");
+            assert_eq!(preferences.system_light_theme, DEFAULT_SYSTEM_LIGHT_THEME);
+            assert_eq!(preferences.system_dark_theme, DEFAULT_SYSTEM_DARK_THEME);
             assert_eq!(preferences.theme, "Forest");
             assert_eq!(preferences.custom_theme.as_deref(), Some("Midnight"));
             assert_eq!(preferences.language, "zh");
         }
 
-        let enabled =
-            parse_app_preferences(&format!("{older}follow_system_appearance = true")).unwrap();
+        for invalid_slots in [
+            "system_light_theme = ''\nsystem_dark_theme = '   '\n",
+            "system_light_theme = 123\nsystem_dark_theme = true\n",
+            "[system_light_theme]\nname = 'Solar'\n[system_dark_theme]\nname = 'One Dark'\n",
+        ] {
+            let preferences = parse_app_preferences(&format!(
+                "{older}follow_system_appearance = true\n{invalid_slots}"
+            ))
+            .unwrap();
+            assert!(preferences.follow_system_appearance, "{invalid_slots}");
+            assert_eq!(preferences.system_light_theme, DEFAULT_SYSTEM_LIGHT_THEME);
+            assert_eq!(preferences.system_dark_theme, DEFAULT_SYSTEM_DARK_THEME);
+            assert_eq!(preferences.theme, "Forest");
+            assert_eq!(preferences.custom_theme.as_deref(), Some("Midnight"));
+        }
+
+        let enabled = parse_app_preferences(&format!(
+            "{older}follow_system_appearance = true\nsystem_light_theme = '  GitHub Light  '\nsystem_dark_theme = 'Midnight'\n"
+        ))
+        .unwrap();
         assert!(enabled.follow_system_appearance);
+        assert_eq!(enabled.system_light_theme, "GitHub Light");
+        assert_eq!(enabled.system_dark_theme, "Midnight");
         assert_eq!(
             parse_app_preferences(&render_app_preferences(&enabled)).unwrap(),
             enabled

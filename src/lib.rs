@@ -70,8 +70,9 @@ pub use model::{
     DATA_URI_IDENTITY_HASH_BYTES, DATA_URI_PAYLOAD_CLONE_BYTES, DEFAULT_CODE_FONT_FAMILY,
     DEFAULT_EDITOR_FONT_SIZE, DEFAULT_EDITOR_SPLIT_RATIO, DEFAULT_HEADING_MENU_MAX_LEVEL,
     DEFAULT_LINE_SPACING, DEFAULT_PARAGRAPH_SPACING, DEFAULT_RENDERED_FONT_SIZE,
-    DEFAULT_SIDEBAR_WIDTH, DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DocumentBasicStats,
-    DocumentStats, DocxExportOptions, DocxImagePolicy, DocxPageSize, EDITOR_SPLIT_RATIO_MAX,
+    DEFAULT_SIDEBAR_WIDTH, DEFAULT_SYSTEM_DARK_THEME, DEFAULT_SYSTEM_LIGHT_THEME,
+    DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, DocumentBasicStats, DocumentStats,
+    DocxExportOptions, DocxImagePolicy, DocxPageSize, EDITOR_SPLIT_RATIO_MAX,
     EDITOR_SPLIT_RATIO_MIN, EXTENDED_HEADING_MENU_MAX_LEVEL, EngineFailureCategory, ExportBackend,
     ExportBackendPreference, ExportFormat, ExportOutcome, ExportPreferences, Footnote,
     FrontMatterError, GitPreferences, Heading, HighlightKind, HighlightedSpan, HtmlImageDescriptor,
@@ -99,9 +100,9 @@ pub use model::{
     normalize_editor_font_size, normalize_editor_split_ratio, normalize_font_family,
     normalize_heading_menu_max_level, normalize_image_transfer_timeout_secs,
     normalize_line_spacing, normalize_paragraph_spacing, normalize_rendered_font_size,
-    normalize_sidebar_width, normalize_window_size, record_data_uri_payload_clone,
-    reset_data_uri_work_counters, resolve_font_family, touch_recent_file, touch_workspace_snapshot,
-    with_image_identity_interner,
+    normalize_sidebar_width, normalize_system_theme_name, normalize_window_size,
+    record_data_uri_payload_clone, reset_data_uri_work_counters, resolve_font_family,
+    touch_recent_file, touch_workspace_snapshot, with_image_identity_interner,
 };
 pub use model::{DEFAULT_INTERFACE_ZOOM, INTERFACE_ZOOM_OPTIONS};
 pub use visual::{
@@ -10738,6 +10739,8 @@ Intro.
             theme: "Ink".to_string(),
             custom_theme: Some("Midnight".to_string()),
             follow_system_appearance: true,
+            system_light_theme: "GitHub Light".to_string(),
+            system_dark_theme: "Tokyo Night".to_string(),
             focus_mode: true,
             typewriter_mode: true,
             code_line_numbers: false,
@@ -10802,6 +10805,8 @@ Intro.
         let written = fs::read_to_string(&path).unwrap();
         assert!(written.contains("theme = \"Ink\""));
         assert!(written.contains("follow_system_appearance = true"));
+        assert!(written.contains("system_light_theme = \"GitHub Light\""));
+        assert!(written.contains("system_dark_theme = \"Tokyo Night\""));
         assert!(written.contains("preview_adaptive_width = true"));
         assert!(written.contains("editor_font_size = 18"));
         assert!(written.contains("rendered_font_size = 20"));

@@ -38,7 +38,8 @@ use markion::{
     BlockPlacement, BlockTarget, BlockTransform, CheckedMutation, CodeTheme,
     DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_EDITOR_SPLIT_RATIO,
     DEFAULT_HEADING_MENU_MAX_LEVEL, DEFAULT_RENDERED_FONT_SIZE, DEFAULT_SIDEBAR_WIDTH,
-    DiskIdentity, DiskState, DocumentInstanceId, DocumentKind, DocxImagePolicy, DocxPageSize,
+    DEFAULT_SYSTEM_DARK_THEME, DEFAULT_SYSTEM_LIGHT_THEME, DiskIdentity, DiskState,
+    DocumentInstanceId, DocumentKind, DocxImagePolicy, DocxPageSize,
     EXTENDED_HEADING_MENU_MAX_LEVEL, EmojiQuery, ExportBackendPreference, ExportFormat,
     ExportPreferences, ExternalCheckOutcome, FileTree, FileTreeEntry, FileTreeEntryKind,
     GitPreferences, HighlightKind, HighlightedSpan, HtmlAlign, HtmlImageDescriptor, HtmlImgLength,
@@ -71,12 +72,12 @@ use markion::{
     layout_rect_is_visible, list_theme_definitions, load_app_preferences, load_recovery_file,
     load_session_state, markdown_reference, next_word_boundary, normalize_auto_save_delay_secs,
     normalize_code_font_size, normalize_editor_font_size, normalize_heading_menu_max_level,
-    normalize_paragraph_spacing, normalize_rendered_font_size, organize_candidates, p0_t, p0_tf,
-    p1_t, p1_tf, pandoc_available, percents_from_flex_weights, previous_word_boundary,
-    read_document_source, redistribute_adjacent_column_percents, reorder_block,
-    resolve_font_family, resolve_html_img_display_size, save_app_preferences, save_session_state,
-    save_text_snapshot, save_theme_definition, serialize_html_anchor, serialize_inline_image,
-    serialize_inline_image_with_authored_label, serialize_inline_link,
+    normalize_paragraph_spacing, normalize_rendered_font_size, normalize_system_theme_name,
+    organize_candidates, p0_t, p0_tf, p1_t, p1_tf, pandoc_available, percents_from_flex_weights,
+    previous_word_boundary, read_document_source, redistribute_adjacent_column_percents,
+    reorder_block, resolve_font_family, resolve_html_img_display_size, save_app_preferences,
+    save_session_state, save_text_snapshot, save_theme_definition, serialize_html_anchor,
+    serialize_inline_image, serialize_inline_image_with_authored_label, serialize_inline_link,
     serialize_inline_link_with_authored_label, shortcut_catalog, sidebar_tab_label,
     simple_html_anchor_at, slash_command_edit, slash_query_at, snap_image_width_percent, t,
     table_column_flex_weights, table_column_flex_weights_with_authored,
@@ -3201,6 +3202,35 @@ enum PreferencesTab {
     Ai,
 }
 
+/// Which system appearance slot is being configured in Preferences → Appearance
+/// while follow-system mode is enabled. Transient UI state, not persisted.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum SystemAppearanceSlot {
+    #[default]
+    Light,
+    Dark,
+}
+
+impl SystemAppearanceSlot {
+    pub(super) fn from_window_appearance(appearance: WindowAppearance) -> Self {
+        match appearance {
+            WindowAppearance::Light | WindowAppearance::VibrantLight => Self::Light,
+            WindowAppearance::Dark | WindowAppearance::VibrantDark => Self::Dark,
+        }
+    }
+
+    pub(super) fn is_dark(self) -> bool {
+        matches!(self, Self::Dark)
+    }
+
+    pub(super) fn default_theme_name(self) -> &'static str {
+        match self {
+            Self::Light => DEFAULT_SYSTEM_LIGHT_THEME,
+            Self::Dark => DEFAULT_SYSTEM_DARK_THEME,
+        }
+    }
+}
+
 /// A shortcut row waiting for the user to press a new key combination.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ShortcutCapture {
@@ -3404,6 +3434,9 @@ struct MarkionApp {
     manual_theme: String,
     manual_custom_theme: Option<String>,
     follow_system_appearance: bool,
+    system_light_theme: String,
+    system_dark_theme: String,
+    system_theme_slot: SystemAppearanceSlot,
     appearance_subscription: Option<Subscription>,
     custom_themes: Vec<ThemeDefinition>,
     themes_dir: PathBuf,

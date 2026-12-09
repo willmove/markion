@@ -7915,16 +7915,132 @@ fn preferences_tab_button(
         .child(label)
 }
 
+fn system_theme_slot_button(
+    slot: SystemAppearanceSlot,
+    label: &'static str,
+    theme: &ThemeDefinition,
+    selected: bool,
+    palette: ThemePalette,
+    listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let slot_id = match slot {
+        SystemAppearanceSlot::Light => "preferences-system-theme-slot-light",
+        SystemAppearanceSlot::Dark => "preferences-system-theme-slot-dark",
+    };
+    let colors = theme.colors;
+    let background = if selected {
+        palette.active_bg
+    } else {
+        palette.surface_bg
+    };
+    let border = if selected {
+        palette.active_text
+    } else {
+        palette.border
+    };
+    let label_color = if selected {
+        palette.active_text
+    } else {
+        palette.muted
+    };
+    let value_color = if selected {
+        palette.active_text
+    } else {
+        palette.text
+    };
+
+    div()
+        .id(slot_id)
+        .debug_selector(move || slot_id.to_string())
+        .flex_1()
+        .min_w_0()
+        .px_2()
+        .py_2()
+        .rounded_md()
+        .border_1()
+        .border_color(border)
+        .bg(background)
+        .cursor_pointer()
+        .hover(move |style| style.border_color(palette.active_text))
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_2()
+        .on_mouse_up(MouseButton::Left, listener)
+        .child(
+            div()
+                .w(px(32.))
+                .h(px(22.))
+                .flex_shrink_0()
+                .rounded_sm()
+                .border_1()
+                .border_color(palette.border)
+                .overflow_hidden()
+                .flex()
+                .flex_row()
+                .child(div().flex_1().h_full().bg(rgb(colors.app_bg)))
+                .child(div().flex_1().h_full().bg(rgb(colors.surface_bg)))
+                .child(div().flex_1().h_full().bg(rgb(colors.active_bg)))
+                .child(div().w(px(5.)).h_full().bg(rgb(colors.active_text))),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .overflow_hidden()
+                .flex()
+                .flex_col()
+                .child(
+                    div()
+                        .text_size(px(10.))
+                        .text_color(label_color)
+                        .whitespace_nowrap()
+                        .overflow_hidden()
+                        .child(label),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .font_weight(if selected {
+                            FontWeight::SEMIBOLD
+                        } else {
+                            FontWeight::MEDIUM
+                        })
+                        .text_color(value_color)
+                        .whitespace_nowrap()
+                        .overflow_hidden()
+                        .child(theme.name.clone()),
+                ),
+        )
+}
+
 /// Preferences panel Appearance tab body: theme swatch grid plus document
-/// typography. Selecting a theme card applies immediately and persists.
+/// typography. In manual mode, selecting a theme card applies immediately and
+/// persists; in follow-system mode, Light/Dark slot buttons pick which
+/// appearance slot the filtered swatch grid configures.
 fn preferences_appearance_body(
     app: &MarkionApp,
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let app_entity = cx.entity();
-    let themes = app.available_themes();
-    let active_name = app.selected_theme_name.clone();
+    let follow_system = app.follow_system_appearance;
+    let active_slot = app.system_theme_slot;
+    let light_slot_theme = app.resolve_system_theme_definition(SystemAppearanceSlot::Light);
+    let dark_slot_theme = app.resolve_system_theme_definition(SystemAppearanceSlot::Dark);
+    let themes: Vec<ThemeDefinition> = app
+        .available_themes()
+        .into_iter()
+        .filter(|theme| !follow_system || theme.is_dark == active_slot.is_dark())
+        .collect();
+    let active_name = if follow_system {
+        match active_slot {
+            SystemAppearanceSlot::Light => light_slot_theme.name.clone(),
+            SystemAppearanceSlot::Dark => dark_slot_theme.name.clone(),
+        }
+    } else {
+        app.selected_theme_name.clone()
+    };
 
     div()
         .relative()
@@ -7967,6 +8083,41 @@ fn preferences_appearance_body(
                             .id("preferences-follow-system-appearance")
                             .debug_selector(|| "preferences-follow-system-appearance".to_string()),
                         )
+                        .when(follow_system, |section| {
+                            section.child(
+                                div()
+                                    .w_full()
+                                    .flex()
+                                    .flex_row()
+                                    .gap_2()
+                                    .child(system_theme_slot_button(
+                                        SystemAppearanceSlot::Light,
+                                        app.tr(Msg::PrefPanelSystemLightTheme),
+                                        &light_slot_theme,
+                                        active_slot == SystemAppearanceSlot::Light,
+                                        palette,
+                                        cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                            app.select_system_theme_slot(
+                                                SystemAppearanceSlot::Light,
+                                                cx,
+                                            );
+                                        }),
+                                    ))
+                                    .child(system_theme_slot_button(
+                                        SystemAppearanceSlot::Dark,
+                                        app.tr(Msg::PrefPanelSystemDarkTheme),
+                                        &dark_slot_theme,
+                                        active_slot == SystemAppearanceSlot::Dark,
+                                        palette,
+                                        cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                            app.select_system_theme_slot(
+                                                SystemAppearanceSlot::Dark,
+                                                cx,
+                                            );
+                                        }),
+                                    )),
+                            )
+                        })
                         .child(div().flex().flex_wrap().gap_2().children(themes.iter().map(
                             |theme| {
                                 let theme_name = theme.name.clone();
@@ -7974,7 +8125,7 @@ fn preferences_appearance_body(
                                 let colors = theme.colors;
                                 let app_entity = app_entity.clone();
                                 let border = if is_active {
-                                    palette.active_bg
+                                    palette.active_text
                                 } else {
                                     palette.border
                                 };
@@ -7987,13 +8138,22 @@ fn preferences_appearance_body(
                                     .border_color(border)
                                     .bg(rgb(colors.panel_bg))
                                     .cursor_pointer()
-                                    .hover(move |style| style.border_color(palette.active_bg))
+                                    .hover(move |style| style.border_color(palette.active_text))
                                     .flex()
                                     .flex_col()
                                     .gap_1()
-                                    .on_mouse_up(MouseButton::Left, move |_, _, cx| {
+                                    .on_mouse_up(MouseButton::Left, move |_, window, cx| {
                                         app_entity.update(cx, |app, cx| {
-                                            app.apply_theme_by_name(&theme_name, cx);
+                                            if follow_system {
+                                                app.set_system_theme(
+                                                    active_slot,
+                                                    &theme_name,
+                                                    window.appearance(),
+                                                    cx,
+                                                );
+                                            } else {
+                                                app.apply_theme_by_name(&theme_name, cx);
+                                            }
                                         });
                                     })
                                     .child(
@@ -8026,7 +8186,7 @@ fn preferences_appearance_body(
                                                             "preferences-active-theme-marker"
                                                                 .to_string()
                                                         })
-                                                        .text_color(palette.active_bg)
+                                                        .text_color(rgb(colors.active_text))
                                                         .child("✓"),
                                                 )
                                             }),

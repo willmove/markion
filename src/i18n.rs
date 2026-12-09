@@ -1696,6 +1696,10 @@ pub enum Msg {
     StatusMoveInvalid,
     /// {0}=theme label — "Theme: {theme}"
     StatusTheme,
+    /// {0}=theme label — "Light theme: {theme}"
+    StatusSystemLightTheme,
+    /// {0}=theme label — "Dark theme: {theme}"
+    StatusSystemDarkTheme,
     /// {0}=count — "{count} matches"
     StatusMatches,
     /// {0}=err — "Replace failed: {err}"
@@ -1945,6 +1949,8 @@ pub enum Msg {
     /// Section header for the theme grid.
     PrefPanelThemeSection,
     PrefPanelFollowSystemAppearance,
+    PrefPanelSystemLightTheme,
+    PrefPanelSystemDarkTheme,
     /// Section header for the language row.
     PrefPanelLanguageSection,
     /// Section header for the other-settings summary.
@@ -5020,6 +5026,8 @@ fn en(msg: Msg) -> &'static str {
         Msg::StatusMoveInvalid => "That drop target cannot receive this entry",
         Msg::StatusShowInFileManagerFailed => "Show in system file manager failed: {0}",
         Msg::StatusTheme => "Theme: {0}",
+        Msg::StatusSystemLightTheme => "Light theme: {0}",
+        Msg::StatusSystemDarkTheme => "Dark theme: {0}",
         Msg::StatusMatches => "{0} matches",
         Msg::StatusReplaceFailed => "Replace failed: {0}",
         Msg::StatusReplacedMatches => "Replaced {0} matches",
@@ -5214,6 +5222,8 @@ fn en(msg: Msg) -> &'static str {
         Msg::PrefPanelTitle => "Preferences",
         Msg::PrefPanelThemeSection => "Theme",
         Msg::PrefPanelFollowSystemAppearance => "Follow system appearance",
+        Msg::PrefPanelSystemLightTheme => "Light theme",
+        Msg::PrefPanelSystemDarkTheme => "Dark theme",
         Msg::PrefPanelLanguageSection => "Language",
         Msg::PrefPanelOtherSection => "Other",
         Msg::PrefPanelStartupSection => "Startup",
@@ -5782,6 +5792,8 @@ fn ja(msg: Msg) -> &'static str {
             "システムのファイルマネージャーでの表示に失敗しました: {0}"
         }
         Msg::StatusTheme => "テーマ: {0}",
+        Msg::StatusSystemLightTheme => "ライトテーマ: {0}",
+        Msg::StatusSystemDarkTheme => "ダークテーマ: {0}",
         Msg::StatusMatches => "{0} 件の一致",
         Msg::StatusReplaceFailed => "置換に失敗しました: {0}",
         Msg::StatusReplacedMatches => "{0} 件の一致を置換しました",
@@ -5978,6 +5990,8 @@ fn ja(msg: Msg) -> &'static str {
         Msg::PrefPanelTitle => "設定",
         Msg::PrefPanelThemeSection => "テーマ",
         Msg::PrefPanelFollowSystemAppearance => "システムの外観に合わせる",
+        Msg::PrefPanelSystemLightTheme => "ライトテーマ",
+        Msg::PrefPanelSystemDarkTheme => "ダークテーマ",
         Msg::PrefPanelLanguageSection => "言語",
         Msg::PrefPanelOtherSection => "その他",
         Msg::PrefPanelStartupSection => "起動",
@@ -6550,6 +6564,8 @@ fn fr(msg: Msg) -> &'static str {
             "Échec de l'affichage dans le gestionnaire de fichiers : {0}"
         }
         Msg::StatusTheme => "Thème : {0}",
+        Msg::StatusSystemLightTheme => "Thème clair : {0}",
+        Msg::StatusSystemDarkTheme => "Thème sombre : {0}",
         Msg::StatusMatches => "{0} correspondances",
         Msg::StatusReplaceFailed => "Échec du remplacement : {0}",
         Msg::StatusReplacedMatches => "{0} correspondances remplacées",
@@ -6760,6 +6776,8 @@ fn fr(msg: Msg) -> &'static str {
         Msg::PrefPanelTitle => "Préférences",
         Msg::PrefPanelThemeSection => "Thème",
         Msg::PrefPanelFollowSystemAppearance => "Suivre l’apparence du système",
+        Msg::PrefPanelSystemLightTheme => "Thème clair",
+        Msg::PrefPanelSystemDarkTheme => "Thème sombre",
         Msg::PrefPanelLanguageSection => "Langue",
         Msg::PrefPanelOtherSection => "Autre",
         Msg::PrefPanelStartupSection => "Démarrage",
@@ -7330,6 +7348,8 @@ fn de(msg: Msg) -> &'static str {
         Msg::StatusMoveInvalid => "Dieses Ziel kann den Eintrag nicht aufnehmen",
         Msg::StatusShowInFileManagerFailed => "Anzeige im Dateimanager fehlgeschlagen: {0}",
         Msg::StatusTheme => "Design: {0}",
+        Msg::StatusSystemLightTheme => "Helles Design: {0}",
+        Msg::StatusSystemDarkTheme => "Dunkles Design: {0}",
         Msg::StatusMatches => "{0} Treffer",
         Msg::StatusReplaceFailed => "Ersetzen fehlgeschlagen: {0}",
         Msg::StatusReplacedMatches => "{0} Treffer ersetzt",
@@ -7534,6 +7554,8 @@ fn de(msg: Msg) -> &'static str {
         Msg::PrefPanelTitle => "Einstellungen",
         Msg::PrefPanelThemeSection => "Design",
         Msg::PrefPanelFollowSystemAppearance => "Systemdarstellung übernehmen",
+        Msg::PrefPanelSystemLightTheme => "Helles Design",
+        Msg::PrefPanelSystemDarkTheme => "Dunkles Design",
         Msg::PrefPanelLanguageSection => "Sprache",
         Msg::PrefPanelOtherSection => "Sonstiges",
         Msg::PrefPanelStartupSection => "Start",
@@ -8106,6 +8128,8 @@ fn es(msg: Msg) -> &'static str {
             "Error al mostrar en el administrador de archivos: {0}"
         }
         Msg::StatusTheme => "Tema: {0}",
+        Msg::StatusSystemLightTheme => "Tema claro: {0}",
+        Msg::StatusSystemDarkTheme => "Tema oscuro: {0}",
         Msg::StatusMatches => "{0} coincidencias",
         Msg::StatusReplaceFailed => "Error de reemplazo: {0}",
         Msg::StatusReplacedMatches => "{0} coincidencias reemplazadas",
@@ -8300,6 +8324,8 @@ fn es(msg: Msg) -> &'static str {
         Msg::PrefPanelTitle => "Preferencias",
         Msg::PrefPanelThemeSection => "Tema",
         Msg::PrefPanelFollowSystemAppearance => "Seguir la apariencia del sistema",
+        Msg::PrefPanelSystemLightTheme => "Tema claro",
+        Msg::PrefPanelSystemDarkTheme => "Tema oscuro",
         Msg::PrefPanelLanguageSection => "Idioma",
         Msg::PrefPanelOtherSection => "Otro",
         Msg::PrefPanelStartupSection => "Inicio",
@@ -8847,6 +8873,8 @@ fn zh(msg: Msg) -> &'static str {
         Msg::StatusMoveInvalid => "无法将此项放到该目标",
         Msg::StatusShowInFileManagerFailed => "在系统资源管理器中显示失败：{0}",
         Msg::StatusTheme => "主题：{0}",
+        Msg::StatusSystemLightTheme => "浅色主题：{0}",
+        Msg::StatusSystemDarkTheme => "深色主题：{0}",
         Msg::StatusMatches => "找到 {0} 个匹配",
         Msg::StatusReplaceFailed => "替换失败：{0}",
         Msg::StatusReplacedMatches => "已替换 {0} 处匹配",
@@ -9029,6 +9057,8 @@ fn zh(msg: Msg) -> &'static str {
         Msg::PrefPanelTitle => "首选项",
         Msg::PrefPanelThemeSection => "主题",
         Msg::PrefPanelFollowSystemAppearance => "跟随系统外观",
+        Msg::PrefPanelSystemLightTheme => "浅色主题",
+        Msg::PrefPanelSystemDarkTheme => "深色主题",
         Msg::PrefPanelLanguageSection => "语言",
         Msg::PrefPanelOtherSection => "其他",
         Msg::PrefPanelStartupSection => "启动",
@@ -9568,6 +9598,8 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::StatusMoveInvalid => "無法將此項目放到該目標",
         Msg::StatusShowInFileManagerFailed => "在系統檔案管理員中顯示失敗：{0}",
         Msg::StatusTheme => "佈景主題：{0}",
+        Msg::StatusSystemLightTheme => "淺色佈景主題：{0}",
+        Msg::StatusSystemDarkTheme => "深色佈景主題：{0}",
         Msg::StatusMatches => "找到 {0} 個符合項目",
         Msg::StatusReplaceFailed => "取代失敗：{0}",
         Msg::StatusReplacedMatches => "已取代 {0} 處符合項目",
@@ -9752,6 +9784,8 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::PrefPanelTitle => "偏好設定",
         Msg::PrefPanelThemeSection => "佈景主題",
         Msg::PrefPanelFollowSystemAppearance => "跟隨系統外觀",
+        Msg::PrefPanelSystemLightTheme => "淺色佈景主題",
+        Msg::PrefPanelSystemDarkTheme => "深色佈景主題",
         Msg::PrefPanelLanguageSection => "語言",
         Msg::PrefPanelOtherSection => "其他",
         Msg::PrefPanelStartupSection => "啟動",
@@ -10931,6 +10965,8 @@ mod tests {
             Msg::StatusMoveNameCollision,
             Msg::StatusMoveInvalid,
             Msg::StatusTheme,
+            Msg::StatusSystemLightTheme,
+            Msg::StatusSystemDarkTheme,
             Msg::StatusMatches,
             Msg::StatusReplaceFailed,
             Msg::StatusReplacedMatches,
@@ -11085,6 +11121,8 @@ mod tests {
             Msg::PrefPanelTitle,
             Msg::PrefPanelThemeSection,
             Msg::PrefPanelFollowSystemAppearance,
+            Msg::PrefPanelSystemLightTheme,
+            Msg::PrefPanelSystemDarkTheme,
             Msg::PrefPanelLanguageSection,
             Msg::PrefPanelOtherSection,
             Msg::PrefPanelStartupSection,

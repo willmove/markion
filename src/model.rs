@@ -437,11 +437,29 @@ pub enum StartupBehavior {
 pub const DEFAULT_INTERFACE_ZOOM: u16 = 100;
 pub const INTERFACE_ZOOM_OPTIONS: [u16; 6] = [80, 90, 100, 110, 125, 150];
 
+/// Default theme used for light system appearance when following the desktop.
+pub const DEFAULT_SYSTEM_LIGHT_THEME: &str = "Paper";
+/// Default theme used for dark system appearance when following the desktop.
+pub const DEFAULT_SYSTEM_DARK_THEME: &str = "Ink";
+
+/// Trims a configured system-appearance theme name, falling back to `default`
+/// when empty or whitespace-only.
+pub fn normalize_system_theme_name(value: &str, default: &str) -> String {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        default.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppPreferences {
     pub theme: String,
     pub custom_theme: Option<String>,
     pub follow_system_appearance: bool,
+    pub system_light_theme: String,
+    pub system_dark_theme: String,
     pub focus_mode: bool,
     pub typewriter_mode: bool,
     pub code_line_numbers: bool,
@@ -570,6 +588,8 @@ impl Default for AppPreferences {
             theme: "Paper".to_string(),
             custom_theme: None,
             follow_system_appearance: false,
+            system_light_theme: DEFAULT_SYSTEM_LIGHT_THEME.to_string(),
+            system_dark_theme: DEFAULT_SYSTEM_DARK_THEME.to_string(),
             focus_mode: false,
             typewriter_mode: false,
             code_line_numbers: true,

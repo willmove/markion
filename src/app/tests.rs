@@ -4590,6 +4590,19 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         app.apply_theme_by_name("Forest", cx);
         app.toggle_follow_system_appearance(WindowAppearance::Dark, cx);
         assert_eq!(app.selected_theme_name, "Ink");
+        app.set_system_theme(
+            SystemAppearanceSlot::Light,
+            "Solarized Light",
+            WindowAppearance::Dark,
+            cx,
+        );
+        app.set_system_theme(
+            SystemAppearanceSlot::Dark,
+            "Tokyo Night",
+            WindowAppearance::Dark,
+            cx,
+        );
+        assert_eq!(app.selected_theme_name, "Tokyo Night");
         app.stable_visual_inline = true;
         app.selection_toolbar_enabled = true;
         app.startup = StartupBehavior::OpenFolder(Some(config_dir.path().to_owned()));
@@ -4618,6 +4631,10 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         let saved = load_app_preferences(&app.preferences_path).unwrap();
         assert!(!app.follow_system_appearance);
         assert!(!saved.follow_system_appearance);
+        assert_eq!(app.system_light_theme, DEFAULT_SYSTEM_LIGHT_THEME);
+        assert_eq!(app.system_dark_theme, DEFAULT_SYSTEM_DARK_THEME);
+        assert_eq!(saved.system_light_theme, DEFAULT_SYSTEM_LIGHT_THEME);
+        assert_eq!(saved.system_dark_theme, DEFAULT_SYSTEM_DARK_THEME);
         assert_eq!(app.selected_theme_name, "Paper");
         assert_eq!(saved.theme, "Paper");
         assert!(!app.stable_visual_inline);
@@ -15282,6 +15299,32 @@ fn follow_system_appearance_resolves_at_startup_and_handles_late_reports(cx: &mu
             assert_eq!(app.selected_theme_name, "Forest");
         });
     }
+
+    // Custom configured built-in pair resolves at startup and on live switches.
+    for (appearance, expected) in [
+        (WindowAppearance::Light, "Solarized Light"),
+        (WindowAppearance::VibrantLight, "Solarized Light"),
+        (WindowAppearance::Dark, "One Dark"),
+        (WindowAppearance::VibrantDark, "One Dark"),
+    ] {
+        let preferences = AppPreferences {
+            theme: "Forest".into(),
+            follow_system_appearance: true,
+            system_light_theme: "Solarized Light".into(),
+            system_dark_theme: "One Dark".into(),
+            ..AppPreferences::default()
+        };
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            MarkionApp::from_startup_state(preferences, SessionState::default(), appearance, cx)
+        });
+        app.update(cx, |app, cx| {
+            assert_eq!(app.selected_theme_name, expected);
+            app.on_system_appearance_changed(WindowAppearance::Dark, cx);
+            assert_eq!(app.selected_theme_name, "One Dark");
+            app.on_system_appearance_changed(WindowAppearance::Light, cx);
+            assert_eq!(app.selected_theme_name, "Solarized Light");
+        });
+    }
 }
 
 #[gpui::test]
@@ -15290,14 +15333,27 @@ fn follow_system_appearance_preserves_manual_theme_preferences_and_document(
 ) {
     let dir = tempfile::tempdir().unwrap();
     let config = dir.path().join("config.toml");
-    let mut custom_theme = builtin_theme_definitions().remove(0);
-    custom_theme.name = "Midnight".into();
-    custom_theme.fonts.editor = Some("Georgia".into());
+    let mut custom_manual = builtin_theme_definitions().remove(0);
+    custom_manual.name = "Midnight".into();
+    custom_manual.is_dark = true;
+    custom_manual.fonts.editor = Some("Georgia".into());
+    let mut custom_light = builtin_theme_definitions().remove(0);
+    custom_light.name = "Daylight".into();
+    custom_light.is_dark = false;
+    custom_light.fonts.editor = Some("Cascadia Code".into());
+    let mut custom_dark = builtin_theme_definitions().remove(1);
+    custom_dark.name = "Nightfall".into();
+    custom_dark.is_dark = true;
+    custom_dark.fonts.editor = Some("Consolas".into());
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
 
     app.update(cx, |app, cx| {
         app.preferences_path = config.clone();
-        app.custom_themes = vec![custom_theme.clone()];
+        app.custom_themes = vec![
+            custom_manual.clone(),
+            custom_light.clone(),
+            custom_dark.clone(),
+        ];
         app.apply_theme_by_name("Midnight", cx);
         assert_eq!(app.resolved_font_families.editor, "Georgia");
         app.set_code_theme(CodeTheme::Light, cx);
@@ -15321,9 +15377,30 @@ fn follow_system_appearance_preserves_manual_theme_preferences_and_document(
         app.toggle_follow_system_appearance(WindowAppearance::Light, cx);
         assert_eq!(app.selected_theme_name, "Paper");
         assert_eq!(app.resolved_font_families.editor, SYSTEM_UI_FONT_FAMILY);
+
+        // Configure custom light and dark slot themes.
+        app.set_system_theme(
+            SystemAppearanceSlot::Light,
+            "Daylight",
+            WindowAppearance::Light,
+            cx,
+        );
+        assert_eq!(app.selected_theme_name, "Daylight");
+        assert_eq!(app.resolved_font_families.editor, "Cascadia Code");
+        // Editing the inactive dark slot persists without replacing the active light palette.
+        app.set_system_theme(
+            SystemAppearanceSlot::Dark,
+            "Nightfall",
+            WindowAppearance::Light,
+            cx,
+        );
+        assert_eq!(app.selected_theme_name, "Daylight");
+        assert_eq!(app.system_dark_theme, "Nightfall");
+
         let before_event = fs::read(&config).unwrap();
         app.on_system_appearance_changed(WindowAppearance::Dark, cx);
-        assert_eq!(app.selected_theme_name, "Ink");
+        assert_eq!(app.selected_theme_name, "Nightfall");
+        assert_eq!(app.resolved_font_families.editor, "Consolas");
         assert_eq!(fs::read(&config).unwrap(), before_event);
         app.toggle_compact_translucency(cx);
 
@@ -15341,6 +15418,8 @@ fn follow_system_appearance_preserves_manual_theme_preferences_and_document(
     let saved = load_app_preferences(&config).unwrap();
     assert!(saved.follow_system_appearance);
     assert_eq!(saved.custom_theme.as_deref(), Some("Midnight"));
+    assert_eq!(saved.system_light_theme, "Daylight");
+    assert_eq!(saved.system_dark_theme, "Nightfall");
     let restarted = cx.update(|_, cx| {
         cx.new(|cx| {
             MarkionApp::from_startup_state(
@@ -15353,8 +15432,11 @@ fn follow_system_appearance_preserves_manual_theme_preferences_and_document(
     });
     restarted.update(cx, |app, cx| {
         app.preferences_path = config.clone();
-        app.custom_themes = vec![custom_theme];
-        assert_eq!(app.selected_theme_name, "Ink");
+        app.custom_themes = vec![custom_manual, custom_light, custom_dark];
+        // Custom themes loaded after startup resolve on the next appearance report.
+        app.on_system_appearance_changed(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Nightfall");
+        assert_eq!(app.resolved_font_families.editor, "Consolas");
         app.toggle_follow_system_appearance(WindowAppearance::Dark, cx);
         assert_eq!(app.selected_theme_name, "Midnight");
         assert_eq!(app.resolved_font_families.editor, "Georgia");
@@ -15367,15 +15449,133 @@ fn follow_system_appearance_preserves_manual_theme_preferences_and_document(
 }
 
 #[gpui::test]
+fn follow_system_appearance_fallbacks_cross_polarity_and_custom_refresh(cx: &mut TestAppContext) {
+    // Missing configured themes fall back to Paper for light and Ink for dark.
+    let missing_prefs = AppPreferences {
+        follow_system_appearance: true,
+        system_light_theme: "RemovedLight".into(),
+        system_dark_theme: "RemovedDark".into(),
+        ..AppPreferences::default()
+    };
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        MarkionApp::from_startup_state(
+            missing_prefs,
+            SessionState::default(),
+            WindowAppearance::Dark,
+            cx,
+        )
+    });
+    app.update(cx, |app, cx| {
+        assert_eq!(app.selected_theme_name, "Ink");
+        app.on_system_appearance_changed(WindowAppearance::Light, cx);
+        assert_eq!(app.selected_theme_name, "Paper");
+        app.on_system_appearance_changed(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Ink");
+    });
+
+    // Cross-polarity names edited into config.toml still resolve by name.
+    let cross_prefs = AppPreferences {
+        follow_system_appearance: true,
+        system_light_theme: "Tokyo Night".into(),
+        system_dark_theme: "Solar".into(),
+        ..AppPreferences::default()
+    };
+    let (cross_app, cross_cx) = cx.add_window_view(|_, cx| {
+        MarkionApp::from_startup_state(
+            cross_prefs,
+            SessionState::default(),
+            WindowAppearance::Light,
+            cx,
+        )
+    });
+    cross_app.update(cross_cx, |app, cx| {
+        assert_eq!(app.selected_theme_name, "Tokyo Night");
+        app.on_system_appearance_changed(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Solar");
+    });
+
+    // Opening Preferences reloads custom themes from disk and refreshes an active
+    // follow-system custom theme (updating palette or falling back when deleted).
+    let themes_dir = tempfile::tempdir().unwrap();
+    let custom_path = themes_dir.path().join("dawn.toml");
+    let mut dawn = builtin_theme_definitions().remove(0);
+    dawn.name = "Dawn".into();
+    dawn.is_dark = false;
+    dawn.colors.app_bg = 0xfef2f2;
+    save_theme_definition(&custom_path, &dawn).unwrap();
+
+    let (refresh_app, refresh_cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.themes_dir = themes_dir.path().to_path_buf();
+        app.custom_themes = list_theme_definitions(&app.themes_dir).unwrap();
+        app.follow_system_appearance = true;
+        app.system_light_theme = "Dawn".into();
+        app.apply_system_theme(WindowAppearance::Light);
+        app
+    });
+    refresh_app.update(refresh_cx, |app, _| {
+        assert_eq!(app.selected_theme_name, "Dawn");
+        assert_eq!(app.theme_palette.app_bg, rgb(0xfef2f2));
+    });
+
+    // Update the on-disk custom theme color and refresh via ShowPreferences.
+    dawn.colors.app_bg = 0xeff6ff;
+    save_theme_definition(&custom_path, &dawn).unwrap();
+    refresh_cx.update(|window, cx| {
+        refresh_app.update(cx, |app, cx| {
+            app.show_preferences(&ShowPreferences, window, cx);
+            assert_eq!(app.selected_theme_name, "Dawn");
+            assert_eq!(app.theme_palette.app_bg, rgb(0xeff6ff));
+            assert_eq!(app.system_theme_slot, SystemAppearanceSlot::Light);
+        });
+    });
+
+    // Remove the custom theme file and refresh: falls back to Paper.
+    fs::remove_file(&custom_path).unwrap();
+    refresh_cx.update(|window, cx| {
+        refresh_app.update(cx, |app, cx| {
+            app.show_preferences(&ShowPreferences, window, cx);
+            assert_eq!(app.selected_theme_name, "Paper");
+        });
+    });
+}
+
+#[gpui::test]
 fn follow_system_appearance_switch_and_manual_overrides(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let config = dir.path().join("config.toml");
+    let mut custom_light = builtin_theme_definitions().remove(0);
+    custom_light.name = "Alabaster".into();
+    custom_light.is_dark = false;
+    let mut custom_dark = builtin_theme_definitions().remove(1);
+    custom_dark.name = "Obsidian".into();
+    custom_dark.is_dark = true;
+
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.preferences_path = config.clone();
+        app.custom_themes = vec![custom_light.clone(), custom_dark.clone()];
+        app.apply_theme_by_name("Forest", cx);
         app.preferences_panel_open = true;
         app.preferences_tab = PreferencesTab::Appearance;
         app
     });
-    cx.simulate_resize(size(px(1040.), px(740.)));
+    cx.simulate_resize(size(px(1040.), px(780.)));
     cx.run_until_parked();
+
+    // Manual mode hides slot selectors and renders both light and dark swatches.
+    assert!(
+        cx.debug_bounds("preferences-system-theme-slot-light")
+            .is_none()
+    );
+    assert!(
+        cx.debug_bounds("preferences-system-theme-slot-dark")
+            .is_none()
+    );
+    assert!(cx.debug_bounds("preferences-theme-Paper").is_some());
+    assert!(cx.debug_bounds("preferences-theme-Ink").is_some());
+
+    // Turn on follow-system appearance (test window defaults to Light).
     let switch = cx
         .debug_bounds("preferences-follow-system-appearance")
         .unwrap();
@@ -15386,23 +15586,136 @@ fn follow_system_appearance_switch_and_manual_overrides(cx: &mut TestAppContext)
     cx.run_until_parked();
     app.update(cx, |app, _| {
         assert!(app.follow_system_appearance);
+        assert_eq!(app.system_theme_slot, SystemAppearanceSlot::Light);
         assert_eq!(app.selected_theme_name, "Paper");
     });
+
+    // Slot selectors appear compactly and active marker sits on Paper.
+    let light_slot = cx
+        .debug_bounds("preferences-system-theme-slot-light")
+        .unwrap();
+    let dark_slot = cx
+        .debug_bounds("preferences-system-theme-slot-dark")
+        .unwrap();
+    assert!(light_slot.size.height < px(80.));
+    assert!(dark_slot.size.height < px(80.));
+    assert!(cx.debug_bounds("preferences-theme-Alabaster").is_some());
     let paper = cx.debug_bounds("preferences-theme-Paper").unwrap();
     let marker = cx.debug_bounds("preferences-active-theme-marker").unwrap();
     assert!(paper.contains(&marker.center()));
-    cx.simulate_click(paper.center(), gpui::Modifiers::none());
+
+    // Selecting a light swatch stays in follow-system mode and applies immediately.
+    let github_light = cx.debug_bounds("preferences-theme-GitHub Light").unwrap();
+    cx.simulate_click(github_light.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert!(app.follow_system_appearance);
+        assert_eq!(app.system_light_theme, "GitHub Light");
+        assert_eq!(app.selected_theme_name, "GitHub Light");
+        assert_eq!(app.current_preferences().theme, "Forest");
+    });
+    let github_light = cx.debug_bounds("preferences-theme-GitHub Light").unwrap();
+    let marker = cx.debug_bounds("preferences-active-theme-marker").unwrap();
+    assert!(github_light.contains(&marker.center()));
+
+    // Switch to the Dark slot and select Tokyo Night: persists dark slot without
+    // overriding the active light palette until a dark appearance event arrives.
+    cx.simulate_click(dark_slot.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.system_theme_slot, SystemAppearanceSlot::Dark);
+    });
+    let tokyo_night = cx.debug_bounds("preferences-theme-Tokyo Night").unwrap();
+    cx.simulate_click(tokyo_night.center(), gpui::Modifiers::none());
+    cx.run_until_parked();
     app.update(cx, |app, cx| {
+        assert!(app.follow_system_appearance);
+        assert_eq!(app.system_dark_theme, "Tokyo Night");
+        assert_eq!(app.selected_theme_name, "GitHub Light");
+        app.on_system_appearance_changed(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Tokyo Night");
+    });
+    let tokyo_night = cx.debug_bounds("preferences-theme-Tokyo Night").unwrap();
+    let marker = cx.debug_bounds("preferences-active-theme-marker").unwrap();
+    assert!(tokyo_night.contains(&marker.center()));
+
+    let saved = load_app_preferences(&config).unwrap();
+    assert!(saved.follow_system_appearance);
+    assert_eq!(saved.theme, "Forest");
+    assert_eq!(saved.system_light_theme, "GitHub Light");
+    assert_eq!(saved.system_dark_theme, "Tokyo Night");
+
+    // Verify slot-based `is_dark` filtering in fresh windows (GPUI Frame::clear
+    // retains debug_bounds from earlier frames in the same window).
+    let (_, light_cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.custom_themes = vec![custom_light.clone(), custom_dark.clone()];
+        app.follow_system_appearance = true;
+        app.system_theme_slot = SystemAppearanceSlot::Light;
+        app.preferences_panel_open = true;
+        app.preferences_tab = PreferencesTab::Appearance;
+        app
+    });
+    light_cx.simulate_resize(size(px(1040.), px(780.)));
+    light_cx.run_until_parked();
+    assert!(light_cx.debug_bounds("preferences-theme-Paper").is_some());
+    assert!(
+        light_cx
+            .debug_bounds("preferences-theme-Alabaster")
+            .is_some()
+    );
+    assert!(light_cx.debug_bounds("preferences-theme-Ink").is_none());
+    assert!(
+        light_cx
+            .debug_bounds("preferences-theme-Obsidian")
+            .is_none()
+    );
+
+    let (_, dark_cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.custom_themes = vec![custom_light, custom_dark];
+        app.follow_system_appearance = true;
+        app.system_theme_slot = SystemAppearanceSlot::Dark;
+        app.preferences_panel_open = true;
+        app.preferences_tab = PreferencesTab::Appearance;
+        app
+    });
+    dark_cx.simulate_resize(size(px(1040.), px(780.)));
+    dark_cx.run_until_parked();
+    assert!(dark_cx.debug_bounds("preferences-theme-Ink").is_some());
+    assert!(dark_cx.debug_bounds("preferences-theme-Obsidian").is_some());
+    assert!(dark_cx.debug_bounds("preferences-theme-Paper").is_none());
+    assert!(
+        dark_cx
+            .debug_bounds("preferences-theme-Alabaster")
+            .is_none()
+    );
+
+    // Turning off follow-system mode restores the saved manual theme.
+    let switch = cx
+        .debug_bounds("preferences-follow-system-appearance")
+        .unwrap();
+    cx.simulate_click(
+        point(switch.right() - px(18.), switch.center().y),
+        gpui::Modifiers::none(),
+    );
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
         assert!(!app.follow_system_appearance);
-        assert_eq!(app.current_preferences().theme, "Paper");
+        assert_eq!(app.selected_theme_name, "Forest");
+    });
+
+    // Cycle Theme while following the system still exits to manual mode from the active theme.
+    app.update(cx, |app, cx| {
         app.toggle_follow_system_appearance(WindowAppearance::Dark, cx);
+        assert_eq!(app.selected_theme_name, "Tokyo Night");
     });
     cx.update(|window, cx| {
         app.update(cx, |app, cx| {
             app.cycle_theme(&CycleTheme, window, cx);
             assert!(!app.follow_system_appearance);
-            assert_eq!(app.selected_theme_name, "Solar");
-            assert_eq!(app.current_preferences().theme, "Solar");
+            assert_eq!(app.selected_theme_name, "Tokyo Night Light");
+            assert_eq!(app.current_preferences().theme, "Tokyo Night Light");
         });
     });
 }
