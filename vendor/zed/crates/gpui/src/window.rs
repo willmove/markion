@@ -4183,6 +4183,15 @@ impl Window {
         self.platform_window.activate();
     }
 
+    /// Bring the window forward using a desktop launcher activation token when supplied.
+    pub fn activate_window_with_token(&self, token: Option<String>) {
+        if let Some(token) = token {
+            self.platform_window.activate_with_token(token);
+        } else {
+            self.platform_window.activate();
+        }
+    }
+
     /// Minimize the current window at the platform level.
     pub fn minimize_window(&self) {
         self.platform_window.minimize();

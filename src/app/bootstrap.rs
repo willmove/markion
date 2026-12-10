@@ -1,9 +1,11 @@
 use std::{
     any::Any,
+    ops::ControlFlow,
     panic::{self, AssertUnwindSafe},
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use super::external_open::{self, OpenRequest, Registration, Route};
 use super::layout::startup_window_bounds;
 use super::renderer_fallback::{self, FallbackUnavailable};
 use super::startup_alert::{self, StartupFailureKind};
@@ -511,6 +513,7 @@ pub(super) fn run() {
 }
 
 pub(super) fn run_with_startup_intent(startup_intent: StartupOpenIntent) {
+    let activation_token = take_launch_activation_token();
     // Diagnostic file logging (daily rotation in the Markion log dir). Failures
     // are non-fatal: the editor starts without file logging.
     let log_dir = markion::init_logging();
@@ -519,6 +522,24 @@ pub(super) fn run_with_startup_intent(startup_intent: StartupOpenIntent) {
         log_dir = ?log_dir,
         "Markion starting"
     );
+
+    let preferences = load_app_preferences(default_preferences_path()).unwrap_or_default();
+    let (incoming_tx, incoming_rx) = tokio::sync::mpsc::unbounded_channel();
+    let register_after_native_launch =
+        cfg!(target_os = "macos") && startup_intent == StartupOpenIntent::None;
+    let registration = if register_after_native_launch {
+        None
+    } else {
+        match register_external_open(
+            &startup_intent,
+            &preferences,
+            &activation_token,
+            &incoming_tx,
+        ) {
+            ControlFlow::Continue(registration) => registration,
+            ControlFlow::Break(()) => return,
+        }
+    };
 
     renderer_fallback::prepare_startup();
 
@@ -536,7 +557,15 @@ pub(super) fn run_with_startup_intent(startup_intent: StartupOpenIntent) {
         if std::env::var_os(startup_alert::SIMULATE_RENDERER_FAILURE_ENV).is_some() {
             panic!("{}", startup_alert::SIMULATED_RENDERER_FAILURE);
         }
-        run_application(startup_intent);
+        run_application(
+            startup_intent,
+            preferences,
+            activation_token,
+            incoming_tx,
+            incoming_rx,
+            register_after_native_launch,
+            registration,
+        );
     }));
     if let Err(payload) = outcome {
         if STARTUP_COMPLETE.load(Ordering::Acquire) {
@@ -579,19 +608,125 @@ fn report_startup_failure(payload: &(dyn Any + Send), log_dir: Option<&std::path
     std::process::exit(1);
 }
 
-fn run_application(startup_intent: StartupOpenIntent) {
-    Application::new()
-        .with_assets(crate::ui::icon::IconAssets)
-        .run(move |cx: &mut App| {
+fn take_launch_activation_token() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        let token = env::var("XDG_ACTIVATION_TOKEN").ok();
+        if token.is_some() {
+            // This runs before we start logging, Tokio or GPUI.
+            unsafe { env::remove_var("XDG_ACTIVATION_TOKEN") };
+        }
+        token
+    }
+    #[cfg(not(target_os = "linux"))]
+    None
+}
+
+fn register_external_open(
+    intent: &StartupOpenIntent,
+    preferences: &AppPreferences,
+    activation_token: &Option<String>,
+    incoming: &tokio::sync::mpsc::UnboundedSender<OpenRequest>,
+) -> ControlFlow<(), Option<Registration>> {
+    let paths = intent.document_paths();
+    let request = (preferences.single_instance && !paths.is_empty()).then(|| OpenRequest {
+        paths: paths.to_vec(),
+        activation_token: activation_token.clone(),
+    });
+    match external_open::route(&external_open::registry_dir(), request, incoming.clone()) {
+        Ok(Route::Forwarded) => ControlFlow::Break(()),
+        Ok(Route::Local(registration)) => ControlFlow::Continue(Some(registration)),
+        Err(error) => {
+            tracing::warn!(%error, "external document routing unavailable");
+            ControlFlow::Continue(None)
+        }
+    }
+}
+
+fn run_application(
+    startup_intent: StartupOpenIntent,
+    preferences: AppPreferences,
+    activation_token: Option<String>,
+    incoming_tx: tokio::sync::mpsc::UnboundedSender<OpenRequest>,
+    incoming_rx: tokio::sync::mpsc::UnboundedReceiver<OpenRequest>,
+    register_after_native_launch: bool,
+    mut registration: Option<Registration>,
+) {
+    let application = Application::new().with_assets(crate::ui::icon::IconAssets);
+    let native_launch_paths = Rc::new(RefCell::new(Some(Vec::new())));
+    #[cfg(target_os = "macos")]
+    application.on_open_urls({
+        let native_launch_paths = native_launch_paths.clone();
+        let incoming_tx = incoming_tx.clone();
+        move |urls| {
+            let paths = external_open::file_url_paths(urls);
+            if paths.is_empty() {
+                return;
+            }
+            if let Some(pending) = native_launch_paths.borrow_mut().as_mut() {
+                pending.extend(paths);
+                return;
+            }
+            let preferences = load_app_preferences(default_preferences_path()).unwrap_or_default();
+            let request = OpenRequest {
+                paths,
+                activation_token: None,
+            };
+            let request = if preferences.single_instance {
+                match incoming_tx.send(request) {
+                    Ok(()) => return,
+                    // AppKit can deliver opens after the last window closed.
+                    Err(error) => error.0,
+                }
+            } else {
+                request
+            };
+            if let Err(error) = external_open::spawn_independent(&request.paths) {
+                tracing::warn!(%error, "could not open an independent window");
+                let _ = incoming_tx.send(request);
+            }
+        }
+    });
+    application.run(move |cx: &mut App| {
+        let native_paths = native_launch_paths.borrow_mut().take().unwrap_or_default();
+        let startup_intent = if native_paths.is_empty() {
+            startup_intent
+        } else {
+            let mut paths = startup_intent.document_paths().to_vec();
+            paths.extend(native_paths);
+            StartupOpenIntent::from_paths(paths)
+        };
+        if register_after_native_launch {
+            match register_external_open(
+                &startup_intent,
+                &preferences,
+                &activation_token,
+                &incoming_tx,
+            ) {
+                ControlFlow::Continue(local) => registration = local,
+                ControlFlow::Break(()) => {
+                    cx.quit();
+                    return;
+                }
+            }
+        }
+        let startup_batch = if preferences.single_instance {
+            startup_intent.document_paths().to_vec()
+        } else {
+            Vec::new()
+        };
         if let Err(error) = network::install_http_client(cx) {
             tracing::error!(%error, "failed to initialize HTTP client; remote images are disabled");
         }
 
-        let preferences = load_app_preferences(default_preferences_path()).unwrap_or_default();
         let startup_intent = startup_intent.with_preference(&preferences.startup);
         let shortcuts = sanitized_shortcut_overrides(&preferences.shortcut_overrides);
         bind_app_keys(cx, &shortcuts);
-        install_menus(Language::from_code(&preferences.language), preferences.heading_menu_max_level, cx);
+        install_menus(
+            Language::from_code(&preferences.language),
+            preferences.heading_menu_max_level,
+            cx,
+        );
 
         let session = load_session_state(default_session_path()).unwrap_or_default();
         let window_bounds = startup_window_bounds(&session.layout, cx);
@@ -609,27 +744,47 @@ fn run_application(startup_intent: StartupOpenIntent) {
                     window_decorations: window_controls::requested_decorations(),
                     ..Default::default()
                 },
-                |window, cx| cx.new(|cx| {
-                    let mut app = MarkionApp::from_startup_state(preferences, session, window.appearance(), cx);
-                    app.observe_system_appearance(window, cx);
-                    window.set_content_zoom(f32::from(app.interface_zoom) / 100.);
-                    app.apply_launch_layout(&startup_intent);
-                    // GPUI paints once inside open_window. Its text input handler
-                    // must already own focus when that first frame is painted.
-                    window.focus(&app.focus_handle);
-                    app
-                }),
+                |window, cx| {
+                    cx.new(|cx| {
+                        let mut app = MarkionApp::from_startup_state(
+                            preferences,
+                            session,
+                            window.appearance(),
+                            cx,
+                        );
+                        app.observe_system_appearance(window, cx);
+                        window.set_content_zoom(f32::from(app.interface_zoom) / 100.);
+                        app.apply_launch_layout(&startup_intent);
+                        // GPUI paints once inside open_window. Its text input handler
+                        // must already own focus when that first frame is painted.
+                        window.focus(&app.focus_handle);
+                        app
+                    })
+                },
             )
             .expect("failed to open the Markion main window");
         #[cfg(target_os = "linux")]
         renderer_fallback::record_pacman_renderer_phase("ready");
 
         let startup_intent = startup_intent.clone();
+        let main_window = window;
         window
             .update(cx, |app, window, cx| {
                 install_window_close_guard(window, cx.entity(), cx);
                 app.install_layout_persistence(window, cx);
-                app.apply_startup_open_intent(startup_intent.clone(), cx);
+                if startup_batch.is_empty() {
+                    app.apply_startup_open_intent(startup_intent.clone(), cx);
+                }
+                app.external_open_task = Some(external_open::receive_in_window(
+                    main_window,
+                    incoming_rx,
+                    startup_batch,
+                    registration,
+                    cx,
+                ));
+                if activation_token.is_some() {
+                    window.activate_window_with_token(activation_token);
+                }
                 app.restore_session_on_startup(&startup_intent, cx);
                 app.check_recovery_on_startup(window, cx);
                 app.arm_external_file_poll(cx);

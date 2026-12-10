@@ -109,6 +109,7 @@ formats = ["nsis", "app", "dmg", "deb", "appimage"]
 # macOS options
 # ---------------------------------------------------------------------------
 [macos]
+info-plist-path = "scripts/markion-document-types.plist"
 # Ad-hoc code signing ("-" identity, no Apple Developer account): seals the
 # bundle (CodeResources, bound Info.plist) so the signature is valid. This is
 # NOT Developer ID signing or notarization: Gatekeeper still rejects the

@@ -3,12 +3,10 @@ Categories={{categories}}
 {{#if comment}}
 Comment={{comment}}
 {{/if}}
-Exec={{exec}}{{#if exec_arg}} {{exec_arg}}{{/if}}
+Exec={{exec}}{{#if exec_arg}} {{exec_arg}}{{else}} %F{{/if}}
 Icon={{icon}}
 Name={{name}}
 StartupWMClass={{icon}}
 Terminal=false
 Type=Application
-{{#if mime_type}}
-MimeType={{mime_type}}
-{{/if}}
+MimeType={{#if mime_type}}{{mime_type}}{{else}}text/markdown;{{/if}}

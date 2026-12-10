@@ -7042,6 +7042,15 @@ pub(super) fn preferences_panel_view(
                                                 }),
                                             )
                                             .child(preference_boolean_row(
+                                                app.tr(Msg::PrefPanelSingleInstance),
+                                                app.single_instance,
+                                                app.language,
+                                                palette,
+                                                cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                                    app.toggle_single_instance(cx);
+                                                }),
+                                            ))
+                                            .child(preference_boolean_row(
                                                 app.tr(Msg::PrefPanelOpenInCurrentTab),
                                                 app.open_in_current_tab,
                                                 app.language,

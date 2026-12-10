@@ -664,6 +664,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::VisualInlineEditSource => "소스 편집",
         Msg::VisualInlineSourceLabel => "소스",
         Msg::PrefPanelOpenInCurrentTab => "현재 탭에서 문서 열기",
+        Msg::PrefPanelSingleInstance => "단일 인스턴스 사용",
         Msg::PrefPanelMarkdownAutoPair => "Markdown 자동 쌍 맞춤",
         Msg::PrefPanelSlashCommands => "/ 입력 시 빠른 명령 표시",
         Msg::PrefPanelSelectionToolbar => "텍스트 선택 시 서식 도구 모음 표시",

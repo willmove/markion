@@ -1714,7 +1714,7 @@ fn open_folder_prompt_selects_one_directory() {
 }
 
 #[test]
-fn startup_open_intent_classifies_paths_and_ignores_extra_args() {
+fn startup_open_intent_classifies_paths_and_keeps_document_batches() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
     let relative_md = root.join("notes.MD");
@@ -1743,6 +1743,10 @@ fn startup_open_intent_classifies_paths_and_ignores_extra_args() {
     assert_eq!(
         StartupOpenIntent::from_args(vec![absolute_md.clone().into_os_string()], root),
         StartupOpenIntent::File(absolute_md.clone())
+    );
+    assert_eq!(
+        StartupOpenIntent::from_args(vec!["notes.MD".into(), "absolute.markdown".into()], root),
+        StartupOpenIntent::Files(vec![relative_md.clone(), absolute_md.clone()])
     );
     // Every openable text kind — curated plain text and data/config files
     // included — resolves to a File intent, matching the file tree and the
@@ -1788,6 +1792,58 @@ fn startup_open_intent_classifies_paths_and_ignores_extra_args() {
         ),
         StartupOpenIntent::Folder(folder)
     );
+}
+
+#[gpui::test]
+fn external_document_opens_follow_the_tab_preference_and_dedupe(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let alpha = dir.path().join("a.md");
+    let beta = dir.path().join("b.md");
+    let gamma = dir.path().join("c.md");
+    let delta = dir.path().join("d.md");
+    for path in [&alpha, &beta, &gamma, &delta] {
+        fs::write(path, "# example").unwrap();
+    }
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+
+    app.update(cx, |app, cx| {
+        app.open_in_current_tab = false;
+        app.open_external_documents(vec![alpha.clone()], false, cx)
+            .detach();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.active_tab().path(), Some(alpha.as_path()));
+        app.open_in_current_tab = true;
+        app.open_external_documents(vec![beta.clone()], false, cx)
+            .detach();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.active_tab().path(), Some(beta.as_path()));
+        app.active_tab_mut().document.set_text("unsaved changes");
+        app.open_external_documents(vec![alpha.clone()], false, cx)
+            .detach();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(app.tabs.len(), 3);
+        assert_eq!(app.active_tab().path(), Some(alpha.as_path()));
+        app.open_external_documents(vec![gamma.clone(), delta.clone(), beta.clone()], false, cx)
+            .detach();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.tabs.len(), 5);
+        assert_eq!(app.tabs[2].path(), Some(alpha.as_path()));
+        assert_eq!(app.tabs[3].path(), Some(gamma.as_path()));
+        assert_eq!(app.tabs[4].path(), Some(delta.as_path()));
+        assert_eq!(app.active_tab().path(), Some(beta.as_path()));
+        assert_eq!(app.active_tab().document.text(), "unsaved changes");
+        assert!(app.active_tab().is_dirty());
+    });
 }
 
 #[test]
@@ -4571,7 +4627,7 @@ fn global_shortcut_clear_restores_defaults_and_exits_capture(cx: &mut TestAppCon
         .map(|(body, _)| body)
         .expect("global Preferences reset handler");
     assert!(reset.contains("app.clear_shortcut_overrides(cx)"));
-    assert!(reset.contains("app.persist_preferences()"));
+    assert!(reset.contains("app.persist_preferences_with_open_routing()"));
     assert!(
         !reset.contains("session.layout") && !reset.contains("sidebar_width"),
         "Reset Preferences must not clear session chrome geometry"
@@ -4606,6 +4662,13 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         app.stable_visual_inline = true;
         app.selection_toolbar_enabled = true;
         app.startup = StartupBehavior::OpenFolder(Some(config_dir.path().to_owned()));
+        app.open_in_current_tab = true;
+        app.toggle_single_instance(cx);
+        assert!(
+            !load_app_preferences(&app.preferences_path)
+                .unwrap()
+                .single_instance
+        );
         app.set_punctuation_adjacent_bold(false);
         app.compact_interface = false;
         app.compact_translucency = false;
@@ -4639,6 +4702,10 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         assert_eq!(saved.theme, "Paper");
         assert!(!app.stable_visual_inline);
         assert!(!app.selection_toolbar_enabled);
+        assert!(!app.open_in_current_tab);
+        assert!(app.single_instance);
+        assert!(!saved.open_in_current_tab);
+        assert!(saved.single_instance);
         assert_eq!(app.startup, StartupBehavior::RestoreSession);
         assert_eq!(
             load_app_preferences(&app.preferences_path).unwrap().startup,

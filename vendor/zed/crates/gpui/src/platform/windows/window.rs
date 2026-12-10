@@ -704,6 +704,10 @@ impl PlatformWindow for WindowsWindow {
                     SetFocus(Some(hwnd)).log_err();
                 }
 
+                if unsafe { SetForegroundWindow(hwnd).as_bool() } {
+                    return;
+                }
+
                 // premium ragebait by windows, this is needed because the window
                 // must have received an input event to be able to set itself to foreground
                 // so let's just simulate user input as that seems to be the most reliable way

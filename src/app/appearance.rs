@@ -208,6 +208,7 @@ impl MarkionApp {
         if self.shortcut_capture.take().is_some() {
             self.rebind_keys(cx);
         }
+        self.reload_single_instance_preference();
         self.preferences_panel_open = true;
         self.detect_git_executable(cx);
         self.active_menu = None;
@@ -412,7 +413,8 @@ impl MarkionApp {
                     // Reset also restores the default interface language.
                     app.language = Language::from_code(&preferences.language);
                     app.clear_shortcut_overrides(cx);
-                    app.persist_preferences();
+                    app.single_instance = preferences.single_instance;
+                    app.persist_preferences_with_open_routing();
                     install_menus(app.language, app.heading_menu_max_level, cx);
                     app.status = t(app.language, Msg::StatusPreferencesReset).into();
                 } else {
@@ -869,6 +871,16 @@ impl MarkionApp {
         self.dismissed_slash_query = None;
         self.sync_slash_command_state(cx);
         self.persist_preferences();
+        cx.notify();
+    }
+
+    pub(super) fn toggle_single_instance(&mut self, cx: &mut Context<Self>) {
+        let current = load_app_preferences(&self.preferences_path)
+            .map_or(self.single_instance, |preferences| {
+                preferences.single_instance
+            });
+        self.single_instance = !current;
+        self.persist_preferences_with_open_routing();
         cx.notify();
     }
 

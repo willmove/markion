@@ -3273,6 +3273,7 @@ mod editing;
 mod editor_element;
 mod examples_gallery;
 mod export_prefs;
+mod external_open;
 mod git_conflicts;
 mod git_panel;
 mod git_refresh;
@@ -3540,6 +3541,8 @@ struct MarkionApp {
     /// drag-drop, Open Recent) replace a safe-to-replace active tab instead
     /// of appending a new tab. Persisted; enabled by default.
     open_in_current_tab: bool,
+    single_instance: bool,
+    external_open_task: Option<gpui::Task<()>>,
     /// When enabled, typing a Markdown opener inserts the matching closer.
     /// Persisted; enabled by default.
     markdown_auto_pair: bool,

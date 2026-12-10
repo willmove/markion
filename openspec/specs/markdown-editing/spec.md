@@ -76,10 +76,10 @@ The editor SHALL bind common formatting, file, view, and navigation operations t
 - **AND** no shortcut label is rendered for a heading item that is not present in the Format menu
 
 ### Requirement: Multi-document tab model
-The editor SHALL hold zero or more open content tabs within a single window (`tabs` plus an `active_tab` index), rather than a single document per window. A Markdown or curated text tab SHALL carry its own isolated document, cursor/selection, scroll position, undo/redo history, IME composition state, layout caches, dirty flag, and autosave/recovery tracking; a read-only image tab SHALL carry only the state required to identify, load, present, scroll, and close that image. Switching tabs SHALL NOT disturb another tab's state. Tabs for filesystem-backed content SHALL be unique by file path within a window: when an open request targets a file that is already open in another tab, the editor SHALL focus that existing tab instead of opening a duplicate tab. A tab bar SHALL be rendered only when more than one tab is open; with a single tab the active content surface SHALL use the same space as the pre-tab layout. Tabs are session-only: they are not persisted across launches (restarting returns to a single untitled document).
+The editor SHALL hold zero or more open content tabs within a single window (`tabs` plus an `active_tab` index), rather than a single document per window. A Markdown or curated text tab SHALL carry its own isolated document, cursor/selection, scroll position, undo/redo history, IME composition state, layout caches, dirty flag, and autosave/recovery tracking; a read-only image tab SHALL carry only the state required to identify, load, present, scroll, and close that image. Switching tabs SHALL NOT disturb another tab's state. Tabs for filesystem-backed content SHALL be unique by file path within a window: when an open request targets a file that is already open in another tab, the editor SHALL focus that existing tab instead of opening a duplicate tab. A tab bar SHALL be rendered only when more than one tab is open; with a single tab the active content surface SHALL use the same space as the pre-tab layout.
 
 #### Scenario: Opening files creates switchable tabs with isolated state
-- **WHEN** the user opens a second supported file via the file tree or the Open in New Tab action
+- **WHEN** the user opens a second supported file via the file tree with the default tab preference or via the Open in New Tab action
 - **THEN** a new document or image tab is appended and activated
 - **AND** switching back to the first tab restores that tab's exact content-specific state
 
@@ -90,10 +90,18 @@ The editor SHALL hold zero or more open content tabs within a single window (`ta
 - **AND** an existing document tab preserves its text, dirty flag, cursor/selection, undo/redo history, editor scroll position, preview scroll position, and derived Markdown caches
 - **AND** an existing image tab preserves its load result and presentation state
 
+#### Scenario: File opening defaults to a new tab
+- **WHEN** the user opens a document with Open documents in current tab disabled
+- **THEN** a new tab opens or the existing tab for that file receives focus
+
 #### Scenario: File→Open replaces the active tab
-- **WHEN** the user invokes File → Open and picks a supported file that is not already open
-- **THEN** the active tab's content is replaced after applying a dirty guard when that tab contains an editable document, rather than spawning a new tab
-- **AND** replacing a read-only image tab does not require a dirty confirmation
+- **WHEN** a normal document open targets a file that is not already open and Open documents in current tab is enabled
+- **THEN** the active tab is reused if it is clean or read-only, and a new tab is opened if it is dirty
+- **AND** explicit new-tab actions keep their existing behavior
+
+#### Scenario: A forwarded selection preserves all requested tabs
+- **WHEN** more than one external document is delivered to a running window in a batch
+- **THEN** the new documents each open in a separate tab regardless of the replacement preference
 
 #### Scenario: Tab navigation and closing
 - **WHEN** the user presses the next/previous tab shortcut (Ctrl+Tab / Ctrl+Shift+Tab) or clicks a tab / its close button

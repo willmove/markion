@@ -118,8 +118,10 @@ struct PreferencesFile {
     block_handle_menu: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
     slash_commands_enabled: bool,
-    #[serde(deserialize_with = "deserialize_bool_or_true")]
+    #[serde(deserialize_with = "deserialize_bool_or_false")]
     open_in_current_tab: bool,
+    #[serde(deserialize_with = "deserialize_bool_or_true")]
+    single_instance: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
     markdown_auto_pair: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -632,6 +634,7 @@ impl From<&AppPreferences> for PreferencesFile {
             block_handle_menu: preferences.block_handle_menu,
             slash_commands_enabled: preferences.slash_commands_enabled,
             open_in_current_tab: preferences.open_in_current_tab,
+            single_instance: preferences.single_instance,
             markdown_auto_pair: preferences.markdown_auto_pair,
             sidebar_visible: preferences.sidebar_visible,
             sidebar_tab: match preferences.sidebar_tab {
@@ -722,6 +725,7 @@ impl From<PreferencesFile> for AppPreferences {
             block_handle_menu: file.block_handle_menu,
             slash_commands_enabled: file.slash_commands_enabled,
             open_in_current_tab: file.open_in_current_tab,
+            single_instance: file.single_instance,
             markdown_auto_pair: file.markdown_auto_pair,
             sidebar_visible: file.sidebar_visible,
             sidebar_tab: match file.sidebar_tab.to_ascii_lowercase().as_str() {
@@ -1893,44 +1897,33 @@ mod tests {
     }
 
     #[test]
-    fn open_in_current_tab_defaults_to_true() {
-        assert!(AppPreferences::default().open_in_current_tab);
+    fn document_open_preferences_default_to_single_instance_and_new_tabs() {
+        for preferences in [
+            AppPreferences::default(),
+            parse_app_preferences("theme = \"Paper\"").unwrap(),
+            parse_app_preferences("open_in_current_tab = \"yes\"\nsingle_instance = \"yes\"")
+                .unwrap(),
+        ] {
+            assert!(!preferences.open_in_current_tab);
+            assert!(preferences.single_instance);
+        }
     }
 
     #[test]
-    fn open_in_current_tab_round_trips_through_toml() {
-        let preferences = AppPreferences {
-            open_in_current_tab: false,
-            ..AppPreferences::default()
-        };
-        let rendered = render_app_preferences(&preferences);
-        assert!(
-            rendered.contains("open_in_current_tab = false"),
-            "rendered TOML should set open_in_current_tab = false: {rendered}"
-        );
-        let parsed = parse_app_preferences(&rendered).unwrap();
-        assert!(
-            !parsed.open_in_current_tab,
-            "parsed open_in_current_tab should be false"
-        );
-    }
-
-    #[test]
-    fn missing_open_in_current_tab_falls_back_to_true() {
-        // A pre-existing config.toml written before this preference existed
-        // omits the field entirely; the deserializer must treat it as true.
-        let text = "theme = \"Paper\"\nlanguage = \"en\"\n";
-        let parsed = parse_app_preferences(text).unwrap();
-        assert!(parsed.open_in_current_tab);
-    }
-
-    #[test]
-    fn invalid_open_in_current_tab_value_falls_back_to_true() {
-        // A corrupt/unknown value must not abort loading; it degrades to the
-        // default (on).
-        let text = "theme = \"Paper\"\nopen_in_current_tab = \"yes\"\n";
-        let parsed = parse_app_preferences(text).unwrap();
-        assert!(parsed.open_in_current_tab);
+    fn document_open_preferences_preserve_explicit_values() {
+        for enabled in [true, false] {
+            let preferences = AppPreferences {
+                open_in_current_tab: !enabled,
+                single_instance: enabled,
+                ..AppPreferences::default()
+            };
+            let parsed = parse_app_preferences(&render_app_preferences(&preferences)).unwrap();
+            assert_eq!(parsed.open_in_current_tab, !enabled);
+            assert_eq!(parsed.single_instance, enabled);
+        }
+        let older = parse_app_preferences("open_in_current_tab = true").unwrap();
+        assert!(older.open_in_current_tab);
+        assert!(older.single_instance);
     }
 
     #[test]

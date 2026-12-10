@@ -2630,6 +2630,7 @@ pub(super) enum StartupOpenIntent {
     None,
     Blank,
     File(PathBuf),
+    Files(Vec<PathBuf>),
     Folder(PathBuf),
     ConfiguredFolder(PathBuf),
     ConfiguredPathUnavailable,
@@ -2687,10 +2688,28 @@ impl StartupOpenIntent {
     where
         I: IntoIterator<Item = OsString>,
     {
-        let Some(path) = args.into_iter().next().map(PathBuf::from) else {
-            return Self::None;
-        };
-        Self::from_path(resolve_startup_path(path, cwd))
+        Self::from_paths(
+            args.into_iter()
+                .map(|arg| resolve_startup_path(PathBuf::from(arg), cwd))
+                .collect(),
+        )
+    }
+
+    pub(super) fn from_paths(mut paths: Vec<PathBuf>) -> Self {
+        match paths.as_slice() {
+            [] => Self::None,
+            [first, ..] if first.is_dir() => Self::Folder(paths.remove(0)),
+            [_] => Self::from_path(paths.remove(0)),
+            _ => Self::Files(paths),
+        }
+    }
+
+    pub(super) fn document_paths(&self) -> &[PathBuf] {
+        match self {
+            Self::File(path) => std::slice::from_ref(path),
+            Self::Files(paths) => paths,
+            _ => &[],
+        }
     }
 
     pub(super) fn from_path(path: PathBuf) -> Self {

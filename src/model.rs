@@ -532,8 +532,11 @@ pub struct AppPreferences {
     /// Open Recent) replaces the active tab when that is safe (an image or
     /// a clean, non-dirty document tab, including a pristine untitled or
     /// welcome document); a dirty active tab — named or untitled — makes
-    /// the open divert to a new tab instead. Enabled by default.
+    /// the open divert to a new tab instead. Disabled by default.
     pub open_in_current_tab: bool,
+    /// Reuse a running Markion window for files opened by the operating system.
+    /// Enabled by default.
+    pub single_instance: bool,
     /// When enabled, typing a Markdown opener (`*`, `_`, `` ` ``, `$`, `(`,
     /// `[`, `{`, `"`, `'`) inserts the matching closer. Enabled by default.
     pub markdown_auto_pair: bool,
@@ -617,7 +620,8 @@ impl Default for AppPreferences {
             punctuation_adjacent_bold: true,
             block_handle_menu: true,
             slash_commands_enabled: true,
-            open_in_current_tab: true,
+            open_in_current_tab: false,
+            single_instance: true,
             markdown_auto_pair: true,
             sidebar_visible: None,
             sidebar_tab: SidebarTab::default(),

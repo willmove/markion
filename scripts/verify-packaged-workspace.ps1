@@ -24,7 +24,7 @@ function Invoke-Native([string]$Label, [scriptblock]$Command) {
 function Assert-LinuxDesktopEntry([string]$Root) {
     $desktop = Join-Path $Root "usr/share/applications/markion.desktop"
     $entries = Get-Content -LiteralPath $desktop
-    foreach ($entry in @("Exec=markion", "Icon=markion", "StartupWMClass=markion")) {
+    foreach ($entry in @("Exec=markion %F", "Icon=markion", "StartupWMClass=markion", "MimeType=text/markdown;")) {
         if ($entries -cnotcontains $entry) {
             throw "Expected '$entry' in $desktop"
         }

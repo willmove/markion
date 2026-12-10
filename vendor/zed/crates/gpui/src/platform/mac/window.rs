@@ -1215,6 +1215,10 @@ impl PlatformWindow for MacWindow {
         executor
             .spawn(async move {
                 unsafe {
+                    let minimized: BOOL = msg_send![window, isMiniaturized];
+                    if minimized == YES {
+                        let _: () = msg_send![window, deminiaturize: nil];
+                    }
                     let _: () = msg_send![window, makeKeyAndOrderFront: nil];
                 }
             })

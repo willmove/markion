@@ -438,6 +438,8 @@ impl MarkionApp {
             selection_toolbar_suppressed: false,
             typing_chrome_suppressed: false,
             open_in_current_tab: preferences.open_in_current_tab,
+            single_instance: preferences.single_instance,
+            external_open_task: None,
             markdown_auto_pair: preferences.markdown_auto_pair,
             language,
             startup: preferences.startup,
@@ -947,57 +949,10 @@ impl MarkionApp {
         match intent {
             StartupOpenIntent::None | StartupOpenIntent::Blank => {}
             StartupOpenIntent::File(path) => {
-                // The read runs on the background executor: a stalled
-                // destination (cloud placeholder, network path, antivirus
-                // filter) used to freeze the window on its very first frame.
-                let display_path = path.display().to_string();
-                self.active_menu = None;
-                // Bind the replace-target tab slot to the document instance
-                // occupying it now: a slow read must not replace whatever
-                // document the user switched to (or opened) meanwhile.
-                let replace_target = self.active_document_target();
-                cx.spawn(async move |this, cx| {
-                    let read_path = path.clone();
-                    let result = cx
-                        .background_spawn(async move {
-                            if !fs::metadata(&read_path)?.is_file() {
-                                return Err(io::Error::from(io::ErrorKind::InvalidInput));
-                            }
-                            read_document_source(&read_path)
-                        })
-                        .await;
-                    let _ = this.update(cx, |app, cx| {
-                        match result {
-                            Ok((text, identity)) => {
-                                let document =
-                                    MarkdownDocument::from_loaded(text, path.clone(), identity);
-                                // The initial draft is normally still pristine,
-                                // but a slow read leaves a window where the
-                                // user may have started typing — never replace
-                                // work in progress, and never replace a
-                                // different document that took over the slot.
-                                if app.active_tab().is_dirty()
-                                    || app.active_document_target() != replace_target
-                                {
-                                    app.open_in_new_tab(document, cx);
-                                } else {
-                                    app.replace_active_tab(document, cx);
-                                }
-                                app.update_workspace_root_from_document(cx);
-                                app.record_recent_path(&path);
-                                app.status = app.trf(Msg::StatusOpened, &[&display_path]);
-                            }
-                            Err(err) => {
-                                tracing::warn!(path = ?path, error = %err, "startup file open failed");
-                                let detail = format!("{display_path} ({err})");
-                                app.status = app.trf(Msg::StatusOpenFailed, &[&detail]);
-                            }
-                        }
-                        cx.notify();
-                    });
-                })
-                .detach();
-                cx.notify();
+                self.open_external_documents(vec![path], true, cx).detach();
+            }
+            StartupOpenIntent::Files(paths) => {
+                self.open_external_documents(paths, true, cx).detach();
             }
             StartupOpenIntent::Folder(path) => {
                 self.open_startup_folder(path, cx);
@@ -1040,6 +995,107 @@ impl MarkionApp {
                 cx.notify();
             }
         }
+    }
+
+    pub(super) fn open_external_documents(
+        &mut self,
+        paths: Vec<PathBuf>,
+        startup: bool,
+        cx: &mut Context<Self>,
+    ) -> gpui::Task<()> {
+        // An explicit cold launch can reuse its initial draft. A live batch
+        // leaves every existing tab in place even when tab reuse is enabled.
+        let may_replace = self.active_tab().is_safe_to_replace()
+            && if startup {
+                self.tabs.len() == 1 && self.active_tab().path().is_none()
+            } else {
+                paths.len() == 1 && self.open_in_current_tab
+            };
+        let tab_target = |app: &Self| {
+            let tab = app.active_tab();
+            (
+                app.active_tab,
+                tab.path().map(Path::to_path_buf),
+                tab.document_tab()
+                    .map(|tab| (tab.document.instance_id(), tab.document.version())),
+            )
+        };
+        let mut replace_target = may_replace.then(|| tab_target(self));
+        self.active_menu = None;
+        cx.spawn(async move |this, cx| {
+            let mut failure = None;
+            for path in paths {
+                let display_path = path.display().to_string();
+                let Ok(existing) = this.update(cx, |app, cx| {
+                    if app.focus_existing_tab_for_path(&path, cx) {
+                        app.record_recent_path(&path);
+                        app.status = app.trf(Msg::StatusOpened, &[&display_path]);
+                        cx.notify();
+                        true
+                    } else {
+                        false
+                    }
+                }) else {
+                    return;
+                };
+                if existing {
+                    replace_target = None;
+                    continue;
+                }
+
+                // Cloud placeholders and network files can stall. Leave the
+                // window responsive and recheck tab identity after the read.
+                let read_path = path.clone();
+                let loaded = cx
+                    .background_spawn(async move {
+                        if !is_openable_text_path(&read_path)
+                            || !fs::metadata(&read_path)?.is_file()
+                        {
+                            return Err(io::Error::from(io::ErrorKind::InvalidInput));
+                        }
+                        read_document_source(&read_path)
+                    })
+                    .await;
+                let (text, identity) = match loaded {
+                    Ok(loaded) => loaded,
+                    Err(error) => {
+                        tracing::warn!(?path, %error, "external file open failed");
+                        failure = Some(format!("{display_path} ({error})"));
+                        continue;
+                    }
+                };
+
+                if this
+                    .update(cx, |app, cx| {
+                        if !app.focus_existing_tab_for_path(&path, cx) {
+                            let document =
+                                MarkdownDocument::from_loaded(text, path.clone(), identity);
+                            if replace_target.as_ref() == Some(&tab_target(app))
+                                && app.active_tab().is_safe_to_replace()
+                            {
+                                app.replace_active_tab(document, cx);
+                            } else {
+                                app.open_in_new_tab(document, cx);
+                            }
+                            app.update_workspace_root_from_document(cx);
+                        }
+                        app.record_recent_path(&path);
+                        app.status = app.trf(Msg::StatusOpened, &[&display_path]);
+                        cx.notify();
+                    })
+                    .is_err()
+                {
+                    return;
+                }
+                replace_target = None;
+            }
+            if let Some(detail) = failure {
+                let _ = this.update(cx, |app, cx| {
+                    app.status = app.trf(Msg::StatusOpenFailed, &[&detail]);
+                    cx.notify();
+                });
+            }
+        })
     }
 
     fn open_startup_folder(&mut self, path: PathBuf, cx: &mut Context<Self>) {
@@ -2600,6 +2656,7 @@ impl MarkionApp {
             block_handle_menu: self.block_handle_menu,
             slash_commands_enabled: self.slash_commands_enabled,
             open_in_current_tab: self.open_in_current_tab,
+            single_instance: self.single_instance,
             markdown_auto_pair: self.markdown_auto_pair,
             sidebar_visible: self.sidebar_visibility_override,
             sidebar_tab: self.sidebar_tab,
@@ -2751,6 +2808,22 @@ impl MarkionApp {
     }
 
     pub(super) fn persist_preferences(&mut self) {
+        // An independent window may have changed external routing since we
+        // loaded preferences. Only its own toggle and Reset change that value.
+        self.reload_single_instance_preference();
+        self.persist_preferences_with_open_routing();
+    }
+
+    pub(super) fn reload_single_instance_preference(&mut self) {
+        if cfg!(test) && self.preferences_path == default_preferences_path() {
+            return;
+        }
+        if let Ok(preferences) = load_app_preferences(&self.preferences_path) {
+            self.single_instance = preferences.single_instance;
+        }
+    }
+
+    pub(super) fn persist_preferences_with_open_routing(&mut self) {
         if cfg!(test) && self.preferences_path == default_preferences_path() {
             return;
         }

@@ -10769,6 +10769,7 @@ Intro.
             block_handle_menu: false,
             slash_commands_enabled: false,
             open_in_current_tab: false,
+            single_instance: true,
             markdown_auto_pair: false,
             sidebar_visible: Some(false),
             sidebar_tab: SidebarTab::Outline,
