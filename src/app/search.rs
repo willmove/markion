@@ -372,7 +372,7 @@ impl MarkionApp {
         self.tab_context_menu = None;
         self.status = t(self.language, Msg::StatusKeyboardShortcuts).into();
         self.active_menu = None;
-        window.focus(&self.preferences_panel_focus);
+        window.focus(&self.preferences_panel_focus, cx);
         cx.notify();
     }
 
@@ -433,7 +433,7 @@ impl MarkionApp {
             self.rebind_keys(cx);
         }
         self.preferences_panel_open = false;
-        window.focus(&self.focus_handle);
+        window.focus(&self.focus_handle, cx);
         cx.notify();
     }
 }

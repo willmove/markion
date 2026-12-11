@@ -106,7 +106,7 @@ impl Render for ThemedPrompt {
                             -1.
                         };
                         let y = (scroll.offset().y + scroll.bounds().size.height * direction)
-                            .clamp(-scroll.max_offset().height, px(0.));
+                            .clamp(-scroll.max_offset().y, px(0.));
                         scroll.set_offset(point(px(0.), y));
                         cx.notify();
                     }

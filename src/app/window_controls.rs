@@ -159,10 +159,7 @@ pub(super) fn csd_client_inset(
 pub(super) fn macos_titlebar_inset(window: &Window) -> Pixels {
     #[cfg(target_os = "macos")]
     if !window.is_fullscreen() {
-        let height = window.titlebar_height();
-        if height > px(0.) {
-            return height * window.content_zoom().recip();
-        }
+        return window.titlebar_height().max(px(0.));
     }
     #[cfg(not(target_os = "macos"))]
     let _ = window;

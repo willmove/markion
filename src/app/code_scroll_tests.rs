@@ -64,7 +64,7 @@ fn scroll_extent_for(line: &'static str, flex_content: bool, cx: &mut TestAppCon
         flex_content,
     });
     cx.refresh().expect("draw the probe window");
-    scroll.max_offset().width
+    scroll.max_offset().x
 }
 
 #[gpui::test]

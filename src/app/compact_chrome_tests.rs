@@ -1,7 +1,5 @@
 use super::*;
-use gpui::{
-    Modifiers, ScrollDelta, ScrollWheelEvent, TestAppContext, TouchPhase, VisualTestContext,
-};
+use gpui::{Modifiers, ScrollDelta, ScrollEvent, TestAppContext, TouchPhase, VisualTestContext};
 
 fn click(cx: &mut VisualTestContext, selector: &'static str) {
     let bounds = cx
@@ -17,6 +15,110 @@ fn hover(cx: &mut VisualTestContext, selector: &'static str) {
     cx.run_until_parked();
 }
 
+fn accessible_control(cx: &mut VisualTestContext, label: &str, role: &str) -> serde_json::Value {
+    let tree = cx.update(|window, _| window.debug_a11y_tree_json().unwrap());
+    let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
+    tree["nodes"]
+        .as_object()
+        .unwrap()
+        .values()
+        .find(|node| node["aria"]["label"] == label && node["aria"]["role"] == role)
+        .unwrap_or_else(|| panic!("missing {role} {label} in {tree}"))
+        .clone()
+}
+
+fn run_accessible_action(
+    cx: &mut VisualTestContext,
+    node: &serde_json::Value,
+    action: gpui::AccessibleAction,
+) {
+    let id = node["accesskit_id"].as_str().unwrap().parse().unwrap();
+    cx.simulate_accessibility_action(id, action);
+}
+
+#[gpui::test]
+fn accessible_view_mode_controls_and_document_tabs_share_desktop_actions(cx: &mut TestAppContext) {
+    use gpui::AccessibleAction::{Click, Collapse, Expand};
+
+    let language = Language::ZhHans;
+    for compact in [false, true] {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.language = language;
+            app.compact_interface = compact;
+            app.view_mode = ViewMode::VisualEdit;
+            app.tabs = [
+                ("alpha.md", "First document"),
+                ("beta.md", "Second document"),
+            ]
+            .into_iter()
+            .map(|(name, text)| {
+                EditorTab::new(MarkdownDocument::recovered(text, Some(name.into())))
+            })
+            .collect();
+            app.active_tab = 0;
+            app
+        });
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
+            window.activate_window();
+        });
+        cx.simulate_accessibility_activation();
+
+        let second_tab = accessible_control(cx, "beta.md", "Tab");
+        assert_eq!(second_tab["aria"]["selected"], false);
+        run_accessible_action(cx, &second_tab, Click);
+        assert_eq!(app.read_with(cx, |app, _| app.active_tab), 1);
+        assert_eq!(
+            accessible_control(cx, "beta.md", "Tab")["aria"]["selected"],
+            true
+        );
+
+        if compact {
+            let menu = accessible_control(cx, t(language, Msg::CompactApplicationMenu), "Button");
+            run_accessible_action(cx, &menu, Expand);
+        }
+        let view = accessible_control(
+            cx,
+            t(language, Msg::MenuView),
+            if compact { "MenuItem" } else { "Button" },
+        );
+        run_accessible_action(cx, &view, Expand);
+        assert_eq!(
+            app.read_with(cx, |app, _| app.active_menu),
+            Some(AppMenu::View)
+        );
+        run_accessible_action(cx, &view, Collapse);
+        assert_eq!(
+            app.read_with(cx, |app, _| app.active_menu),
+            compact.then_some(AppMenu::All)
+        );
+        run_accessible_action(cx, &view, Expand);
+        let visual = accessible_control(cx, t(language, Msg::ItemVisualEditMode), "MenuItemRadio");
+        assert_eq!(visual["aria"]["toggled"], "True");
+        let read = accessible_control(cx, t(language, Msg::ItemReadMode), "MenuItemRadio");
+        run_accessible_action(cx, &read, Click);
+        assert_eq!(app.read_with(cx, |app, _| app.view_mode), ViewMode::Read);
+
+        // Closing the dirty tab through its accessibility action uses the
+        // same prompt as its close icon.
+        let beta = accessible_control(cx, "beta.md", "Tab");
+        let tree = cx.update(|window, _| window.debug_a11y_tree_json().unwrap());
+        let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
+        let close = beta["children"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|child| &tree["nodes"][child.as_str().unwrap()])
+            .find(|child| child["aria"]["label"] == t(language, Msg::ItemCloseTab))
+            .unwrap();
+        run_accessible_action(cx, close, Click);
+        assert!(cx.update(|window, _| window.has_active_prompt()));
+        cx.simulate_keystrokes("escape");
+        assert_eq!(app.read_with(cx, |app, _| app.tabs.len()), 2);
+    }
+}
+
 #[gpui::test]
 fn interface_zoom_keeps_preference_buttons_clickable_at_their_scaled_positions(
     cx: &mut TestAppContext,
@@ -30,7 +132,7 @@ fn interface_zoom_keeps_preference_buttons_clickable_at_their_scaled_positions(
     });
     cx.simulate_resize(size(px(760.), px(430.)));
     let (native_bounds, viewport) = cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
         (window.bounds(), window.viewport_size())
     });
@@ -80,7 +182,7 @@ fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
     });
     cx.simulate_resize(size(px(1000.), px(600.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     click(cx, "outline-toggle-button");
@@ -226,7 +328,7 @@ fn compact_menus_fit_the_viewport_and_keep_nested_actions_reachable(cx: &mut Tes
     cx.simulate_resize(size(px(320.), px(360.)));
     cx.update(|window, cx| {
         bind_app_keys(cx, &BTreeMap::new());
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -253,7 +355,8 @@ fn compact_menus_fit_the_viewport_and_keep_nested_actions_reachable(cx: &mut Tes
     let paragraph = cx.debug_bounds("application-menu-panel").unwrap();
     assert!(paragraph.bottom() <= px(360.));
     let first = cx.debug_bounds("paragraph-menu-first-command").unwrap();
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: paragraph.center(),
         delta: ScrollDelta::Pixels(point(px(0.), px(-14.))),
         modifiers: Modifiers::none(),
@@ -290,7 +393,7 @@ fn format_actions_use_the_document_undo_history(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.dispatch_action(Underline);
@@ -349,7 +452,7 @@ fn macos_translucency_wires_transparent_titlebar_and_under_window_blur() {
     let bootstrap = include_str!("bootstrap.rs");
     let compact_chrome = include_str!("compact_chrome.rs");
     let root_view = include_str!("root_view.rs");
-    let mac_window = include_str!("../../vendor/zed/crates/gpui/src/platform/mac/window.rs");
+    let mac_window = include_str!("../../vendor/gpui/crates/gpui_platform_macos/src/window.rs");
 
     assert!(bootstrap.contains("appears_transparent: true"));
     assert!(root_view.contains("self.macos_titlebar_row("));
@@ -365,7 +468,8 @@ fn linux_translucency_wires_x11_blur_and_deepin_integrated_titlebar() {
     let compact_chrome = include_str!("compact_chrome.rs");
     let root_view = include_str!("root_view.rs");
     let window_controls = include_str!("window_controls.rs");
-    let x11_window = include_str!("../../vendor/zed/crates/gpui/src/platform/linux/x11/window.rs");
+    let x11_window =
+        include_str!("../../vendor/gpui/crates/gpui_platform_linux/src/linux/x11/window.rs");
 
     assert!(bootstrap.contains("appears_transparent: true"));
     assert!(x11_window.contains("_KDE_NET_WM_BLUR_BEHIND_REGION"));

@@ -22,6 +22,8 @@ mkdir -m 0700 "$XDG_RUNTIME_DIR"
 unset WAYLAND_DISPLAY WAYLAND_SOCKET MARKION_SOFTWARE_VULKAN
 ulimit -c 0
 
+# Restrict wgpu to Vulkan so it cannot select OpenGL for this retry test.
+export WGPU_BACKEND=vulkan
 # An empty host driver selection forces an early renderer failure.
 export VK_DRIVER_FILES="$test_dir/unavailable-icd.json"
 export VK_ICD_FILENAMES="$VK_DRIVER_FILES"

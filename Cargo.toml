@@ -4,7 +4,7 @@
 # commands and the release pipeline keep targeting it unchanged.
 [workspace]
 members = ["crates/*"]
-exclude = ["vendor/zed/crates/gpui", "vendor/zed-xim", "vendor/pulldown-cmark"]
+exclude = ["vendor/gpui/crates/*", "vendor/zed-xim", "vendor/pulldown-cmark"]
 
 # Shared metadata for workspace members (crates absorbed from Typune inherit
 # these via `version.workspace = true` / `edition.workspace = true`). The root
@@ -66,13 +66,9 @@ repository = "https://github.com/willmove/markion"
 [dependencies]
 anyhow = "1.0"
 thiserror.workspace = true
-# LOCAL BUILD FIX (uncommitted): full Xcode is not installed on this machine,
-# and gpui's default macOS build compiles Metal shaders at build time via
-# `xcrun metal` (ships only with full Xcode). `runtime_shaders` defers shader
-# compilation to app startup via Metal's driver-level source compiler, which
-# needs no developer tools. Revert and install full Xcode to restore
-# build-time precompiled metallib.
-gpui = { version = "0.2.2", features = ["runtime_shaders"] }
+gpui = { version = "=0.3.0", default-features = false }
+# Compile Metal shaders at runtime so Command Line Tools suffice on macOS.
+gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "runtime_shaders", "wayland", "x11"] }
 rfd = { version = "=0.17.2", default-features = false, features = ["xdg-portal", "wayland"] }
 raw-window-handle = "0.6"
 reqwest = { package = "zed-reqwest", version = "0.12.15-zed", default-features = false, features = ["rustls-tls-native-roots"] }
@@ -89,14 +85,10 @@ data-url = "0.3.2"
 # root package's direct use of the existing workspace `sha2` pin.
 sha2.workspace = true
 time = { version = "0.3", features = ["formatting", "parsing"] }
-# Diagram SVG is rasterized in-crate (src/app/diagram.rs) rather than through
-# `Image::from_bytes(ImageFormat::Svg, ..)`: gpui 0.2.2 uploads that path's
-# premultiplied-RGBA pixmap as BGRA without swapping channels and rasterizes it
-# at 1x, and it exports no way to configure or reuse its own SvgRenderer. These
-# versions must stay unified with gpui's own resvg/usvg so the `image::Frame` we
-# hand to `RenderImage::new` is the same type gpui expects.
-resvg = "0.45.1"
-usvg = "0.45.1"
+# Diagram rasterization uses its own font database and display-scale budget
+# (src/app/diagram.rs). Keep the SVG libraries on the same line as GPUI.
+resvg = "0.49"
+usvg = "0.49"
 ttf-parser = "0.25"
 regex = "1.11"
 serde_yaml = "0.9"
@@ -159,17 +151,18 @@ getrandom.workspace = true
 hmac = "0.12"
 
 [dev-dependencies]
-gpui = { version = "0.2.2", features = ["test-support"] }
+gpui = { version = "=0.3.0", default-features = false, features = ["test-support"] }
 zip.workspace = true
 
-# GPUI 0.2.2 predates the upstream Windows international-input fix from Zed
-# commit 2ead8c42fb6792095d7cb02f7b89e467421dc8a0. Keep the published crate
-# locally patched until a compatible crates.io release includes that change.
 [patch.crates-io]
-gpui = { path = "vendor/zed/crates/gpui" }
-# GPUI 0.2.2 resolves a zed-xim release that panics on valid Chinese/Korean
-# COMPOUND_TEXT. Keep the narrow licensed compatibility patch local until a
-# compatible GPUI release includes both the decoder and error-propagation fixes.
+# Standalone GPUI 0.3.0 with Markion's desktop compatibility patches.
+# See vendor/gpui/MARKION_PATCH.md for source and patch provenance.
+gpui = { path = "vendor/gpui/crates/gpui" }
+gpui_platform_linux = { path = "vendor/gpui/crates/gpui_platform_linux" }
+gpui_platform_macos = { path = "vendor/gpui/crates/gpui_platform_macos" }
+gpui_platform_windows = { path = "vendor/gpui/crates/gpui_platform_windows" }
+gpui_renderer_wgpu = { path = "vendor/gpui/crates/gpui_renderer_wgpu" }
+# Patched COMPOUND_TEXT decoder used by the X11 backend.
 zed-xim = { path = "vendor/zed-xim" }
 # cc-rs's parallel feature is unified in through libgit2-sys. The local patch
 # avoids MSVC 19.44's reproducible C1056 object timestamp failures.
@@ -184,9 +177,9 @@ pulldown-cmark = { path = "vendor/pulldown-cmark" }
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 cargo-packager-updater = "0.2.3"
 
-# Native window backdrops and process footprint counters (matches gpui's windows 0.61).
+# Native window backdrops and process footprint counters.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
     "Win32_UI_Controls",

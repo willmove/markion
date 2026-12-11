@@ -504,14 +504,14 @@ impl MarkionApp {
             self.git_ui.inspection_pending = None;
             self.search_focus = None;
             self.git_ui.inspection_generation = self.git_ui.inspection_generation.wrapping_add(1);
-            window.focus(&self.focus_handle);
+            window.focus(&self.focus_handle, cx);
             cx.notify();
             return;
         }
         if self.search_focus == Some(SearchField::GitCommit) {
             self.search_focus = None;
             self.input_marked_len = 0;
-            window.focus(&self.focus_handle);
+            window.focus(&self.focus_handle, cx);
             cx.notify();
             return;
         }

@@ -448,10 +448,7 @@ fn diagram_zoom_pan_surface(
         let current = zoom.scroll.offset();
         let next = current + (event.position - previous);
         let max = zoom.scroll.max_offset();
-        let next = point(
-            next.x.clamp(-max.width, px(0.)),
-            next.y.clamp(-max.height, px(0.)),
-        );
+        let next = point(next.x.clamp(-max.x, px(0.)), next.y.clamp(-max.y, px(0.)));
         if next != current {
             zoom.scroll.set_offset(next);
             cx.notify();
@@ -471,7 +468,7 @@ fn diagram_zoom_pan_surface(
     canvas(
         |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
         move |_, hitbox, window, _| {
-            let can_pan = scroll.max_offset() != Size::default();
+            let can_pan = scroll.max_offset() != Point::default();
             if panning {
                 window.set_window_cursor_style(CursorStyle::ClosedHand);
             } else if can_pan {
@@ -569,14 +566,6 @@ struct InlineDiagram {
     zoom_trigger: Option<AnyElement>,
 }
 
-impl IntoElement for InlineDiagram {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for InlineDiagram {
     type RequestLayoutState = ();
     type PrepaintState = AnyElement;
@@ -666,7 +655,7 @@ impl MarkionApp {
         }
         let focus = cx.focus_handle();
         let previous_focus = window.focused(cx);
-        window.focus(&focus);
+        window.focus(&focus, cx);
         self.diagram_zoom = Some(DiagramZoom {
             key: key.clone(),
             focus,
@@ -679,7 +668,10 @@ impl MarkionApp {
 
     pub(super) fn close_diagram_zoom(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(zoom) = self.diagram_zoom.take() {
-            window.focus(zoom.previous_focus.as_ref().unwrap_or(&self.focus_handle));
+            window.focus(
+                zoom.previous_focus.as_ref().unwrap_or(&self.focus_handle),
+                cx,
+            );
             cx.notify();
         }
     }
@@ -981,7 +973,7 @@ mod tests {
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.simulate_resize(size(px(600.), px(440.)));
@@ -1222,7 +1214,7 @@ mod tests {
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -1484,10 +1476,7 @@ mod tests {
             &preview,
             &live_tab.document.preview_blocks_shared()
         ));
-        assert_eq!(
-            display_text.as_ptr(),
-            live_tab.shared_document_text().as_ptr()
-        );
+        live_tab.assert_cached_document_text(&display_text);
         assert!(Rc::ptr_eq(&line_offsets, &live_tab.shared_line_offsets()));
     }
 

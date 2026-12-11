@@ -18,7 +18,7 @@ fn slash_preference_controls_typed_markers_and_leaves_enter_literal(cx: &mut Tes
             cx.update(|window, cx| {
                 cx.clear_key_bindings();
                 bind_app_keys(cx, &BTreeMap::new());
-                window.focus(&app.read(cx).focus_handle);
+                window.focus(&app.read(cx).focus_handle.clone(), cx);
                 window.activate_window();
             });
             cx.simulate_input(marker);
@@ -156,7 +156,7 @@ fn slash_preference_general_control_persists_and_reset_restores_enabled(cx: &mut
     });
     cx.simulate_resize(size(px(1000.), px(800.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).preferences_panel_focus);
+        window.focus(&app.read(cx).preferences_panel_focus.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();

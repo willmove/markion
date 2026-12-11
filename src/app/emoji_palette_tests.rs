@@ -57,7 +57,7 @@ fn emoji_palette_matches_slash_geometry_at_block_starts(cx: &mut TestAppContext)
         });
         cx.simulate_resize(size(px(1000.), px(700.)));
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -101,7 +101,7 @@ fn emoji_palette_hover_pointer_and_undo_preserve_exact_source(cx: &mut TestAppCo
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -156,7 +156,7 @@ fn emoji_palette_filter_keyboard_and_escape_keep_existing_semantics(cx: &mut Tes
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -229,7 +229,7 @@ fn emoji_palette_uses_source_caret_and_fits_viewport(cx: &mut TestAppContext) {
         });
         cx.simulate_resize(size(px(1000.), px(700.)));
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -287,7 +287,7 @@ fn emoji_completion_displays_every_candidate_immediately(cx: &mut TestAppContext
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     for (name, glyph) in emoji_shortcodes_matching("") {
@@ -338,7 +338,7 @@ fn emoji_completion_keeps_consecutive_lines_rendered_while_focused(cx: &mut Test
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -375,7 +375,7 @@ fn emoji_palette_browses_past_first_window_and_confirms_the_visible_candidate(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -402,7 +402,8 @@ fn emoji_palette_browses_past_first_window_and_confirms_the_visible_candidate(
         ));
     });
     assert_eq!(assert_compact_candidates(cx).size, panel.size);
-    cx.simulate_event(gpui::ScrollWheelEvent {
+    cx.simulate_event(gpui::ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: panel.center(),
         delta: gpui::ScrollDelta::Pixels(point(px(0.), px(-80.))),
         ..Default::default()

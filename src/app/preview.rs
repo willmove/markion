@@ -383,7 +383,7 @@ fn document_toc_view(
                     cx.listener(move |app, _: &MouseDownEvent, window, cx| {
                         cx.stop_propagation();
                         let focus_handle = app.focus_handle.clone();
-                        window.focus(&focus_handle);
+                        window.focus(&focus_handle, cx);
                         app.navigate_to_outline_heading(offset, cx);
                     }),
                 )
@@ -815,14 +815,6 @@ pub(super) struct SelectionToolbarRow {
     pub(super) toolbar: Option<AnyElement>,
 }
 
-impl IntoElement for SelectionToolbarRow {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for SelectionToolbarRow {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -878,7 +870,7 @@ impl Element for SelectionToolbarRow {
             cx,
         );
         if let Some(origin) = geometry.toolbar_origin(viewport, toolbar_size) {
-            window.defer_draw(toolbar, origin, 0);
+            window.defer_draw(toolbar, origin, 0, None);
         }
     }
 
@@ -939,14 +931,6 @@ pub(super) struct VisualInputElement {
 pub(super) struct VisualListElement {
     pub(super) list: gpui::List,
     pub(super) app: Entity<MarkionApp>,
-}
-
-impl IntoElement for VisualListElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self {
-        self
-    }
 }
 
 impl Element for VisualListElement {
@@ -1018,14 +1002,6 @@ impl Element for VisualListElement {
         });
         self.list
             .paint(id, inspector_id, bounds, state, prepaint, window, cx);
-    }
-}
-
-impl IntoElement for VisualInputElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
@@ -1471,7 +1447,7 @@ impl Element for VisualEditableText {
                     whitespace.paragraph_spacing,
                 );
                 let focus = entity.read(cx).focus_handle.clone();
-                window.focus(&focus);
+                window.focus(&focus, cx);
                 cx.stop_propagation();
                 entity.update(cx, |app, cx| {
                     app.open_visual_whitespace_context_menu(
@@ -1530,7 +1506,7 @@ impl Element for VisualEditableText {
                     app.open_visual_link_context_menu(target.clone(), event.position, source, cx)
                 }) {
                     let focus = entity.read(cx).focus_handle.clone();
-                    window.focus(&focus);
+                    window.focus(&focus, cx);
                     cx.stop_propagation();
                 }
             });
@@ -1611,7 +1587,7 @@ impl Element for VisualEditableText {
                 cx.stop_propagation();
             }
             let focus_handle = entity.read(cx).focus_handle.clone();
-            window.focus(&focus_handle);
+            window.focus(&focus_handle, cx);
             entity.update(cx, |app, cx| {
                 if app.structured_pointer_down(block_index, source, event, cx) {
                     return;
@@ -1624,7 +1600,7 @@ impl Element for VisualEditableText {
                 if app.token_editor.is_some() {
                     app.cancel_token_editor(cx);
                 }
-                if event.modifiers.secondary() && !event.modifiers.shift {
+                if event.modifiers.secondary(cx) && !event.modifiers.shift {
                     app.active_tab_mut().is_selecting = false;
                     if app.activate_visual_navigation_at(source, cx) {
                         return;
@@ -1712,14 +1688,6 @@ impl Element for VisualEditableText {
                 }
             });
         }
-    }
-}
-
-impl IntoElement for VisualEditableText {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
@@ -2080,14 +2048,6 @@ impl Element for SelectablePreviewText {
 
         self.text
             .paint(None, inspector_id, bounds, &mut (), &mut (), window, cx);
-    }
-}
-
-impl IntoElement for SelectablePreviewText {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
     }
 }
 
@@ -3315,7 +3275,7 @@ fn visual_math_hit_target(
             MouseButton::Left,
             cx.listener(move |app, event: &MouseDownEvent, window, cx| {
                 let focus_handle = app.focus_handle.clone();
-                window.focus(&focus_handle);
+                window.focus(&focus_handle, cx);
                 app.file_tree_query_focused = false;
                 app.search_focus = None;
                 app.search_control_focus = None;
@@ -3365,7 +3325,7 @@ fn visual_table_math_hit_target(
             MouseButton::Left,
             cx.listener(move |app, event: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
-                window.focus(&app.focus_handle);
+                window.focus(&app.focus_handle, cx);
                 if event.click_count >= 2 && !event.modifiers.shift {
                     app.move_to_visual_editor_target(source_range.clone(), cx);
                     return;
@@ -4783,7 +4743,7 @@ pub(super) fn visual_end_padding_view(
                 }) {
                     let target = BlockTarget::from_block(tab.document.version(), block);
                     cx.stop_propagation();
-                    window.focus(&app.focus_handle);
+                    window.focus(&app.focus_handle, cx);
                     app.open_visual_pointer_context_menu(target, event.position, None, cx);
                 }
             }),
@@ -4792,7 +4752,7 @@ pub(super) fn visual_end_padding_view(
             MouseButton::Left,
             cx.listener(|app, event: &MouseDownEvent, window, cx| {
                 let focus_handle = app.focus_handle.clone();
-                window.focus(&focus_handle);
+                window.focus(&focus_handle, cx);
                 app.file_tree_query_focused = false;
                 app.search_focus = None;
                 app.search_control_focus = None;
@@ -5275,7 +5235,7 @@ fn visual_block_content_view(
                         MouseButton::Left,
                         cx.listener(move |app, _, window, cx| {
                             cx.stop_propagation();
-                            window.focus(&app.focus_handle);
+                            window.focus(&app.focus_handle, cx);
                             app.move_to(click_target, cx);
                         }),
                     )
@@ -5330,7 +5290,7 @@ fn visual_block_content_view(
                             .on_mouse_down(
                                 MouseButton::Left,
                                 cx.listener(|app, _, window, cx| {
-                                    window.focus(&app.focus_handle(cx));
+                                    window.focus(&app.focus_handle(cx), cx);
                                     app.move_to(0, cx);
                                 }),
                             )
@@ -5606,7 +5566,7 @@ fn visual_block_chrome(
             MouseButton::Right,
             cx.listener(move |app, event: &MouseUpEvent, window, cx| {
                 cx.stop_propagation();
-                window.focus(&app.focus_handle(cx));
+                window.focus(&app.focus_handle(cx), cx);
                 app.open_visual_pointer_context_menu(menu_target.clone(), event.position, None, cx);
             }),
         )
@@ -5688,7 +5648,7 @@ fn visual_block_chrome(
                         MouseButton::Left,
                         cx.listener(move |app, event: &MouseDownEvent, window, cx| {
                             cx.stop_propagation();
-                            window.focus(&app.focus_handle);
+                            window.focus(&app.focus_handle, cx);
                             app.begin_visual_block_grip_press(
                                 &press_target,
                                 event.position,
@@ -5991,12 +5951,6 @@ struct ContextMenuFlyout {
     page: BlockContextSubmenu,
 }
 
-impl IntoElement for ContextMenuFlyout {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
 impl Element for ContextMenuFlyout {
     type RequestLayoutState = ();
     type PrepaintState = ();
@@ -7887,7 +7841,7 @@ fn visual_collapsible_source_block(
                         cx.listener(move |app, _: &MouseDownEvent, window, cx| {
                             cx.stop_propagation();
                             let focus_handle = app.focus_handle.clone();
-                            window.focus(&focus_handle);
+                            window.focus(&focus_handle, cx);
                             let tab = app.active_tab_mut();
                             tab.retain_visual_source_expand = Some(block_id);
                             if !forced {
@@ -8293,7 +8247,7 @@ pub(super) fn visual_table_view(
                             MouseButton::Right,
                             cx.listener(move |app, event: &MouseUpEvent, window, cx| {
                                 cx.stop_propagation();
-                                window.focus(&app.focus_handle);
+                                window.focus(&app.focus_handle, cx);
                                 let tab = app.active_tab();
                                 let blocks = tab.document.visual_blocks_shared();
                                 let Some(block) = blocks.get(block_index).filter(|block| block.id == block_id) else { return };
@@ -8313,7 +8267,7 @@ pub(super) fn visual_table_view(
                                 MouseButton::Left,
                                 cx.listener(move |app, event: &MouseDownEvent, window, cx| {
                                     cx.stop_propagation();
-                                    window.focus(&app.focus_handle);
+                                    window.focus(&app.focus_handle, cx);
                                     if app.structured_pointer_down(block_index, insertion, event, cx) { return; }
                                     app.file_tree_query_focused = false;
                                     app.search_focus = None;
@@ -8618,7 +8572,7 @@ fn visual_table_grip(
             MouseButton::Left,
             cx.listener(move |app, event: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
-                window.focus(&app.focus_handle);
+                window.focus(&app.focus_handle, cx);
                 app.select_table_axis(target, event.modifiers.shift, cx);
             }),
         )
@@ -8682,7 +8636,7 @@ fn visual_table_edge_strip(
             MouseButton::Left,
             cx.listener(|app, _: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
-                window.focus(&app.focus_handle);
+                window.focus(&app.focus_handle, cx);
             }),
         )
         .on_click(cx.listener(move |app, _: &ClickEvent, _, cx| {

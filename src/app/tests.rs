@@ -5,7 +5,7 @@ use super::application::{
 use super::editing::visual_selection_format_target_for_block;
 use super::memory::{MemoryProfile, MemoryWarmup};
 use super::*;
-use gpui::{Modifiers, ScrollDelta, ScrollWheelEvent, TestAppContext, VisualTestContext};
+use gpui::{Modifiers, ScrollDelta, ScrollEvent, TestAppContext, VisualTestContext};
 // Only test code in this module classifies file-tree entries by kind; import it
 // here (rather than in `mod.rs`) so non-test release builds stay warning-free
 // under `-D warnings`.
@@ -107,7 +107,7 @@ fn assert_visual_typewriter_frames(
             assert_eq!(tab.document.version(), version);
             assert_eq!(tab.undo_stack.len(), undo_len);
             assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
-            assert_eq!(text.as_ptr(), tab.shared_document_text().as_ptr());
+            tab.assert_cached_document_text(&text);
         });
     }
 }
@@ -124,7 +124,7 @@ fn visual_typewriter_small_window_short_document(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(640.), px(400.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -164,7 +164,7 @@ fn visual_typewriter_small_window_consecutive_enters_do_not_alternate(cx: &mut T
     });
     cx.simulate_resize(size(px(640.), px(400.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -218,7 +218,7 @@ fn visual_typewriter_small_window_composition_wrap_and_resize(cx: &mut TestAppCo
     });
     cx.simulate_resize(size(px(480.), px(300.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -320,10 +320,7 @@ fn publishing_browser_handoff_preserves_gpui_tab_and_document_state(cx: &mut Tes
         assert_eq!(app.active_tab().document.is_dirty(), dirty);
         assert_eq!(app.active_tab().undo_stack.len(), undo_len);
         assert_eq!(app.highlight_cache.borrow().len(), highlight_count);
-        assert_eq!(
-            app.active_tab().shared_document_text().as_ptr(),
-            text_handle.as_ptr()
-        );
+        app.active_tab().assert_cached_document_text(&text_handle);
         let highlight_after = app.highlighted_code(Some("rust"), "fn publish_probe() {}");
         assert!(Rc::ptr_eq(&highlight_after, &highlight_probe));
         assert!(Arc::ptr_eq(
@@ -855,7 +852,7 @@ fn structural_format_shortcut_registry_matches_reference() {
             windows_linux
         );
         assert_eq!(shortcut.label(ShortcutPlatform::MacOS), macos);
-        assert!(gpui::Keystroke::parse(binding).is_ok());
+        assert!(shortcuts::shortcut_keystroke_is_valid(binding));
         stored.insert(id.to_string(), binding.to_string());
     }
     assert_eq!(sanitized_shortcut_overrides(&stored), stored);
@@ -1174,13 +1171,13 @@ fn full_rebind_restores_fixed_keys_and_every_registry_action() {
         "escape",
         "f5",
         "f2",
-        "secondary-shift-delete",
     ] {
         assert!(
             bind.contains(&format!("KeyBinding::new(\"{fixed}\"")),
             "full rebind omitted fixed key {fixed}"
         );
     }
+    assert!(bind.contains("registry_binding(cx, \"secondary-shift-delete\", DeleteTreeEntry)"));
     assert_eq!(
         bind.matches("eff(&menu_shortcuts::").count(),
         menu_shortcuts::ALL
@@ -1348,9 +1345,9 @@ fn source_split_view_menu_uses_one_combined_action_on_both_surfaces() {
 
     let bootstrap = include_str!("bootstrap.rs").replace("\r\n", "\n");
     let native_view = bootstrap
-        .split_once("name: t(language, Msg::MenuView).into()")
+        .split_once("Menu::new(t(language, Msg::MenuView))")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuFormat).into()")
+            rest.split_once("Menu::new(t(language, Msg::MenuFormat))")
                 .map(|(view, _)| view)
         })
         .expect("native View menu");
@@ -1385,9 +1382,9 @@ fn source_split_view_menu_uses_one_combined_action_on_both_surfaces() {
 fn native_paragraph_menu_actions_share_the_bound_handlers() {
     let bootstrap = include_str!("bootstrap.rs").replace("\r\n", "\n");
     let paragraph_menu = bootstrap
-        .split_once("name: t(language, Msg::MenuParagraph).into()")
+        .split_once("Menu::new(t(language, Msg::MenuParagraph))")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuFormat).into()")
+            rest.split_once("Menu::new(t(language, Msg::MenuFormat))")
                 .map(|(format, _)| format)
         })
         .expect("native Paragraph menu");
@@ -1422,14 +1419,14 @@ fn native_paragraph_menu_actions_share_the_bound_handlers() {
 fn image_format_actions_are_grouped_under_one_images_submenu() {
     let bootstrap = include_str!("bootstrap.rs").replace("\r\n", "\n");
     let native_format = bootstrap
-        .split_once("name: t(language, Msg::MenuFormat).into()")
+        .split_once("Menu::new(t(language, Msg::MenuFormat))")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuExport).into()")
+            rest.split_once("Menu::new(t(language, Msg::MenuExport))")
                 .map(|(format, _)| format)
         })
         .expect("native Format menu");
     assert!(native_format.contains("MenuItem::submenu(Menu"));
-    assert!(native_format.contains("name: image_t(language, ImageMsg::Tab).into()"));
+    assert!(native_format.contains("Menu::new(image_t(language, ImageMsg::Tab))"));
     for (label, action) in [
         ("Msg::ItemImage", "InsertImage"),
         ("ImageMsg::InsertFile", "InsertImageFile"),
@@ -1550,9 +1547,9 @@ fn backup_sync_actions_are_grouped_while_file_history_stays_contextual() {
 
     let bootstrap = include_str!("bootstrap.rs").replace("\r\n", "\n");
     let native_file = bootstrap
-        .split_once("name: t(language, Msg::MenuFile)")
+        .split_once("Menu::new(t(language, Msg::MenuFile))")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuEdit)")
+            rest.split_once("Menu::new(t(language, Msg::MenuEdit))")
                 .map(|(file, _)| file)
         })
         .expect("native File menu");
@@ -1619,10 +1616,10 @@ fn backup_sync_actions_are_grouped_while_file_history_stays_contextual() {
     // Native File menu: Backup and Sync submenu (with Version History)
     // followed by the Advanced Git Tools submenu.
     let native_backup = native_file
-        .find("name: git_t(language, GitMsg::BackupAndSync)")
+        .find("Menu::new(git_t(language, GitMsg::BackupAndSync))")
         .expect("native Backup and Sync submenu");
     let native_advanced = native_file
-        .find("name: git_t(language, GitMsg::AdvancedGitTools)")
+        .find("Menu::new(git_t(language, GitMsg::AdvancedGitTools))")
         .expect("native Advanced Git Tools submenu");
     assert!(native_backup < native_advanced);
     for token in [
@@ -1688,9 +1685,9 @@ fn conditional_heading_menu_wires_only_visible_heading_shortcuts() {
 
     let native = include_str!("bootstrap.rs");
     let native_paragraph = native
-        .split_once("name: t(language, Msg::MenuParagraph).into()")
+        .split_once("Menu::new(t(language, Msg::MenuParagraph))")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuFormat).into()")
+            rest.split_once("Menu::new(t(language, Msg::MenuFormat))")
                 .map(|(paragraph, _)| paragraph)
         })
         .expect("native Paragraph menu");
@@ -2028,20 +2025,20 @@ fn backup_sync_menus_group_technical_operations_and_expose_version_history() {
     assert!(root.contains("backup_sync_submenu_panel"));
     assert!(bootstrap.contains("MenuItem::submenu(Menu"));
     let native_advanced = bootstrap
-        .find("name: git_t(language, GitMsg::AdvancedGitTools)")
+        .find("Menu::new(git_t(language, GitMsg::AdvancedGitTools))")
         .expect("native Advanced Git Tools submenu");
     for action in ["CommitLocally", "CheckRemote", "PullUpdates", "PushCommits"] {
         assert!(bootstrap[native_advanced..].contains(action));
     }
     // Both submenus live inside the File menu; no top-level Sync menu exists.
     let native_file = bootstrap
-        .split_once("name: t(language, Msg::MenuFile)")
+        .split_once("Menu::new(t(language, Msg::MenuFile))")
         .and_then(|(_, rest)| {
-            rest.split_once("name: t(language, Msg::MenuEdit)")
+            rest.split_once("Menu::new(t(language, Msg::MenuEdit))")
                 .map(|(file, _)| file)
         })
         .expect("native File menu");
-    assert!(native_file.contains("name: git_t(language, GitMsg::AdvancedGitTools)"));
+    assert!(native_file.contains("Menu::new(git_t(language, GitMsg::AdvancedGitTools))"));
     assert!(!bootstrap.contains("GitMsg::SyncMenu"));
 
     assert!(module.contains("ShowFileVersionHistory"));
@@ -2400,7 +2397,7 @@ fn quoted_table_preview_cell_runs_follow_child_order() {
 fn windows_missing_code_font_uses_available_families() {
     // Keep assertions outside the native callback, which cannot unwind.
     let (sender, receiver) = std::sync::mpsc::channel();
-    gpui::Application::new().run(move |cx| {
+    gpui_platform::headless().run(move |cx| {
         let text = cx.text_system();
         let missing = "Markion deliberately missing test font 2dc6a9b0";
         let mut requested = gpui::font(missing);
@@ -2885,7 +2882,7 @@ fn table_cell_math_is_requested_and_shares_the_prose_cache_entry(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -2921,7 +2918,7 @@ fn formula_heavy_document_requests_viewport_math_and_follows_scroll(cx: &mut Tes
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -4679,7 +4676,7 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         (tab.document.text().to_string(), tab.document.version())
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -4823,7 +4820,7 @@ fn about_dialog_opens_exact_ordered_links_and_closes_only_on_confirmation(cx: &m
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -5246,7 +5243,7 @@ fn stable_visual_inline_edits_links_math_and_tokens_off_the_line(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -5412,7 +5409,7 @@ fn stable_visual_inline_ime_hides_markers_in_one_undo_group(cx: &mut TestAppCont
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -5453,7 +5450,7 @@ fn preferences_panel_bodies_render_with_draggable_scroll_handles_on_both_tabs(
     });
     cx.run_until_parked();
     let general_y = app.update(cx, |app, _| {
-        let max = f32::from(app.preferences_general_scroll.max_offset().height).max(0.);
+        let max = f32::from(app.preferences_general_scroll.max_offset().y).max(0.);
         let y = px(-120f32.min(max));
         app.preferences_general_scroll.set_offset(point(px(0.), y));
         y
@@ -5470,7 +5467,7 @@ fn preferences_panel_bodies_render_with_draggable_scroll_handles_on_both_tabs(
     });
     cx.run_until_parked();
     let appearance_y = app.update(cx, |app, _| {
-        let max = f32::from(app.preferences_appearance_scroll.max_offset().height).max(0.);
+        let max = f32::from(app.preferences_appearance_scroll.max_offset().y).max(0.);
         let y = px(-80f32.min(max));
         app.preferences_appearance_scroll
             .set_offset(point(px(0.), y));
@@ -5490,12 +5487,11 @@ fn preferences_panel_bodies_render_with_draggable_scroll_handles_on_both_tabs(
     });
     cx.run_until_parked();
     let (categories_y, actions_y) = app.update(cx, |app, _| {
-        let categories_max =
-            f32::from(app.preferences_categories_scroll.max_offset().height).max(0.);
+        let categories_max = f32::from(app.preferences_categories_scroll.max_offset().y).max(0.);
         let categories_y = px(-40f32.min(categories_max));
         app.preferences_categories_scroll
             .set_offset(point(px(0.), categories_y));
-        let actions_max = f32::from(app.preferences_actions_scroll.max_offset().height).max(0.);
+        let actions_max = f32::from(app.preferences_actions_scroll.max_offset().y).max(0.);
         let actions_y = px(-200f32.min(actions_max));
         app.preferences_actions_scroll
             .set_offset(point(px(0.), actions_y));
@@ -5546,7 +5542,7 @@ fn preferences_scrollbar_thumbs_drag_their_own_region(cx: &mut TestAppContext) {
         let _ = app;
         let bounds = handle.bounds();
         let viewport = f32::from(bounds.size.height);
-        let max_scroll = f32::from(handle.max_offset().height).max(0.);
+        let max_scroll = f32::from(handle.max_offset().y).max(0.);
         let track = viewport - 2. * PANE_SCROLLBAR_EDGE_INSET;
         let thumb_height = (track * viewport / (viewport + max_scroll))
             .clamp(PANE_SCROLLBAR_MIN_THUMB_HEIGHT, track);
@@ -5741,7 +5737,7 @@ fn sidebar_scrollbar_thumbs_drag_their_own_region(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(900.), px(300.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -5751,7 +5747,7 @@ fn sidebar_scrollbar_thumbs_drag_their_own_region(cx: &mut TestAppContext) {
     let thumb_geometry = |handle: &ScrollHandle| {
         let bounds = handle.bounds();
         let viewport = f32::from(bounds.size.height);
-        let max_scroll = f32::from(handle.max_offset().height).max(0.);
+        let max_scroll = f32::from(handle.max_offset().y).max(0.);
         let track = viewport - 2. * PANE_SCROLLBAR_EDGE_INSET;
         let thumb_height = (track * viewport / (viewport + max_scroll))
             .clamp(PANE_SCROLLBAR_MIN_THUMB_HEIGHT, track);
@@ -5832,7 +5828,7 @@ fn sidebar_scrollbar_thumbs_drag_their_own_region(cx: &mut TestAppContext) {
     cx.run_until_parked();
     app.update(cx, |app, _| {
         assert!(
-            f32::from(app.file_tree_scroll.max_offset().height) <= 1.,
+            f32::from(app.file_tree_scroll.max_offset().y) <= 1.,
             "fitting file tree must hide the vertical scrollbar"
         );
     });
@@ -5910,7 +5906,7 @@ fn sidebar_scrollbar_thumbs_drag_their_own_region(cx: &mut TestAppContext) {
     cx.run_until_parked();
     app.update(cx, |app, _| {
         assert!(
-            f32::from(app.outline_scroll.max_offset().height) <= 1.,
+            f32::from(app.outline_scroll.max_offset().y) <= 1.,
             "fitting outline must hide the vertical scrollbar"
         );
     });
@@ -5930,7 +5926,7 @@ fn live_rebind_dispatches_override_and_preserves_core_and_file_tree_keys(cx: &mu
     cx.update(|window, cx| {
         cx.clear_key_bindings();
         bind_app_keys(cx, &overrides);
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -5967,7 +5963,7 @@ fn structural_format_shortcuts_dispatch_and_live_rebind(cx: &mut TestAppContext)
     cx.update(|window, cx| {
         cx.clear_key_bindings();
         bind_app_keys(cx, &BTreeMap::new());
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -6046,7 +6042,7 @@ fn paragraph_action_reports_success_and_noop_without_extra_undo(cx: &mut TestApp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -6089,7 +6085,7 @@ fn paragraph_shortcut_dispatches_and_live_rebinds(cx: &mut TestAppContext) {
     cx.update(|window, cx| {
         cx.clear_key_bindings();
         bind_app_keys(cx, &BTreeMap::new());
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -6260,7 +6256,7 @@ fn updated_default_shortcuts_and_markdown_reference_are_registered() {
             windows_linux
         );
         assert_eq!(shortcut.label(ShortcutPlatform::MacOS), macos);
-        assert!(gpui::Keystroke::parse(binding).is_ok());
+        assert!(shortcuts::shortcut_keystroke_is_valid(binding));
         stored.insert(id.to_string(), binding.to_string());
     }
     assert_eq!(sanitized_shortcut_overrides(&stored), stored);
@@ -6350,7 +6346,7 @@ fn updated_view_and_tab_default_shortcuts_dispatch(cx: &mut TestAppContext) {
     cx.update(|window, cx| {
         cx.clear_key_bindings();
         bind_app_keys(cx, &BTreeMap::new());
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -6402,7 +6398,7 @@ fn source_split_action_transitions_all_modes_and_preserves_tab_state(cx: &mut Te
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -6485,7 +6481,7 @@ fn source_split_shortcut_preserves_the_legacy_override_id(cx: &mut TestAppContex
     cx.update(|window, cx| {
         cx.clear_key_bindings();
         bind_app_keys(cx, &overrides);
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -6505,7 +6501,7 @@ fn markdown_reference_opens_and_closes_without_touching_document(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     let before = app.update(cx, |app, _| {
@@ -6590,7 +6586,7 @@ fn markdown_reference_tutorial_link_opens_url_and_keeps_overlay_open(cx: &mut Te
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     let before = app.update(cx, |app, _| {
@@ -6637,7 +6633,7 @@ fn markdown_reference_tutorial_link_uses_chinese_url_for_zh_hans(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -6744,7 +6740,7 @@ fn list_estimated_scrollbar_range_covers_unmeasured_rows(cx: &mut TestAppContext
     let viewport = f32::from(state.viewport_bounds().size.height);
     assert!(viewport > 0.);
     let full_max = ROWS as f32 * ROW_HEIGHT - viewport;
-    let measured_max = f32::from(state.max_offset_for_scrollbar().height);
+    let measured_max = f32::from(state.max_offset_for_scrollbar().y);
     assert!(
         measured_max < full_max / 4.,
         "fixture must leave most rows unmeasured: {measured_max} vs {full_max}"
@@ -7433,7 +7429,7 @@ fn visual_table_handle_app<'a>(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -7518,7 +7514,7 @@ fn issue_31_format_table_action_keeps_the_preceding_paragraph(cx: &mut TestAppCo
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -8691,7 +8687,7 @@ fn table_cell_math_renders_in_visual_edit(cx: &mut TestAppContext) {
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -8894,7 +8890,7 @@ fn table_cell_math_narrows_with_its_cell_instead_of_overflowing(cx: &mut TestApp
                 app
             });
             cx.update(|window, cx| {
-                window.focus(&app.read(cx).focus_handle);
+                window.focus(&app.read(cx).focus_handle.clone(), cx);
                 window.activate_window();
             });
             cx.simulate_resize(size(px(width), px(600.)));
@@ -8955,7 +8951,7 @@ fn table_cell_math_mixes_with_text_and_images_and_keeps_column_navigation(cx: &m
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.simulate_resize(size(px(1200.), px(900.)));
@@ -9384,8 +9380,10 @@ fn visual_table_menu_is_dismissed_with_the_block_menu(cx: &mut TestAppContext) {
     assert!(app.update(cx, |app, _| app.visual_table_menu.is_none()));
 
     // Opening the block menu also replaces an open table menu.
-    let grip = cx.debug_bounds("visual-table-row-grip-0-1").unwrap();
     hover_visual_table_cell(&app, cx, 0, 1, 1);
+    let grip = cx
+        .debug_bounds("visual-table-row-grip-0-1")
+        .expect("row grip");
     cx.simulate_click(grip.center(), Modifiers::none());
     cx.run_until_parked();
     assert!(app.update(cx, |app, _| app.visual_table_menu.is_some()));
@@ -9657,7 +9655,7 @@ fn source_ime_candidate_bounds_are_non_empty_for_a_collapsed_range(cx: &mut Test
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -9697,7 +9695,7 @@ fn source_ime_candidate_anchor_is_stable_with_and_without_typewriter(cx: &mut Te
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -9814,7 +9812,7 @@ fn visual_edit_platform_input_replaces_selection_and_supports_ime(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -9882,7 +9880,7 @@ fn visual_edit_ime_updates_share_one_undo_and_expose_exact_bounds(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -9955,7 +9953,7 @@ fn visual_edit_ime_xim_failure_cleanup_preserves_last_preedit_and_direct_input(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
         app.update(cx, |app, cx| {
             EntityInputHandler::replace_and_mark_text_in_range(app, None, "中", None, window, cx);
@@ -10032,10 +10030,10 @@ fn visual_edit_ime_xim_failure_cleanup_preserves_last_preedit_and_direct_input(
 fn gpui_x11_ime_xim_failure_cleanup_is_wired() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/vendor/zed/crates/gpui/src/platform/linux/x11/client.rs"
+        "/vendor/gpui/crates/gpui_platform_linux/src/linux/x11/client.rs"
     ));
 
-    assert!(source.contains("take_active_xim_composition"));
+    assert!(source.contains("std::mem::take(&mut self.0.borrow_mut().composing)"));
     assert!(source.contains("window.handle_ime_unmark()"));
 }
 
@@ -10053,7 +10051,7 @@ fn visual_edit_ime_rejects_stale_native_ranges_and_commits_pinyin_preedit(cx: &m
     });
 
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
         app.update(cx, |app, cx| {
             let mut actual_range = Some(0..0);
@@ -10169,7 +10167,7 @@ fn visual_direct_code_editor_hides_fences_highlights_and_edits_only_payload(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -10274,7 +10272,7 @@ fn visual_edit_displays_mermaid_and_shares_the_raster_across_modes(cx: &mut Test
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -10433,7 +10431,7 @@ fn rendered_diagrams_fit_and_enlarge_without_editing(cx: &mut TestAppContext) {
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -10502,7 +10500,8 @@ fn rendered_diagrams_fit_and_enlarge_without_editing(cx: &mut TestAppContext) {
         assert!((f32::from(modal.size.height - intrinsic.height)).abs() <= 1.);
         if mode == ViewMode::VisualEdit {
             assert!(modal.size.width > scroll.size.width);
-            cx.simulate_event(ScrollWheelEvent {
+            cx.simulate_event(ScrollEvent {
+                source: gpui::ScrollSource::Pointer,
                 position: scroll.center(),
                 delta: ScrollDelta::Pixels(point(px(-180.), px(0.))),
                 ..Default::default()
@@ -10591,7 +10590,7 @@ fn visual_direct_math_editor_keeps_invalid_payload_ime_and_one_undo(cx: &mut Tes
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -10687,7 +10686,7 @@ fn visual_block_math_source_expands_and_collapses_without_editing(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -10740,7 +10739,7 @@ fn visual_yaml_header_is_not_a_source_island_and_stays_version_stable(cx: &mut T
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -10806,7 +10805,7 @@ fn visual_reference_image_stays_rendered_when_focused(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -10866,7 +10865,7 @@ fn visual_ragged_table_stays_a_grid_when_focused(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -10915,7 +10914,7 @@ fn visual_math_pending_or_error_is_not_a_source_island(cx: &mut TestAppContext) 
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -10961,7 +10960,7 @@ fn visual_diagram_source_expands_and_collapses_without_editing(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11004,7 +11003,7 @@ fn visual_direct_table_cell_edit_reflows_traverses_and_undoes_once(cx: &mut Test
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11112,7 +11111,7 @@ fn source_table_command_still_targets_the_source_caret(cx: &mut TestAppContext) 
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -11170,7 +11169,7 @@ fn visual_edit_renders_local_live_preview_projection_and_edits_source(cx: &mut T
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11232,7 +11231,7 @@ fn stable_visual_inline_keeps_version_and_block_cache(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11277,7 +11276,7 @@ fn visual_edit_renders_default_inline_formatting_and_locally_reveals_markers(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11371,7 +11370,7 @@ fn visual_edit_paints_trailing_space_before_the_next_character(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -11409,7 +11408,7 @@ fn visual_edit_paints_exactly_one_caret_in_the_focused_block(cx: &mut TestAppCon
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -11454,7 +11453,7 @@ API Key: `BSA2IC_xxxxxxx`\n";
     });
     cx.simulate_resize(size(px(1200.), px(760.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11613,7 +11612,7 @@ fn visual_edit_linked_japanese_list_wraps_with_its_marker(cx: &mut TestAppContex
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     let block_index = app.update(cx, |app, _| {
@@ -11680,7 +11679,7 @@ fn visual_edit_shaped_link_label_keeps_secondary_navigation_source_mapping(
     });
     cx.simulate_resize(size(px(420.), px(700.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11751,7 +11750,7 @@ fn visual_edit_shaped_link_label_ime_edit_maps_to_canonical_source(cx: &mut Test
     });
     cx.simulate_resize(size(px(420.), px(700.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11829,7 +11828,7 @@ fn visual_edit_navigation_follows_wrapped_lines_without_reparsing(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11880,7 +11879,7 @@ fn issue_99_visual_end_stops_before_soft_line_break(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11930,7 +11929,7 @@ fn issue_101_visual_delete_and_empty_code_typing_keep_fences_closed(cx: &mut Tes
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -11969,7 +11968,7 @@ fn visual_navigation_line_windows_walk_wrapped_lines_both_ways(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12050,7 +12049,7 @@ fn visual_navigation_snapshot_queries_stay_proportional_to_lines(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12090,7 +12089,7 @@ fn visual_data_uri_payload_navigation_stays_on_token_boundaries(cx: &mut TestApp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12131,7 +12130,7 @@ fn visual_edit_navigation_reveals_virtualized_adjacent_block(cx: &mut TestAppCon
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12168,7 +12167,7 @@ fn visual_edit_does_not_duplicate_nested_list_input_in_the_parent(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -12216,7 +12215,7 @@ fn visual_edit_quoted_siblings_support_navigation_input_ime_copy_and_history(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12306,7 +12305,7 @@ fn visual_edit_reuses_focused_large_document_row_after_early_edit(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12484,7 +12483,7 @@ fn visual_edit_structural_backspace_is_one_undoable_tab_local_edit(cx: &mut Test
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     let blocks_before = app.update(cx, |app, _| {
@@ -12531,7 +12530,7 @@ fn visual_edit_structural_enter_continues_list_with_one_history_entry(cx: &mut T
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -12601,7 +12600,7 @@ fn assert_visual_edit_gap_click_places_caret(cx: &mut TestAppContext, source: &'
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12675,7 +12674,7 @@ fn markdown_auto_pair_inserts_wraps_skips_and_unwraps(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -12740,7 +12739,7 @@ fn markdown_auto_pair_off_inserts_literal_opener(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.simulate_input("*");
@@ -12785,7 +12784,7 @@ fn visual_edit_enter_after_heading_hides_hashes_without_rewriting_source(cx: &mu
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.simulate_input("## Title");
@@ -12825,7 +12824,7 @@ fn visual_edit_list_enter_hides_previous_marker(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.dispatch_action(InsertNewline);
@@ -12862,7 +12861,7 @@ fn visual_edit_click_away_hides_heading_prefix_without_version_bump(cx: &mut Tes
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -12904,7 +12903,7 @@ fn visual_edit_task_checkbox_click_toggles_and_undoes(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13036,7 +13035,7 @@ fn emoji_completer_opens_confirms_and_escape_is_version_stable(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.simulate_input(":smi");
@@ -13115,7 +13114,7 @@ fn markdown_auto_pair_skips_fenced_code_payload(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.simulate_input("*");
@@ -13146,7 +13145,7 @@ fn visual_edit_heading_enter_activates_insertion_line_for_typing(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -13188,7 +13187,7 @@ fn visual_edit_changelog_gap_click_types_into_existing_blank_line(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13228,7 +13227,7 @@ fn visual_edit_typing_into_blank_line_preserves_row_height(cx: &mut TestAppConte
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13290,7 +13289,7 @@ fn visual_edit_typing_between_paragraphs_preserves_following_content_position(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13364,7 +13363,7 @@ fn visual_edit_blank_line_tracks_custom_paragraph_spacing_without_input_jump(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13431,7 +13430,7 @@ fn visual_edit_blank_line_font_size_reflow_does_not_mutate_source(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13482,7 +13481,7 @@ fn visual_edit_paragraph_enter_shows_caret_not_source_island(cx: &mut TestAppCon
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13550,7 +13549,7 @@ fn visual_terminal_caret_matches_source_line(cx: &mut TestAppContext) {
             cx.update(|window, cx| {
                 cx.clear_key_bindings();
                 bind_app_keys(cx, &BTreeMap::new());
-                window.focus(&app.read(cx).focus_handle);
+                window.focus(&app.read(cx).focus_handle.clone(), cx);
                 window.activate_window();
             });
             cx.run_until_parked();
@@ -13655,7 +13654,7 @@ fn visual_terminal_blank_rows_keep_pointer_and_arrow_targets(cx: &mut TestAppCon
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -13719,7 +13718,7 @@ fn visual_mixed_fragment_boundary_paints_one_caret(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13762,7 +13761,7 @@ fn visual_bare_structure_keeps_a_visible_caret(cx: &mut TestAppContext) {
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -13803,7 +13802,7 @@ fn visual_edit_empty_heading_is_not_a_source_island(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13859,7 +13858,7 @@ fn visual_edit_empty_list_item_is_not_a_source_island(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13906,7 +13905,7 @@ fn visual_edit_tail_enter_moves_caret_down_the_whitespace_row(cx: &mut TestAppCo
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -13974,7 +13973,7 @@ fn visual_edit_tail_typing_stays_visible_at_the_viewport_bottom(cx: &mut TestApp
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14062,7 +14061,7 @@ fn visual_edit_click_on_visible_mid_row_does_not_scroll(cx: &mut TestAppContext)
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14122,7 +14121,7 @@ fn visual_edit_click_on_visible_lower_row_does_not_pin_to_top(cx: &mut TestAppCo
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14179,7 +14178,7 @@ fn visual_edit_undo_redo_preserves_visible_edit_viewport(cx: &mut TestAppContext
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14318,7 +14317,7 @@ fn visual_edit_typing_in_visible_mid_row_does_not_scroll(cx: &mut TestAppContext
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14392,7 +14391,7 @@ fn visual_edit_ime_replacement_in_visible_mid_row_does_not_pin(cx: &mut TestAppC
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14455,7 +14454,7 @@ fn visual_edit_enter_in_visible_mid_row_does_not_pin(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14521,7 +14520,7 @@ fn visual_edit_offscreen_navigation_reveals_then_manual_scroll_stays(cx: &mut Te
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14587,7 +14586,7 @@ fn visual_edit_end_padding_is_presentation_only_and_places_eof_caret(cx: &mut Te
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14671,7 +14670,7 @@ fn visual_edit_gfm_alert_title_row_is_reachable_and_editable(cx: &mut TestAppCon
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14757,7 +14756,7 @@ fn stale_visual_block_cjk_line_pending_navigation_clamps_caret(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14900,7 +14899,7 @@ fn visual_edit_down_arrow_lands_on_blank_line_gap(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -14963,7 +14962,7 @@ fn visual_edit_up_arrow_lands_on_blank_line_then_heading(cx: &mut TestAppContext
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -15013,7 +15012,7 @@ fn visual_edit_up_arrow_lands_on_blank_line_then_heading(cx: &mut TestAppContext
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -15048,7 +15047,7 @@ fn visual_edit_down_arrow_reaches_trailing_blank_line(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -15082,7 +15081,7 @@ fn source_edit_backspace_keeps_raw_character_semantics(cx: &mut TestAppContext) 
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -15112,7 +15111,7 @@ fn large_visual_document_projects_visible_rows_without_invalidating_cache(cx: &m
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -15153,7 +15152,7 @@ fn visual_edit_platform_input_works_for_an_empty_document(cx: &mut TestAppContex
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -15175,7 +15174,7 @@ fn visual_empty_draft_prompt_aligns_with_the_first_paragraph(cx: &mut TestAppCon
         });
         cx.simulate_resize(size(px(1280.), px(650.)));
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -15215,7 +15214,7 @@ fn read_mode_does_not_register_an_editable_input_surface(cx: &mut TestAppContext
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -15241,7 +15240,7 @@ fn issue_90_read_find_field_accepts_typed_query(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(900.), px(600.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -15523,7 +15522,7 @@ fn follow_system_appearance_preserves_manual_theme_preferences_and_document(
         assert_eq!(tab.document.is_dirty(), dirty);
         assert_eq!(tab.selected_range, 2..7);
         assert_eq!((tab.undo_stack.len(), tab.redo_stack.len()), history);
-        assert_eq!(tab.shared_document_text().as_ptr(), source.as_ptr());
+        tab.assert_cached_document_text(&source);
         assert!(Arc::ptr_eq(&preview, &tab.document.preview_blocks_shared()));
         assert!(Arc::ptr_eq(&visual, &tab.document.visual_blocks_shared()));
         assert_eq!(app.code_theme, CodeTheme::Light);
@@ -16088,7 +16087,7 @@ fn visual_edit_contiguous_platform_typing_undoes_in_one_step(cx: &mut TestAppCon
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     for text in ["你", "好", "🙂"] {
@@ -16210,7 +16209,7 @@ fn invalid_mid_char_selection_degrades_gracefully_for_copy_cut_and_find(cx: &mut
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -17137,7 +17136,7 @@ fn corrupt_image_and_unsupported_file_are_non_destructive(cx: &mut TestAppContex
     fs::write(&unsupported, b"binary").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -17173,7 +17172,7 @@ fn image_tabs_disable_document_shortcuts_and_menus_and_close_without_a_prompt(
     write_solid_png(&image_path, 5, 4, [10, 20, 30, 255]);
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -17367,7 +17366,7 @@ fn tab_bar_strip_scrolls_and_pins_actions_instead_of_clipping() {
     // shrinks out of reach.
     assert!(tab_bar.contains(".max_w(px(DOCUMENT_TAB_MAX_WIDTH))"));
     assert!(tab_bar.contains(".min_w(px(DOCUMENT_TAB_MIN_WIDTH))"));
-    assert!(tab_bar.contains(".flex_shrink()"));
+    assert!(tab_bar.contains(".flex_shrink(1.)"));
     assert!(tab_bar.contains("div().min_w_0().truncate()"));
     assert!(tab_bar.contains(".flex_shrink_0()"));
 
@@ -17377,7 +17376,8 @@ fn tab_bar_strip_scrolls_and_pins_actions_instead_of_clipping() {
     assert!(tab_bar.contains(".when(dirty, |tab_view|"));
 
     // Every tab is stateful and carries the full-title/path tooltip.
-    assert!(tab_bar.contains(".id(ElementId::named_usize(\"document-tab\", index))"));
+    assert!(tab_bar.contains("tab.document.instance_id().get()"));
+    assert!(tab_bar.contains(".id(id)"));
     assert!(tab_bar.contains(".tooltip("));
     let tooltip_view = editing
         .split_once("struct TabTooltip")
@@ -17501,7 +17501,7 @@ fn double_clicking_empty_document_tab_space_opens_one_blank_tab(cx: &mut TestApp
             px(0.)
         );
         app.read_with(cx, |app, _| {
-            assert!(app.tab_bar_scroll.max_offset().width > px(0.));
+            assert!(app.tab_bar_scroll.max_offset().x > px(0.));
         });
         let plus = cx.debug_bounds("new-tab-button").unwrap();
         click(cx, plus.center(), MouseButton::Left, 1);
@@ -17523,7 +17523,13 @@ fn client_decorated_compact_tab_strip_keeps_drag_and_click_targets_separate(
                 let gap = window_controls::csd_drag_region(cx);
                 let controls = window_controls::csd_window_controls(app, window, cx, px(0.));
                 window_controls::track_compact_window_drag(div().size_full().flex().flex_col(), cx)
-                    .child(app.compact_row(Default::default(), Some(gap), Some(controls), window, cx))
+                    .child(app.compact_row(
+                        Default::default(),
+                        Some(gap),
+                        Some(controls),
+                        window,
+                        cx,
+                    ))
             })
         }
     }
@@ -17947,7 +17953,7 @@ fn outline_folding_does_not_mutate_document_or_derived_caches() {
     assert_eq!(tab.document.outline(), outline);
     assert!(Arc::ptr_eq(&tab.document.preview_blocks_shared(), &preview));
     assert!(Arc::ptr_eq(&tab.document.visual_blocks_shared(), &visual));
-    assert_eq!(tab.shared_document_text().as_ptr(), text_handle.as_ptr());
+    tab.assert_cached_document_text(&text_handle);
 }
 
 #[gpui::test]
@@ -17976,7 +17982,7 @@ fn read_mode_right_outline_click_scrolls_preview_and_preserves_document_state(
     });
     cx.simulate_resize(size(px(1000.), px(720.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -18224,7 +18230,7 @@ fn toc_entry_click_jumps_without_mutating_source(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(1000.), px(720.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -18317,7 +18323,7 @@ fn right_outline_disclosures_fold_nested_rows_without_navigation(cx: &mut TestAp
     });
     cx.simulate_resize(size(px(900.), px(600.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -18479,7 +18485,7 @@ fn outline_disclosure_state_follows_document_tab_switches(cx: &mut TestAppContex
     });
     cx.simulate_resize(size(px(900.), px(600.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -18541,7 +18547,7 @@ fn outline_label_click_navigates_without_folding_in_editable_modes(cx: &mut Test
     });
     cx.simulate_resize(size(px(900.), px(600.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -18592,7 +18598,7 @@ fn long_partially_folded_outline_remains_scrollable(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(700.), px(300.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -18613,7 +18619,8 @@ fn long_partially_folded_outline_remains_scrollable(cx: &mut TestAppContext) {
         .debug_bounds("outline-scroll")
         .expect("outline scroll container should render");
     let before = app.update(cx, |app, _| app.outline_scroll.offset());
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: scroll_bounds.center(),
         delta: ScrollDelta::Pixels(point(px(0.), px(-600.))),
         ..Default::default()
@@ -18777,10 +18784,7 @@ fn typography_changes_preserve_document_caches_and_list_positions(cx: &mut TestA
         });
     });
     let preview_max_before = app.update(cx, |app, _| {
-        app.active_tab()
-            .preview_list
-            .max_offset_for_scrollbar()
-            .height
+        app.active_tab().preview_list.max_offset_for_scrollbar().y
     });
 
     let (version, preview_cache, highlight_count, undo_len, selection) =
@@ -18818,7 +18822,7 @@ fn typography_changes_preserve_document_caches_and_list_positions(cx: &mut TestA
         assert_eq!(visual_top.item_ix, 40);
         assert_eq!(visual_top.offset_in_item, px(4.));
         assert!(
-            tab.preview_list.max_offset_for_scrollbar().height > preview_max_before,
+            tab.preview_list.max_offset_for_scrollbar().y > preview_max_before,
             "larger rendered text and paragraph spacing must increase preview extent"
         );
     });
@@ -19104,7 +19108,7 @@ fn source_typewriter_centers_soft_wraps_tail_and_preserves_document_state(cx: &m
     });
     cx.simulate_resize(size(px(460.), px(420.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -19200,7 +19204,7 @@ fn source_typewriter_stays_centered_after_each_typed_character(cx: &mut TestAppC
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -19249,7 +19253,7 @@ fn source_typewriter_centers_first_row_during_consecutive_typing(cx: &mut TestAp
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -19294,7 +19298,7 @@ fn visual_typewriter_centers_far_caret_and_keeps_manual_scroll(cx: &mut TestAppC
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -19356,7 +19360,7 @@ fn visual_edit_tall_content_click_and_drag_preserve_viewport(cx: &mut TestAppCon
             });
             cx.simulate_resize(size(px(640.), px(480.)));
             cx.update(|window, cx| {
-                window.focus(&app.read(cx).focus_handle);
+                window.focus(&app.read(cx).focus_handle.clone(), cx);
                 window.activate_window();
             });
             app.update(cx, |app, cx| app.move_to(12, cx));
@@ -19453,7 +19457,7 @@ fn visual_typewriter_mouse_selection_preserves_viewport_until_typing(cx: &mut Te
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     app.update(cx, |app, cx| app.move_to(centered_offset, cx));
@@ -19544,7 +19548,7 @@ fn visual_typewriter_stays_centered_after_each_typed_character(cx: &mut TestAppC
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -19592,7 +19596,7 @@ fn visual_typewriter_centers_first_row_during_consecutive_typing(cx: &mut TestAp
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -19776,7 +19780,7 @@ fn source_mapped_sync_scroll_converges_without_mutating_document_state(cx: &mut 
         let start_y = tab.source_content_y_for_offset(range.start).unwrap();
         let end_y = tab.source_content_y_for_offset(range.end).unwrap();
         let target_y = sync_interpolate(start_y, end_y.max(start_y + 1.), 0.45)
-            .min(f32::from(tab.editor_scroll.max_offset().height));
+            .min(f32::from(tab.editor_scroll.max_offset().y));
         tab.editor_scroll.set_offset(point(px(0.), px(-target_y)));
         tab.sync_scroll_state.mark_driver(PaneScrollTarget::Editor);
         app.reconcile_sync_scroll(cx);
@@ -20065,7 +20069,7 @@ fn visual_edit_scrollbar_updates_list_without_sync_or_mutation(cx: &mut TestAppC
             app.highlight_cache.borrow().len(),
             app.active_tab().undo_stack.len(),
             app.active_tab().preview_list.logical_scroll_top(),
-            empty.visual_list.max_offset_for_scrollbar().height,
+            empty.visual_list.max_offset_for_scrollbar().y,
         )
     });
     assert!(
@@ -20078,7 +20082,7 @@ fn visual_edit_scrollbar_updates_list_without_sync_or_mutation(cx: &mut TestAppC
             .active_tab()
             .visual_list
             .max_offset_for_scrollbar()
-            .height
+            .y
             .max(px(0.));
         if max_scroll > px(1.) {
             app.active_tab()
@@ -20198,7 +20202,7 @@ fn blank_launch_accepts_typing_and_offers_the_gallery(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|window, cx| {
         let mut app = MarkionApp::new(cx);
         app.apply_launch_layout(&StartupOpenIntent::None);
-        window.focus(&app.focus_handle);
+        window.focus(&app.focus_handle, cx);
         app
     });
     cx.run_until_parked();
@@ -21226,7 +21230,7 @@ fn report_memory_action_lists_expected_sites_without_side_effects(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -21527,6 +21531,7 @@ fn slash_settings_reject_document_changes_after_opening(cx: &mut TestAppContext)
 
 #[gpui::test]
 fn slash_image_settings_reuse_resource_policy_and_preserve_query_on_undo(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(
@@ -21574,7 +21579,7 @@ fn visual_slash_before_existing_paragraph_preserves_suffix_and_atomic_undo(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -21627,7 +21632,7 @@ fn visual_slash_compact_filtering_and_hover_preserve_document_state(cx: &mut Tes
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -21687,7 +21692,7 @@ fn visual_slash_filtered_table_pointer_preserves_paragraph_and_undo(cx: &mut Tes
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -21725,7 +21730,7 @@ fn p1_visual_slash_keyboard_and_escape_preserve_atomic_history(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -21784,7 +21789,7 @@ fn p1_visual_slash_pointer_and_block_menu_apply_exact_commands(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -21878,7 +21883,7 @@ fn visual_block_menu_root_overlay_outpaints_following_rows(cx: &mut TestAppConte
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -21960,7 +21965,7 @@ fn visual_block_menu_anchor_and_overflow_stay_in_viewport(cx: &mut TestAppContex
     });
     cx.simulate_resize(size(px(340.), px(260.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -21989,7 +21994,8 @@ fn visual_block_menu_anchor_and_overflow_stay_in_viewport(cx: &mut TestAppContex
         let top = app.active_tab().visual_list.logical_scroll_top();
         (top.item_ix, top.offset_in_item)
     });
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: panel.center(),
         delta: ScrollDelta::Pixels(point(px(0.), px(-800.))),
         ..Default::default()
@@ -22047,7 +22053,7 @@ fn visual_block_menu_dismissal_is_presentation_only(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22100,7 +22106,8 @@ fn visual_block_menu_dismissal_is_presentation_only(cx: &mut TestAppContext) {
     let row = cx
         .debug_bounds("visual-block-row-0")
         .expect("focused visual row should be rendered");
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: point(row.right() - px(4.), row.center().y),
         delta: ScrollDelta::Pixels(point(px(0.), px(-40.))),
         ..Default::default()
@@ -22177,7 +22184,7 @@ fn visual_edit_flow_neutral_rows_share_the_read_document_axis(cx: &mut TestAppCo
     });
     cx.simulate_resize(size(px(1200.), px(760.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22260,7 +22267,7 @@ fn flow_neutral_hover_focus_and_menu_leave_wrapped_geometry_and_state_unchanged(
     });
     cx.simulate_resize(size(px(560.), px(500.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22336,7 +22343,7 @@ fn visual_context_inserts_display_formula_after_the_clicked_paragraph(cx: &mut T
     });
     cx.simulate_resize(size(px(1000.), px(760.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22398,7 +22405,7 @@ fn visual_block_context_targeting_preserves_non_caret_selection_and_rejects_stal
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22496,7 +22503,7 @@ fn visual_selection_format_actions_live_in_the_context_menu(cx: &mut TestAppCont
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22678,7 +22685,7 @@ fn visual_selection_context_copy_is_non_mutating(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(640.), px(700.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22784,7 +22791,7 @@ fn visual_selection_format_actions_support_keyboard_context_invocation(cx: &mut 
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22831,7 +22838,7 @@ fn visual_block_menu_keyboard_controls_disabled_moves_and_exact_undo(cx: &mut Te
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -22964,7 +22971,7 @@ fn flow_neutral_drag_reorders_only_on_drop_and_keeps_one_step_undo(cx: &mut Test
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -23051,7 +23058,7 @@ fn p1_localized_slash_query_supports_ime_and_one_step_confirmation_undo(cx: &mut
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
         app.update(cx, |app, cx| {
             EntityInputHandler::replace_and_mark_text_in_range(app, None, "标", None, window, cx);
@@ -23158,7 +23165,7 @@ fn p1_restored_snapshot_survives_restore_reuses_clean_tab_and_clears_after_save(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
         app.update(cx, |app, cx| app.check_recovery_on_startup(window, cx));
     });
@@ -23254,7 +23261,7 @@ fn stable_visual_link_editor_uses_the_right_clicked_label_and_dismisses_outside(
     });
     cx.simulate_resize(size(px(980.), px(700.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -23393,7 +23400,7 @@ fn link_editor_long_values_fit_the_window_and_keep_both_ends_editable(cx: &mut T
     let viewport = size(px(360.), px(330.));
     cx.simulate_resize(viewport);
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     app.update(cx, |app, cx| app.open_link_editor(cx));
@@ -23442,7 +23449,7 @@ fn link_editor_click_places_the_caret_where_the_pointer_lands(cx: &mut TestAppCo
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     app.update(cx, |app, cx| {
@@ -23533,7 +23540,8 @@ fn floating_formula_editor_wraps_and_scrolls_multiline_unicode_draft(cx: &mut Te
         assert!(draft.is_char_boundary(editor.cursor));
     });
 
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: field.center(),
         delta: ScrollDelta::Pixels(point(px(0.), px(-2000.))),
         ..Default::default()
@@ -23560,7 +23568,7 @@ fn link_editor_drag_selects_text_and_token_editor_closes_on_outside_click(cx: &m
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     app.update(cx, |app, cx| {
@@ -23710,6 +23718,7 @@ fn link_editor_ime_composition_stays_out_of_canonical_markdown_until_apply(
 
 #[gpui::test]
 fn pasted_clipboard_image_uses_managed_asset_and_one_undo(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("note.md");
     let mut document = MarkdownDocument::from_text("before ");
@@ -23803,7 +23812,7 @@ fn images_preferences_render_without_starting_work_and_persist_controls(cx: &mut
     app.update(cx, |_, cx| cx.notify());
     cx.run_until_parked();
     let max_scroll = app.update(cx, |app, _| {
-        f32::from(app.preferences_images_scroll.max_offset().height).max(0.)
+        f32::from(app.preferences_images_scroll.max_offset().y).max(0.)
     });
     assert!(
         max_scroll > 1.,
@@ -23816,7 +23825,8 @@ fn images_preferences_render_without_starting_work_and_persist_controls(cx: &mut
     let body = cx
         .debug_bounds("preferences-images-body")
         .expect("Images preferences scroll body");
-    cx.simulate_event(ScrollWheelEvent {
+    cx.simulate_event(ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: body.center(),
         delta: ScrollDelta::Pixels(point(px(0.), px(-120.))),
         ..Default::default()
@@ -23837,6 +23847,7 @@ fn images_preferences_render_without_starting_work_and_persist_controls(cx: &mut
 
 #[gpui::test]
 fn pasted_markdown_local_image_is_rewritten_in_a_separate_undo_step(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("note.md");
     fs::write(dir.path().join("source.png"), tiny_png_bytes()).unwrap();
@@ -23879,6 +23890,7 @@ fn pasted_markdown_local_image_is_rewritten_in_a_separate_undo_step(cx: &mut Tes
 
 #[gpui::test]
 fn image_replacement_preserves_metadata_and_originating_tab(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     let first_path = dir.path().join("first.md");
     let replacement = dir.path().join("new.png");
@@ -24284,7 +24296,7 @@ fn visual_image_actions_live_in_the_right_click_menu_without_inline_strip(cx: &m
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24407,7 +24419,7 @@ fn image_source_metadata_remains_available_to_explicit_document_edits(cx: &mut T
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24500,6 +24512,7 @@ fn visual_image_failed_load_keeps_error_presentation_without_source_payload(
 
 #[gpui::test]
 fn local_file_image_insertion_in_chinese_document_loads_in_preview(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("真实项目-中文文档.md");
     let image = dir.path().join("本地截图.png");
@@ -24657,7 +24670,7 @@ fn visual_data_uri_html_block_payload_elides_src_token(cx: &mut TestAppContext) 
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24695,7 +24708,7 @@ fn visual_data_uri_inline_image_reveal_elides_in_prose(cx: &mut TestAppContext) 
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24732,7 +24745,7 @@ fn visual_data_uri_table_cell_reveal_elides_payload(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24771,7 +24784,7 @@ fn visual_data_uri_html_block_backspace_removes_whole_token(cx: &mut TestAppCont
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24813,7 +24826,7 @@ fn visual_data_uri_images_never_mount_a_source_toggle(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24887,7 +24900,7 @@ fn visual_data_uri_decode_failure_forces_payload_via_fingerprint(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -24959,7 +24972,7 @@ Trailing paragraph."
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -25004,7 +25017,7 @@ fn selected_visual_data_uri_image_deletes_as_one_unit_and_undo_restores(cx: &mut
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -25200,7 +25213,7 @@ fn visual_fence_language_chip_reveals_on_hover_and_click(cx: &mut TestAppContext
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -25274,7 +25287,7 @@ fn visual_bare_fence_language_chip_click_lands_in_the_insertion_range(cx: &mut T
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -25397,6 +25410,7 @@ fn external_check_outcome_is_dropped_when_the_document_was_saved_meanwhile(
 
 #[gpui::test]
 fn autosave_runs_off_thread_and_clears_dirty(cx: &mut TestAppContext) {
+    let executor = cx.executor();
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("auto.md");
     fs::write(&path, "v1").unwrap();
@@ -25413,17 +25427,12 @@ fn autosave_runs_off_thread_and_clears_dirty(cx: &mut TestAppContext) {
         app
     });
 
-    // `gpui::Timer` is a real-time smol timer outside the test clock, so the
-    // due autosave is driven directly; the background disk stage still runs
-    // through the (deterministic) test executor.
     app.update(cx, |app, cx| {
         app.active_tab_mut().document.set_text("v2");
         app.schedule_autosave(cx);
-        let generation = app.active_tab().autosave_generation;
-        let recovery_dir = app.recovery_dir.clone();
-        app.run_due_autosave(app.active_tab().recovery_id, generation, recovery_dir, cx);
-        assert!(app.active_tab().autosave_in_flight);
     });
+    cx.run_until_parked();
+    executor.advance_clock(Duration::from_secs(1));
     cx.run_until_parked();
 
     app.update(cx, |app, _| {
@@ -26115,7 +26124,7 @@ fn visual_table_cell_selection_formats_bold_from_context_menu(cx: &mut TestAppCo
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -26166,7 +26175,7 @@ fn visual_table_column_width_commit_is_one_undo(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -26224,7 +26233,7 @@ fn visual_image_width_drag_commit_is_one_undo(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -26260,7 +26269,7 @@ fn visual_image_width_drag_commit_is_one_undo(cx: &mut TestAppContext) {
 fn memory_harness_tab_growth_and_close_release(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -26386,7 +26395,7 @@ fn memory_report_with_footprint_leaves_unpopulated_caches(cx: &mut TestAppContex
 fn inactive_tab_dormancy_clears_derived_caches_and_preserves_undo(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -26816,7 +26825,7 @@ fn inline_html_image_renders_mixed_path_including_a_wrapped_badges(cx: &mut Test
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -26852,7 +26861,7 @@ fn inline_html_image_renders_mixed_path_including_a_wrapped_badges(cx: &mut Test
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -26891,7 +26900,7 @@ fn visual_edit_renders_escapes_inline_html_and_entities_without_source_island(
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -26943,7 +26952,7 @@ fn visual_edit_reveals_escape_inline_html_and_entity_groups_without_version_bump
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -26986,7 +26995,7 @@ fn visual_edit_left_navigation_through_br_tag_keeps_valid_carets(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -27468,7 +27477,7 @@ fn status_bar_layout_is_single_row_clipped_and_keeps_io_out_of_render() {
 
     let status_source = include_str!("status_bar.rs");
     assert!(status_source.contains("background_executor()"));
-    assert!(status_source.contains("Timer::after(GIT_BRANCH_REFRESH_INTERVAL)"));
+    assert!(status_source.contains(".timer(GIT_BRANCH_REFRESH_INTERVAL)"));
 }
 
 // --- Tab-bar context menu ---------------------------------------------------
@@ -27666,7 +27675,7 @@ fn unsaved_window_exit_opens_themed_prompt_and_escape_keeps_edits(cx: &mut TestA
         app.update(cx, |app, cx| {
             app.set_theme_selection("GitHub Dark");
             app.active_tab_mut().document.set_text("Unsaved text");
-            window.focus(&app.focus_handle);
+            window.focus(&app.focus_handle, cx);
             window.activate_window();
             app.request_window_close(window, cx);
         });
@@ -29404,7 +29413,7 @@ fn search_overlay_app(cx: &mut TestAppContext) -> (Entity<MarkionApp>, &mut Visu
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -29682,7 +29691,7 @@ fn visual_indented_code_enter_keeps_lines_in_the_block(cx: &mut TestAppContext) 
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -29741,7 +29750,7 @@ fn titled_alert_renders_as_callout_in_read_mode_and_visual_edit(cx: &mut TestApp
         app.set_view_mode(ViewMode::VisualEdit, cx);
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -29791,7 +29800,7 @@ fn definition_list_renders_in_read_mode_and_edits_in_visual_edit(cx: &mut TestAp
         app.set_view_mode(ViewMode::VisualEdit, cx);
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -30401,7 +30410,7 @@ fn visual_edit_double_click_word_selection_changes_only_selection_state(cx: &mut
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -30481,7 +30490,7 @@ fn visual_edit_double_click_selects_the_word_under_the_pointer(cx: &mut TestAppC
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -31030,7 +31039,7 @@ fn inline_html_script_geometry_in_read_visual_and_tables(cx: &mut TestAppContext
             );
             if mode == ViewMode::VisualEdit && !source.starts_with('<') {
                 cx.update(|window, cx| {
-                    window.focus(&app.read(cx).focus_handle);
+                    window.focus(&app.read(cx).focus_handle.clone(), cx);
                     window.activate_window();
                 });
                 cx.simulate_click(sup.center(), Modifiers::none());
@@ -31413,7 +31422,7 @@ fn visual_nested_list_whitespace_enter_pointer_and_undo(cx: &mut TestAppContext)
                     });
                     cx.simulate_resize(size(px(1100.), px(800.)));
                     cx.update(|window, cx| {
-                        window.focus(&app.read(cx).focus_handle);
+                        window.focus(&app.read(cx).focus_handle.clone(), cx);
                         window.activate_window();
                     });
                     cx.run_until_parked();
@@ -31520,7 +31529,7 @@ fn visual_list_enter_creates_visible_row_and_moves_caret(cx: &mut TestAppContext
         });
         cx.simulate_resize(size(px(1100.), px(800.)));
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -31579,7 +31588,7 @@ fn visual_list_pointer_enter_exit_and_typing_keep_visible_caret(cx: &mut TestApp
                 cx.update(|window, cx| {
                     cx.clear_key_bindings();
                     bind_app_keys(cx, &BTreeMap::new());
-                    window.focus(&app.read(cx).focus_handle);
+                    window.focus(&app.read(cx).focus_handle.clone(), cx);
                     window.activate_window();
                 });
                 cx.run_until_parked();
@@ -31687,7 +31696,7 @@ fn visual_list_link_tail_blank_row_has_caret(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -31718,7 +31727,7 @@ fn visual_list_blank_tail_caret_paints_at_left_margin(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(1100.), px(800.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -31767,7 +31776,7 @@ fn visual_list_revealed_marker_aligns_with_unfocused_left_edge(cx: &mut TestAppC
     });
     cx.simulate_resize(size(px(1100.), px(800.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -31811,7 +31820,7 @@ fn visual_html_row_span_carets(
     });
     cx.simulate_resize(size(px(1100.), px(800.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -31850,7 +31859,7 @@ fn visual_empty_anchor_marker_row_is_compact_and_editable(cx: &mut TestAppContex
     });
     cx.simulate_resize(size(px(1100.), px(800.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -32776,7 +32785,7 @@ fn issue_33_forward_word_actions_do_not_split_crlf(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -32833,7 +32842,7 @@ fn source_page_navigation_reveals_caret_and_selection(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(900.), px(430.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -32882,7 +32891,7 @@ fn issue_106_visual_select_all_replaces_complete_inline_constructs(cx: &mut Test
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     for (index, (source, expected)) in cases.into_iter().enumerate() {
@@ -32923,7 +32932,7 @@ fn baseline_word_actions_and_progressive_select_all_work_on_source(cx: &mut Test
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33009,7 +33018,7 @@ fn visual_list_tab_uses_legal_source_backed_indentation(cx: &mut TestAppContext)
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33059,7 +33068,7 @@ fn source_mouse_selection_and_editor_context_copy_work(cx: &mut TestAppContext) 
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33139,7 +33148,7 @@ fn visual_triple_click_selects_the_exact_paragraph(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33174,7 +33183,7 @@ fn contextual_bullet_and_url_input_use_one_exact_mutation(cx: &mut TestAppContex
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33224,7 +33233,7 @@ fn space_before_inline_asterisks_preserves_unicode_source_and_caret(cx: &mut Tes
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -33281,7 +33290,7 @@ fn issue_60_data_file_typing_stays_literal_with_markdown_control(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
 
@@ -33342,7 +33351,7 @@ fn url_conversion_stays_literal_in_code_payload(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33370,7 +33379,7 @@ fn visual_selection_toolbar_formats_near_selection_and_hides_after_edit(cx: &mut
         cx.notify();
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33517,7 +33526,7 @@ fn visual_selection_toolbar_general_preference_toggles_and_persists(cx: &mut Tes
     });
     cx.simulate_resize(size(px(1000.), px(800.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).preferences_panel_focus);
+        window.focus(&app.read(cx).preferences_panel_focus.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33573,7 +33582,7 @@ fn punctuation_adjacent_bold_preference_updates_open_preview_and_persists(cx: &m
     });
     cx.simulate_resize(size(px(1000.), px(800.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).preferences_panel_focus);
+        window.focus(&app.read(cx).preferences_panel_focus.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33634,7 +33643,7 @@ fn slash_and_inline_editors_anchor_near_the_source(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -33684,7 +33693,7 @@ fn typing_suppresses_block_chrome_until_pointer_move(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -34007,7 +34016,7 @@ fn code_block_format_json_valid_invalid_undo_redo_and_fidelity(cx: &mut TestAppC
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -34132,7 +34141,7 @@ fn code_block_format_on_paste_toggle_and_exclusions(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -34300,7 +34309,7 @@ fn code_block_format_external_languages_and_missing_formatter_ui(cx: &mut TestAp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -34415,7 +34424,7 @@ fn code_block_format_manual_buttons_and_context_menus(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(900.), px(640.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -34524,7 +34533,7 @@ fn code_block_format_stale_typing_tab_switch_and_timeout_safety(cx: &mut TestApp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -34609,7 +34618,7 @@ fn preferences_editor_tab_toggles_format_on_paste_and_probes_availability(cx: &m
     });
     cx.simulate_resize(size(px(960.), px(720.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();

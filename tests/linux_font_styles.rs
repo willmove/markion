@@ -1,7 +1,7 @@
 #![cfg(target_os = "linux")]
 
 use gpui::{
-    Application, Font, FontFallbacks, FontFeatures, FontStyle, FontWeight, SharedString, TextRun,
+    Font, FontFallbacks, FontFeatures, FontStyle, FontWeight, SharedString, TextRun,
     WindowTextSystem, black, font, px,
 };
 use markion::{
@@ -11,7 +11,7 @@ use markion::{
 
 #[test]
 fn linux_system_ui_and_code_font_fallbacks_preserve_styles() {
-    Application::headless().run(|cx| {
+    gpui_platform::headless().run(|cx| {
         let ts = cx.text_system();
         let make = |family: &str, weight: FontWeight, style: FontStyle| Font {
             family: SharedString::from(family.to_string()),
@@ -118,7 +118,7 @@ fn linux_system_ui_and_code_font_fallbacks_preserve_styles() {
 
 #[test]
 fn html_emphasis_uses_chinese_fallback_with_a_native_latin_italic() {
-    Application::headless().run(|cx| {
+    gpui_platform::headless().run(|cx| {
         cx.spawn(async move |cx| {
             let _ = cx.update(|cx| cx.quit());
         })
@@ -169,7 +169,7 @@ fn html_emphasis_uses_chinese_fallback_with_a_native_latin_italic() {
             ..upright.clone()
         };
         let text = "Italic 斜体补充";
-        let layout = WindowTextSystem::new_for_test(ts.clone());
+        let layout = WindowTextSystem::new(ts.clone());
         let shape = |font: Font| {
             layout.shape_line(
                 SharedString::from(text),

@@ -59,7 +59,7 @@ impl MarkionApp {
         self.check_for_updates_on_startup = false;
         self.sidebar_visible = false;
         self.view_mode = ViewMode::VisualEdit;
-        window.focus(&self.focus_handle);
+        window.focus(&self.focus_handle, cx);
         window.activate_window();
         let original_clipboard = cx.read_from_clipboard();
         cx.spawn_in(window, async move |this, cx| {
@@ -105,7 +105,7 @@ async fn replay(
         this.update_in(cx, |app, window, cx| {
             app.open_supported_path(path, OpenPathIntent::ReplaceActive, cx)
                 .map_err(|error| error.to_string())?;
-            window.focus(&app.focus_handle);
+            window.focus(&app.focus_handle, cx);
             Ok::<_, String>(())
         })
         .map_err(|error| error.to_string())??;
@@ -155,25 +155,32 @@ async fn replay(
 
     let path = directory.join("native-p3-smoke.md");
     let original = fs::read_to_string(&path).map_err(|error| error.to_string())?;
-    this.update_in(cx, |app, window, cx| {
-        app.open_supported_path(path, OpenPathIntent::ReplaceActive, cx)?;
-        window.focus(&app.focus_handle);
-        let blocks = app.active_tab().document.visual_blocks_shared();
-        let paragraph = blocks
-            .iter()
-            .position(|block| matches!(block.kind, VisualBlockKind::Paragraph))
-            .ok_or("missing paragraph")?;
-        app.select_source_blocks(paragraph, false, cx);
-        app.navigate_source_selection(true, true, false, cx);
-        let Some(SelectionState::Blocks(selection)) =
-            app.active_tab().structured_selection.as_ref()
-        else {
-            return Err("native block selection is missing".into());
-        };
-        let expected = selection
-            .clipboard(&app.active_tab().document)
-            .map_err(|error| format!("native copy payload: {error:?}"))?;
-        app.copy_source_selection(cx);
+    let expected = this
+        .update_in(cx, |app, window, cx| {
+            app.open_supported_path(path, OpenPathIntent::ReplaceActive, cx)?;
+            window.focus(&app.focus_handle, cx);
+            let blocks = app.active_tab().document.visual_blocks_shared();
+            let paragraph = blocks
+                .iter()
+                .position(|block| matches!(block.kind, VisualBlockKind::Paragraph))
+                .ok_or("missing paragraph")?;
+            app.select_source_blocks(paragraph, false, cx);
+            app.navigate_source_selection(true, true, false, cx);
+            let Some(SelectionState::Blocks(selection)) =
+                app.active_tab().structured_selection.as_ref()
+            else {
+                return Err("native block selection is missing".into());
+            };
+            let expected = selection
+                .clipboard(&app.active_tab().document)
+                .map_err(|error| format!("native copy payload: {error:?}"))?;
+            app.copy_source_selection(cx);
+            Ok::<_, String>(expected)
+        })
+        .map_err(|error| error.to_string())??;
+    // Wayland offers the new selection through a compositor event.
+    settle(this, cx).await?;
+    this.update_in(cx, |_, _, cx| {
         let clipboard = cx
             .read_from_clipboard()
             .ok_or("native clipboard is empty")?;
@@ -188,7 +195,6 @@ async fn replay(
         Ok::<_, String>(())
     })
     .map_err(|error| error.to_string())??;
-    settle(this, cx).await?;
     this.update_in(cx, |app, _, cx| {
         app.delete_source_selection(cx);
     })

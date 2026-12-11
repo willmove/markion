@@ -1322,9 +1322,9 @@ impl MarkionApp {
         self.ai_ui.open = !self.ai_ui.open;
         if self.ai_ui.open {
             self.ensure_ai_subscription(cx);
-            window.focus(&self.ai_ui.composer.read(cx).focus);
+            window.focus(&self.ai_ui.composer.read(cx).focus.clone(), cx);
         } else {
-            window.focus(&self.focus_handle);
+            window.focus(&self.focus_handle, cx);
         }
         cx.notify();
     }
@@ -1400,7 +1400,7 @@ impl MarkionApp {
                 AiSettingsField::Limits => &self.ai_ui.settings.limits[0],
             };
             let handle = input.read(cx).focus.clone();
-            window.focus(&handle);
+            window.focus(&handle, cx);
         }
     }
     // Resolves the request profile, replacing the generic Invalid error with
@@ -1855,6 +1855,9 @@ impl MarkionApp {
             } else {
                 profile_identity(&profile)
             };
+            if cancel.is_canceled() {
+                return;
+            }
             let result = network::runtime_handle()
                 .spawn(async move {
                     if discover {
@@ -2136,6 +2139,9 @@ impl MarkionApp {
                     None => None,
                 },
             };
+            if cancel.is_canceled() {
+                return;
+            }
             let (sender, mut receiver) = tokio::sync::mpsc::channel(64);
             let worker = network::runtime_handle().spawn(async move {
                 if agent {
@@ -2206,7 +2212,9 @@ impl MarkionApp {
                 if !alive {
                     break;
                 }
-                Timer::after(Duration::from_millis(34)).await;
+                cx.background_executor()
+                    .timer(Duration::from_millis(34))
+                    .await;
             }
             let result = worker.await.unwrap_or(Err(AiError::Unavailable));
             let _ = this.update(cx, |app, cx| {
@@ -2896,11 +2904,11 @@ fn control(
             }
         }))
         .on_action(cx.listener(|_, _: &Indent, w, cx| {
-            w.focus_next();
+            w.focus_next(cx);
             cx.stop_propagation();
         }))
         .on_action(cx.listener(|_, _: &Outdent, w, cx| {
-            w.focus_prev();
+            w.focus_prev(cx);
             cx.stop_propagation();
         }))
         .debug_selector(move || {
@@ -2985,11 +2993,11 @@ fn chip(
             }
         }))
         .on_action(cx.listener(|_, _: &Indent, w, cx| {
-            w.focus_next();
+            w.focus_next(cx);
             cx.stop_propagation();
         }))
         .on_action(cx.listener(|_, _: &Outdent, w, cx| {
-            w.focus_prev();
+            w.focus_prev(cx);
             cx.stop_propagation();
         }))
         .px_2()
@@ -3040,7 +3048,7 @@ pub(super) fn selection_actions(app: &MarkionApp, cx: &mut Context<MarkionApp>) 
             a.ai_ui.open = true;
             a.ensure_ai_subscription(cx);
             a.ai_write(action, None, cx);
-            w.focus(&a.ai_ui.composer.read(cx).focus);
+            w.focus(&a.ai_ui.composer.read(cx).focus.clone(), cx);
             cx.notify();
         }));
     }
@@ -3248,7 +3256,7 @@ fn message_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl IntoElem
                                                     MarkdownDocument::from_text(note_text.clone()),
                                                     cx,
                                                 );
-                                                w.focus(&a.focus_handle);
+                                                w.focus(&a.focus_handle, cx);
                                             },
                                         ))
                                     }),
@@ -4217,7 +4225,7 @@ fn writing_review_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Statef
                             d.child(button(AiMsg::Replace, app, cx, |a, w, cx| {
                                 a.ai_apply_writing(false, cx);
                                 if a.ai_ui.review.as_ref().is_some_and(|r| r.applied) {
-                                    w.focus(&a.focus_handle);
+                                    w.focus(&a.focus_handle, cx);
                                 }
                             }))
                             .child(button(
@@ -4227,7 +4235,7 @@ fn writing_review_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Statef
                                 |a, w, cx| {
                                     a.ai_apply_writing(true, cx);
                                     if a.ai_ui.review.as_ref().is_some_and(|r| r.applied) {
-                                        w.focus(&a.focus_handle);
+                                        w.focus(&a.focus_handle, cx);
                                     }
                                 },
                             ))
@@ -4377,7 +4385,7 @@ pub(super) fn panel_view(
                             cx,
                             |a, w, cx| {
                                 a.ai_ui.open = false;
-                                w.focus(&a.focus_handle);
+                                w.focus(&a.focus_handle, cx);
                                 cx.notify();
                             },
                         )),
@@ -4829,7 +4837,7 @@ pub(super) fn panel_view(
         .overflow_hidden()
         .on_action(cx.listener(|a, _: &ClearFileTreeSearch, w, cx| {
             a.ai_ui.scope = None;
-            w.focus(&a.focus_handle);
+            w.focus(&a.focus_handle, cx);
             cx.stop_propagation();
             cx.notify();
         }))
@@ -4990,7 +4998,6 @@ mod tests {
             let version = a.active_tab().document.version();
             let parsed = a.active_tab().document.preview_blocks_shared();
             let display = a.active_tab().shared_document_text();
-            let ptr = display.as_ptr();
             let undo = a.active_tab().undo_stack.len();
             let stamp = RequestStamp {
                 conversation: a.ai_ui.conversation().id,
@@ -5015,7 +5022,7 @@ mod tests {
                 &parsed,
                 &a.active_tab().document.preview_blocks_shared()
             ));
-            assert_eq!(a.active_tab().shared_document_text().as_ptr(), ptr);
+            a.active_tab().assert_cached_document_text(&display);
             assert_eq!(a.active_tab().undo_stack.len(), undo);
             a.ai_ui.invalidate();
             assert!(cancel.is_canceled());
@@ -5086,7 +5093,7 @@ mod tests {
             a.update(cx, |a, cx| {
                 a.ai_ui.open = true;
                 let input = a.ai_ui.composer.clone();
-                window.focus(&input.read(cx).focus);
+                window.focus(&input.read(cx).focus.clone(), cx);
                 a.ai_ui.subscription = Some(cx.subscribe(
                     &input,
                     move |_, _, event: &ai_input::InputEvent, _| {
@@ -5134,7 +5141,7 @@ mod tests {
             a.update(cx, |a, cx| {
                 a.ai_ui.open = true;
                 let focus = a.ai_ui.composer.read(cx).focus.clone();
-                window.focus(&focus);
+                window.focus(&focus, cx);
                 window.activate_window();
                 a.ai_ui.composer.update(cx, |i, cx| i.set("hello", cx));
             });
@@ -5198,7 +5205,7 @@ mod tests {
                         a.ai_ui.composer.clone()
                     };
                     input.update(cx, |i, cx| i.set("", cx));
-                    window.focus(&input.read(cx).focus);
+                    window.focus(&input.read(cx).focus.clone(), cx);
                     window.activate_window();
                 });
             });
@@ -6099,7 +6106,7 @@ mod tests {
                 a.ai_ui.sync_draft(&a.ai_preferences, cx);
                 a.preferences_panel_open = true;
                 a.preferences_tab = PreferencesTab::Ai;
-                window.focus(&a.preferences_panel_focus);
+                window.focus(&a.preferences_panel_focus, cx);
                 cx.notify();
             });
         });
@@ -6107,7 +6114,7 @@ mod tests {
         cx.update(|window, cx| {
             let mut stops = Vec::new();
             for _ in 0..60 {
-                window.focus_next();
+                window.focus_next(cx);
                 match window.focused(cx) {
                     Some(handle) if stops.iter().any(|h| *h == handle) => break,
                     Some(handle) => stops.push(handle),
@@ -6180,7 +6187,7 @@ mod tests {
     fn languages_themes_and_small_windows_keep_scrollable_controls(cx: &mut TestAppContext) {
         let (a, cx) = setup(cx);
         for scale in [1.25, 1.5] {
-            cx.simulate_scale_factor(scale);
+            cx.simulate_scale_factor_change(scale);
             for language in [
                 Language::En,
                 Language::ZhHans,

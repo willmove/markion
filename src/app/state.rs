@@ -1792,7 +1792,8 @@ impl DocumentTabState {
     }
 
     /// Cached `SharedString` copy of the document text for the current
-    /// version. Cloning the returned value is an `Arc` bump, not a text copy.
+    /// version. GPUI stores short strings inline and shares longer strings
+    /// across clones.
     pub(super) fn shared_document_text(&self) -> SharedString {
         let version = self.document.version();
         if let Some((cached_version, text)) = self.display_text_cache.borrow().as_ref()
@@ -1800,9 +1801,19 @@ impl DocumentTabState {
         {
             return text.clone();
         }
-        let text: SharedString = self.document.text().to_string().into();
+        let text = SharedString::from(self.document.text());
         *self.display_text_cache.borrow_mut() = Some((version, text.clone()));
         text
+    }
+
+    #[cfg(test)]
+    pub(super) fn assert_cached_document_text(&self, expected: &SharedString) {
+        // GPUI can store a short string inline, so a clone's address is not
+        // an identity for the cached value.
+        let cache = self.display_text_cache.borrow();
+        let (version, text) = cache.as_ref().expect("document text should remain cached");
+        assert_eq!(*version, self.document.version());
+        assert_eq!(text, expected);
     }
 
     /// Byte offset at the start of each logical line, cached per document
@@ -1971,7 +1982,7 @@ impl DocumentTabState {
         };
         let caret_top = caret_top + f32::from(self.source_typewriter_inset);
         let viewport_height = f32::from(self.editor_scroll.bounds().size.height);
-        let max_scroll = f32::from(self.editor_scroll.max_offset().height.max(px(0.)));
+        let max_scroll = f32::from(self.editor_scroll.max_offset().y.max(px(0.)));
         let Some(target) = typewriter_center_scroll_target(
             caret_top,
             f32::from(self.line_height),
@@ -2016,11 +2027,7 @@ impl DocumentTabState {
                 return false;
             };
             if typewriter_delta_requires_scroll(delta) {
-                let max_scroll = self
-                    .visual_list
-                    .max_offset_for_scrollbar()
-                    .height
-                    .max(px(0.));
+                let max_scroll = self.visual_list.max_offset_for_scrollbar().y.max(px(0.));
                 let current = (-self.visual_list.scroll_px_offset_for_scrollbar().y)
                     .clamp(px(0.), max_scroll);
                 let target = (current + delta).clamp(px(0.), max_scroll);

@@ -357,7 +357,9 @@ impl MarkionApp {
         }
         let handle = window.window_handle();
         cx.spawn(async move |this, cx| {
-            Timer::after(Duration::from_secs(10)).await;
+            cx.background_executor()
+                .timer(Duration::from_secs(10))
+                .await;
             let mut startup = true;
             loop {
                 if this
@@ -376,7 +378,9 @@ impl MarkionApp {
                 }
                 startup = false;
                 // A short wake interval also handles sleep/resume and wall-clock changes.
-                Timer::after(Duration::from_secs(60)).await;
+                cx.background_executor()
+                    .timer(Duration::from_secs(60))
+                    .await;
             }
         })
         .detach();
@@ -692,8 +696,8 @@ impl MarkionApp {
                         app.update_state.busy = true;
                         app.update_state.installing = true;
                         app.status = app.tr(Msg::StatusUpdateInstalling).into();
-                        if let Ok(bounds) = handle.update(cx, |_, window, _| {
-                            window.blur();
+                        if let Ok(bounds) = handle.update(cx, |_, window, cx| {
+                            window.blur(cx);
                             window.window_bounds()
                         }) {
                             app.apply_window_bounds(bounds);
@@ -714,7 +718,7 @@ impl MarkionApp {
                                 app.update_state.busy = false;
                                 app.update_state.installing = false;
                                 let focus = app.focus_handle.clone();
-                                let _ = handle.update(cx, |_, window, _| window.focus(&focus));
+                                let _ = handle.update(cx, |_, window, cx| window.focus(&focus, cx));
                                 match result {
                                     Ok(()) => app.finish_signed_update(&ready, handle, cx),
                                     Err(error) => app.show_update_install_failure(
@@ -2200,7 +2204,7 @@ mod tests {
                 app.update(cx, |app, cx| {
                     app.set_theme_selection(theme);
                     let focus = app.focus_handle.clone();
-                    window.focus(&focus);
+                    window.focus(&focus, cx);
                     app.show_update_up_to_date(window.window_handle(), cx);
                     (focus, app.palette())
                 })
@@ -2287,7 +2291,7 @@ mod tests {
         let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
         let focus = app.read_with(cx, |app, _| app.focus_handle.clone());
         cx.update(|window, cx| {
-            window.focus(&focus);
+            window.focus(&focus, cx);
             app.update(cx, |app, cx| {
                 app.active_tab_mut().document.insert(0, "unsaved");
                 app.request_window_close(window, cx);
@@ -2316,7 +2320,7 @@ mod tests {
         let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
         let focus = app.read_with(cx, |app, _| app.focus_handle.clone());
         cx.update(|window, cx| {
-            window.focus(&focus);
+            window.focus(&focus, cx);
             app.update(cx, |app, cx| {
                 app.active_tab_mut().document.insert(0, "unsaved");
                 app.show_update_up_to_date(window.window_handle(), cx);

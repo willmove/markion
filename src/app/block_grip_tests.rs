@@ -15,7 +15,7 @@ fn block_grip_formats_a_list_parent_without_losing_its_child(cx: &mut TestAppCon
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     app.update(cx, |app, cx| {
@@ -55,7 +55,7 @@ fn block_grip_click_menu_transform_and_exclusive_boundary(cx: &mut TestAppContex
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -165,7 +165,7 @@ fn block_grip_preference_shift_drag_and_stale_gestures(cx: &mut TestAppContext) 
     });
     cx.simulate_resize(size(px(340.), px(260.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -278,7 +278,7 @@ fn block_grip_copy_cut_add_below_and_undo_preserve_next_heading(cx: &mut TestApp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -437,7 +437,7 @@ fn block_grip_insert_below_flyout_supports_pointer_and_small_viewport_keyboard(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     for (width, height, theme, keyboard) in [
@@ -587,7 +587,7 @@ fn block_grip_compact_keyboard_overflow_and_dismissal(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(340.), px(260.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     for theme in [AppTheme::Paper, AppTheme::Ink] {
@@ -681,7 +681,7 @@ fn reorder_drag_preserves_terminal_paragraphs_and_exact_undo(cx: &mut TestAppCon
                     app
                 });
                 vcx.update(|window, cx| {
-                    window.focus(&app.read(cx).focus_handle);
+                    window.focus(&app.read(cx).focus_handle.clone(), cx);
                     window.activate_window();
                 });
                 let (
@@ -858,7 +858,7 @@ fn reorder_keyboard_and_menu_preserve_terminal_paragraphs(cx: &mut TestAppContex
             app
         });
         vcx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         app.update(vcx, |app, cx| app.select_source_blocks(0, false, cx));
@@ -901,7 +901,7 @@ fn block_grip_preference_persists_resets_and_keeps_document_caches(cx: &mut Test
     let path = dir.path().join("config.toml");
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     let (text, version, blocks) = app.update(cx, |app, cx| {
@@ -950,7 +950,7 @@ fn block_grip_click_tolerates_pointer_jitter_below_drag_threshold(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -1062,7 +1062,7 @@ fn block_grip_click_survives_intermediate_frame_layout_collapse(cx: &mut TestApp
     });
     cx.simulate_resize(size(px(460.), px(520.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -1167,7 +1167,7 @@ fn block_grip_menu_ignores_zero_and_micro_scroll_events_until_threshold(cx: &mut
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -1191,7 +1191,8 @@ fn block_grip_menu_ignores_zero_and_micro_scroll_events_until_threshold(cx: &mut
         (gpui::TouchPhase::Moved, -1.2_f32),
         (gpui::TouchPhase::Moved, -1.2_f32),
     ] {
-        cx.simulate_event(gpui::ScrollWheelEvent {
+        cx.simulate_event(gpui::ScrollEvent {
+            source: gpui::ScrollSource::Pointer,
             position: scroll_point,
             delta: gpui::ScrollDelta::Pixels(point(px(0.), px(dy))),
             touch_phase: phase,
@@ -1208,7 +1209,8 @@ fn block_grip_menu_ignores_zero_and_micro_scroll_events_until_threshold(cx: &mut
 
     // Deliberate scroll past the dismissal threshold closes the menu without
     // mutating document state or caches.
-    cx.simulate_event(gpui::ScrollWheelEvent {
+    cx.simulate_event(gpui::ScrollEvent {
+        source: gpui::ScrollSource::Pointer,
         position: scroll_point,
         delta: gpui::ScrollDelta::Pixels(point(px(0.), px(-20.))),
         touch_phase: gpui::TouchPhase::Moved,
@@ -1242,7 +1244,7 @@ fn block_grip_click_recovers_after_synchronous_ime_commit_and_rejects_unrelated_
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();
@@ -1324,7 +1326,7 @@ fn block_grip_click_recovers_after_synchronous_ime_commit_and_rejects_unrelated_
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -1361,7 +1363,7 @@ fn math_block_renders_block_grip_and_opens_quick_menu(cx: &mut TestAppContext) {
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -1404,7 +1406,7 @@ fn block_grip_click_ignores_macos_function_flag_and_keeps_next_collapsible_colla
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();

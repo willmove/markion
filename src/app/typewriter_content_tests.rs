@@ -68,7 +68,7 @@ fn assert_content_frames(
         assert_eq!(tab.undo_stack.len(), undo_len);
         assert!(Arc::ptr_eq(&visual, &tab.document.visual_blocks_shared()));
         assert!(Arc::ptr_eq(&preview, &tab.document.preview_blocks_shared()));
-        assert_eq!(text_handle.as_ptr(), tab.shared_document_text().as_ptr());
+        tab.assert_cached_document_text(&text_handle);
         assert_eq!(app.highlight_cache.borrow().len(), highlight_count);
         assert!(Rc::ptr_eq(
             &highlighted,
@@ -89,7 +89,7 @@ fn visual_typewriter_content_existing_paragraphs(cx: &mut TestAppContext) {
     });
     cx.simulate_resize(size(px(640.), px(400.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -257,7 +257,7 @@ fn visual_typewriter_content_seeded_two_paragraphs(cx: &mut TestAppContext) {
         });
         cx.simulate_resize(size(px(width), px(height)));
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
         cx.run_until_parked();

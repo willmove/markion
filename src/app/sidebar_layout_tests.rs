@@ -108,7 +108,7 @@ fn responsive_sidebar_commands_reveal_a_collapsed_pane_and_redock_it(cx: &mut Te
         app.outline_visible = true;
         app
     });
-    cx.update(|window, cx| window.focus(&app.read(cx).focus_handle));
+    cx.update(|window, cx| window.focus(&app.read(cx).focus_handle.clone(), cx));
     cx.simulate_resize(size(px(800.), px(600.)));
     cx.run_until_parked();
     let document = cx.debug_bounds("document-workspace-column").unwrap();
@@ -335,8 +335,8 @@ fn click_general_preference(
         app.update(cx, |app, cx| {
             let scroll = &app.preferences_general_scroll;
             let mut offset = scroll.offset();
-            offset.y = (offset.y + viewport.center().y - center.y)
-                .clamp(-scroll.max_offset().height, px(0.));
+            offset.y =
+                (offset.y + viewport.center().y - center.y).clamp(-scroll.max_offset().y, px(0.));
             scroll.set_offset(offset);
             cx.notify();
         });
@@ -375,7 +375,7 @@ fn right_outline_and_files_have_independent_visibility_controls(cx: &mut TestApp
     });
     cx.simulate_resize(size(px(1200.), px(760.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -686,7 +686,7 @@ fn outline_position_reset_restores_left_and_keeps_saved_width(cx: &mut TestAppCo
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.dispatch_action(ResetPreferences);

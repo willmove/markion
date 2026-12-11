@@ -874,6 +874,26 @@ impl MarkionApp {
         true
     }
 
+    pub(super) fn page_emoji_selection(&mut self, forward: bool, cx: &mut Context<Self>) {
+        let Some(state) = &mut self.emoji_completer else {
+            return;
+        };
+        let pages = emoji_shortcodes_matching(&state.query.query)
+            .len()
+            .div_ceil(EMOJI_PALETTE_LIMIT);
+        if pages <= 1 {
+            return;
+        }
+        let current = state.selected / EMOJI_PALETTE_LIMIT;
+        let next = if forward {
+            (current + 1) % pages
+        } else {
+            (current + pages - 1) % pages
+        };
+        state.selected = next * EMOJI_PALETTE_LIMIT;
+        cx.notify();
+    }
+
     pub(super) fn confirm_selected_emoji(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(state) = self.emoji_completer.clone() else {
             return false;
@@ -2213,7 +2233,7 @@ impl MarkionApp {
 
     pub(super) fn handle_visual_block_menu_scroll(
         &mut self,
-        event: &gpui::ScrollWheelEvent,
+        event: &gpui::ScrollEvent,
         cx: &mut Context<Self>,
     ) {
         if self.block_menu.is_none() && self.visual_table_menu.is_none() {
@@ -6406,13 +6426,13 @@ impl MarkionApp {
             self.search_focus = Some(SearchField::Git(
                 (index + 1) % super::git_panel::GIT_SETTINGS_FIELDS,
             ));
-            window.focus(&self.focus_handle);
+            window.focus(&self.focus_handle, cx);
             cx.notify();
             return;
         }
         if let Some(SearchField::GitSetup(index)) = self.search_focus {
             self.search_focus = Some(SearchField::GitSetup((index + 1) % 5));
-            window.focus(&self.focus_handle);
+            window.focus(&self.focus_handle, cx);
             cx.notify();
             return;
         }
@@ -6720,7 +6740,7 @@ impl MarkionApp {
         if !self.has_text_input_focus()
             && let Some(image) = item.entries().iter().find_map(|entry| match entry {
                 ClipboardEntry::Image(image) => Some(image),
-                ClipboardEntry::String(_) => None,
+                ClipboardEntry::String(_) | ClipboardEntry::ExternalPaths(_) => None,
             })
         {
             let extension = match image.format {
@@ -6731,6 +6751,8 @@ impl MarkionApp {
                 ImageFormat::Svg => "svg",
                 ImageFormat::Bmp => "bmp",
                 ImageFormat::Tiff => "tiff",
+                ImageFormat::Ico => "ico",
+                ImageFormat::Pnm => "pnm",
             };
             self.request_image_import(
                 vec![PendingImageInput {
@@ -7007,6 +7029,7 @@ impl MarkionApp {
         // x-only scroll container scrolls it (GPUI routes the delta for us).
         let document_bar = div()
             .id("tab-bar-scroll")
+            .role(gpui::Role::TabList)
             .debug_selector(|| "document-tab-scroll-strip".to_string())
             .h_full()
             .flex_1()
@@ -7022,6 +7045,32 @@ impl MarkionApp {
                 let name = tab.title();
                 let dirty = tab.is_dirty();
                 let label: SharedString = name.clone().into();
+                let id = match tab {
+                    WorkspaceTab::Document(tab) => ElementId::NamedInteger(
+                        "document-tab".into(),
+                        tab.document.instance_id().get(),
+                    ),
+                    WorkspaceTab::Image(tab) => ElementId::Path(Arc::from(tab.path.as_path())),
+                };
+                let select = move |app: &mut MarkionApp, cx: &mut Context<Self>| {
+                    // A click that committed the inline name editor, or one made
+                    // after a refused commit, must leave the active tab alone.
+                    if app.pending_name_input.is_some() || app.name_editor_click_away {
+                        app.name_editor_click_away = false;
+                        cx.notify();
+                        return;
+                    }
+                    if index < app.tabs.len() {
+                        app.switch_active_tab(index, cx);
+                    }
+                };
+                let close =
+                    move |app: &mut MarkionApp, window: &mut Window, cx: &mut Context<Self>| {
+                        if index < app.tabs.len() {
+                            app.switch_active_tab(index, cx);
+                            app.close_tab(&CloseTab, window, cx);
+                        }
+                    };
                 // Tooltip data must be captured separately from the truncated
                 // label: it restores the full title (and path) on hover.
                 let tooltip_title: SharedString = name.into();
@@ -7029,7 +7078,14 @@ impl MarkionApp {
                     tab.path().map(|path| path.display().to_string().into());
                 let tooltip_palette = palette;
                 div()
-                    .id(ElementId::named_usize("document-tab", index))
+                    .id(id)
+                    .role(gpui::Role::Tab)
+                    .aria_label(label.clone())
+                    .aria_selected(is_active)
+                    .on_a11y_action(gpui::AccessibleAction::Click, {
+                        let listener = cx.listener(move |app, _, _, cx| select(app, cx));
+                        move |_, window, cx| listener(&(), window, cx)
+                    })
                     .tooltip(move |_, cx| {
                         cx.new(|_| TabTooltip {
                             palette: tooltip_palette,
@@ -7041,7 +7097,7 @@ impl MarkionApp {
                     .max_w(px(DOCUMENT_TAB_MAX_WIDTH))
                     .min_w(px(DOCUMENT_TAB_MIN_WIDTH))
                     .h(px(27.))
-                    .flex_shrink()
+                    .flex_shrink(1.)
                     .px_3()
                     .relative()
                     .when(is_active, |tab_view| {
@@ -7067,22 +7123,7 @@ impl MarkionApp {
                     .gap_1()
                     .on_mouse_up(
                         MouseButton::Left,
-                        cx.listener(move |app, _: &MouseUpEvent, _window, cx| {
-                            // The click that click-away-committed the inline
-                            // name editor — or one made while it is still open
-                            // (a refused commit) — must not switch tabs.
-                            if app.pending_name_input.is_some() || app.name_editor_click_away {
-                                app.name_editor_click_away = false;
-                                cx.notify();
-                                return;
-                            }
-                            // The captured `index` is fixed at render time; a tab
-                            // close/open since then may have shifted positions, so
-                            // guard against a stale out-of-range index.
-                            if index < app.tabs.len() {
-                                app.switch_active_tab(index, cx);
-                            }
-                        }),
+                        cx.listener(move |app, _: &MouseUpEvent, _, cx| select(app, cx)),
                     )
                     .on_mouse_up(
                         MouseButton::Right,
@@ -7097,17 +7138,14 @@ impl MarkionApp {
                         // convention: switch-then-close, exactly like `×`.
                         MouseButton::Middle,
                         cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                            if index < app.tabs.len() {
-                                app.switch_active_tab(index, cx);
-                                app.close_tab(&CloseTab, window, cx);
-                            }
+                            close(app, window, cx);
                         }),
                     )
                     .child(
                         // Truncating wrapper bounds long titles to the tab's
                         // maximum width; the close control and dirty marker
                         // below are flex-shrink-0 so they survive it.
-                        div().min_w_0().truncate().child(label),
+                        div().min_w_0().truncate().child(label.clone()),
                     )
                     .when(dirty, |tab_view| {
                         // Unsaved state gets its own non-shrinking element so
@@ -7116,6 +7154,15 @@ impl MarkionApp {
                     })
                     .child(
                         div()
+                            .id("close")
+                            .role(gpui::Role::Button)
+                            .aria_label(self.tr(Msg::ItemCloseTab))
+                            .aria_description(label)
+                            .on_a11y_action(gpui::AccessibleAction::Click, {
+                                let listener =
+                                    cx.listener(move |app, _, window, cx| close(app, window, cx));
+                                move |_, window, cx| listener(&(), window, cx)
+                            })
                             .ml_1()
                             .size(px(18.))
                             .flex_shrink_0()
@@ -7128,11 +7175,7 @@ impl MarkionApp {
                             .on_mouse_up(
                                 MouseButton::Left,
                                 cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                                    // Same staleness guard as the tab click above.
-                                    if index < app.tabs.len() {
-                                        app.switch_active_tab(index, cx);
-                                        app.close_tab(&CloseTab, window, cx);
-                                    }
+                                    close(app, window, cx);
                                 }),
                             )
                             .child(icon(Icon::Close, 12., palette.muted)),
@@ -7190,6 +7233,14 @@ impl MarkionApp {
                         // Trailing "+" opens a fresh empty tab (mirrors File → New Tab).
                         div()
                             .id("new-tab-button")
+                            .role(gpui::Role::Button)
+                            .aria_label(self.tr(Msg::ItemNewTab))
+                            .on_a11y_action(gpui::AccessibleAction::Click, {
+                                let listener = cx.listener(move |app, _, window, cx| {
+                                    app.new_tab(&NewTab, window, cx);
+                                });
+                                move |_, window, cx| listener(&(), window, cx)
+                            })
                             .debug_selector(|| "new-tab-button".to_string())
                             .px_2()
                             .py_1()

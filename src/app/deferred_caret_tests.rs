@@ -15,7 +15,7 @@ fn visual_test_app<'a>(
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -210,7 +210,7 @@ fn visual_blank_line_is_one_immediately_painted_navigation_stop(cx: &mut TestApp
         assert_eq!(tab.redo_stack.len(), redo_len);
         assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
         assert!(Arc::ptr_eq(&preview, &tab.document.preview_blocks_shared()));
-        assert_eq!(tab.shared_document_text().as_ptr(), text_handle.as_ptr());
+        tab.assert_cached_document_text(&text_handle);
         assert!(tab.visual_preferred_x.is_some());
     });
     cx.update(|_, cx| assert_current_visual_caret(&app, cx, "blank-line stop"));
@@ -234,10 +234,7 @@ fn visual_blank_line_is_one_immediately_painted_navigation_stop(cx: &mut TestApp
             &preview,
             &app.active_tab().document.preview_blocks_shared()
         ));
-        assert_eq!(
-            app.active_tab().shared_document_text().as_ptr(),
-            text_handle.as_ptr()
-        );
+        app.active_tab().assert_cached_document_text(&text_handle);
     });
     cx.update(|_, cx| assert_current_visual_caret(&app, cx, "after blank-line stop"));
 }

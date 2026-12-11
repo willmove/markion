@@ -84,6 +84,15 @@ pub(super) fn route(
     request: Option<OpenRequest>,
     incoming: mpsc::UnboundedSender<OpenRequest>,
 ) -> io::Result<Route> {
+    route_with_runtime(root, request, incoming, network::runtime_handle)
+}
+
+fn route_with_runtime(
+    root: &Path,
+    request: Option<OpenRequest>,
+    incoming: mpsc::UnboundedSender<OpenRequest>,
+    runtime_handle: impl FnOnce() -> tokio::runtime::Handle,
+) -> io::Result<Route> {
     fs::create_dir_all(root)?;
     let lock = File::options()
         .read(true)
@@ -108,7 +117,7 @@ pub(super) fn route(
         }
     }
 
-    let runtime = network::runtime_handle();
+    let runtime = runtime_handle();
     let listener = {
         let _enter = runtime.enter();
         let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
@@ -343,8 +352,16 @@ mod tests {
     fn external_open_routes_a_native_path_batch_and_recovers_after_exit() {
         let profile = tempfile::tempdir().unwrap();
         let root = profile.path();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        let route = |request, incoming| {
+            route_with_runtime(root, request, incoming, || runtime.handle().clone())
+        };
         let (first_tx, mut first_rx) = mpsc::unbounded_channel();
-        let Route::Local(first) = route(root, None, first_tx).unwrap() else {
+        let Route::Local(first) = route(None, first_tx).unwrap() else {
             panic!("first launch should run locally");
         };
         let (other_tx, _other_rx) = mpsc::unbounded_channel();
@@ -362,7 +379,7 @@ mod tests {
             activation_token: Some("compositor-token".into()),
         };
         assert!(matches!(
-            route(root, Some(request()), other_tx.clone()).unwrap(),
+            route(Some(request()), other_tx.clone()).unwrap(),
             Route::Forwarded,
         ));
         let forwarded = first_rx.try_recv().unwrap();
@@ -373,7 +390,7 @@ mod tests {
         );
 
         // An opt-out launch keeps its own process even if another is running.
-        let Route::Local(second) = route(root, None, other_tx.clone()).unwrap() else {
+        let Route::Local(second) = route(None, other_tx.clone()).unwrap() else {
             panic!("opt-out should run locally");
         };
         assert!(first_rx.try_recv().is_err());
@@ -382,7 +399,7 @@ mod tests {
 
         // After both processes exit, the same request starts a normal window.
         assert!(matches!(
-            route(root, Some(request()), other_tx).unwrap(),
+            route(Some(request()), other_tx).unwrap(),
             Route::Local(_),
         ));
     }

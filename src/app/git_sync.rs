@@ -249,7 +249,9 @@ impl MarkionApp {
         self.poll_git_background_check(cx);
         cx.spawn(async move |this, cx| {
             loop {
-                Timer::after(Duration::from_secs(30)).await;
+                cx.background_executor()
+                    .timer(Duration::from_secs(30))
+                    .await;
                 if this
                     .update(cx, |app, cx| app.poll_git_background_check(cx))
                     .is_err()
@@ -755,7 +757,7 @@ impl MarkionApp {
         self.search_focus = Some(SearchField::GitSetup(0));
         self.active_menu = None;
         self.git_ui.center_open = false;
-        window.focus(&self.focus_handle);
+        window.focus(&self.focus_handle, cx);
         cx.notify();
 
         if !repository_probe_required {
@@ -856,7 +858,7 @@ impl MarkionApp {
             setup.fields[2].set_text("");
         }
         self.search_focus = Some(SearchField::GitSetup(0));
-        window.focus(&self.focus_handle);
+        window.focus(&self.focus_handle, cx);
         self.update_git_onboarding_defaults(0);
         cx.notify();
     }
@@ -1296,7 +1298,7 @@ impl MarkionApp {
             message: draft.message.buffer.trim().to_string(),
         };
         self.search_focus = None;
-        window.focus(&self.focus_handle);
+        window.focus(&self.focus_handle, cx);
         self.start_git_operation_inner(
             policy,
             PolicyStore::new(default_git_sync_policy_path()),

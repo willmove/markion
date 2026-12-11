@@ -2,7 +2,7 @@
 
 ## What is Markion?
 
-Markion is a native desktop Markdown editor built in Rust with the [GPUI](https://github.com/zed-industries/zed) GPU-accelerated UI framework. It offers four view modes — Edit, Visual Edit, Split, and Read — plus an outline, a file-tree workspace panel, find-and-replace, focus and typewriter modes, and export to several formats.
+Markion is a native desktop Markdown editor built in Rust with GPUI. It offers four view modes (Edit, Visual Edit, Split, and Read), plus an outline, a file-tree workspace panel, find-and-replace, focus and typewriter modes, and export to several formats. [GPUI homepage](https://gpui.rs) · [GPUI repository](https://github.com/zed-industries/gpui)
 
 - **License:** MIT
 - **Repository:** <https://github.com/willmove/markion>

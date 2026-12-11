@@ -263,6 +263,23 @@ impl MarkionApp {
                         }
                     }),
                 )
+                .aria_expanded(self.active_menu.is_some())
+                .on_a11y_action(gpui::AccessibleAction::Expand, {
+                    let listener = cx.listener(|app, _, _, cx| {
+                        if app.active_menu.is_none() {
+                            app.toggle_menu(AppMenu::All, cx);
+                        }
+                    });
+                    move |_, window, cx| listener(&(), window, cx)
+                })
+                .on_a11y_action(gpui::AccessibleAction::Collapse, {
+                    let listener = cx.listener(|app, _, _, cx| {
+                        if app.dismiss_application_menu() {
+                            cx.notify();
+                        }
+                    });
+                    move |_, window, cx| listener(&(), window, cx)
+                })
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()),
             )
             .child(chrome_button(
@@ -342,6 +359,8 @@ fn chrome_button(
 ) -> Stateful<Div> {
     div()
         .id(id)
+        .role(gpui::Role::Button)
+        .aria_label(label)
         .debug_selector(move || id.to_string())
         .size(px(26.))
         .flex_none()

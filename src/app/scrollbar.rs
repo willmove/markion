@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use gpui::{MouseExitEvent, ScrollWheelEvent};
+use gpui::{MouseExitEvent, ScrollEvent};
 
 use super::*;
 
@@ -288,7 +288,7 @@ impl OverlayScrollBackend {
 
     fn max_scroll(&self) -> Pixels {
         match self {
-            Self::Handle(handle) => handle.max_offset().height.max(px(0.)),
+            Self::Handle(handle) => handle.max_offset().y.max(px(0.)),
             Self::List { list_state, .. } => list_state
                 .estimated_max_offset_for_scrollbar()
                 .height
@@ -593,7 +593,7 @@ fn overlay_scrollbar_view(
                         let pane_hitbox = pane_hitbox.clone();
                         let track_hitbox = track_hitbox.clone();
                         let thumb_hitbox = thumb_hitbox.clone();
-                        move |_: &ScrollWheelEvent, phase, window, cx| {
+                        move |_: &ScrollEvent, phase, window, cx| {
                             if phase != DispatchPhase::Bubble {
                                 return;
                             }

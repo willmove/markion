@@ -5,8 +5,8 @@
 #
 # Run as a regular user on a machine with Xvfb, icewm, xdotool, xwininfo,
 # ImageMagick, FUSE 2 and a setuid firejail. With MARKION_SMOKE_REQUIRE_NO_VULKAN_DRIVER=1
-# the test refuses to run when a system Vulkan driver manifest exists, so a
-# pass proves the AppImage works without one.
+# the test refuses to run when a system Vulkan driver manifest exists and
+# selects Vulkan to verify the bundled fallback.
 #
 # Usage: smoke-test-appimage.sh <path-to-appimage> <output-dir>
 # Writes app.log and screenshot.png to <output-dir>; exits 1 on failure.
@@ -40,13 +40,18 @@ echo "== Vulkan drivers on this system"
 icd_manifests="$(find /usr/share/vulkan/icd.d /etc/vulkan/icd.d /usr/local/share/vulkan/icd.d \
     -name '*.json' 2>/dev/null || true)"
 echo "${icd_manifests:-none}"
-if [[ "${MARKION_SMOKE_REQUIRE_NO_VULKAN_DRIVER:-0}" == 1 && -n "$icd_manifests" ]]; then
-    echo "ERROR: a system Vulkan driver is installed; this test must run without one" >&2
-    exit 1
-fi
-for name in VK_DRIVER_FILES VK_ICD_FILENAMES MARKION_SOFTWARE_VULKAN; do
+require_bundled_vulkan="${MARKION_SMOKE_REQUIRE_NO_VULKAN_DRIVER:-0}"
+for name in VK_DRIVER_FILES VK_ICD_FILENAMES WGPU_BACKEND MARKION_SOFTWARE_VULKAN MARKION_SOFTWARE_VULKAN_ACTIVE; do
     unset "$name"
 done
+if [[ "$require_bundled_vulkan" == 1 ]]; then
+    if [[ -n "$icd_manifests" ]]; then
+        echo "ERROR: a system Vulkan driver is installed; this test must run without one" >&2
+        exit 1
+    fi
+    export WGPU_BACKEND=vulkan
+    export RUST_LOG=info
+fi
 
 run_dir="$(mktemp -d)"
 cp "$appimage_src" "$run_dir/Markion.AppImage"
@@ -99,6 +104,10 @@ if [[ $result -eq 0 ]]; then
         result=1
     elif ! kill -0 "$app_pid" 2>/dev/null; then
         echo "ERROR: the application exited after showing a window"
+        result=1
+    elif [[ "$require_bundled_vulkan" == 1 ]] &&
+        ! grep -Fq 'rendering with the bundled software Vulkan driver' "$out_dir/app.log"; then
+        echo "ERROR: the application did not start on the bundled software Vulkan driver"
         result=1
     fi
 elif kill -0 "$app_pid" 2>/dev/null; then

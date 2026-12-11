@@ -6,7 +6,7 @@ This project uses **OpenSpec** for spec-driven development. OpenSpec is the sour
 
 Markion is a Rust + GPUI Markdown editor application.
 
-- **Language:** Rust (stable). UI framework: GPUI (the Zed GPU-accelerated UI crate).
+- **Language:** Rust (stable). The desktop UI uses standalone [GPUI](https://gpui.rs) and `gpui_platform` from [zed-industries/gpui](https://github.com/zed-industries/gpui).
 - **Markdown core:** `pulldown-cmark` (CommonMark + GFM).
 - **Entry points:** `src/main.rs` (app bootstrap, window, menus), `src/lib.rs` (module root). Domain types live in `src/model.rs`; persistence in `src/storage/`; localization in `src/i18n.rs`.
 - **Build/test:** `cargo build`, `cargo test`. Root-package Cargo workspace: the `markion` app crate lives at the repo root (`src/`), and library crates absorbed from Typune join as members under `crates/*`. Root cargo commands target the app crate as before; use `cargo test -p <member>` for a single member and `cargo test --workspace` to run every crate's suite (plain `cargo test` covers only the root package).

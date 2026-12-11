@@ -213,7 +213,7 @@ impl MarkionApp {
         self.detect_git_executable(cx);
         self.active_menu = None;
         self.dismiss_visual_block_menu();
-        window.focus(&self.preferences_panel_focus);
+        window.focus(&self.preferences_panel_focus, cx);
         cx.notify();
     }
 
@@ -985,13 +985,8 @@ impl MarkionApp {
         let Some(tab) = self.tabs[self.active_tab].document_tab_mut() else {
             return;
         };
-        let editor_max = f32::from(tab.editor_scroll.max_offset().height.max(px(0.)));
-        let preview_max = f32::from(
-            tab.preview_list
-                .max_offset_for_scrollbar()
-                .height
-                .max(px(0.)),
-        );
+        let editor_max = f32::from(tab.editor_scroll.max_offset().y.max(px(0.)));
+        let preview_max = f32::from(tab.preview_list.max_offset_for_scrollbar().y.max(px(0.)));
         let editor_offset = f32::from(-tab.editor_scroll.offset().y)
             .max(0.)
             .min(editor_max);

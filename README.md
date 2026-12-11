@@ -121,7 +121,9 @@ Highlights from the latest published release (**v0.7.4**):
 
 ## Build and contribute
 
-With Rust stable and your platform's native build tools ([CI build recipes](.github/workflows/release.yml)), run from the repository root:
+Markion's source tree uses GPUI 0.3.0 and `gpui_platform` from the standalone project. The View menu and document tabs expose labels, state, and activation to desktop assistive technology. [GPUI homepage](https://gpui.rs) · [Upstream repository](https://github.com/zed-industries/gpui)
+
+Run these commands from the repository root with current stable Rust and your platform's build tools. [Build prerequisites](docs/user-guide.md#development) · [CI build recipes](.github/workflows/release.yml)
 
 ```powershell
 cargo run

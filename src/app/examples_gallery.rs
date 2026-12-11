@@ -128,13 +128,13 @@ impl MarkionApp {
         if self.examples_gallery.is_none() {
             self.load_examples_gallery();
         }
-        window.focus(&self.examples_gallery_focus);
+        window.focus(&self.examples_gallery_focus, cx);
         cx.notify();
     }
 
     pub(super) fn close_examples_gallery(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.examples_gallery = None;
-        window.focus(&self.focus_handle);
+        window.focus(&self.focus_handle, cx);
         cx.notify();
     }
 
@@ -525,7 +525,7 @@ mod tests {
         });
         let original_root = app.update(cx, |app, _| app.workspace_root.clone());
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
 
@@ -593,7 +593,7 @@ mod tests {
             app
         });
         cx.update(|window, cx| {
-            window.focus(&app.read(cx).focus_handle);
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
             window.activate_window();
         });
 

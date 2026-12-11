@@ -1,18 +1,23 @@
 # Linux graphics troubleshooting
 
-Markion draws its window with Vulkan (through GPUI's blade renderer). On Linux
-it needs a working Vulkan driver at startup: a hardware driver for your GPU, or
-Mesa's software driver (lavapipe / llvmpipe) on machines without one.
+The standalone GPUI uses wgpu for both Wayland and X11. It tries the graphics
+adapters available to the session and can use Vulkan or OpenGL. Mesa's Lavapipe
+provides software Vulkan on systems without a usable hardware driver. [GPUI Linux documentation](https://gpui.rs/docs/platforms/linux/)
 
-If no usable driver is found, Markion prints a message on stderr, shows a
+If no adapter can initialize the window, Markion prints a message on stderr, shows a
 native dialog when `zenity`, `kdialog` or `xmessage` is available, and exits
-with status 1. This guide explains what the message means and how to fix it.
+with status 1.
+
+To try OpenGL by itself in a desktop session, run `WGPU_BACKEND=gl markion`.
+Mesa's EGL and OpenGL drivers must be installed. The equivalent setting for
+Vulkan is `WGPU_BACKEND=vulkan`. If a packaged launcher retries with software
+Vulkan, it selects the Vulkan backend for that attempt.
 
 ## Arch and Omarchy pacman packages
 
 The pacman package installs `vulkan-swrast` as a dependency. Its desktop
-entry and terminal command both try the normal Vulkan configuration first.
-If Vulkan fails to initialize or the process segfaults during renderer
+entry and terminal command both try the system graphics configuration first.
+If the renderer fails to initialize or the process segfaults during renderer
 startup, the launcher retries once using the installed Lavapipe driver with
 implicit Vulkan layers disabled for Markion.
 
@@ -26,7 +31,7 @@ If the manifest has a different name, use the path printed by
 `pacman -Ql vulkan-swrast | grep '/icd.d/'`.
 
 ```sh
-env VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json \
+env WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json \
     VK_LOADER_LAYERS_DISABLE='~implicit~' NODEVICE_SELECT=1 markion
 ```
 
@@ -36,9 +41,8 @@ The Linux AppImage ships Mesa's lavapipe driver, a Vulkan loader and the few
 libraries they need in `usr/lib/markion-vulkan/` inside the image (about
 20 MB of the download). It is only a fallback:
 
-1. Markion always starts with the system Vulkan stack first, so a real GPU
-   driver is used whenever one works.
-2. If GPU initialization fails, Markion restarts itself once with the bundled
+1. The default launch tries the system graphics stack.
+2. If GPU initialization fails, Markion restarts once with Vulkan selected and the bundled
    driver (`llvmpipe` in the log). The window works normally; animations and
    scrolling use the CPU and can feel less smooth on slow machines.
 3. If the bundled driver also fails, the error dialog says so and Markion
@@ -50,11 +54,11 @@ your distribution as described below.
 If the system driver causes a segmentation fault during AppImage startup,
 force software Vulkan before startup to bypass the system driver.
 
-Two environment variables control the fallback:
+Set `MARKION_SOFTWARE_VULKAN` to control the fallback.
 
 | Variable | Effect |
 | --- | --- |
-| `MARKION_SOFTWARE_VULKAN=1` | Skip the system Vulkan stack and use the bundled software driver right away. |
+| `MARKION_SOFTWARE_VULKAN=1` | Use the bundled software Vulkan driver on the first attempt. |
 | `MARKION_SOFTWARE_VULKAN=0` | Never use the bundled driver; show the error instead. |
 
 For example:
@@ -70,16 +74,16 @@ vulkaninfo --summary          # package: vulkan-tools
 ls /usr/share/vulkan/icd.d/ /etc/vulkan/icd.d/ 2>/dev/null
 ```
 
-Markion's log also records the adapter it picked. Look for a line like
-`Adapter: "llvmpipe (LLVM 15.0.7, 256 bits)"` or the name of your GPU. Logs are
+Markion's log records the adapter and backend it picked. Look for
+`Selected GPU (passed configuration test)` followed by the adapter name and backend. Logs are
 in `~/.cache/markion/logs/` (or `$XDG_CACHE_HOME/markion/logs/`; the dialog
 shows the exact directory).
 
 ## Cause 1: no Vulkan driver installed
 
 Typical on virtual machines, cloud desktops, CI runners and minimal installs.
-The panic text contains `NoSupportedDeviceFound` or
-`Instance extension "VK_KHR_surface" is not supported`.
+With Vulkan selected, wgpu may report that it found no adapters or that none
+could configure the display surface.
 
 Install your GPU's Vulkan driver, or Mesa's software driver:
 
@@ -93,9 +97,9 @@ To use one specific driver regardless of what else is installed, point the
 Vulkan loader at its manifest:
 
 ```sh
-VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json markion
+WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json markion
 # Older Vulkan loaders only understand the previous name:
-VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json markion
+WGPU_BACKEND=vulkan VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json markion
 ```
 
 `VK_LOADER_DRIVERS_DISABLE` and `VK_LOADER_LAYERS_DISABLE`, used below, need

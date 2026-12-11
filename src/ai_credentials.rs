@@ -218,7 +218,6 @@ impl CredentialStore for PlatformStore<'_> {
                 return Ok(());
             }
             cx.update(|cx| cx.delete_credentials(&reference))
-                .map_err(|_| CredentialError::Unavailable)?
                 .await
                 .map_err(|_| CredentialError::Unavailable)
         })

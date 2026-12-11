@@ -114,6 +114,8 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 ## 빌드와 기여
 
+Markion 소스는 독립 GPUI 프로젝트에서 배포하는 GPUI 0.3.0과 `gpui_platform`을 사용합니다. [GPUI](https://gpui.rs) · [zed-industries/gpui](https://github.com/zed-industries/gpui)
+
 Rust stable과 플랫폼별 네이티브 빌드 도구를 준비한 뒤([CI 빌드 설정](.github/workflows/release.yml)) 저장소 루트에서 실행하세요:
 
 ```powershell

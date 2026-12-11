@@ -1,5 +1,4 @@
 use std::{
-    any::Any,
     ops::ControlFlow,
     panic::{self, AssertUnwindSafe},
     sync::atomic::{AtomicBool, Ordering},
@@ -49,103 +48,88 @@ pub(super) fn install_window_close_guard(
 
 pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: &mut App) {
     cx.set_menus(vec![
-        Menu {
-            name: t(language, Msg::MenuFile).into(),
-            items: vec![
-                MenuItem::action(t(language, Msg::ItemNew), NewDocument),
-                MenuItem::action(t(language, Msg::ItemOpen), OpenDocument),
-                MenuItem::action(t(language, Msg::ItemOpenFolder), OpenFolder),
-                MenuItem::action(t(language, Msg::ItemImportDocx), ImportDocx),
-                MenuItem::action(t(language, Msg::ItemCancelDocxImport), CancelDocxImport),
-                MenuItem::action(t(language, Msg::ItemImportDocument), ImportDocument),
-                MenuItem::action(t(language, Msg::ItemSave), SaveDocument),
-                MenuItem::action(t(language, Msg::ItemSaveAs), SaveDocumentAs),
-                MenuItem::separator(),
-                MenuItem::submenu(Menu {
-                    name: git_t(language, GitMsg::BackupAndSync).into(),
-                    items: vec![
-                        MenuItem::action(git_t(language, GitMsg::ViewStatus), ShowGitSync),
-                        MenuItem::action(
-                            git_t(language, GitMsg::VersionHistory),
-                            ShowFileVersionHistory,
-                        ),
-                        MenuItem::action(t(language, Msg::ItemGitSyncNow), SyncNow),
-                        MenuItem::action(
-                            t(language, Msg::ItemGitResolveConflict),
-                            ResolveGitConflict,
-                        ),
-                        MenuItem::action(t(language, Msg::ItemGitSyncSetup), SetupGitSync),
-                    ],
-                }),
-                MenuItem::submenu(Menu {
-                    name: git_t(language, GitMsg::AdvancedGitTools).into(),
-                    items: vec![
-                        MenuItem::action(git_t(language, GitMsg::Commit), CommitLocally),
-                        MenuItem::action(git_t(language, GitMsg::Fetch), CheckRemote),
-                        MenuItem::action(git_t(language, GitMsg::Pull), PullUpdates),
-                        MenuItem::action(git_t(language, GitMsg::Push), PushCommits),
-                    ],
-                }),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemNewTab), NewTab),
-                MenuItem::action(t(language, Msg::ItemOpenInNewTab), OpenInNewTab),
-                MenuItem::action(t(language, Msg::ItemCloseTab), CloseTab),
-                MenuItem::action(t(language, Msg::ItemNextTab), NextTab),
-                MenuItem::action(t(language, Msg::ItemPrevTab), PrevTab),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemPreferences), ShowPreferences),
-                MenuItem::action(t(language, Msg::ItemResetPreferences), ResetPreferences),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemExit), Quit),
-            ],
-        },
-        Menu {
-            name: t(language, Msg::MenuEdit).into(),
-            items: vec![
-                MenuItem::action(t(language, Msg::ItemUndo), Undo),
-                MenuItem::action(t(language, Msg::ItemRedo), Redo),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemCopy), Copy),
-                MenuItem::action(t(language, Msg::ItemCut), Cut),
-                MenuItem::action(t(language, Msg::ItemPaste), Paste),
-                MenuItem::action(t(language, Msg::ItemPastePlain), PastePlainText),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemSelectAll), SelectAll),
-            ],
-        },
-        Menu {
-            name: t(language, Msg::MenuView).into(),
-            items: vec![
-                MenuItem::action(t(language, Msg::ItemToggleView), ToggleViewMode),
-                MenuItem::action(
-                    t(language, Msg::ItemSourceSplitPreview),
-                    ToggleSourceSplitMode,
-                ),
-                MenuItem::action(t(language, Msg::ItemVisualEditMode), SetVisualEditMode),
-                MenuItem::action(t(language, Msg::ItemReadMode), SetReadMode),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemToggleSidebar), ToggleSidebar),
-                MenuItem::action(
-                    markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
-                    ToggleAiPanel,
-                ),
-                MenuItem::action(t(language, Msg::ItemFiles), ToggleFileTree),
-                MenuItem::action(t(language, Msg::ItemOutline), ToggleOutline),
-                MenuItem::action(t(language, Msg::ItemFocusMode), ToggleFocusMode),
-                MenuItem::action(t(language, Msg::ItemTypewriterMode), ToggleTypewriterMode),
-                MenuItem::action(t(language, Msg::ItemCodeLineNumbers), ToggleCodeLineNumbers),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemFind), ShowFind),
-                MenuItem::action(t(language, Msg::ItemReplace), ShowReplace),
-                MenuItem::action(t(language, Msg::ItemFindNext), FindNext),
-                MenuItem::action(t(language, Msg::ItemFindPrevious), FindPrevious),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemCycleTheme), CycleTheme),
-            ],
-        },
-        Menu {
-            name: t(language, Msg::MenuParagraph).into(),
-            items: vec![MenuItem::action(t(language, Msg::ItemParagraph), Paragraph)]
+        Menu::new(t(language, Msg::MenuFile)).items(vec![
+            MenuItem::action(t(language, Msg::ItemNew), NewDocument),
+            MenuItem::action(t(language, Msg::ItemOpen), OpenDocument),
+            MenuItem::action(t(language, Msg::ItemOpenFolder), OpenFolder),
+            MenuItem::action(t(language, Msg::ItemImportDocx), ImportDocx),
+            MenuItem::action(t(language, Msg::ItemCancelDocxImport), CancelDocxImport),
+            MenuItem::action(t(language, Msg::ItemImportDocument), ImportDocument),
+            MenuItem::action(t(language, Msg::ItemSave), SaveDocument),
+            MenuItem::action(t(language, Msg::ItemSaveAs), SaveDocumentAs),
+            MenuItem::separator(),
+            MenuItem::submenu(
+                Menu::new(git_t(language, GitMsg::BackupAndSync)).items(vec![
+                    MenuItem::action(git_t(language, GitMsg::ViewStatus), ShowGitSync),
+                    MenuItem::action(
+                        git_t(language, GitMsg::VersionHistory),
+                        ShowFileVersionHistory,
+                    ),
+                    MenuItem::action(t(language, Msg::ItemGitSyncNow), SyncNow),
+                    MenuItem::action(t(language, Msg::ItemGitResolveConflict), ResolveGitConflict),
+                    MenuItem::action(t(language, Msg::ItemGitSyncSetup), SetupGitSync),
+                ]),
+            ),
+            MenuItem::submenu(
+                Menu::new(git_t(language, GitMsg::AdvancedGitTools)).items(vec![
+                    MenuItem::action(git_t(language, GitMsg::Commit), CommitLocally),
+                    MenuItem::action(git_t(language, GitMsg::Fetch), CheckRemote),
+                    MenuItem::action(git_t(language, GitMsg::Pull), PullUpdates),
+                    MenuItem::action(git_t(language, GitMsg::Push), PushCommits),
+                ]),
+            ),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemNewTab), NewTab),
+            MenuItem::action(t(language, Msg::ItemOpenInNewTab), OpenInNewTab),
+            MenuItem::action(t(language, Msg::ItemCloseTab), CloseTab),
+            MenuItem::action(t(language, Msg::ItemNextTab), NextTab),
+            MenuItem::action(t(language, Msg::ItemPrevTab), PrevTab),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemPreferences), ShowPreferences),
+            MenuItem::action(t(language, Msg::ItemResetPreferences), ResetPreferences),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemExit), Quit),
+        ]),
+        Menu::new(t(language, Msg::MenuEdit)).items(vec![
+            MenuItem::action(t(language, Msg::ItemUndo), Undo),
+            MenuItem::action(t(language, Msg::ItemRedo), Redo),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemCopy), Copy),
+            MenuItem::action(t(language, Msg::ItemCut), Cut),
+            MenuItem::action(t(language, Msg::ItemPaste), Paste),
+            MenuItem::action(t(language, Msg::ItemPastePlain), PastePlainText),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemSelectAll), SelectAll),
+        ]),
+        Menu::new(t(language, Msg::MenuView)).items(vec![
+            MenuItem::action(t(language, Msg::ItemToggleView), ToggleViewMode),
+            MenuItem::action(
+                t(language, Msg::ItemSourceSplitPreview),
+                ToggleSourceSplitMode,
+            ),
+            MenuItem::action(t(language, Msg::ItemVisualEditMode), SetVisualEditMode),
+            MenuItem::action(t(language, Msg::ItemReadMode), SetReadMode),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemToggleSidebar), ToggleSidebar),
+            MenuItem::action(
+                markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
+                ToggleAiPanel,
+            ),
+            MenuItem::action(t(language, Msg::ItemFiles), ToggleFileTree),
+            MenuItem::action(t(language, Msg::ItemOutline), ToggleOutline),
+            MenuItem::action(t(language, Msg::ItemFocusMode), ToggleFocusMode),
+            MenuItem::action(t(language, Msg::ItemTypewriterMode), ToggleTypewriterMode),
+            MenuItem::action(t(language, Msg::ItemCodeLineNumbers), ToggleCodeLineNumbers),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemFind), ShowFind),
+            MenuItem::action(t(language, Msg::ItemReplace), ShowReplace),
+            MenuItem::action(t(language, Msg::ItemFindNext), FindNext),
+            MenuItem::action(t(language, Msg::ItemFindPrevious), FindPrevious),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemCycleTheme), CycleTheme),
+        ]),
+        Menu::new(t(language, Msg::MenuParagraph)).items(
+            vec![MenuItem::action(t(language, Msg::ItemParagraph), Paragraph)]
                 .into_iter()
                 .chain(heading_native_menu_items(language, heading_menu_max_level))
                 .chain([
@@ -167,89 +151,76 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
                     MenuItem::action(t(language, Msg::ItemMoveRowDown), TableMoveRowDown),
                     MenuItem::action(t(language, Msg::ItemAddTableColumn), TableAddColumn),
                     MenuItem::action(t(language, Msg::ItemDeleteTableColumn), TableDeleteColumn),
-                ])
-                .collect(),
-        },
-        Menu {
-            name: t(language, Msg::MenuFormat).into(),
-            items: vec![
-                MenuItem::action(t(language, Msg::ItemBold), Bold),
-                MenuItem::action(t(language, Msg::ItemItalic), Italic),
-                MenuItem::action(t(language, Msg::ItemUnderline), Underline),
-                MenuItem::action(t(language, Msg::ItemStrikethrough), Strikethrough),
-                MenuItem::action(t(language, Msg::ItemInlineCode), InlineCode),
-                MenuItem::action(t(language, Msg::ItemInlineMath), InlineMath),
-                MenuItem::action(t(language, Msg::ItemSuperscript), Superscript),
-                MenuItem::action(t(language, Msg::ItemSubscript), Subscript),
-                MenuItem::action(t(language, Msg::ItemLink), InsertLink),
-                MenuItem::submenu(Menu {
-                    name: image_t(language, ImageMsg::Tab).into(),
-                    items: vec![
-                        MenuItem::action(t(language, Msg::ItemImage), InsertImage),
-                        MenuItem::action(image_t(language, ImageMsg::InsertFile), InsertImageFile),
-                        MenuItem::action(image_t(language, ImageMsg::InsertUrl), InsertImageUrl),
-                        MenuItem::separator(),
-                        MenuItem::action(
-                            image_t(language, ImageMsg::UploadSelected),
-                            UploadSelectedImage,
-                        ),
-                        MenuItem::action(
-                            image_t(language, ImageMsg::SaveSelected),
-                            SaveSelectedImageLocally,
-                        ),
-                        MenuItem::separator(),
-                        MenuItem::action(
-                            image_t(language, ImageMsg::UploadDocument),
-                            UploadDocumentImages,
-                        ),
-                        MenuItem::action(
-                            image_t(language, ImageMsg::SaveDocument),
-                            SaveDocumentImagesLocally,
-                        ),
-                    ],
-                }),
-                MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemClearFormatting), ClearFormatting),
-            ],
-        },
-        Menu {
-            name: t(language, Msg::MenuExport).into(),
-            items: vec![
-                MenuItem::action(t(language, Msg::ItemExportMarkdown), ExportMarkdown),
-                MenuItem::action(t(language, Msg::ItemExportHtml), ExportHtml),
-                MenuItem::action(t(language, Msg::ItemExportPlainHtml), ExportPlainHtml),
-                MenuItem::action(t(language, Msg::ItemExportPdf), ExportPdf),
-                MenuItem::action(t(language, Msg::ItemExportLatex), ExportLatex),
-                MenuItem::action(t(language, Msg::ItemExportDocx), ExportDocx),
-                MenuItem::action(t(language, Msg::ItemExportPng), ExportPng),
-                MenuItem::action(t(language, Msg::ItemExportJpeg), ExportJpeg),
+                ]),
+        ),
+        Menu::new(t(language, Msg::MenuFormat)).items(vec![
+            MenuItem::action(t(language, Msg::ItemBold), Bold),
+            MenuItem::action(t(language, Msg::ItemItalic), Italic),
+            MenuItem::action(t(language, Msg::ItemUnderline), Underline),
+            MenuItem::action(t(language, Msg::ItemStrikethrough), Strikethrough),
+            MenuItem::action(t(language, Msg::ItemInlineCode), InlineCode),
+            MenuItem::action(t(language, Msg::ItemInlineMath), InlineMath),
+            MenuItem::action(t(language, Msg::ItemSuperscript), Superscript),
+            MenuItem::action(t(language, Msg::ItemSubscript), Subscript),
+            MenuItem::action(t(language, Msg::ItemLink), InsertLink),
+            MenuItem::submenu(Menu::new(image_t(language, ImageMsg::Tab)).items(vec![
+                MenuItem::action(t(language, Msg::ItemImage), InsertImage),
+                MenuItem::action(image_t(language, ImageMsg::InsertFile), InsertImageFile),
+                MenuItem::action(image_t(language, ImageMsg::InsertUrl), InsertImageUrl),
                 MenuItem::separator(),
                 MenuItem::action(
-                    t(language, Msg::ItemOrganizeLocalImages),
-                    OrganizeLocalImages,
-                ),
-                MenuItem::action(t(language, Msg::ItemPublishWechat), PublishWechat),
-            ],
-        },
-        Menu {
-            name: t(language, Msg::MenuHelp).into(),
-            items: vec![
-                MenuItem::action(t(language, Msg::ItemCheckForUpdates), CheckForUpdates),
-                MenuItem::separator(),
-                MenuItem::action(
-                    t(language, Msg::ItemMarkdownReference),
-                    ShowMarkdownReference,
+                    image_t(language, ImageMsg::UploadSelected),
+                    UploadSelectedImage,
                 ),
                 MenuItem::action(
-                    t(language, Msg::ItemExamplesTemplates),
-                    ShowExamplesTemplates,
+                    image_t(language, ImageMsg::SaveSelected),
+                    SaveSelectedImageLocally,
                 ),
-                MenuItem::action(t(language, Msg::ItemReportIssue), ReportIssue),
-                MenuItem::action(t(language, Msg::ItemOnlineDocs), OpenOnlineDocs),
                 MenuItem::separator(),
-                MenuItem::action(t(language, Msg::ItemAboutMarkion), AboutMarkion),
-            ],
-        },
+                MenuItem::action(
+                    image_t(language, ImageMsg::UploadDocument),
+                    UploadDocumentImages,
+                ),
+                MenuItem::action(
+                    image_t(language, ImageMsg::SaveDocument),
+                    SaveDocumentImagesLocally,
+                ),
+            ])),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemClearFormatting), ClearFormatting),
+        ]),
+        Menu::new(t(language, Msg::MenuExport)).items(vec![
+            MenuItem::action(t(language, Msg::ItemExportMarkdown), ExportMarkdown),
+            MenuItem::action(t(language, Msg::ItemExportHtml), ExportHtml),
+            MenuItem::action(t(language, Msg::ItemExportPlainHtml), ExportPlainHtml),
+            MenuItem::action(t(language, Msg::ItemExportPdf), ExportPdf),
+            MenuItem::action(t(language, Msg::ItemExportLatex), ExportLatex),
+            MenuItem::action(t(language, Msg::ItemExportDocx), ExportDocx),
+            MenuItem::action(t(language, Msg::ItemExportPng), ExportPng),
+            MenuItem::action(t(language, Msg::ItemExportJpeg), ExportJpeg),
+            MenuItem::separator(),
+            MenuItem::action(
+                t(language, Msg::ItemOrganizeLocalImages),
+                OrganizeLocalImages,
+            ),
+            MenuItem::action(t(language, Msg::ItemPublishWechat), PublishWechat),
+        ]),
+        Menu::new(t(language, Msg::MenuHelp)).items(vec![
+            MenuItem::action(t(language, Msg::ItemCheckForUpdates), CheckForUpdates),
+            MenuItem::separator(),
+            MenuItem::action(
+                t(language, Msg::ItemMarkdownReference),
+                ShowMarkdownReference,
+            ),
+            MenuItem::action(
+                t(language, Msg::ItemExamplesTemplates),
+                ShowExamplesTemplates,
+            ),
+            MenuItem::action(t(language, Msg::ItemReportIssue), ReportIssue),
+            MenuItem::action(t(language, Msg::ItemOnlineDocs), OpenOnlineDocs),
+            MenuItem::separator(),
+            MenuItem::action(t(language, Msg::ItemAboutMarkion), AboutMarkion),
+        ]),
     ]);
 }
 
@@ -261,15 +232,8 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
 /// binding to that dispatched form while keeping letters, digits, and named
 /// keys untouched.
 fn registry_binding<A: gpui::Action>(cx: &App, keystroke: &str, action: A) -> KeyBinding {
-    KeyBinding::load(
-        keystroke,
-        Box::new(action),
-        None,
-        false,
-        None,
-        cx.keyboard_mapper().as_ref(),
-    )
-    .expect("registered shortcut must parse")
+    KeyBinding::load(keystroke, Box::new(action), None, false, None, cx)
+        .expect("registered shortcut must parse")
 }
 
 /// Bind the complete application keymap: fixed core-editing keys, fixed
@@ -294,8 +258,8 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
         KeyBinding::new("shift-right", SelectRight, None),
         KeyBinding::new("shift-up", SelectUp, None),
         KeyBinding::new("shift-down", SelectDown, None),
-        KeyBinding::new("secondary-shift-up", MoveBlocksUp, None),
-        KeyBinding::new("secondary-shift-down", MoveBlocksDown, None),
+        registry_binding(cx, "secondary-shift-up", MoveBlocksUp),
+        registry_binding(cx, "secondary-shift-down", MoveBlocksDown),
         KeyBinding::new(
             if cfg!(target_os = "macos") {
                 "alt-left"
@@ -365,7 +329,7 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
         registry_binding(cx, eff(&menu_shortcuts::CUT), Cut),
         registry_binding(cx, eff(&menu_shortcuts::UNDO), Undo),
         registry_binding(cx, eff(&menu_shortcuts::REDO), Redo),
-        KeyBinding::new("secondary-shift-z", Redo, None),
+        registry_binding(cx, "secondary-shift-z", Redo),
         registry_binding(cx, eff(&menu_shortcuts::BOLD), Bold),
         registry_binding(cx, eff(&menu_shortcuts::ITALIC), Italic),
         registry_binding(cx, eff(&menu_shortcuts::INLINE_CODE), InlineCode),
@@ -427,10 +391,10 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
         ),
         KeyBinding::new("escape", ClearFileTreeSearch, None),
         KeyBinding::new("f5", RefreshFileTree, None),
-        KeyBinding::new("secondary-alt-n", CreateTreeFile, None),
-        KeyBinding::new("secondary-alt-shift-n", CreateTreeFolder, None),
+        registry_binding(cx, "secondary-alt-n", CreateTreeFile),
+        registry_binding(cx, "secondary-alt-shift-n", CreateTreeFolder),
         KeyBinding::new("f2", RenameTreeEntry, None),
-        KeyBinding::new("secondary-shift-delete", DeleteTreeEntry, None),
+        registry_binding(cx, "secondary-shift-delete", DeleteTreeEntry),
         registry_binding(cx, eff(&menu_shortcuts::TOGGLE_OUTLINE), ToggleOutline),
         registry_binding(cx, eff(&menu_shortcuts::CYCLE_THEME), CycleTheme),
         registry_binding(cx, eff(&menu_shortcuts::TOGGLE_FOCUS_MODE), ToggleFocusMode),
@@ -548,9 +512,8 @@ pub(super) fn run_with_startup_intent(startup_intent: StartupOpenIntent) {
     // parsing happens here instead of on first use).
     std::thread::spawn(markion::warm_highlighter);
 
-    // GPUI panics when it cannot create a renderer (e.g. no Vulkan driver).
-    // Failures before the main window is up become an actionable report or a
-    // software-Vulkan restart; later panics propagate unchanged.
+    // A platform may panic before its event loop is running. Once it starts,
+    // the asynchronous window task reports native window creation failures.
     let outcome = panic::catch_unwind(AssertUnwindSafe(|| {
         #[cfg(target_os = "linux")]
         renderer_fallback::record_pacman_renderer_phase("initializing");
@@ -561,25 +524,24 @@ pub(super) fn run_with_startup_intent(startup_intent: StartupOpenIntent) {
             startup_intent,
             preferences,
             activation_token,
-            incoming_tx,
-            incoming_rx,
+            (incoming_tx, incoming_rx),
             register_after_native_launch,
             registration,
+            log_dir.clone(),
         );
     }));
     if let Err(payload) = outcome {
         if STARTUP_COMPLETE.load(Ordering::Acquire) {
             panic::resume_unwind(payload);
         }
-        report_startup_failure(&*payload, log_dir.as_deref());
+        report_startup_failure(&startup_alert::panic_message(&*payload), log_dir.as_deref());
     }
 }
 
 static STARTUP_COMPLETE: AtomicBool = AtomicBool::new(false);
 
-fn report_startup_failure(payload: &(dyn Any + Send), log_dir: Option<&std::path::Path>) -> ! {
-    let detail = startup_alert::panic_message(payload);
-    let kind = startup_alert::classify_failure(&detail);
+fn report_startup_failure(detail: &str, log_dir: Option<&std::path::Path>) -> ! {
+    let kind = startup_alert::classify_failure(detail);
     tracing::error!(?kind, error = %detail, "Markion failed to start");
 
     let mut software_fallback_failed = false;
@@ -603,7 +565,7 @@ fn report_startup_failure(payload: &(dyn Any + Send), log_dir: Option<&std::path
             .language,
     );
     let alert =
-        startup_alert::compose_alert(language, kind, software_fallback_failed, &detail, log_dir);
+        startup_alert::compose_alert(language, kind, software_fallback_failed, detail, log_dir);
     startup_alert::show(&alert);
     std::process::exit(1);
 }
@@ -647,12 +609,15 @@ fn run_application(
     startup_intent: StartupOpenIntent,
     preferences: AppPreferences,
     activation_token: Option<String>,
-    incoming_tx: tokio::sync::mpsc::UnboundedSender<OpenRequest>,
-    incoming_rx: tokio::sync::mpsc::UnboundedReceiver<OpenRequest>,
+    (incoming_tx, incoming_rx): (
+        tokio::sync::mpsc::UnboundedSender<OpenRequest>,
+        tokio::sync::mpsc::UnboundedReceiver<OpenRequest>,
+    ),
     register_after_native_launch: bool,
     mut registration: Option<Registration>,
+    log_dir: Option<PathBuf>,
 ) {
-    let application = Application::new().with_assets(crate::ui::icon::IconAssets);
+    let application = gpui_platform::application().with_assets(crate::ui::icon::IconAssets);
     let native_launch_paths = Rc::new(RefCell::new(Some(Vec::new())));
     #[cfg(target_os = "macos")]
     application.on_open_urls({
@@ -730,21 +695,22 @@ fn run_application(
 
         let session = load_session_state(default_session_path()).unwrap_or_default();
         let window_bounds = startup_window_bounds(&session.layout, cx);
-        let window = cx
-            .open_window(
-                WindowOptions {
-                    titlebar: Some(TitlebarOptions {
-                        title: Some(SharedString::from(MARKION_WINDOW_TITLE)),
-                        #[cfg(any(target_os = "macos", target_os = "linux"))]
-                        appears_transparent: true,
-                        ..Default::default()
-                    }),
-                    window_bounds: Some(window_bounds),
-                    app_id: Some(MARKION_APP_ID.to_string()),
-                    window_decorations: window_controls::requested_decorations(),
+        let opening = cx.open_window(
+            WindowOptions {
+                titlebar: Some(TitlebarOptions {
+                    title: Some(SharedString::from(MARKION_WINDOW_TITLE)),
+                    #[cfg(any(target_os = "macos", target_os = "linux"))]
+                    appears_transparent: true,
                     ..Default::default()
-                },
-                |window, cx| {
+                }),
+                window_bounds: Some(window_bounds),
+                app_id: Some(MARKION_APP_ID.to_string()),
+                window_decorations: window_controls::requested_decorations(),
+                ..Default::default()
+            },
+            {
+                let startup_intent = startup_intent.clone();
+                move |window, cx| {
                     cx.new(|cx| {
                         let mut app = MarkionApp::from_startup_state(
                             preferences,
@@ -757,19 +723,23 @@ fn run_application(
                         app.apply_launch_layout(&startup_intent);
                         // GPUI paints once inside open_window. Its text input handler
                         // must already own focus when that first frame is painted.
-                        window.focus(&app.focus_handle);
+                        window.focus(&app.focus_handle, cx);
                         app
                     })
-                },
-            )
-            .expect("failed to open the Markion main window");
-        #[cfg(target_os = "linux")]
-        renderer_fallback::record_pacman_renderer_phase("ready");
+                }
+            },
+        );
+        cx.spawn(async move |cx| {
+            let main_window = opening.await.unwrap_or_else(|error| {
+                report_startup_failure(
+                    &format!("failed to open the Markion main window: {error:#}"),
+                    log_dir.as_deref(),
+                )
+            });
+            #[cfg(target_os = "linux")]
+            renderer_fallback::record_pacman_renderer_phase("ready");
 
-        let startup_intent = startup_intent.clone();
-        let main_window = window;
-        window
-            .update(cx, |app, window, cx| {
+            if let Err(error) = main_window.update(cx, |app, window, cx| {
                 install_window_close_guard(window, cx.entity(), cx);
                 app.install_layout_persistence(window, cx);
                 if startup_batch.is_empty() {
@@ -798,9 +768,14 @@ fn run_application(
                 app.arm_update_checks(window, cx);
                 // File-tree scanning starts when a workspace or document opens.
                 cx.activate(true);
-            })
-            .expect("failed to initialize the Markion main window");
-        STARTUP_COMPLETE.store(true, Ordering::Release);
-        cx.activate(true);
+            }) {
+                report_startup_failure(
+                    &format!("failed to initialize the Markion main window: {error:#}"),
+                    log_dir.as_deref(),
+                );
+            }
+            STARTUP_COMPLETE.store(true, Ordering::Release);
+        })
+        .detach();
     });
 }

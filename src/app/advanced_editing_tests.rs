@@ -16,7 +16,7 @@ fn visual_table_rectangle_clear_and_undo_preserve_visible_viewport(cx: &mut Test
     });
     cx.simulate_resize(size(px(900.), px(720.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -89,7 +89,7 @@ fn assert_native_ime_pause_is_one_undo(cx: &mut TestAppContext, pause_before_upd
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
         app.update(cx, |app, cx| {
             EntityInputHandler::replace_and_mark_text_in_range(app, None, "ni", None, window, cx);
@@ -173,7 +173,7 @@ fn advanced_block_selection_copy_delete_move_and_stale_commands(cx: &mut TestApp
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -246,7 +246,7 @@ fn advanced_table_rectangle_matrix_paste_and_final_tab_are_atomic(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -327,7 +327,7 @@ fn advanced_code_fold_is_presentation_only_and_navigation_reveals_payload(cx: &m
     });
     cx.simulate_resize(size(px(960.), px(720.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -348,17 +348,23 @@ fn advanced_code_fold_is_presentation_only_and_navigation_reveals_payload(cx: &m
         (blocks, version, target)
     });
     cx.run_until_parked();
+    let toggle = cx.debug_bounds("preferences-visual-code-folding").unwrap();
     app.update(cx, |app, cx| {
         let scroll = &app.preferences_appearance_scroll;
-        scroll.set_offset(point(px(0.), -scroll.max_offset().height));
+        let y = (scroll.offset().y + scroll.bounds().center().y - toggle.center().y)
+            .clamp(-scroll.max_offset().y, px(0.));
+        scroll.set_offset(point(px(0.), y));
         cx.notify();
     });
     cx.run_until_parked();
     let toggle = cx.debug_bounds("preferences-visual-code-folding").unwrap();
-    cx.simulate_click(
-        point(toggle.right() - px(14.), toggle.center().y),
-        Modifiers::none(),
+    let button_center = point(toggle.right() - px(14.), toggle.center().y);
+    let viewport = app.read_with(cx, |app, _| app.preferences_appearance_scroll.bounds());
+    assert!(
+        viewport.contains(&button_center),
+        "toggle is outside {viewport:?}"
     );
+    cx.simulate_click(button_center, Modifiers::none());
     cx.run_until_parked();
     assert!(
         load_app_preferences(&preferences_path)
@@ -435,7 +441,7 @@ fn advanced_image_presentation_and_subtree_tab_keep_one_undo_step(cx: &mut TestA
         app
     });
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     app.update(cx, |app, cx| {

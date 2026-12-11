@@ -36,6 +36,18 @@ const RESERVED_BINDINGS: &[&str] = &[
     "ctrl-shift-alt-m",
 ];
 
+pub(super) fn shortcut_keystroke_is_valid(binding: &str) -> bool {
+    use gpui::OperatingSystem;
+
+    let os = match std::env::consts::OS {
+        "macos" => OperatingSystem::Mac,
+        "windows" => OperatingSystem::Windows,
+        "linux" => OperatingSystem::Linux,
+        _ => OperatingSystem::Unknown,
+    };
+    gpui::Keystroke::parse_with_os(binding, os).is_ok()
+}
+
 fn bindings_equivalent(left: &str, right: &str, platform: ShortcutPlatform) -> bool {
     match (
         KeystrokeParts::parse(left, platform),
@@ -56,7 +68,7 @@ pub(super) fn sanitized_shortcut_overrides(
         .filter(|(id, binding)| {
             let known = shortcut_by_id(id).is_some();
             let parseable = KeystrokeParts::parse(binding, ShortcutPlatform::current()).is_some()
-                && gpui::Keystroke::parse(binding).is_ok();
+                && shortcut_keystroke_is_valid(binding);
             if !(known && parseable) {
                 tracing::warn!(
                     action = %id,
@@ -147,7 +159,7 @@ impl MarkionApp {
         let Some(parts) = KeystrokeParts::parse(binding, platform) else {
             return Some(ShortcutCaptureError::NotAssignable);
         };
-        if gpui::Keystroke::parse(binding).is_err() {
+        if !shortcut_keystroke_is_valid(binding) {
             return Some(ShortcutCaptureError::NotAssignable);
         }
         for reserved in RESERVED_BINDINGS {
@@ -196,7 +208,7 @@ impl MarkionApp {
             error: None,
         });
         cx.clear_key_bindings();
-        window.focus(&self.preferences_panel_focus);
+        window.focus(&self.preferences_panel_focus, cx);
         cx.notify();
     }
 
@@ -265,7 +277,7 @@ impl MarkionApp {
                         ShortcutPlatform::current(),
                     )],
                 );
-                window.focus(&self.preferences_panel_focus);
+                window.focus(&self.preferences_panel_focus, cx);
                 cx.notify();
             }
         }

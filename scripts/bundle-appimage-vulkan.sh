@@ -2,7 +2,7 @@
 # Add the software Vulkan stack built by build-lavapipe.sh to an AppImage.
 #
 # The stack lands in <AppDir>/usr/lib/markion-vulkan/, where Markion looks for
-# it (relative to usr/bin/markion) when the host Vulkan stack cannot start the
+# it (relative to usr/bin/markion) when the system graphics stack cannot start the
 # renderer. Run this before fix-appimage-permissions.sh, which normalizes the
 # permissions of the repacked image, and before the AppImage is signed.
 #

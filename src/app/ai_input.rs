@@ -328,7 +328,7 @@ mod tests {
             cx.update(|window, cx| {
                 bind(cx);
                 window.activate_window();
-                window.focus(&input.read(cx).focus);
+                window.focus(&input.read(cx).focus.clone(), cx);
             });
             cx.simulate_keystrokes("h e l l o space shift-w o r l d . 1");
             input.update(cx, |input, _| {
@@ -404,6 +404,13 @@ mod tests {
     }
 }
 pub(super) fn bind(cx: &mut App) {
+    let input_context = Rc::new(
+        gpui::KeyBindingContextPredicate::parse("AiInput").expect("valid input keybinding context"),
+    );
+    let shortcut = |keys: &str, action: Box<dyn gpui::Action>| {
+        KeyBinding::load(keys, action, Some(input_context.clone()), false, None, cx)
+            .expect("input shortcut must parse")
+    };
     cx.bind_keys([
         KeyBinding::new("backspace", InputBackspace, Some("AiInput")),
         KeyBinding::new("delete", InputDelete, Some("AiInput")),
@@ -411,17 +418,17 @@ pub(super) fn bind(cx: &mut App) {
         KeyBinding::new("right", InputRight, Some("AiInput")),
         KeyBinding::new("shift-left", InputSelectLeft, Some("AiInput")),
         KeyBinding::new("shift-right", InputSelectRight, Some("AiInput")),
-        KeyBinding::new("secondary-a", InputSelectAll, Some("AiInput")),
+        shortcut("secondary-a", Box::new(InputSelectAll)),
         KeyBinding::new("home", InputHome, Some("AiInput")),
         KeyBinding::new("end", InputEnd, Some("AiInput")),
         KeyBinding::new("up", InputUp, Some("AiInput")),
         KeyBinding::new("down", InputDown, Some("AiInput")),
-        KeyBinding::new("secondary-v", InputPaste, Some("AiInput")),
-        KeyBinding::new("secondary-c", InputCopy, Some("AiInput")),
-        KeyBinding::new("secondary-x", InputCut, Some("AiInput")),
-        KeyBinding::new("secondary-z", InputUndo, Some("AiInput")),
-        KeyBinding::new("secondary-shift-z", InputRedo, Some("AiInput")),
-        KeyBinding::new("secondary-y", InputRedo, Some("AiInput")),
+        shortcut("secondary-v", Box::new(InputPaste)),
+        shortcut("secondary-c", Box::new(InputCopy)),
+        shortcut("secondary-x", Box::new(InputCut)),
+        shortcut("secondary-z", Box::new(InputUndo)),
+        shortcut("secondary-shift-z", Box::new(InputRedo)),
+        shortcut("secondary-y", Box::new(InputRedo)),
         KeyBinding::new("enter", InputEnter, Some("AiInput")),
         KeyBinding::new("shift-enter", InputNewline, Some("AiInput")),
     ]);
@@ -694,7 +701,7 @@ impl Render for AiInput {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|s, event: &MouseDownEvent, w, cx| {
-                    w.focus(&s.focus);
+                    w.focus(&s.focus, cx);
                     s.selecting = true;
                     s.field.cursor = s.index(event.position);
                     if !event.modifiers.shift {
@@ -765,7 +772,14 @@ impl Render for AiInput {
                                     rgba(0x5588cc55),
                                 ));
                             }
-                            let _ = line.paint(origin, px(20.), window, cx);
+                            let _ = line.paint(
+                                origin,
+                                px(20.),
+                                gpui::TextAlign::Left,
+                                None,
+                                window,
+                                cx,
+                            );
                             if focus.is_focused(window) && row == caret_row {
                                 window.paint_quad(fill(
                                     Bounds::new(
@@ -848,11 +862,11 @@ impl Render for AiInput {
         macro_rules! forward {($view:expr,$($from:ty=>$to:expr),+)=>{$view$(.on_action(cx.listener(|_,_:&$from,w,cx|{w.dispatch_action(Box::new($to),cx);cx.stop_propagation();})))+};}
         let view = view
             .on_action(cx.listener(|_, _: &Indent, w, cx| {
-                w.focus_next();
+                w.focus_next(cx);
                 cx.stop_propagation();
             }))
             .on_action(cx.listener(|_, _: &Outdent, w, cx| {
-                w.focus_prev();
+                w.focus_prev(cx);
                 cx.stop_propagation();
             }));
         forward!(view,Undo=>InputUndo,Redo=>InputRedo,Paste=>InputPaste,PastePlainText=>InputPaste,Copy=>InputCopy,Cut=>InputCut,SelectAll=>InputSelectAll,Backspace=>InputBackspace,Delete=>InputDelete,Left=>InputLeft,Right=>InputRight,Up=>InputUp,Down=>InputDown,SelectLeft=>InputSelectLeft,SelectRight=>InputSelectRight,Home=>InputHome,End=>InputEnd,InsertNewline=>InputNewline,SearchPreviousOrNewline=>InputNewline)

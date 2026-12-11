@@ -1,0 +1,19 @@
+# GPUI 0.3.0 in Markion
+
+The source overrides in this directory come from the published 0.3.0 crates at upstream commit `531fd5df2f7fb9c6f8406f885c5254dfa5755ba9`. The root lockfile resolves the rest of the GPUI family from crates.io. Each local crate retains its Apache-2.0 license. The vendored manifests omit upstream example, benchmark, and integration-test targets. [GPUI release](https://github.com/zed-industries/gpui/releases/tag/v0.3.0)
+
+| Crate | Published package SHA-256 |
+| --- | --- |
+| `gpui` | `92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c` |
+| `gpui_platform_linux` | `661f1ddbc3dd778f083f4bdffc931dfc13ad02c6d4c1b6b434c4b85dbcf12f51` |
+| `gpui_platform_macos` | `c824aeadb7d718d6407c7cb61912844a89e948085419446b641af737657d3afd` |
+| `gpui_platform_windows` | `95287a8a84146797f782a341fabb59650cb433cb24c5b02711406c3a5b30b700` |
+| `gpui_renderer_wgpu` | `4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60` |
+
+- **Core** carries native HTML clipboard representations, interface zoom and IME coordinate translation, in-window prompt lifecycle, whole-list scrollbar estimates, weighted table columns, and the closing-punctuation wrap guard. Test support exposes native move requests, painted colors, and accessibility action simulation.
+- **Windows** carries CF_HTML, bounded clipboard retries with an owning window, input-driven frame requests, and native grab cursors.
+- **macOS** carries HTML on the pasteboard, restores minimized windows on activation, and exposes title-bar geometry for Compact chrome.
+- **Linux** carries HTML under X11 and Wayland, X11 composition cleanup and the patched XIM decoder, X11 backdrop blur and Deepin title-bar integration, and Wayland launch activation tokens.
+- **wgpu** carries the Linux font-style fallback for weight and synthetic italic, and honors `WGPU_BACKEND` for Markion's software-Vulkan retries and backend diagnostics.
+
+GPUI 0.3.0 provides the international Win32 key routing, DirectWrite font lookup, X11 raw handles, macOS behind-window blur, and list scroll-to-caret behavior used by Markion. When updating GPUI, compare those upstream paths and the local changes against the new published sources, then run the workspace tests and desktop checks before removing an override.

@@ -1,12 +1,9 @@
 //! Software Vulkan fallback for the Linux AppImage.
 //!
-//! GPUI's Linux renderer is Vulkan-only. The AppImage carries Mesa's lavapipe
-//! driver and a Vulkan loader in `usr/lib/markion-vulkan/` (see
-//! `scripts/build-lavapipe.sh`). The host stack is always tried first; only
-//! after it failed to start the renderer does Markion re-exec itself once with
-//! the loader pointed at the bundled driver. The dynamic linker reads
-//! `LD_LIBRARY_PATH` only at process start, hence the re-exec instead of an
-//! in-process retry.
+//! GPUI normally uses Vulkan or OpenGL. The AppImage carries Mesa's lavapipe
+//! driver and Vulkan loader in `usr/lib/markion-vulkan/`. On a retry Markion
+//! re-execs with Vulkan selected and the loader pointed at the bundled driver,
+//! because the dynamic linker reads `LD_LIBRARY_PATH` at process start.
 #![cfg_attr(not(target_os = "linux"), allow(dead_code))]
 
 use std::{
@@ -107,6 +104,7 @@ fn fallback_environment(
         library_path.push(existing);
     }
     vec![
+        ("WGPU_BACKEND", "vulkan".into()),
         ("VK_DRIVER_FILES", manifest.clone()),
         ("VK_ICD_FILENAMES", manifest),
         // Host implicit layers (overlays, Mesa's device_select) were built for
@@ -168,7 +166,7 @@ pub(super) fn prepare_startup() {
     if software_stack_active() {
         tracing::warn!(
             "rendering with the bundled software Vulkan driver (Mesa lavapipe); \
-             the host Vulkan stack could not start the renderer"
+             software rendering was selected for this process"
         );
         return;
     }
@@ -177,7 +175,7 @@ pub(super) fn prepare_startup() {
         tracing::warn!(
             ?reason,
             "{MODE_ENV}=1 is set but the bundled software Vulkan driver is unavailable; \
-             using the host Vulkan stack"
+             using the host graphics stack"
         );
     }
 }
@@ -252,6 +250,7 @@ mod tests {
                 .map(|(_, value)| value.to_str().unwrap().to_string())
         };
         let manifest = "/tmp/.mount_x/usr/lib/markion-vulkan/lvp_icd.x86_64.json";
+        assert_eq!(get("WGPU_BACKEND").as_deref(), Some("vulkan"));
         assert_eq!(get("VK_DRIVER_FILES").as_deref(), Some(manifest));
         assert_eq!(get("VK_ICD_FILENAMES").as_deref(), Some(manifest));
         assert_eq!(

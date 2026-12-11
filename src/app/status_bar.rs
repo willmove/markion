@@ -279,7 +279,9 @@ impl MarkionApp {
     pub(super) fn arm_git_branch_poll(&mut self, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             loop {
-                Timer::after(GIT_BRANCH_REFRESH_INTERVAL).await;
+                cx.background_executor()
+                    .timer(GIT_BRANCH_REFRESH_INTERVAL)
+                    .await;
                 if this
                     .update(cx, |app, cx| app.refresh_git_branch_context(cx))
                     .is_err()

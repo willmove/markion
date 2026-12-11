@@ -3,9 +3,9 @@
 # lavapipe driver (statically linked against LLVM so it carries no libLLVM
 # dependency) plus the Khronos Vulkan loader.
 #
-# Markion's AppImage only activates this stack when the host Vulkan stack
-# cannot initialize GPUI's renderer (no GPU, no Vulkan driver installed, VMs);
-# see src/app/renderer_fallback.rs. Hosts with working Vulkan never load it.
+# Markion's AppImage uses this stack when the system graphics configuration
+# cannot initialize GPUI's renderer or the user forces software Vulkan.
+# See src/app/renderer_fallback.rs.
 #
 # Usage: build-lavapipe.sh <output-dir>
 #

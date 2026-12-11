@@ -136,7 +136,7 @@ fn visual_focus_mode_follows_selection_tabs_and_views_without_mutation(cx: &mut 
             assert!(!tab.document.is_dirty());
             assert_eq!(tab.undo_stack.len(), undo_len);
             assert_eq!(tab.redo_stack.len(), redo_len);
-            assert_eq!(tab.shared_document_text().as_ptr(), text.as_ptr());
+            tab.assert_cached_document_text(&text);
             assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
             assert!(Arc::ptr_eq(
                 &previews,
@@ -160,7 +160,7 @@ fn visual_focus_mode_follows_pointer_and_keyboard_in_window(cx: &mut TestAppCont
     });
     cx.simulate_resize(size(px(640.), px(480.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();

@@ -153,7 +153,9 @@ impl MarkionApp {
         self.layout_persist_generation = self.layout_persist_generation.wrapping_add(1);
         let generation = self.layout_persist_generation;
         cx.spawn(async move |this, cx| {
-            Timer::after(LAYOUT_PERSIST_DEBOUNCE).await;
+            cx.background_executor()
+                .timer(LAYOUT_PERSIST_DEBOUNCE)
+                .await;
             let _ = this.update(cx, |app, _| {
                 if app.layout_persist_generation != generation {
                     return;

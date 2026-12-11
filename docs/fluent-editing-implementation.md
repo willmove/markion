@@ -105,7 +105,7 @@ pwsh -NoProfile -File scripts/Invoke-FluentEditingSmoke.ps1 -SkipBuild
 CF_HTML codec 可独立复现，无需启动 GPUI：
 
 ```powershell
-rustc --edition=2024 --test vendor/zed/crates/gpui/src/platform/windows/clipboard_html.rs -o target/tmp/fluent-clipboard-tests.exe
+rustc --edition=2024 --test vendor/gpui/crates/gpui_platform_windows/src/clipboard_html.rs -o target/tmp/fluent-clipboard-tests.exe
 & './target/tmp/fluent-clipboard-tests.exe'
 ```
 

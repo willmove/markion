@@ -25,7 +25,7 @@ fn heading_line_count(text: &str) -> usize {
 
 fn focus_and_park(app: &gpui::Entity<MarkionApp>, cx: &mut gpui::VisualTestContext) {
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();

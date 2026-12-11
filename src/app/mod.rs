@@ -14,17 +14,17 @@ use std::{
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Application, Bounds, ClickEvent, ClipboardEntry, ClipboardItem, Context,
-    CursorStyle, DefiniteLength, DispatchPhase, Div, DragMoveEvent, Element, ElementId,
-    ElementInputHandler, Empty, Entity, EntityInputHandler, ExternalPaths, FocusHandle, Focusable,
-    Font, FontFallbacks, FontFeatures, FontStyle, FontWeight, GlobalElementId, HighlightStyle,
-    Hitbox, HitboxBehavior, Hsla, ImageFormat, ImageSource, KeyBinding, KeyDownEvent, LayoutId,
-    ListAlignment, ListState, Menu, MenuItem, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, PaintQuad, PathPromptOptions, Pixels, Point, PromptButton, PromptLevel,
-    RenderImage, Rgba, ScrollHandle, SharedString, Size, Stateful, StrikethroughStyle, Style,
-    StyledText, Subscription, TextLayout, TextRun, Timer, TitlebarOptions, UTF16Selection,
-    UnderlineStyle, Window, WindowAppearance, WindowBounds, WindowOptions, WrappedLine, actions,
-    anchored, canvas, div, fill, font, img, list, point, px, rgb, rgba, size,
+    AnyElement, App, Bounds, ClickEvent, ClipboardEntry, ClipboardItem, Context, CursorStyle,
+    DefiniteLength, DispatchPhase, Div, DragMoveEvent, Element, ElementId, ElementInputHandler,
+    Empty, Entity, EntityInputHandler, ExternalPaths, FocusHandle, Focusable, Font, FontFallbacks,
+    FontFeatures, FontStyle, FontWeight, GlobalElementId, HighlightStyle, Hitbox, HitboxBehavior,
+    Hsla, ImageFormat, ImageSource, KeyBinding, KeyDownEvent, LayoutId, ListAlignment, ListState,
+    Menu, MenuItem, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad,
+    PathPromptOptions, Pixels, Point, PromptButton, PromptLevel, RenderImage, Rgba, ScrollHandle,
+    SharedString, Size, Stateful, StrikethroughStyle, Style, StyledText, Subscription, TextLayout,
+    TextRun, TitlebarOptions, UTF16Selection, UnderlineStyle, Window, WindowAppearance,
+    WindowBounds, WindowOptions, WrappedLine, actions, anchored, canvas, div, fill, font, img,
+    list, point, px, rgb, rgba, size,
 };
 #[cfg(test)]
 use markion::OrganizeCandidate;
@@ -384,7 +384,7 @@ impl MenuShortcut {
         if let Some(binding) = overrides.get(self.id).filter(|binding| {
             markion::keystroke::KeystrokeParts::parse(binding, ShortcutPlatform::current())
                 .is_some()
-                && gpui::Keystroke::parse(binding).is_ok()
+                && shortcuts::shortcut_keystroke_is_valid(binding)
         }) {
             return Some(binding.as_str());
         }

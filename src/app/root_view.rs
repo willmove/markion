@@ -292,9 +292,9 @@ impl Render for MarkionApp {
         let docked_ai_width = self.docked_ai_width(viewport.width);
         let workspace_width = viewport.width - docked_ai_width.unwrap_or(px(0.));
         let sidebar_layout = self.sidebar_layout(workspace_width);
-        self.sidebar_overlay = self.sidebar_overlay.filter(|&pane| {
-            self.sidebar_requested(pane) && sidebar_layout.width(pane).is_none()
-        });
+        self.sidebar_overlay = self
+            .sidebar_overlay
+            .filter(|&pane| self.sidebar_requested(pane) && sidebar_layout.width(pane).is_none());
         let files_displayed = self.files_panel_visible()
             && (sidebar_layout.left.is_some() || self.sidebar_overlay == Some(SidebarPane::Left));
         if !files_displayed && self.file_tree_query_focused {
@@ -360,6 +360,7 @@ impl Render for MarkionApp {
             .rounded_br(csd_radii.bottom_right)
             .when(csd_decorated, |inner| {
                 inner.shadow(vec![gpui::BoxShadow {
+                    inset: false,
                     color: gpui::black().opacity(0.28),
                     offset: point(px(0.), px(2.)),
                     blur_radius: px(8.),
@@ -544,10 +545,11 @@ impl Render for MarkionApp {
                         })
                         .children(MENU_BAR_CATEGORIES.into_iter().map(|(menu, msg)| {
                             menu_title_button(
+                                ElementId::named_usize("standard-menu-title", menu.index()),
                                 self.tr(msg),
                                 self.active_menu == Some(menu),
                                 palette,
-                                cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+                                cx.listener(move |app, _: &(), _, cx| {
                                     app.toggle_menu(menu, cx);
                                 }),
                                 cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
@@ -634,7 +636,7 @@ impl Render for MarkionApp {
                             // Sized by the draggable split ratio instead of a flat
                             // flex_1, so dragging the divider actually resizes it.
                             .flex_basis(DefiniteLength::Fraction(editor_width))
-                            .flex_shrink()
+                            .flex_shrink(1.)
                             .min_w_0()
                             .min_h_0()
                             .p(px(PANE_OUTER_PADDING))
@@ -685,7 +687,7 @@ impl Render for MarkionApp {
                                             .overflow_y_scroll()
                                             .scrollbar_width(px(PANE_SCROLLBAR_RESERVED_WIDTH))
                                             .track_scroll(&editor_scroll)
-                                            .on_scroll_wheel(cx.listener(|app, _, _, _| {
+                                            .on_scroll(cx.listener(|app, _, _, _| {
                                                 app.mark_sync_scroll_driver(
                                                     PaneScrollTarget::Editor,
                                                 );
@@ -751,7 +753,7 @@ impl Render for MarkionApp {
                         div()
                             // Remaining fraction goes to the preview pane.
                             .flex_basis(DefiniteLength::Fraction(preview_width))
-                            .flex_shrink()
+                            .flex_shrink(1.)
                             .min_w_0()
                             .min_h_0()
                             .p(px(PANE_OUTER_PADDING))
@@ -955,6 +957,7 @@ impl Render for MarkionApp {
                 main_menu,
                 compact_menu_viewport,
                 self.language,
+                view_mode,
                 &self.menu_dropdown_offsets,
                 self.heading_menu_max_level,
                 &self.shortcut_overrides,
@@ -1853,12 +1856,10 @@ fn emoji_completer_palette_view(
         .offset(point(px(8.), px(8.)))
         .child(
             completion_palette_panel(app, "emoji-completer-palette")
-                .on_scroll_wheel(cx.listener(|app, event: &gpui::ScrollWheelEvent, _, cx| {
+                .on_scroll(cx.listener(|app, event: &gpui::ScrollEvent, _, cx| {
                     let delta = event.delta.pixel_delta(px(16.)).y;
                     if delta != px(0.) {
-                        for _ in 0..EMOJI_PALETTE_LIMIT {
-                            app.move_emoji_selection(delta < px(0.), cx);
-                        }
+                        app.page_emoji_selection(delta < px(0.), cx);
                         cx.stop_propagation();
                     }
                 }))
@@ -1907,9 +1908,8 @@ fn emoji_completer_palette_view(
                                         .w(px(36.))
                                         .text_size(px(18.))
                                         .child(glyph)
-                                        .on_hover(cx.listener(move |app, hovered: &bool, _, cx| {
-                                            if *hovered
-                                                && let Some(state) = &mut app.emoji_completer
+                                        .on_mouse_move(cx.listener(move |app, _, _, cx| {
+                                            if let Some(state) = &mut app.emoji_completer
                                                 && state.query == hover_query
                                                 && state.selected != index
                                             {
@@ -2453,7 +2453,7 @@ fn token_editor_value(
                     MouseButton::Left,
                     cx.listener(move |app, event: &MouseDownEvent, window, cx| {
                         cx.stop_propagation();
-                        window.focus(&app.focus_handle);
+                        window.focus(&app.focus_handle, cx);
                         app.overlay_text_drag =
                             (event.click_count < 2).then_some(OverlayTextDrag::Token);
                         let offset = preview_index_for_position(&click_layout, event.position);
@@ -2536,7 +2536,7 @@ fn overlay_caret_value(
                             rgba(0x2563eb30),
                         ));
                     }
-                    let _ = line.paint(origin, height, window, cx);
+                    let _ = line.paint(origin, height, gpui::TextAlign::Left, None, window, cx);
                     if active && cursor == anchor {
                         window.paint_quad(fill(
                             Bounds::new(
@@ -2582,7 +2582,7 @@ fn overlay_caret_value(
                     line.closest_index_for_x(event.position.x - *origin_x)
                 });
             app_entity.update(cx, |app, cx| {
-                window.focus(&app.focus_handle);
+                window.focus(&app.focus_handle, cx);
                 app.overlay_text_drag = (event.click_count < 2).then_some(drag);
                 app.place_link_editor_caret(
                     field,
@@ -2891,7 +2891,7 @@ pub(super) fn visual_edit_surface_view(
         .relative()
         .flex_1()
         .min_h_0()
-        .on_scroll_wheel(cx.listener(|app, event: &gpui::ScrollWheelEvent, _, cx| {
+        .on_scroll(cx.listener(|app, event: &gpui::ScrollEvent, _, cx| {
             app.handle_visual_block_menu_scroll(event, cx);
         }))
         // Resolve pending grip clicks in Bubble phase (not Capture with
@@ -3506,7 +3506,7 @@ pub(super) fn search_field_view(
                 }
             };
             app_entity.update(cx, |app, cx| {
-                window.focus(&app.focus_handle);
+                window.focus(&app.focus_handle, cx);
                 app.search_visible = !matches!(
                     field_kind,
                     SearchField::Git(_) | SearchField::GitSetup(_) | SearchField::GitCommit
@@ -4100,9 +4100,9 @@ fn file_tree_entry_row(
                 return;
             }
             let focus_handle = left_app_entity.read(cx).focus_handle.clone();
-            window.focus(&focus_handle);
+            window.focus(&focus_handle, cx);
             let click_path = click_path.clone();
-            let force_new_tab = event.modifiers.secondary();
+            let force_new_tab = event.modifiers.secondary(cx);
             left_app_entity.update(cx, |app, cx| {
                 app.handle_file_tree_row_left_up(click_path, entry_kind, force_new_tab, window, cx);
             });
@@ -4111,7 +4111,7 @@ fn file_tree_entry_row(
             move |event, window, cx| {
                 cx.stop_propagation();
                 let focus_handle = right_app_entity.read(cx).focus_handle.clone();
-                window.focus(&focus_handle);
+                window.focus(&focus_handle, cx);
                 right_app_entity.update(cx, |app, cx| {
                     app.show_file_tree_context_menu(context_target.clone(), event.position, cx);
                 });
@@ -4563,7 +4563,7 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
                                     cx.stop_propagation();
                                     let focus_handle =
                                         disclosure_app_entity.read(cx).focus_handle.clone();
-                                    window.focus(&focus_handle);
+                                    window.focus(&focus_handle, cx);
                                     disclosure_app_entity.update(cx, |app, cx| {
                                         app.toggle_outline_section(key.clone(), cx);
                                     });
@@ -4605,7 +4605,7 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
                                     .on_mouse_up(MouseButton::Left, move |_, window, cx| {
                                         let focus_handle =
                                             label_app_entity.read(cx).focus_handle.clone();
-                                        window.focus(&focus_handle);
+                                        window.focus(&focus_handle, cx);
                                         label_app_entity.update(cx, |app, cx| {
                                             app.navigate_to_outline_heading(offset, cx);
                                         });
@@ -4976,9 +4976,7 @@ pub(super) fn sidebar_resize_handle_view(
                     if event.click_count() >= 2 {
                         match target {
                             SidebarPane::Left => app.sidebar_width = DEFAULT_SIDEBAR_WIDTH,
-                            SidebarPane::RightOutline => {
-                                app.outline_width = DEFAULT_SIDEBAR_WIDTH
-                            }
+                            SidebarPane::RightOutline => app.outline_width = DEFAULT_SIDEBAR_WIDTH,
                         }
                         app.schedule_persist_layout(cx);
                         cx.notify();
@@ -5286,12 +5284,13 @@ pub(super) fn preview_context_menu_view(app: &MarkionApp, cx: &mut Context<Marki
 }
 
 pub(super) fn menu_title_button(
+    id: ElementId,
     label: &'static str,
     active: bool,
     palette: ThemePalette,
-    click_listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+    activate: impl Fn(&(), &mut Window, &mut App) + 'static,
     hover_listener: impl Fn(&MouseMoveEvent, &mut Window, &mut App) + 'static,
-) -> Div {
+) -> Stateful<Div> {
     let background = if active {
         palette.active_bg
     } else {
@@ -5308,7 +5307,13 @@ pub(super) fn menu_title_button(
         palette.surface_bg
     };
 
+    let activate = Rc::new(activate);
+    let pointer_activate = activate.clone();
     div()
+        .id(id)
+        .role(gpui::Role::Button)
+        .aria_label(label)
+        .aria_expanded(active)
         .px_2()
         .py_1()
         .rounded_md()
@@ -5317,7 +5322,28 @@ pub(super) fn menu_title_button(
         .text_color(foreground)
         .cursor_pointer()
         .hover(move |style| style.bg(hover_bg))
-        .on_mouse_up(MouseButton::Left, click_listener)
+        .on_mouse_up(MouseButton::Left, move |_, window, cx| {
+            pointer_activate(&(), window, cx);
+        })
+        .on_a11y_action(gpui::AccessibleAction::Expand, {
+            let activate = activate.clone();
+            move |_, window, cx| {
+                if !active {
+                    activate(&(), window, cx);
+                }
+            }
+        })
+        .on_a11y_action(gpui::AccessibleAction::Collapse, {
+            let activate = activate.clone();
+            move |_, window, cx| {
+                if active {
+                    activate(&(), window, cx);
+                }
+            }
+        })
+        .on_a11y_action(gpui::AccessibleAction::Click, move |_, window, cx| {
+            activate(&(), window, cx);
+        })
         .on_mouse_move(hover_listener)
         .child(label)
 }
@@ -5498,6 +5524,29 @@ fn compact_menu_categories(
                 app.hover_menu(category, cx);
             }),
         )
+        .id(ElementId::named_usize(
+            "compact-menu-category",
+            category.index(),
+        ))
+        .role(gpui::Role::MenuItem)
+        .aria_label(app.tr(msg))
+        .aria_expanded(app.active_menu == Some(category))
+        .on_a11y_action(gpui::AccessibleAction::Expand, {
+            let listener = cx.listener(move |app, _, _, cx| app.hover_menu(category, cx));
+            move |_, window, cx| listener(&(), window, cx)
+        })
+        .on_a11y_action(gpui::AccessibleAction::Collapse, {
+            let listener = cx.listener(move |app, _, _, cx| {
+                if app.active_menu == Some(category) {
+                    app.hover_menu(AppMenu::All, cx);
+                }
+            });
+            move |_, window, cx| listener(&(), window, cx)
+        })
+        .on_a11y_action(gpui::AccessibleAction::Click, {
+            let listener = cx.listener(move |app, _, _, cx| app.hover_menu(category, cx));
+            move |_, window, cx| listener(&(), window, cx)
+        })
         .when(app.active_menu == Some(category), |row| {
             row.bg(palette.active_bg)
         })
@@ -5528,6 +5577,7 @@ pub(super) fn active_menu_dropdown(
     menu: Option<AppMenu>,
     compact_viewport: Option<Size<Pixels>>,
     language: Language,
+    view_mode: ViewMode,
     menu_offsets: &[f32; 7],
     heading_menu_max_level: u8,
     shortcut_overrides: &BTreeMap<String, String>,
@@ -5584,6 +5634,40 @@ pub(super) fn active_menu_dropdown(
         ($msg:expr, $method:ident, $action:expr) => {
             action_item!(@build $msg, $method, $action, None)
         };
+    }
+    macro_rules! mode_item {
+        ($msg:expr, $method:ident, $action:expr, $shortcut:expr, $active:expr) => {{
+            let activate =
+                move |app: &mut MarkionApp, window: &mut Window, cx: &mut Context<MarkionApp>| {
+                    if compact && app.dismiss_application_menu() {
+                        cx.notify();
+                    }
+                    app.$method(&$action, window, cx);
+                };
+            menu_action_button(
+                t(language, $msg),
+                Some($shortcut.effective_label(shortcut_overrides, shortcut_platform)),
+                palette,
+                cx.listener(move |app, _: &MouseUpEvent, window, cx| activate(app, window, cx)),
+            )
+            .id(stringify!($method))
+            .aria_label(t(language, $msg))
+            .when_some($active, |row, active| {
+                row.role(gpui::Role::MenuItemRadio).aria_toggled(if active {
+                    gpui::Toggled::True
+                } else {
+                    gpui::Toggled::False
+                })
+            })
+            .when($active.is_none(), |row| {
+                row.role(gpui::Role::MenuItem)
+                    .aria_description(t(language, view_mode_status_message(view_mode)))
+            })
+            .on_a11y_action(gpui::AccessibleAction::Click, {
+                let listener = cx.listener(move |app, _, window, cx| activate(app, window, cx));
+                move |_, window, cx| listener(&(), window, cx)
+            })
+        }};
     }
     // File-menu rows close the nested flyouts when hovered so only one nested
     // surface stays open (each parent row opens its own).
@@ -5814,6 +5898,8 @@ pub(super) fn active_menu_dropdown(
                 menu_shortcuts::CYCLE_THEME
             )),
         AppMenu::View => panel
+            .role(gpui::Role::Menu)
+            .aria_label(t(language, Msg::MenuView))
             .child(menu_action_button(
                 markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
                 Some(
@@ -5823,29 +5909,33 @@ pub(super) fn active_menu_dropdown(
                 palette,
                 cx.listener(|a, _, w, cx| a.toggle_ai_panel(&ToggleAiPanel, w, cx)),
             ))
-            .child(action_item!(
+            .child(mode_item!(
                 Msg::ItemToggleView,
                 toggle_view_mode,
                 ToggleViewMode,
-                menu_shortcuts::TOGGLE_VIEW_MODE
+                menu_shortcuts::TOGGLE_VIEW_MODE,
+                None::<bool>
             ))
-            .child(action_item!(
+            .child(mode_item!(
                 Msg::ItemSourceSplitPreview,
                 toggle_source_split_mode,
                 ToggleSourceSplitMode,
-                menu_shortcuts::SOURCE_SPLIT_MODE
+                menu_shortcuts::SOURCE_SPLIT_MODE,
+                Some(matches!(view_mode, ViewMode::Edit | ViewMode::Split))
             ))
-            .child(action_item!(
+            .child(mode_item!(
                 Msg::ItemVisualEditMode,
                 set_visual_edit_mode,
                 SetVisualEditMode,
-                menu_shortcuts::SET_VISUAL_EDIT_MODE
+                menu_shortcuts::SET_VISUAL_EDIT_MODE,
+                Some(view_mode == ViewMode::VisualEdit)
             ))
-            .child(action_item!(
+            .child(mode_item!(
                 Msg::ItemReadMode,
                 set_read_mode,
                 SetReadMode,
-                menu_shortcuts::SET_READ_MODE
+                menu_shortcuts::SET_READ_MODE,
+                Some(view_mode == ViewMode::Read)
             ))
             .child(menu_separator(palette))
             .child(action_item!(
@@ -6775,11 +6865,8 @@ pub(super) fn preferences_panel_view(
                 }))
                 .w_full()
                 .max_w(px(panel_width))
-                .max_h(panel_height)
-                .when(
-                    matches!(active_tab, PreferencesTab::Ai | PreferencesTab::Shortcuts),
-                    |panel| panel.h(panel_height).overflow_hidden(),
-                )
+                .h(panel_height)
+                .overflow_hidden()
                 .py_4()
                 .bg(palette.panel_bg)
                 .border_1()

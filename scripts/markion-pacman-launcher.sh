@@ -14,7 +14,7 @@ unset MARKION_PACMAN_RENDERER_STATE
 run_software() {
   printf '%s\n' 'Markion: starting on system Lavapipe (software Vulkan)' >&2
   exec env -u VK_INSTANCE_LAYERS -u VK_LOADER_LAYERS_ENABLE -u VK_LOADER_LAYERS_ALLOW \
-    MARKION_SOFTWARE_VULKAN=0 VK_DRIVER_FILES="$manifest" VK_ICD_FILENAMES="$manifest" \
+    MARKION_SOFTWARE_VULKAN=0 WGPU_BACKEND=vulkan VK_DRIVER_FILES="$manifest" VK_ICD_FILENAMES="$manifest" \
     VK_LOADER_LAYERS_DISABLE='~implicit~' NODEVICE_SELECT=1 "$binary" "$@"
 }
 
@@ -25,7 +25,7 @@ case "${mode,,}" in
     if [[ -r "$manifest" ]]; then
       run_software "$@"
     fi
-    printf '%s\n' 'Markion: Lavapipe is unavailable; checking the system Vulkan configuration' >&2
+    printf '%s\n' 'Markion: Lavapipe is unavailable; checking the system graphics configuration' >&2
     ;;
 esac
 

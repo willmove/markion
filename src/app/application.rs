@@ -728,8 +728,8 @@ impl MarkionApp {
     }
 
     /// Cached `SharedString` copy of the active tab's document text for the
-    /// current version. Cloning the returned value is an `Arc` bump, not a
-    /// text copy.
+    /// current version. GPUI stores short strings inline and shares longer
+    /// strings across clones.
     pub(super) fn shared_document_text(&self) -> SharedString {
         self.active_tab().shared_document_text()
     }
@@ -1499,7 +1499,7 @@ impl MarkionApp {
     pub(super) fn arm_external_file_poll(&mut self, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             loop {
-                Timer::after(Duration::from_secs(2)).await;
+                cx.background_executor().timer(Duration::from_secs(2)).await;
                 if this
                     .update(cx, |app, cx| app.check_external_changes(cx))
                     .is_err()
@@ -1708,7 +1708,9 @@ impl MarkionApp {
                         }
                     });
                     loop {
-                        Timer::after(FILE_TREE_POLL_INTERVAL).await;
+                        cx.background_executor()
+                            .timer(FILE_TREE_POLL_INTERVAL)
+                            .await;
                         let still_current = this
                             .update(cx, |app, cx| {
                                 if app.file_tree_watch_generation != generation {
@@ -1726,7 +1728,9 @@ impl MarkionApp {
                 }
             };
             loop {
-                Timer::after(FILE_TREE_WATCH_DEBOUNCE).await;
+                cx.background_executor()
+                    .timer(FILE_TREE_WATCH_DEBOUNCE)
+                    .await;
                 let still_current = this
                     .update(cx, |app, _| app.file_tree_watch_generation == generation)
                     .unwrap_or(false);
@@ -2024,7 +2028,7 @@ impl MarkionApp {
         let active_index = self.active_tab;
         let generation = self.active_tab().preview_debounce_generation;
         cx.spawn(async move |this, cx| {
-            Timer::after(PREVIEW_DEBOUNCE).await;
+            cx.background_executor().timer(PREVIEW_DEBOUNCE).await;
             let _ = this.update(cx, |app, cx| {
                 let Some(tab) = app.tabs.get(active_index) else {
                     return;
@@ -2056,7 +2060,7 @@ impl MarkionApp {
         let generation = tab.autosave_generation;
 
         cx.spawn(async move |this, cx| {
-            Timer::after(delay).await;
+            cx.background_executor().timer(delay).await;
             let _ = this.update(cx, |app, cx| {
                 app.run_due_autosave(recovery_id, generation, recovery_dir, cx);
             });
@@ -2067,8 +2071,8 @@ impl MarkionApp {
     /// Fires one due autosave: validates the tab, captures the snapshot, and
     /// hands the disk work (recovery snapshot + destination save) to the
     /// background executor, so a stalled write can no longer freeze the UI
-    /// mid-typing. Split from the timer so tests can drive it directly —
-    /// `gpui::Timer` is real-time and outside the test executor's clock.
+    /// mid-typing. Kept separate from scheduling so tests can exercise the
+    /// generation and tab-identity checks directly.
     pub(super) fn run_due_autosave(
         &mut self,
         recovery_id: u64,

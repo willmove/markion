@@ -132,7 +132,7 @@ generate-desktop-entry = true
 [deb]
 # The AppImage builder uses the same desktop-entry template as DEB.
 desktop-template = "scripts/markion.desktop.hbs"
-# gpui's Linux runtime deps (Wayland/X11/Vulkan/xkbcommon/fontconfig/alsa).
+# Linux desktop runtime dependencies and Vulkan loader for the software fallback.
 # Listed so `apt install ./markion_*.deb` pulls them in automatically.
 depends = [
     "libwayland-client0",

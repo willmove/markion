@@ -99,7 +99,7 @@ fn overlay_scrollbars_hide_at_rest_reveal_on_hover_and_expand_on_track_hover(
     });
     cx.simulate_resize(size(px(1000.), px(360.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();
@@ -304,7 +304,7 @@ fn overlay_scrollbar_hides_when_modal_occludes_hovered_pane(cx: &mut TestAppCont
     });
     cx.simulate_resize(size(px(900.), px(420.)));
     cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle);
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
         window.activate_window();
     });
     cx.run_until_parked();

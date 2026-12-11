@@ -1,4 +1,4 @@
-use std::{any::type_name, collections::HashMap, sync::OnceLock, time::Duration};
+use std::{collections::HashMap, sync::OnceLock, time::Duration};
 
 use anyhow::{Context as _, Result, anyhow};
 use gpui::{
@@ -49,10 +49,6 @@ impl MarkionHttpClient {
 }
 
 impl HttpClient for MarkionHttpClient {
-    fn type_name(&self) -> &'static str {
-        type_name::<Self>()
-    }
-
     fn user_agent(&self) -> Option<&http::HeaderValue> {
         Some(&self.user_agent)
     }

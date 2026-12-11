@@ -21,10 +21,12 @@ if [[ "${VK_DRIVER_FILES:-}" == "$MARKION_TEST_MANIFEST" ]]; then
   [[ "${VK_LOADER_LAYERS_DISABLE:-}" == '~implicit~' && "${NODEVICE_SELECT:-}" == 1 ]] || exit 22
   [[ ! -v VK_INSTANCE_LAYERS && ! -v VK_LOADER_LAYERS_ENABLE && ! -v VK_LOADER_LAYERS_ALLOW ]] || exit 23
   [[ ! -v MARKION_PACMAN_RENDERER_STATE ]] || exit 24
+  [[ "${WGPU_BACKEND:-}" == vulkan ]] || exit 26
   exit "$MARKION_TEST_SOFTWARE_EXIT"
 fi
 printf 'system\n' >>"$MARKION_TEST_TRACE"
 [[ "${VK_DRIVER_FILES:-}" == /host-driver.json ]] || exit 25
+[[ "${WGPU_BACKEND:-}" == gl ]] || exit 27
 if [[ -n "${MARKION_PACMAN_RENDERER_STATE:-}" ]]; then
   printf '%s' "$MARKION_TEST_PHASE" >"$MARKION_PACMAN_RENDERER_STATE"
 fi
@@ -41,7 +43,7 @@ run_case() {
   : >"$MARKION_TEST_TRACE"
   env MARKION_SOFTWARE_VULKAN="$mode" MARKION_TEST_PHASE="$phase" \
     MARKION_TEST_SYSTEM_EXIT="$system_exit" MARKION_TEST_SOFTWARE_EXIT="$software_exit" \
-    VK_DRIVER_FILES=/host-driver.json VK_INSTANCE_LAYERS=host-layer \
+    WGPU_BACKEND=gl VK_DRIVER_FILES=/host-driver.json VK_INSTANCE_LAYERS=host-layer \
     VK_LOADER_LAYERS_ENABLE=host-layer VK_LOADER_LAYERS_ALLOW=host-layer \
     "$fixture/bin/markion" -- 'sample document 中文.md' >"$fixture/output" 2>&1 || status=$?
   if [[ "$status" != "$expected_status" || "$(<"$MARKION_TEST_TRACE")" != "$expected_trace" ]]; then

@@ -107,6 +107,8 @@ Aspectos destacados de la última versión publicada (**v0.7.4**):
 
 ## Compilar y contribuir
 
+El código fuente de Markion usa GPUI 0.3.0 y `gpui_platform` del proyecto independiente GPUI. [GPUI](https://gpui.rs) · [zed-industries/gpui](https://github.com/zed-industries/gpui)
+
 Con Rust stable y las herramientas nativas de tu plataforma ([configuración CI](.github/workflows/release.yml)), ejecuta desde la raíz del repositorio:
 
 ```powershell

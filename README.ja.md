@@ -107,6 +107,8 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 
 ## ビルドと貢献
 
+Markion のソースコードは、独立した GPUI プロジェクトが公開する GPUI 0.3.0 と `gpui_platform` を使います。 [GPUI](https://gpui.rs) · [zed-industries/gpui](https://github.com/zed-industries/gpui)
+
 Rust stableと各環境のネイティブビルドツールを用意し（[CIの設定](.github/workflows/release.yml)）、リポジトリーのルートで実行：
 
 ```powershell

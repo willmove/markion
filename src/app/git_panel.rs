@@ -306,7 +306,7 @@ impl MarkionApp {
         self.search_visible = false;
         self.search_focus = Some(SearchField::Git(0));
         self.search_control_focus = None;
-        window.focus(&self.focus_handle);
+        window.focus(&self.focus_handle, cx);
         cx.notify();
     }
 
@@ -469,7 +469,9 @@ impl MarkionApp {
         self.refresh_git_details(cx);
         cx.spawn(async move |this, cx| {
             loop {
-                Timer::after(git_refresh::GIT_FALLBACK_TICK).await;
+                cx.background_executor()
+                    .timer(git_refresh::GIT_FALLBACK_TICK)
+                    .await;
                 if this
                     .update(cx, |app, cx| app.git_fallback_refresh_tick(cx))
                     .is_err()
@@ -1420,7 +1422,7 @@ pub(super) fn button(
         .on_click(cx.listener(move |app, _: &ClickEvent, window, cx| {
             cx.stop_propagation();
             if enabled {
-                window.focus(&app.focus_handle);
+                window.focus(&app.focus_handle, cx);
                 click(app, window, cx);
             }
         }))
@@ -1428,15 +1430,15 @@ pub(super) fn button(
             if enabled && event.keystroke.key == "tab" {
                 cx.stop_propagation();
                 if event.keystroke.modifiers.shift {
-                    window.focus_prev();
+                    window.focus_prev(cx);
                 } else {
-                    window.focus_next();
+                    window.focus_next(cx);
                 }
                 return;
             }
             if enabled && matches!(event.keystroke.key.as_str(), "enter" | "space") {
                 cx.stop_propagation();
-                window.focus(&app.focus_handle);
+                window.focus(&app.focus_handle, cx);
                 action(app, window, cx);
             }
         }))
@@ -4019,7 +4021,7 @@ pub(super) fn inspection_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) ->
                                 app.git_ui.inspection_pending = None;
                                 app.git_ui.inspection_generation =
                                     app.git_ui.inspection_generation.wrapping_add(1);
-                                window.focus(&app.focus_handle);
+                                window.focus(&app.focus_handle, cx);
                                 cx.notify();
                             },
                         )),
