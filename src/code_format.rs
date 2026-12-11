@@ -1068,6 +1068,14 @@ pub fn clamped_cursor_after_format(
 mod tests {
     use super::*;
 
+    fn external_formatter_test_options() -> CodeFormatOptions {
+        // The parallel workspace suite can delay process startup on CI runners.
+        CodeFormatOptions {
+            timeout: Duration::from_secs(30),
+            ..CodeFormatOptions::default()
+        }
+    }
+
     #[test]
     fn language_detection_maps_aliases_and_ignores_extra_info_tokens() {
         assert_eq!(CodeLanguage::from_token("json"), Some(CodeLanguage::Json));
@@ -1279,7 +1287,7 @@ mod tests {
                 Some("rust"),
                 "fn   main( ){let x=1+2;println!(\"{}\",x);}",
                 &prefs,
-                &CodeFormatOptions::default(),
+                &external_formatter_test_options(),
                 &CommandCancellation::default(),
             )
             .unwrap();
@@ -1344,7 +1352,7 @@ mod tests {
                 Some("js"),
                 "const x=1",
                 &prefs,
-                &CodeFormatOptions::default(),
+                &external_formatter_test_options(),
                 &CommandCancellation::default(),
             )
             .unwrap();
@@ -1357,7 +1365,7 @@ mod tests {
                 Some("js"),
                 "const x=1",
                 &prefs,
-                &CodeFormatOptions::default(),
+                &external_formatter_test_options(),
                 &CommandCancellation::default(),
             )
             .unwrap_err();
