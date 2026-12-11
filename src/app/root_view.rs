@@ -288,15 +288,22 @@ impl Render for MarkionApp {
             } else {
                 px(0.)
             };
-        let block_menu_max_height = px((f32::from(
-            window_controls::content_viewport_size(window).height,
-        ) - 32.0)
-            .max(120.0)
-            .min(520.0));
+        let viewport = window_controls::content_viewport_size(window);
+        let docked_ai_width = self.docked_ai_width(viewport.width);
+        let workspace_width = viewport.width - docked_ai_width.unwrap_or(px(0.));
+        let sidebar_layout = self.sidebar_layout(workspace_width);
+        self.sidebar_overlay = self.sidebar_overlay.filter(|&pane| {
+            self.sidebar_requested(pane) && sidebar_layout.width(pane).is_none()
+        });
+        let files_displayed = self.files_panel_visible()
+            && (sidebar_layout.left.is_some() || self.sidebar_overlay == Some(SidebarPane::Left));
+        if !files_displayed && self.file_tree_query_focused {
+            self.file_tree_query_focused = false;
+            self.input_marked_len = 0;
+        }
+        let block_menu_max_height = px((f32::from(viewport.height) - 32.0).max(120.0).min(520.0));
         let selection_toolbar = self.selection_toolbar_target();
-        let compact_menu_viewport = self
-            .compact_interface
-            .then(|| window_controls::content_viewport_size(window));
+        let compact_menu_viewport = self.compact_interface.then_some(viewport);
         let main_menu = self.active_menu.filter(|menu| {
             if !self.compact_interface {
                 return true;
@@ -513,7 +520,7 @@ impl Render for MarkionApp {
             .flex()
             .flex_col()
             .child(if self.compact_interface {
-                self.compact_row(csd_radii, csd_drag, csd_controls, cx)
+                self.compact_row(csd_radii, csd_drag, csd_controls, window, cx)
             } else {
                 div().h(px(28.)).child(
                     div()
@@ -557,19 +564,17 @@ impl Render for MarkionApp {
                 div()
                     .id("workspace-row")
                     .debug_selector(|| "workspace-row".to_string())
+                    .relative()
                     .flex()
-                    .when(
-                        self.ai_ui.open && f32::from(window_controls::content_viewport_size(window).width) >= 900.,
-                        |row| row.mr(px(self.ai_ui.width)),
-                    )
+                    .when_some(docked_ai_width, |row, width| row.mr(width))
                     .flex_1()
                     .min_h_0()
                     .on_mouse_down(MouseButton::Left, cx.listener(Self::close_menu))
                     // Both side panes span the complete workspace height. Divider
                     // drag coordinates are relative to this outer workspace row.
-                    .on_drag_move::<DraggedSidebarHandle>(cx.listener(Self::on_sidebar_resize_drag))
+                    .on_drag_move::<SidebarPane>(cx.listener(Self::on_sidebar_resize_drag))
                     .on_drag_move::<DraggedVisualBlock>(cx.listener(Self::on_visual_block_drag_move))
-                    .on_drop::<DraggedSidebarHandle>(cx.listener(|_, _, _, cx| {
+                    .on_drop::<SidebarPane>(cx.listener(|_, _, _, cx| {
                         cx.notify();
                     }))
                     .on_drop::<DraggedTableColumnHandle>(
@@ -578,10 +583,9 @@ impl Render for MarkionApp {
                     .on_drop::<DraggedImageResizeHandle>(
                         cx.listener(MarkionApp::on_visual_image_resize_drag_drop),
                     )
-                    .child(sidebar_view(self, cx))
-                    // Sidebar/pane divider: only when the sidebar is visible.
-                    .when(self.sidebar_visible, |d| {
-                        d.child(sidebar_resize_handle_view(palette.border, DraggedSidebarHandle::Left, cx))
+                    .when_some(sidebar_layout.left, |row, width| {
+                        row.child(sidebar_view(self, width, cx))
+                            .child(sidebar_resize_handle_view(palette.border, SidebarPane::Left, cx))
                     })
                     .child(
                         div()
@@ -604,7 +608,7 @@ impl Render for MarkionApp {
                             // redirected keystrokes stay visible.
                             .when(
                                 self.pending_name_input.is_some()
-                                    && !self.files_panel_visible(),
+                                    && !files_displayed,
                                 |column| column.child(pending_name_prompt_view(self, cx)),
                             )
                             .when(active_is_image, |column| {
@@ -877,9 +881,12 @@ impl Render for MarkionApp {
                                 )
                             }),
                     )
-                    .when(self.outline_position == OutlinePosition::Right && self.outline_visible, |row| {
-                        row.child(sidebar_resize_handle_view(palette.border, DraggedSidebarHandle::RightOutline, cx))
-                            .child(sidebar_panel_view(self, SidebarTab::Outline, true, cx))
+                    .when_some(sidebar_layout.right, |row, width| {
+                        row.child(sidebar_resize_handle_view(palette.border, SidebarPane::RightOutline, cx))
+                            .child(sidebar_panel_view(self, SidebarTab::Outline, true, width, cx))
+                    })
+                    .when_some(self.sidebar_overlay, |row, pane| {
+                        row.child(sidebar_overlay_view(self, pane, workspace_width, cx))
                     }),
             )
             .child(
@@ -910,7 +917,7 @@ impl Render for MarkionApp {
                     )
                     .child(git_panel::workspace_entry(self, cx))
                     .child(ai_panel::entry_view(self, cx))
-                    .when(!self.compact_interface, |row| row.child(self.outline_toggle_button(cx)))
+                    .when(!self.compact_interface, |row| row.child(self.outline_toggle_button(window, cx)))
                     .child(
                         div()
                             .debug_selector(|| "status-bar-context".to_string())
@@ -3645,6 +3652,7 @@ pub(super) fn pending_name_prompt_view(app: &MarkionApp, cx: &mut Context<Markio
     }
     let label = app.tr(Msg::FileTreeNamePromptLabel);
     div()
+        .debug_selector(|| "document-name-prompt".to_string())
         .mb_2()
         .min_w(px(180.))
         .max_w(px(320.))
@@ -4617,34 +4625,52 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
 /// Unified left sidebar: a tab bar switches between the Files panel and the
 /// document Outline for Left placement. Right placement always renders Files
 /// here and places Outline in its own pane after the document workspace.
-pub(super) fn sidebar_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Div {
+fn sidebar_view(app: &MarkionApp, width: Pixels, cx: &mut Context<MarkionApp>) -> Div {
     let active_tab = if app.outline_position == OutlinePosition::Right {
         SidebarTab::Files
     } else {
         app.sidebar_tab
     };
-    sidebar_panel_view(app, active_tab, false, cx)
+    sidebar_panel_view(app, active_tab, false, width, cx)
+}
+
+fn sidebar_overlay_view(
+    app: &MarkionApp,
+    pane: SidebarPane,
+    workspace_width: Pixels,
+    cx: &mut Context<MarkionApp>,
+) -> Div {
+    let width = workspace_width.max(px(0.));
+    match pane {
+        SidebarPane::Left => sidebar_view(app, width.min(px(app.sidebar_width)), cx).left_0(),
+        SidebarPane::RightOutline => sidebar_panel_view(
+            app,
+            SidebarTab::Outline,
+            true,
+            width.min(px(app.outline_width)),
+            cx,
+        )
+        .right_0(),
+    }
+    .absolute()
+    .top_0()
+    .bottom_0()
+    .overflow_hidden()
+    .occlude()
+    .bg(app.palette().panel_bg)
+    .shadow_lg()
 }
 
 fn sidebar_panel_view(
     app: &MarkionApp,
     active_tab: SidebarTab,
     right_outline: bool,
+    width: Pixels,
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let palette = app.palette();
     let item_palette = app.chrome_item_palette(palette);
     let app_entity = cx.entity();
-    let sidebar_width = if right_outline {
-        app.outline_width
-    } else {
-        app.sidebar_width
-    };
-    let visible = if right_outline {
-        app.outline_visible
-    } else {
-        app.sidebar_visible
-    };
     let detached = app.outline_position == OutlinePosition::Right;
 
     let files_active = active_tab == SidebarTab::Files;
@@ -4680,7 +4706,7 @@ fn sidebar_panel_view(
             }
             .to_string()
         })
-        .w(px(sidebar_width))
+        .w(width)
         .min_h_0()
         .flex_shrink_0()
         .p(px(SIDEBAR_COMPACT_PADDING))
@@ -4690,10 +4716,6 @@ fn sidebar_panel_view(
         .bg(app.secondary_panel_background(palette))
         .flex()
         .flex_col()
-        // NOTE: `.hidden()` must come *after* `.flex()`/`.flex_col()`. In GPUI
-        // both set the same `display` field, so a later `.flex()` would clobber
-        // an earlier `.hidden()` and the sidebar would never actually hide.
-        .when(!visible, |style| style.hidden())
         // Tab bar: Files / Outline. The active tab uses the same active-palette
         // highlight as tree rows so the two stay visually consistent.
         .when(!detached, |container| {
@@ -4775,26 +4797,19 @@ fn sidebar_panel_view(
                     })),
             )
         })
-        // Only build the active panel body when the sidebar is actually
-        // visible. The whole sidebar is `.hidden()` when collapsed, but the
-        // element tree (and, for the Outline tab, the full-document heading
-        // parse in `outline_panel_body`) was still constructed every frame.
-        // Skipping it here means a collapsed sidebar costs nothing per keystroke.
-        .when(visible, |container| {
-            container.child(match active_tab {
-                SidebarTab::Files => file_tree_panel_body(app, cx),
-                SidebarTab::Outline if app.active_tab().is_image() => div()
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .px_3()
-                    .text_center()
-                    .text_size(px(12.))
-                    .text_color(palette.muted)
-                    .child(app.tr(Msg::StatusImageActionUnavailable).to_string()),
-                SidebarTab::Outline => outline_panel_body(app, cx),
-            })
+        .child(match active_tab {
+            SidebarTab::Files => file_tree_panel_body(app, cx),
+            SidebarTab::Outline if app.active_tab().is_image() => div()
+                .flex_1()
+                .flex()
+                .items_center()
+                .justify_center()
+                .px_3()
+                .text_center()
+                .text_size(px(12.))
+                .text_color(palette.muted)
+                .child(app.tr(Msg::StatusImageActionUnavailable).to_string()),
+            SidebarTab::Outline => outline_panel_body(app, cx),
         })
 }
 
@@ -4914,40 +4929,40 @@ pub(super) fn editor_split_handle_view(
 }
 
 /// Resize divider for the sidebar's inner edge: same visual pattern as the
-/// editor split handle, but keyed on `DraggedSidebarHandle` and resets to the
+/// editor split handle, but keyed on the sidebar pane and resets to the
 /// default sidebar width on double-click.
 pub(super) fn sidebar_resize_handle_view(
     border_color: Rgba,
-    target: DraggedSidebarHandle,
+    target: SidebarPane,
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
     div()
         .id(match target {
-            DraggedSidebarHandle::Left => "sidebar-resize-container",
-            DraggedSidebarHandle::RightOutline => "outline-resize-container",
+            SidebarPane::Left => "sidebar-resize-container",
+            SidebarPane::RightOutline => "outline-resize-container",
         })
         .debug_selector(move || {
             match target {
-                DraggedSidebarHandle::Left => "sidebar-resize-container",
-                DraggedSidebarHandle::RightOutline => "outline-resize-container",
+                SidebarPane::Left => "sidebar-resize-container",
+                SidebarPane::RightOutline => "outline-resize-container",
             }
             .to_string()
         })
         .relative()
         .h_full()
         .flex_shrink_0()
-        .w(px(1.))
+        .w(px(SIDEBAR_DIVIDER_WIDTH))
         .bg(border_color)
         .child(
             div()
                 .id(match target {
-                    DraggedSidebarHandle::Left => "sidebar-resize-handle",
-                    DraggedSidebarHandle::RightOutline => "outline-resize-handle",
+                    SidebarPane::Left => "sidebar-resize-handle",
+                    SidebarPane::RightOutline => "outline-resize-handle",
                 })
                 .debug_selector(move || {
                     match target {
-                        DraggedSidebarHandle::Left => "sidebar-resize-handle",
-                        DraggedSidebarHandle::RightOutline => "outline-resize-handle",
+                        SidebarPane::Left => "sidebar-resize-handle",
+                        SidebarPane::RightOutline => "outline-resize-handle",
                     }
                     .to_string()
                 })
@@ -4960,8 +4975,8 @@ pub(super) fn sidebar_resize_handle_view(
                 .on_click(cx.listener(move |app, event: &ClickEvent, _, cx| {
                     if event.click_count() >= 2 {
                         match target {
-                            DraggedSidebarHandle::Left => app.sidebar_width = DEFAULT_SIDEBAR_WIDTH,
-                            DraggedSidebarHandle::RightOutline => {
+                            SidebarPane::Left => app.sidebar_width = DEFAULT_SIDEBAR_WIDTH,
+                            SidebarPane::RightOutline => {
                                 app.outline_width = DEFAULT_SIDEBAR_WIDTH
                             }
                         }
@@ -9772,7 +9787,7 @@ pub(super) fn preference_sidebar_row(
                             if app.outline_position == OutlinePosition::Right {
                                 app.toggle_file_tree(&ToggleFileTree, window, cx);
                             } else {
-                                app.select_preferences_sidebar_tab(SidebarTab::Files, cx);
+                                app.select_preferences_sidebar_tab(SidebarTab::Files, window, cx);
                             }
                         }),
                     )
@@ -9787,7 +9802,7 @@ pub(super) fn preference_sidebar_row(
                             if app.outline_position == OutlinePosition::Right {
                                 app.toggle_outline(&ToggleOutline, window, cx);
                             } else {
-                                app.select_preferences_sidebar_tab(SidebarTab::Outline, cx);
+                                app.select_preferences_sidebar_tab(SidebarTab::Outline, window, cx);
                             }
                         }),
                     )

@@ -1,6 +1,21 @@
 use super::*;
 
 const LAYOUT_PERSIST_DEBOUNCE: Duration = Duration::from_millis(300);
+const MIN_DOCUMENT_WORKSPACE_WIDTH: f32 = 520.;
+
+pub(super) struct SidebarLayout {
+    pub left: Option<Pixels>,
+    pub right: Option<Pixels>,
+}
+
+impl SidebarLayout {
+    pub(super) fn width(&self, pane: SidebarPane) -> Option<Pixels> {
+        match pane {
+            SidebarPane::Left => self.left,
+            SidebarPane::RightOutline => self.right,
+        }
+    }
+}
 
 /// Map a session `[layout]` table onto GPUI window bounds for `open_window`.
 ///
@@ -46,6 +61,57 @@ fn current_display_rects(cx: &App) -> Vec<(f32, f32, f32, f32)> {
 }
 
 impl MarkionApp {
+    pub(super) fn docked_ai_width(&self, viewport_width: Pixels) -> Option<Pixels> {
+        (self.ai_ui.open && viewport_width >= px(900.)).then(|| px(self.ai_ui.width))
+    }
+
+    pub(super) fn sidebar_layout(&self, workspace_width: Pixels) -> SidebarLayout {
+        let budget = f32::from(workspace_width) - MIN_DOCUMENT_WORKSPACE_WIDTH;
+        let minimum = SIDEBAR_MIN_WIDTH + SIDEBAR_DIVIDER_WIDTH;
+        let left = self.sidebar_requested(SidebarPane::Left) && budget >= minimum;
+        let right = self.sidebar_requested(SidebarPane::RightOutline)
+            && budget >= if left { 2. * minimum } else { minimum };
+
+        // Reserve the right pane's minimum first, then give Files priority
+        // over the space above that minimum while both panes are docked.
+        let left_budget = budget - if right { minimum } else { 0. };
+        let left_width = left.then(|| self.sidebar_width.min(left_budget - SIDEBAR_DIVIDER_WIDTH));
+        let right_budget = budget - left_width.map_or(0., |width| width + SIDEBAR_DIVIDER_WIDTH);
+        let right_width =
+            right.then(|| self.outline_width.min(right_budget - SIDEBAR_DIVIDER_WIDTH));
+
+        SidebarLayout {
+            left: left_width.map(px),
+            right: right_width.map(px),
+        }
+    }
+
+    pub(super) fn window_sidebar_layout(&self, window: &Window) -> SidebarLayout {
+        let width = window_controls::content_viewport_size(window).width;
+        self.sidebar_layout(width - self.docked_ai_width(width).unwrap_or(px(0.)))
+    }
+
+    pub(super) fn sidebar_requested(&self, pane: SidebarPane) -> bool {
+        match pane {
+            SidebarPane::Left => self.sidebar_visible,
+            SidebarPane::RightOutline => {
+                self.outline_position == OutlinePosition::Right && self.outline_visible
+            }
+        }
+    }
+
+    pub(super) fn sidebar_is_open(&self, pane: SidebarPane, window: &Window) -> bool {
+        self.sidebar_requested(pane)
+            && (self.sidebar_overlay == Some(pane)
+                || self.window_sidebar_layout(window).width(pane).is_some())
+    }
+
+    pub(super) fn reveal_sidebar_if_collapsed(&mut self, pane: SidebarPane, window: &Window) {
+        if self.window_sidebar_layout(window).width(pane).is_none() {
+            self.sidebar_overlay = Some(pane);
+        }
+    }
+
     pub(super) fn install_layout_persistence(
         &mut self,
         window: &mut Window,

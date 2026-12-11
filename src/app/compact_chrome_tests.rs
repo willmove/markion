@@ -78,7 +78,7 @@ fn compact_interface_shares_one_row_and_keeps_sidebar_and_preferences_reachable(
         app.active_tab = 0;
         app
     });
-    cx.simulate_resize(size(px(740.), px(600.)));
+    cx.simulate_resize(size(px(1000.), px(600.)));
     cx.update(|window, cx| {
         window.focus(&app.read(cx).focus_handle);
         window.activate_window();

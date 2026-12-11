@@ -2813,8 +2813,8 @@ struct DraggedEditorSplitHandle;
 #[derive(Debug, Clone)]
 struct DraggedSearchOverlay;
 
-#[derive(Debug, Clone, Copy)]
-enum DraggedSidebarHandle {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SidebarPane {
     Left,
     RightOutline,
 }
@@ -3564,6 +3564,7 @@ struct MarkionApp {
     sidebar_tab: SidebarTab,
     outline_position: OutlinePosition,
     outline_visible: bool,
+    sidebar_overlay: Option<SidebarPane>,
     file_tree_query: String,
     file_tree_query_focused: bool,
     file_tree_scroll: ScrollHandle,

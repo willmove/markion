@@ -224,10 +224,12 @@ impl MarkionApp {
         csd_radii: gpui::Corners<Pixels>,
         csd_drag: Option<Stateful<Div>>,
         csd_controls: Option<Div>,
+        window: &Window,
         cx: &mut Context<Self>,
     ) -> Div {
         let palette = self.palette();
-        let sidebar_label = if self.sidebar_visible {
+        let sidebar_open = self.sidebar_is_open(SidebarPane::Left, window);
+        let sidebar_label = if sidebar_open {
             Msg::CompactHideSidebar
         } else {
             Msg::CompactShowSidebar
@@ -267,7 +269,7 @@ impl MarkionApp {
                 "compact-sidebar-button",
                 Icon::PanelLeft,
                 self.tr(sidebar_label),
-                self.sidebar_visible,
+                sidebar_open,
                 palette,
                 cx.listener(|app, _: &ClickEvent, window, cx| {
                     if app.outline_position == OutlinePosition::Right {
@@ -278,11 +280,11 @@ impl MarkionApp {
                 }),
             ))
             .when(self.outline_position == OutlinePosition::Left, |row| {
-                row.child(self.outline_toggle_button(cx))
+                row.child(self.outline_toggle_button(window, cx))
             })
             .child(self.tab_bar_view(csd_drag.is_some(), cx))
             .when(self.outline_position == OutlinePosition::Right, |row| {
-                row.child(self.outline_toggle_button(cx))
+                row.child(self.outline_toggle_button(window, cx))
             })
             .child(chrome_button(
                 "compact-preferences-button",
@@ -299,8 +301,20 @@ impl MarkionApp {
             .child(self.document_tab_divider(palette.border))
     }
 
-    pub(super) fn outline_toggle_button(&self, cx: &mut Context<Self>) -> Stateful<Div> {
-        let visible = self.outline_panel_visible();
+    pub(super) fn outline_toggle_button(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let visible = self.outline_panel_visible()
+            && self.sidebar_is_open(
+                if self.outline_position == OutlinePosition::Right {
+                    SidebarPane::RightOutline
+                } else {
+                    SidebarPane::Left
+                },
+                window,
+            );
         chrome_button(
             "outline-toggle-button",
             Icon::List,

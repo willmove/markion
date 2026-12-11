@@ -20,6 +20,156 @@ fn small_file_tree(root: &Path) -> FileTree {
 }
 
 #[gpui::test]
+fn sidebars_compress_collapse_and_restore_during_window_resize(cx: &mut TestAppContext) {
+    let config = tempfile::tempdir().unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = config.path().join("config.toml");
+        app.session_path = config.path().join("session.toml");
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("# Document\n"))];
+        app.sidebar_visible = true;
+        app.sidebar_tab = SidebarTab::Outline;
+        app.outline_position = OutlinePosition::Right;
+        app.outline_visible = true;
+        app.sidebar_width = 290.;
+        app.outline_width = 260.;
+        app
+    });
+    let (version, blocks) = app.update(cx, |app, _| {
+        let doc = &app.active_tab().document;
+        (doc.version(), doc.preview_blocks_shared())
+    });
+
+    for compact in [true, false] {
+        app.update(cx, |app, cx| {
+            app.compact_interface = compact;
+            cx.notify();
+        });
+        for (width, left, right) in [
+            (1200., Some(290.), Some(260.)),
+            (940., Some(268.), Some(150.)),
+            (820., Some(290.), None),
+            (700., Some(179.), None),
+            (660., None, None),
+            (1200., Some(290.), Some(260.)),
+        ] {
+            cx.simulate_resize(size(px(width), px(600.)));
+            cx.run_until_parked();
+            // Bounds can outlive the element in GPUI's test frames. Check
+            // the drawn background before measuring either sidebar.
+            for (pane, expected) in [("workspace-sidebar", left), ("workspace-outline", right)] {
+                let painted_width = cx
+                    .debug_quad_colors(pane)
+                    .and_then(|_| cx.debug_bounds(pane))
+                    .map(|bounds| bounds.size.width);
+                assert_eq!(painted_width, expected.map(px), "{pane} at {width}px");
+            }
+            let document = cx.debug_bounds("document-workspace-column").unwrap();
+            let occupied = [left, right]
+                .into_iter()
+                .flatten()
+                .map(|width| width + SIDEBAR_DIVIDER_WIDTH)
+                .sum::<f32>();
+            assert_eq!(document.size.width, px(width - occupied));
+        }
+    }
+
+    let outline_toggle = cx.debug_bounds("outline-toggle-button").unwrap().center();
+    cx.simulate_click(outline_toggle, Modifiers::none());
+    cx.simulate_resize(size(px(660.), px(600.)));
+    cx.simulate_resize(size(px(1200.), px(600.)));
+    cx.run_until_parked();
+    assert!(cx.debug_quad_colors("workspace-outline").is_none());
+    app.update(cx, |app, _| {
+        app.flush_layout();
+        let doc = &app.active_tab().document;
+        assert_eq!(doc.version(), version);
+        assert!(Arc::ptr_eq(&doc.preview_blocks_shared(), &blocks));
+        assert_eq!(app.session.layout.sidebar_width, Some(290.));
+        assert_eq!(app.session.layout.outline_width, Some(260.));
+        assert_eq!(app.sidebar_tab, SidebarTab::Outline);
+        assert!(app.sidebar_visible);
+        assert!(!app.current_preferences().outline_visible);
+    });
+}
+
+#[gpui::test]
+fn responsive_sidebar_commands_reveal_a_collapsed_pane_and_redock_it(cx: &mut TestAppContext) {
+    let root = tempfile::tempdir().unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = root.path().join("config.toml");
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("# Document\n"))];
+        app.workspace_root = root.path().to_path_buf();
+        app.file_tree = Some(small_file_tree(root.path()));
+        app.sidebar_visible = true;
+        app.sidebar_tab = SidebarTab::Files;
+        app.outline_position = OutlinePosition::Right;
+        app.outline_visible = true;
+        app
+    });
+    cx.update(|window, cx| window.focus(&app.read(cx).focus_handle));
+    cx.simulate_resize(size(px(800.), px(600.)));
+    cx.run_until_parked();
+    let document = cx.debug_bounds("document-workspace-column").unwrap();
+    let outline_toggle = cx.debug_bounds("outline-toggle-button").unwrap().center();
+    cx.simulate_click(outline_toggle, Modifiers::none());
+    cx.run_until_parked();
+    let outline = cx.debug_bounds("workspace-outline").unwrap();
+    assert!(outline.left() < document.right());
+    assert_eq!(outline.right(), document.right());
+    assert_eq!(cx.debug_bounds("document-workspace-column"), Some(document));
+
+    cx.dispatch_action(ClearFileTreeSearch);
+    cx.run_until_parked();
+    assert!(cx.debug_quad_colors("workspace-outline").is_none());
+    assert!(app.update(cx, |app, _| app.outline_visible));
+
+    cx.simulate_click(outline_toggle, Modifiers::none());
+    cx.simulate_resize(size(px(1200.), px(600.)));
+    cx.run_until_parked();
+    let document = cx.debug_bounds("document-workspace-column").unwrap();
+    let outline = cx.debug_bounds("workspace-outline").unwrap();
+    assert_eq!(outline.left(), document.right() + px(SIDEBAR_DIVIDER_WIDTH));
+    assert!(app.update(cx, |app, _| app.sidebar_overlay.is_none()));
+
+    cx.dispatch_action(FocusFileTreeSearch);
+    cx.simulate_resize(size(px(660.), px(600.)));
+    cx.run_until_parked();
+    assert!(cx.debug_quad_colors("workspace-sidebar").is_none());
+    assert!(app.update(cx, |app, _| !app.file_tree_query_focused));
+
+    let document = cx.debug_bounds("document-workspace-column").unwrap();
+    cx.dispatch_action(FocusFileTreeSearch);
+    cx.run_until_parked();
+    assert_eq!(cx.debug_bounds("document-workspace-column"), Some(document));
+    assert!(cx.debug_bounds("file-tree-workspace-root").is_some());
+    assert!(app.update(cx, |app, _| app.file_tree_query_focused));
+
+    cx.dispatch_action(ClearFileTreeSearch);
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        app.pending_name_input = Some(PendingNameInput::new(
+            PendingNameKind::Rename,
+            root.path().to_path_buf(),
+            Some(root.path().join("note-0.md")),
+            "note-0.md",
+        ));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let name_prompt = cx.debug_bounds("document-name-prompt").unwrap();
+    assert!(name_prompt.left() >= document.left() && name_prompt.right() <= document.right());
+    cx.dispatch_action(ClearFileTreeSearch);
+
+    cx.update(|window, _| window.set_content_zoom(1.5));
+    cx.simulate_resize(size(px(1200.), px(600.)));
+    cx.run_until_parked();
+    assert!(cx.debug_quad_colors("workspace-sidebar").is_some());
+    assert!(cx.debug_quad_colors("workspace-outline").is_none());
+}
+
+#[gpui::test]
 fn sidebar_tab_bar_keeps_content_gap_across_themes_widths_and_tabs(cx: &mut TestAppContext) {
     let root = PathBuf::from("/tmp/markion-sidebar-tab-gap");
     let (app, cx) = cx.add_window_view(|_, cx| {
@@ -35,7 +185,7 @@ fn sidebar_tab_bar_keeps_content_gap_across_themes_widths_and_tabs(cx: &mut Test
     });
 
     for theme in [AppTheme::Paper, AppTheme::Ink] {
-        for width in [520., 1000.] {
+        for width in [680., 1000.] {
             cx.simulate_resize(size(px(width), px(500.)));
             app.update(cx, |app, cx| {
                 app.set_theme_selection(theme.name());
@@ -151,6 +301,17 @@ fn outline_position_docks_beside_every_document_mode_and_keeps_files_left(cx: &m
         cx.notify();
     });
     cx.run_until_parked();
+    assert!(cx.debug_quad_colors("workspace-outline").is_none());
+    assert!(
+        cx.debug_bounds("document-workspace-column")
+            .unwrap()
+            .right()
+            <= cx.debug_bounds("ai-panel").unwrap().left()
+    );
+
+    cx.simulate_resize(size(px(1400.), px(620.)));
+    cx.run_until_parked();
+    assert!(cx.debug_quad_colors("workspace-outline").is_some());
     assert!(
         cx.debug_bounds("workspace-outline").unwrap().right()
             <= cx.debug_bounds("ai-panel").unwrap().left()
@@ -287,11 +448,11 @@ fn right_outline_and_files_have_independent_visibility_controls(cx: &mut TestApp
         assert_eq!(saved.sidebar_visible, Some(false));
         assert_eq!(saved.outline_visible, outline_visible);
     }
-    app.update(cx, |app, cx| {
+    app.update_in(cx, |app, window, cx| {
         app.set_outline_position(OutlinePosition::Left, cx);
         app.set_outline_position(OutlinePosition::Right, cx);
         assert!(!app.sidebars_visible());
-        app.select_preferences_sidebar_tab(SidebarTab::Outline, cx);
+        app.select_preferences_sidebar_tab(SidebarTab::Outline, window, cx);
         assert!(!app.sidebar_visible && app.outline_visible);
         app.set_outline_position(OutlinePosition::Left, cx);
         assert!(app.sidebar_visible);
@@ -369,8 +530,8 @@ fn outline_position_controls_persist_and_preserve_document_state(cx: &mut TestAp
     let document = cx.debug_bounds("document-workspace-column").unwrap();
     assert_eq!(document.left(), workspace.left());
     assert_eq!(document.right(), workspace.right());
-    app.update(cx, |app, cx| {
-        app.select_preferences_sidebar_tab(SidebarTab::Outline, cx);
+    app.update_in(cx, |app, window, cx| {
+        app.select_preferences_sidebar_tab(SidebarTab::Outline, window, cx);
     });
     cx.run_until_parked();
     app.update(cx, |app, _| {

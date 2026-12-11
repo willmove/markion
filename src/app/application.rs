@@ -460,6 +460,7 @@ impl MarkionApp {
             sidebar_tab: preferences.sidebar_tab,
             outline_position: preferences.outline_position,
             outline_visible: preferences.outline_visible,
+            sidebar_overlay: None,
             file_tree_query: String::new(),
             file_tree_query_focused: false,
             file_tree_scroll: ScrollHandle::new(),

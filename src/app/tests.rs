@@ -17316,8 +17316,8 @@ fn workspace_layout_places_sidebar_beside_document_stack_and_scopes_drags() {
             .find(".id(\"document-workspace-column\")")
             .expect("document workspace column");
     let before_document = &root_view[workspace_start..document_start];
-    assert!(before_document.contains(".child(sidebar_view(self, cx))"));
-    assert!(before_document.contains("on_drag_move::<DraggedSidebarHandle>"));
+    assert!(before_document.contains(".child(sidebar_view(self, width, cx))"));
+    assert!(before_document.contains("on_drag_move::<SidebarPane>"));
     assert!(!before_document.contains("on_drag_move::<DraggedEditorSplitHandle>"));
 
     let document_stack = &root_view[document_start..];
@@ -17523,7 +17523,7 @@ fn client_decorated_compact_tab_strip_keeps_drag_and_click_targets_separate(
                 let gap = window_controls::csd_drag_region(cx);
                 let controls = window_controls::csd_window_controls(app, window, cx, px(0.));
                 window_controls::track_compact_window_drag(div().size_full().flex().flex_col(), cx)
-                    .child(app.compact_row(Default::default(), Some(gap), Some(controls), cx))
+                    .child(app.compact_row(Default::default(), Some(gap), Some(controls), window, cx))
             })
         }
     }
@@ -30465,8 +30465,6 @@ fn visual_edit_double_click_word_selection_changes_only_selection_state(cx: &mut
 
 #[gpui::test]
 fn visual_edit_double_click_selects_the_word_under_the_pointer(cx: &mut TestAppContext) {
-    // The dominant middle word keeps the row center inside it even with
-    // block padding shifting the click point a few characters either way.
     // The bold and CJK paragraphs sit mid-viewport so the pointer-placement
     // viewport-preservation rules apply to the double clicks.
     let source = "# Title\n\nintro paragraph one\n\na **bbbbbbbbbbbbbbbbbbbbbbbb** c\n\n 词语选择测试内容一二三四五六七八九十\n";
@@ -30508,15 +30506,17 @@ fn visual_edit_double_click_selects_the_word_under_the_pointer(cx: &mut TestAppC
                     "visual-document-row-{row_index}"
                 )))
                 .expect("visual row should be painted");
+            // The text starts at the left, and a wide row can extend past it.
+            let word_position = point(row.left() + row.size.width * 0.3, row.center().y);
             cx.simulate_event(MouseDownEvent {
-                position: row.center(),
+                position: word_position,
                 modifiers: Modifiers::none(),
                 button: MouseButton::Left,
                 click_count: 2,
                 first_mouse: false,
             });
             cx.simulate_event(MouseUpEvent {
-                position: row.center(),
+                position: word_position,
                 modifiers: Modifiers::none(),
                 button: MouseButton::Left,
                 click_count: 2,
@@ -30554,12 +30554,12 @@ fn visual_edit_double_click_selects_the_word_under_the_pointer(cx: &mut TestAppC
     double_click(cx, 6, cjk_range.clone());
 
     // Shift + double click keeps the extend-selection path: it must not
-    // re-select the word run. A 30%-width point avoids the row-end boundary,
+    // re-select the word run. Click closer to the start to avoid the row-end boundary,
     // where extending to the end would coincidentally equal the word range.
     let row = cx
         .debug_bounds(test_debug_selector("visual-document-row-6".to_string()))
         .expect("visual row should be painted");
-    let shift_point = point(row.origin.x + row.size.width * 0.3, row.center().y);
+    let shift_point = point(row.left() + row.size.width * 0.15, row.center().y);
     cx.simulate_event(MouseDownEvent {
         position: shift_point,
         modifiers: Modifiers {

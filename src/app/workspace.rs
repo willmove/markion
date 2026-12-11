@@ -155,13 +155,19 @@ impl MarkionApp {
     pub(super) fn toggle_sidebar(
         &mut self,
         _: &ToggleSidebar,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let visible = !self.sidebars_visible();
+        let visible = !self.sidebar_open_for_toggle(SidebarPane::Left, window)
+            && !self.sidebar_open_for_toggle(SidebarPane::RightOutline, window);
         self.sidebar_visible = visible;
         if self.outline_position == OutlinePosition::Right {
             self.outline_visible = visible;
+        }
+        if visible {
+            self.reveal_sidebar_if_collapsed(SidebarPane::Left, window);
+        } else {
+            self.sidebar_overlay = None;
         }
         // No lazy scan here: on the welcome document the Files tab shows an
         // empty-state placeholder by design (the tree has no chosen root until
@@ -196,6 +202,7 @@ impl MarkionApp {
     pub(super) fn select_preferences_sidebar_tab(
         &mut self,
         tab: SidebarTab,
+        window: &Window,
         cx: &mut Context<Self>,
     ) {
         let changed = match tab {
@@ -204,8 +211,10 @@ impl MarkionApp {
         } || self.sidebar_tab != tab;
         if self.outline_position == OutlinePosition::Right && tab == SidebarTab::Outline {
             self.outline_visible = true;
+            self.reveal_sidebar_if_collapsed(SidebarPane::RightOutline, window);
         } else {
             self.sidebar_visible = true;
+            self.reveal_sidebar_if_collapsed(SidebarPane::Left, window);
         }
         self.sidebar_tab = tab;
         if tab == SidebarTab::Files && self.file_tree.is_none() {
@@ -282,6 +291,15 @@ impl MarkionApp {
             || (self.outline_position == OutlinePosition::Right && self.outline_visible)
     }
 
+    fn sidebar_open_for_toggle(&self, pane: SidebarPane, window: &Window) -> bool {
+        // Preferences controls show the user's saved visibility choices.
+        if self.preferences_panel_open {
+            self.sidebar_requested(pane)
+        } else {
+            self.sidebar_is_open(pane, window)
+        }
+    }
+
     pub(super) fn set_outline_position(
         &mut self,
         position: OutlinePosition,
@@ -306,12 +324,12 @@ impl MarkionApp {
     /// so the resize direction follows the side on which it is rendered.
     pub(super) fn on_sidebar_resize_drag(
         &mut self,
-        event: &DragMoveEvent<DraggedSidebarHandle>,
+        event: &DragMoveEvent<SidebarPane>,
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let pointer_x = event.event.position.x;
-        let right_outline = matches!(event.drag(cx), DraggedSidebarHandle::RightOutline);
+        let right_outline = matches!(event.drag(cx), SidebarPane::RightOutline);
         let width = if right_outline {
             event.bounds.right() - pointer_x
         } else {
@@ -333,11 +351,14 @@ impl MarkionApp {
     pub(super) fn toggle_outline(
         &mut self,
         _: &ToggleOutline,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if self.outline_position == OutlinePosition::Right {
-            self.outline_visible = !self.outline_visible;
+            self.outline_visible = !self.sidebar_open_for_toggle(SidebarPane::RightOutline, window);
+            if self.outline_visible {
+                self.reveal_sidebar_if_collapsed(SidebarPane::RightOutline, window);
+            }
             self.status = t(
                 self.language,
                 if self.outline_visible {
@@ -354,11 +375,14 @@ impl MarkionApp {
         }
         // Smart toggle: if the sidebar is already showing the Outline tab,
         // hide the sidebar; otherwise reveal it and switch to Outline.
-        if self.sidebar_visible && self.sidebar_tab == SidebarTab::Outline {
+        if self.sidebar_open_for_toggle(SidebarPane::Left, window)
+            && self.sidebar_tab == SidebarTab::Outline
+        {
             self.sidebar_visible = false;
             self.status = t(self.language, Msg::StatusSidebarHidden).into();
         } else {
             self.sidebar_visible = true;
+            self.reveal_sidebar_if_collapsed(SidebarPane::Left, window);
             self.set_sidebar_tab(SidebarTab::Outline, cx);
             self.status = t(self.language, Msg::StatusOutlineShown).into();
         }
@@ -371,13 +395,16 @@ impl MarkionApp {
     pub(super) fn toggle_file_tree(
         &mut self,
         _: &ToggleFileTree,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if self.outline_position == OutlinePosition::Right {
-            self.sidebar_visible = !self.sidebar_visible;
-            if self.sidebar_visible && self.file_tree.is_none() {
-                self.refresh_file_tree(cx);
+            self.sidebar_visible = !self.sidebar_open_for_toggle(SidebarPane::Left, window);
+            if self.sidebar_visible {
+                self.reveal_sidebar_if_collapsed(SidebarPane::Left, window);
+                if self.file_tree.is_none() {
+                    self.refresh_file_tree(cx);
+                }
             }
             self.status = t(
                 self.language,
@@ -396,11 +423,14 @@ impl MarkionApp {
         }
         // Smart toggle: if the sidebar is already showing the Files tab, hide
         // the sidebar; otherwise reveal it and switch to Files.
-        if self.sidebar_visible && self.sidebar_tab == SidebarTab::Files {
+        if self.sidebar_open_for_toggle(SidebarPane::Left, window)
+            && self.sidebar_tab == SidebarTab::Files
+        {
             self.sidebar_visible = false;
             self.status = t(self.language, Msg::StatusSidebarHidden).into();
         } else {
             self.sidebar_visible = true;
+            self.reveal_sidebar_if_collapsed(SidebarPane::Left, window);
             self.set_sidebar_tab(SidebarTab::Files, cx);
             if self.file_tree.is_none() {
                 self.refresh_file_tree(cx);
@@ -416,12 +446,13 @@ impl MarkionApp {
     pub(super) fn focus_file_tree_search(
         &mut self,
         _: &FocusFileTreeSearch,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         // The filter box only exists on the Files tab, so make sure the sidebar
         // is visible and showing Files before focusing it.
         self.sidebar_visible = true;
+        self.reveal_sidebar_if_collapsed(SidebarPane::Left, window);
         self.set_sidebar_tab(SidebarTab::Files, cx);
         self.file_tree_query_focused = true;
         self.search_focus = None;
@@ -539,6 +570,10 @@ impl MarkionApp {
         }
         if self.search_visible {
             self.close_search_overlay(cx);
+            return;
+        }
+        if self.sidebar_overlay.take().is_some() {
+            cx.notify();
             return;
         }
         if self.escape_source_selection(cx) {
