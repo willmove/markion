@@ -14,7 +14,7 @@ Markion 0.7.5 gives documents more room in narrow windows and improves file open
 
 **Downloads.** The attached assets provide Windows x64 (NSIS/ZIP), macOS arm64/x64 (DMG), and Linux x86_64 (DEB/RPM/AppImage/pacman). On Arch/Omarchy, run `sudo pacman -U markion-0.7.5-1-x86_64.pkg.tar.zst`.
 
-**Verification.** The workspace suite passed 2,547 tests, with five ignored. Manual desktop, full signed upgrades, and some IME, browser, WeChat, and Word cases remain unverified under the v0.7.5 release exception. [Verification record](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.5-preflight.md)
+**Verification.** The workspace suite passed 2,547 tests, with five ignored. Native packaging, both notarized macOS launches, AppImage startup, signing, and the OSS mirror passed. Save and Undo were checked on the final Windows portable, DEB, and AppImage packages, including real Pinyin input on Windows. Previous Windows and AppImage clients accepted and staged the signed update. Full upgrade installation and remaining desktop and interoperability cases are listed in the v0.7.5 release exception. [Verification record](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.5-preflight.md)
 
 **Full comparison.** [v0.7.4…v0.7.5](https://github.com/willmove/markion/compare/v0.7.4...v0.7.5)
 
@@ -36,6 +36,6 @@ Markion 0.7.5 让窄窗口为文档留出更多空间，并改进文件打开、
 
 **下载。** 附件提供 Windows x64（NSIS/ZIP）、macOS arm64/x64（DMG）和 Linux x86_64（DEB/RPM/AppImage/pacman）。Arch/Omarchy 使用 `sudo pacman -U markion-0.7.5-1-x86_64.pkg.tar.zst` 安装。
 
-**验证。** 工作区测试 2,547 项通过、5 项忽略。部分实机桌面、完整签名升级及输入法、浏览器、微信和 Word 用例仍未验证，按 v0.7.5 单次例外处理。 [验证记录](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.5-preflight.md)
+**验证。** 工作区测试 2,547 项通过、5 项忽略。原生打包、两种公证 macOS 安装包启动、AppImage 启动、更新包签名及 OSS 镜像检查均通过。正式 Windows 便携版、DEB 和 AppImage 均验证了保存与撤销，Windows 还验证了真实拼音输入。旧版 Windows 和 AppImage 客户端均接受并暂存了签名更新。完整升级安装和其余实机与互操作范围见 v0.7.5 单次验收例外。 [验证记录](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.5-preflight.md)
 
 **完整变更对比。** [v0.7.4…v0.7.5](https://github.com/willmove/markion/compare/v0.7.4...v0.7.5)

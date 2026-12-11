@@ -32,17 +32,17 @@
 
 ## Descarga y empieza a escribir
 
-| Plataforma | Descargas v0.7.4 |
+| Plataforma | Descargas v0.7.5 |
 | --- | --- |
-| **Windows x64** | [Instalador](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [ZIP portátil](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Instalador](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-setup.exe) · [ZIP portátil](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.5/markion-0.7.5-1-x86_64.pkg.tar.zst) |
 
 [Todas las versiones y verificaciones](https://github.com/willmove/markion/releases)
 
 - **Windows:** ejecuta el instalador o extrae el ZIP. Aún no hay firma Authenticode; SmartScreen puede requerir **Más información → Ejecutar de todas formas**.
 - **macOS:** abre el DMG de Apple Silicon o Intel según tu Mac, arrastra Markion a Aplicaciones y haz doble clic para abrirlo. Ambos DMG están firmados con Developer ID y notarizados por Apple. [Primer inicio](docs/user-guide.md#install).
-- **Linux:** permite ejecutar el AppImage (`chmod +x markion*.AppImage`) y ábrelo, o instala DEB/RPM/pacman. En Arch Linux y Omarchy, ejecuta `sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`. Sin FUSE, usa `--appimage-extract-and-run`.
+- **Linux:** permite ejecutar el AppImage (`chmod +x markion*.AppImage`) y ábrelo, o instala DEB/RPM/pacman. En Arch Linux y Omarchy, ejecuta `sudo pacman -U markion-0.7.5-1-x86_64.pkg.tar.zst`. Sin FUSE, usa `--appimage-extract-and-run`.
 
 Abre un archivo o carpeta Markdown para empezar, o explora **Ayuda → Ejemplos y plantillas** dentro de la app. Si abres directamente la carpeta de ejemplos en disco, **copia toda la carpeta examples, incluidas las imágenes, antes de editar**. [Primeros pasos y plantillas](assets/examples/README.md).
 
@@ -95,15 +95,16 @@ En otra prueba con **1080 eventos de teclado del sistema** sobre 1 MiB, el tiemp
 
 ## Actualizaciones recientes
 
-Aspectos destacados de la última versión publicada (**v0.7.4**):
+Aspectos destacados de la última versión publicada (**v0.7.5**):
 
 | Destacado | Para tu escritura |
 | --- | --- |
-| **Abre archivos de configuración y de código** | `.env`, `.gitignore`, Dockerfiles, Makefiles, XML, YAML, JSON y fuentes en Python, Rust, TypeScript o shell se abren con resaltado de sintaxis. Activa **Mostrar archivos de código** (interruptor del panel Archivos o **Preferencias → General**) para listarlos; «Guardar como» conserva la extensión original. |
-| **Más formatos de escritura y vista previa de Mermaid en vivo** | Edita `.mdx` y `.qmd` como Markdown, abre fuentes LaTeX, Typst, BibTeX y Graphviz con resaltado y previsualiza `.mmd`/`.mermaid` como un diagrama renderizado junto al código. |
-| **Importa HTML, ODT y EPUB; edición más estable** | Elige **Archivo → Importar documento (.html / .odt / .epub)…** o suelta archivos `.odt`/`.epub` en la ventana para abrirlos como borradores Markdown. Pulsar o arrastrar para seleccionar dentro de bloques de código y párrafos altos ya no mueve la vista, y los diálogos de actualización siguen el tema sin recortar el texto. |
+| **Barras laterales adaptables** | Las barras laterales de archivos y esquema dejan más espacio al documento en ventanas estrechas y recuperan su disposición al ensanchar la ventana. |
+| **Abrir archivos en una sola ventana** | Los archivos Markdown que se abren desde el gestor de archivos usan la ventana activa y se distribuyen en pestañas. Si un archivo ya está abierto, se selecciona su pestaña. |
+| **Temas según el sistema** | Al seguir la apariencia del sistema, se puede elegir un tema claro y otro oscuro. |
+| **Renderizado y accesibilidad** | Las líneas divisorias de Markdown aparecen en su lugar, también dentro de las citas. GPUI 0.3 ofrece acciones de accesibilidad para los modos de vista y las pestañas. |
 
-[Notas de versión v0.7.4](docs/release-notes/release-notes-v0.7.4.md) · [Todas las versiones](https://github.com/willmove/markion/releases) · [Estado del proyecto y verificaciones](docs/project-status.md)
+[Notas de versión v0.7.5](docs/release-notes/release-notes-v0.7.5.md) · [Todas las versiones](https://github.com/willmove/markion/releases) · [Estado del proyecto y verificaciones](docs/project-status.md)
 
 ## Compilar y contribuir
 

@@ -1,0 +1,16 @@
+[
+  {
+    "architecture": "arm64",
+    "name": "Markion_0.7.5_aarch64.dmg",
+    "digest": "d5fbb6459263d9bb8106d8c7fc1ce862f5c10ee0ce3d2f2d2b2d1840a53cd32c",
+    "macos": "ProductName:\t\tmacOS\nProductVersion:\t\t26.7.3\nBuildVersion:\t\t25G342",
+    "launch": "The installed Markion app opened a visible window (PID 1436)."
+  },
+  {
+    "architecture": "x86_64",
+    "name": "Markion_0.7.5_x64.dmg",
+    "digest": "56399ed336f821c08ff948454944a6e72a504b597f9fdc8d9ac8c35aef5565d3",
+    "macos": "ProductName:\t\tmacOS\nProductVersion:\t\t15.7.9\nBuildVersion:\t\t24G830",
+    "launch": "The installed Markion app opened a visible window (PID 1963)."
+  }
+]

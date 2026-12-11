@@ -32,17 +32,17 @@
 
 ## ダウンロードして書き始める
 
-| 環境 | v0.7.4のダウンロード |
+| 環境 | v0.7.5のダウンロード |
 | --- | --- |
-| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.7.5/markion-0.7.5-1-x86_64.pkg.tar.zst) |
 
 [全リリースと検証情報](https://github.com/willmove/markion/releases)
 
 - **Windows：**インストーラーを実行、またはZIPを展開します。Authenticode署名は未対応のため、SmartScreenで**詳細情報 → 実行**が必要な場合があります。
 - **macOS：**お使いのMacに合ったApple SiliconまたはIntel用のDMGを開き、Markionを「アプリケーション」へドラッグしてダブルクリックします。どちらのDMGもDeveloper IDで署名済みかつAppleの公証を受けています。[初回起動](docs/user-guide.md#install)。
-- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
+- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.7.5-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
 
 Markdownファイルかフォルダーを開くだけで始められ、アプリ内の**ヘルプ → サンプルとテンプレート**からすぐに試すこともできます。ディスク上の同梱フォルダーを直接編集する場合は、**画像を含むexamplesフォルダー全体をコピーしてから編集してください**。[入門とテンプレート](assets/examples/README.md)。
 
@@ -95,15 +95,16 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 
 ## 最近の更新
 
-最新公開バージョン **v0.7.4** の主な変更点：
+最新公開バージョン **v0.7.5** の主な変更点：
 
 | 注目ポイント | 書きやすくなる変化 |
 | --- | --- |
-| **設定ファイルとコードをそのまま開く** | `.env`、`.gitignore`、Dockerfile、Makefile、XML、YAML、JSONのほか、Python・Rust・TypeScript・シェルなどのソースファイルをシンタックスハイライト付きで開けます。**コードファイルを表示**（ファイルパネルの切り替えまたは**設定 → 一般**）でコードファイルを一覧表示し、名前を付けて保存では元の拡張子を維持します。 |
-| **より多くの執筆形式とMermaidのライブプレビュー** | `.mdx`と`.qmd`はMarkdownとして編集し、LaTeX・Typst・BibTeX・Graphvizのソースはハイライト付きで開きます。`.mmd`/`.mermaid`ファイルはソースの横にレンダリング済みの図を表示します。 |
-| **HTML・ODT・EPUBの取り込みと、より安定した編集** | **ファイル → 文書をインポート（.html / .odt / .epub）…**を選ぶか、`.odt`/`.epub`ファイルをウィンドウにドロップするとMarkdownの下書きとして開きます。ウィンドウより高いコードブロックや段落の中でクリックやドラッグ選択をしても表示位置が動かなくなり、更新ダイアログはテーマに従って切れずに表示されます。 |
+| **サイドバーの自動調整** | ウィンドウを狭めるとファイルとアウトラインのサイドバーが文書の表示領域を確保し、広げると元のレイアウトに戻ります。 |
+| **同じウィンドウでファイルを開く** | ファイルマネージャーから Markdown を開くと、既存のウィンドウ内の個別タブで開きます。開いているファイルは既存のタブに切り替わります。 |
+| **システム外観に応じたテーマ** | システムの外観に従う場合、ライトテーマとダークテーマを個別に選択できます。 |
+| **表示とアクセシビリティ** | 引用ブロック内も含め、Markdown の区切り線を正しい位置に表示します。GPUI 0.3 により、表示モードと文書タブを支援技術から操作できます。 |
 
-[v0.7.4 リリースノート](docs/release-notes/release-notes-v0.7.4.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
+[v0.7.5 リリースノート](docs/release-notes/release-notes-v0.7.5.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
 
 ## ビルドと貢献
 

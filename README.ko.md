@@ -39,17 +39,17 @@
 
 ## 다운로드하고 바로 시작하세요
 
-| 플랫폼 | v0.7.4 다운로드 |
+| 플랫폼 | v0.7.5 다운로드 |
 | --- | --- |
-| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.4/Markion_0.7.4_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.4/markion_0.7.4_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.4/markion-0.7.4-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.5/markion-0.7.5-1-x86_64.pkg.tar.zst) |
 
 [모든 릴리스와 검증 정보](https://github.com/willmove/markion/releases)
 
 - **Windows:** 설치 프로그램을 실행하거나 ZIP을 풀어 주세요. 아직 Authenticode 서명이 없어 SmartScreen에서 **추가 정보 → 실행**이 필요할 수 있습니다.
 - **macOS:** Mac에 맞는 Apple Silicon 또는 Intel DMG를 열고 Markion을 응용 프로그램 폴더로 옮긴 다음 두 번 클릭하세요. 두 DMG 모두 Developer ID 서명과 Apple 공증을 받았습니다. [첫 실행 안내](docs/user-guide.md#install).
-- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.4-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
+- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.5-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
 
 Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **도움말 → 예제 및 템플릿**을 열어 보세요. 디스크의 내장 예제 폴더를 직접 수정할 때는 **이미지를 포함한 examples 폴더 전체를 먼저 복사하세요**. [시작 안내와 템플릿](assets/examples/README.md).
 
@@ -102,15 +102,16 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 ## 최근 업데이트
 
-최신 정식 릴리스(**v0.7.4**)의 주요 변경 사항:
+최신 정식 릴리스(**v0.7.5**)의 주요 변경 사항:
 
 | 주요 내용 | 글쓰기가 더 편해지는 변화 |
 | --- | --- |
-| **설정 파일과 코드 파일을 바로 열기** | `.env`, `.gitignore`, Dockerfile, Makefile, XML, YAML, JSON은 물론 Python, Rust, TypeScript, 셸 등의 소스 파일을 구문 강조와 함께 바로 열 수 있습니다. **코드 파일 표시**(파일 패널 토글 또는 **환경 설정 → 일반**)를 켜면 코드 파일이 목록에 표시되고, 다른 이름으로 저장 시 원래 확장자를 유지합니다. |
-| **더 많은 글쓰기 형식과 Mermaid 실시간 미리보기** | `.mdx`와 `.qmd`는 Markdown으로 편집하고, LaTeX·Typst·BibTeX·Graphviz 소스는 강조 표시로 열며, `.mmd`/`.mermaid` 파일은 소스 옆에 렌더링된 다이어그램을 실시간으로 보여 줍니다. |
-| **HTML/ODT/EPUB 가져오기와 더 안정적인 편집** | **파일 → 문서 가져오기 (.html / .odt / .epub)…**를 선택하거나 `.odt`/`.epub` 파일을 창에 놓으면 Markdown 초안으로 열립니다. 창보다 긴 코드 블록과 단락 안에서 클릭하거나 드래그로 선택해도 화면 위치가 더 이상 이동하지 않고, 업데이트 대화 상자는 테마를 따르며 잘리지 않습니다. |
+| **공간에 맞춰 조정되는 사이드바** | 창이 좁아지면 파일과 개요 사이드바가 문서 공간을 확보하고, 다시 넓어지면 이전 배치로 돌아갑니다. |
+| **한 창에서 파일 열기** | 파일 관리자에서 Markdown을 열면 기본적으로 실행 중인 창의 개별 탭에서 열립니다. 이미 연 파일은 기존 탭으로 전환됩니다. |
+| **시스템 모양에 따른 테마** | 시스템 모양을 따르는 경우 밝은 테마와 어두운 테마를 각각 선택할 수 있습니다. |
+| **렌더링과 접근성** | 인용 블록 안에서도 Markdown 구분선이 올바른 위치에 표시됩니다. GPUI 0.3은 보기 모드와 문서 탭의 접근성 동작을 제공합니다. |
 
-[v0.7.4 릴리스 노트](docs/release-notes/release-notes-v0.7.4.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
+[v0.7.5 릴리스 노트](docs/release-notes/release-notes-v0.7.5.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
 
 ## 빌드와 기여
 

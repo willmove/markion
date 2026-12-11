@@ -1,0 +1,11 @@
+{
+  "previous_executable_sha256": "c3e1f7d11c473ca5e780a09f139c37878d04b90c9f94f5641ca592bec6fc4c59",
+  "staged_installer_sha256": "4b488c047379da92b566e7bd01ac3a5d829bfb008684014f39db29b956f6ba9d",
+  "elapsed_seconds": 14.3,
+  "expected_installer_sha256": "4b488c047379da92b566e7bd01ac3a5d829bfb008684014f39db29b956f6ba9d",
+  "child_processes": [],
+  "staging_passed": true,
+  "installer_invocation": "NOT_RUN",
+  "previous_package_sha256": "e35d8cf8f762a980c1f66c8636956517cd9545c27c83386167754ea56f0a0f03",
+  "signed_relaunch": "NOT_RUN"
+}

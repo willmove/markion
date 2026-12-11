@@ -1,0 +1,53 @@
+{
+  "tag": "v0.7.5",
+  "workflow": "https://github.com/willmove/markion/actions/runs/48805198785",
+  "platform": "Windows 11 Pro, 10.0.26300, x86_64",
+  "windows_packages": {
+    "installer": "markion_0.7.5_x64-setup.exe",
+    "installer_sha256": "4b488c047379da92b566e7bd01ac3a5d829bfb008684014f39db29b956f6ba9d",
+    "portable": "markion_0.7.5_x64-portable.zip",
+    "portable_sha256": "52291b409ccf781cc95be17c0de2b25346d069b57ec753cddc7e78ecbab29d20",
+    "executable_sha256": "f15aaa4d56cd67b9b4b59b5c1b2d8391dde2e24ce9825bac01c9c175590419db"
+  },
+  "resources": {
+    "paths": 170,
+    "identical": 27,
+    "line_endings_only": 143
+  },
+  "visual_save": {
+    "equal": true,
+    "expected_bytes": 43,
+    "actual_bytes": 43,
+    "expected_sha256": "455aba708849866026bfbc442ed36d1c91c05e7d08ccbe04d80acc33fb1ef3c3",
+    "actual_sha256": "455aba708849866026bfbc442ed36d1c91c05e7d08ccbe04d80acc33fb1ef3c3",
+    "first_difference": null
+  },
+  "visual_undo": {
+    "equal": true,
+    "expected_bytes": 35,
+    "actual_bytes": 35,
+    "expected_sha256": "003fe7c23f24a3e9c45a8073c6037c66d4c838f36cc1ef60ff42bb1fb3d44086",
+    "actual_sha256": "003fe7c23f24a3e9c45a8073c6037c66d4c838f36cc1ef60ff42bb1fb3d44086",
+    "first_difference": null
+  },
+  "table_pinyin_save": {
+    "equal": true,
+    "expected_bytes": 60,
+    "actual_bytes": 60,
+    "expected_sha256": "d707d9c629dccebe04199d5e500c53c4917f95b70dd48397300a47086e8ce21c",
+    "actual_sha256": "d707d9c629dccebe04199d5e500c53c4917f95b70dd48397300a47086e8ce21c",
+    "first_difference": null
+  },
+  "table_pinyin_undo": {
+    "equal": true,
+    "expected_bytes": 57,
+    "actual_bytes": 57,
+    "expected_sha256": "f188877d93ca832a93d4b48917127b7151c855fe35e8d87b2a9e3a437efc0f7a",
+    "actual_sha256": "f188877d93ca832a93d4b48917127b7151c855fe35e8d87b2a9e3a437efc0f7a",
+    "first_difference": null
+  },
+  "table_input": "Microsoft Pinyin received hardware-style n and i keys, showed 你 as its first candidate, and committed it with Space in the last table cell",
+  "table_candidate_screenshot_sha256": "f1184c63efc90b657456c6e64845e8b86fbd644450e3d18a4730c7c58002e653",
+  "outside_open": "Opened the handoff file in a third tab on the original PID",
+  "resize": "BLOCKED: The window automation could not complete or observe the native resize gesture"
+}

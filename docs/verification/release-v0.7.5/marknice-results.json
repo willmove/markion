@@ -1,0 +1,13 @@
+{
+  "candidate_workflow": "https://github.com/willmove/markion/actions/runs/48799184027",
+  "browser": "Microsoft Edge 158.0.4370.61",
+  "word": "Microsoft Word 16.0.20625.20174",
+  "native_source_sha256": "4bb6966e3092760788496f4af15ba1ae1db232508f2fac22f6213446056601aa",
+  "browser_launch": "PASS: From the packaged editor into the default browser with one protected local image",
+  "font_size": "PASS: Preview increased from 0 to +1",
+  "standalone_html": "PASS: Reopened the saved file in Edge; heading, numbered list, table, embedded image and math SVG were present",
+  "standalone_html_sha256": "c0d9e50fb03c98eba3248e7528c8ec92bb0164b413ab989ecf10ea211d31dc7b",
+  "word_export": "PASS: Word opened the DOCX in compatibility mode and showed the heading, list, table, checker image and x²",
+  "word_export_sha256": "9dce9efce895ab4d18aabcfc6b5c510f32876cb0cdd5a81ec0b3dfcc1dc33e82",
+  "browser_word_import": "BLOCKED: Windows automation could not target the owned file-picker input; canceled"
+}
