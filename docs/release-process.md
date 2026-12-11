@@ -11,7 +11,7 @@ The maintained [release acceptance suite](testing/README.md) is the shared entry
 - Publish a stable, non-draft Release unless the maintainer explicitly requests a prerelease or draft.
 - Write concise final release notes bilingually by default — English first, followed by the corresponding Simplified Chinese version — using the compact template in section 7 unless another language arrangement is requested.
 - Preserve public tags. Never delete, force-move, or recreate a published tag without explicit authorization.
-- Required tools: stable Rust and Cargo, Git, GitHub CLI (`gh`), OpenSpec CLI, and an authenticated GitHub account with permission to push and publish Releases.
+- Required tools include Rustup (which selects Rust and Cargo from `rust-toolchain.toml`), Git, GitHub CLI (`gh`), OpenSpec CLI, and an authenticated GitHub account with permission to push and publish Releases.
 - Native acceptance material and documentation checks additionally use Python 3.10+ (standard library only); Windows execution uses PowerShell 7 (`pwsh.exe`). Browser, Office, input-method and platform prerequisites are listed in the acceptance matrix.
 
 ### Updater signing (Windows NSIS, macOS `.app.tar.gz`, Linux AppImage, Linux DEB/RPM/pacman)

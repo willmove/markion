@@ -231,7 +231,7 @@ Source-mapped Visual Edit incrementally reuses independently parseable regions a
 
 ## Development
 
-The desktop app uses GPUI 0.3.0 with `gpui_platform`. Use current stable Rust and the native toolchain for your OS. [GPUI installation guide](https://gpui.rs/docs/installation/) · [Upstream release](https://github.com/zed-industries/gpui/releases/tag/v0.3.0)
+The desktop app uses GPUI 0.3.0 with `gpui_platform`. Install Rustup and your platform's native build tools. From the repository root, Rustup selects the stable compiler declared in `rust-toolchain.toml`. Run `rustc --version` there to check which compiler Cargo will use. [GPUI installation guide](https://gpui.rs/docs/installation/) · [Upstream release](https://github.com/zed-industries/gpui/releases/tag/v0.3.0)
 
 - On Windows, use the Rust MSVC toolchain, the MSVC C++ build tools, and the Windows SDK.
 - On macOS, install the Xcode Command Line Tools. Markion enables GPUI's runtime Metal shader compilation.
@@ -466,7 +466,7 @@ PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出�
 
 ## 开发
 
-桌面应用使用 GPUI 0.3.0 和 `gpui_platform`。请使用最新稳定版 Rust 和对应操作系统的原生工具链。 [GPUI 安装指南](https://gpui.rs/docs/installation/) · [上游版本](https://github.com/zed-industries/gpui/releases/tag/v0.3.0)
+桌面应用使用 GPUI 0.3.0 和 `gpui_platform`。请安装 Rustup 和对应操作系统的原生构建工具。在仓库根目录，Rustup 会选择 `rust-toolchain.toml` 指定的稳定版编译器。可在该目录运行 `rustc --version` 确认 Cargo 使用的版本。 [GPUI 安装指南](https://gpui.rs/docs/installation/) · [上游版本](https://github.com/zed-industries/gpui/releases/tag/v0.3.0)
 
 - Windows 使用 Rust MSVC 工具链、MSVC C++ 构建工具和 Windows SDK。
 - macOS 安装 Xcode Command Line Tools。Markion 启用了 GPUI 的运行时 Metal 着色器编译。

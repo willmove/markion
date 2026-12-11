@@ -8121,6 +8121,8 @@ fn visual_table_grip_insert_below_link_formula_and_image_defer_until_confirm(
         SOURCE
     );
     open_table_insert_item(cx, BlockMenuItem::Insert(SlashPaletteCommand::Image));
+    // Image insertion can wake GPUI from the shared Tokio runtime.
+    cx.executor().allow_parking();
     app.update_in(cx, |app, window, cx| {
         app.link_editor.as_mut().unwrap().label = "Chart".into();
         app.link_editor.as_mut().unwrap().url = "https://example.com/chart.png".into();
@@ -23760,6 +23762,7 @@ fn pasted_clipboard_image_uses_managed_asset_and_one_undo(cx: &mut TestAppContex
 
 #[gpui::test]
 fn remote_url_keep_inserts_into_untitled_document(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("before "))];

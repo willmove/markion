@@ -109,7 +109,7 @@
 
 Markion 源码使用独立项目发布的 GPUI 0.3.0 和 `gpui_platform`。视图菜单和文档标签会向桌面辅助技术提供名称、状态和操作。 [GPUI 官网](https://gpui.rs) · [上游仓库](https://github.com/zed-industries/gpui)
 
-准备最新稳定版 Rust 与平台原生构建工具，再在仓库根目录运行以下命令。 [构建环境](docs/user-guide.md#开发) · [CI 构建配置](.github/workflows/release.yml)
+安装 Rustup 和平台原生构建工具，再在仓库根目录运行以下命令。Rustup 会使用 `rust-toolchain.toml` 指定的版本。 [构建环境](docs/user-guide.md#开发) · [CI 构建配置](.github/workflows/release.yml)
 
 ```powershell
 cargo run

@@ -109,7 +109,7 @@
 
 Markion 原始碼使用獨立專案發布的 GPUI 0.3.0 和 `gpui_platform`。 [GPUI](https://gpui.rs) · [zed-industries/gpui](https://github.com/zed-industries/gpui)
 
-準備 Rust stable 與平臺原生建置工具（[CI 建置配置](.github/workflows/release.yml)），在倉庫根目錄執行：
+安裝 Rustup 與平臺原生建置工具後，在儲存庫根目錄執行下列指令。Rustup 會使用 `rust-toolchain.toml` 指定的版本。 [CI 建置配置](.github/workflows/release.yml)
 
 ```powershell
 cargo run
