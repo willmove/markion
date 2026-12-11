@@ -8828,6 +8828,53 @@ fn debug_bounds_for(cx: &mut VisualTestContext, selector: String) -> gpui::Bound
 }
 
 #[gpui::test]
+fn visual_thematic_breaks_span_their_quote_and_document_rows(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        let document = MarkdownDocument::from_text("> Before\n>\n> ---\n>\n> After\n\n---");
+        app.tabs = vec![EditorTab::new(document)];
+        app.active_tab_mut().selected_range = 0..0;
+        app.view_mode = ViewMode::VisualEdit;
+        app.sidebar_visible = false;
+        app
+    });
+    cx.simulate_resize(size(px(800.), px(600.)));
+    cx.run_until_parked();
+    let indices = app.update(cx, |app, _| {
+        app.active_tab()
+            .document
+            .visual_blocks_shared()
+            .iter()
+            .enumerate()
+            .filter_map(|(index, block)| {
+                matches!(block.kind, VisualBlockKind::Rule).then_some(index)
+            })
+            .collect::<Vec<_>>()
+    });
+    let [quoted_index, document_index] = indices[..] else {
+        panic!("expected two visual thematic breaks: {indices:?}");
+    };
+    let quoted = debug_bounds_for(cx, format!("visual-thematic-break-{quoted_index}"));
+    let document = debug_bounds_for(cx, format!("visual-thematic-break-{document_index}"));
+
+    assert_eq!(quoted.size.height, px(1.));
+    assert_eq!(document.size.height, px(1.));
+    assert!(quoted.size.width > px(100.), "quoted break: {quoted:?}");
+    assert!(quoted.left() > document.left());
+    assert_eq!(quoted.right(), document.right());
+    assert!(quoted.bottom() < document.top());
+
+    app.update(cx, |app, cx| {
+        app.view_mode = ViewMode::Read;
+        cx.notify();
+    });
+    cx.run_until_parked();
+    let preview = debug_bounds_for(cx, "preview-thematic-break-1".to_string());
+    assert_eq!(preview.size.height, px(1.));
+    assert!(preview.size.width > px(100.), "preview break: {preview:?}");
+}
+
+#[gpui::test]
 fn table_cell_math_narrows_with_its_cell_instead_of_overflowing(cx: &mut TestAppContext) {
     // Four columns in a narrow window leave the second cell narrower than a
     // long formula. The atom must scale down inside its cell in Read mode and

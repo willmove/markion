@@ -795,6 +795,15 @@ pub(crate) fn build_visual_blocks(
         .filter(|(_, range)| is_valid_source_range(text, range))
         .unzip();
     for index in 0..source_ranges.len().saturating_sub(1) {
+        let next = &expanded[index + 1];
+        if matches!(next.block, PreviewBlock::Rule { .. })
+            && next.quote_group.is_some()
+            && expanded[index].quote_group == next.quote_group
+            && source_ranges[index].end == next.block.source_range().start
+        {
+            // A same-line container prefix (e.g. `> - `) already has an owner.
+            source_ranges[index + 1].start = source_ranges[index].end;
+        }
         let nested_list_start = match (expanded[index].block, expanded[index + 1].block) {
             (
                 PreviewBlock::ListItem { level, .. },
@@ -4724,6 +4733,118 @@ mod tests {
                 assert!(Arc::ptr_eq(&all, &doc.visual_blocks_shared()));
             }
         }
+    }
+
+    #[test]
+    fn quoted_thematic_break_and_trailing_rule_render_in_order() {
+        for newline in ["\n", "\r\n"] {
+            let source = [
+                "# 标题",
+                "",
+                "> 版本",
+                ">",
+                "> ---",
+                ">",
+                "> **更新**",
+                "",
+                "---",
+            ]
+            .join(newline);
+            let doc = MarkdownDocument::from_text(&source);
+            let preview = doc.preview_blocks_shared();
+            let [
+                PreviewBlock::Heading { .. },
+                PreviewBlock::BlockQuote {
+                    children,
+                    source_range: group,
+                    ..
+                },
+                PreviewBlock::Rule { .. },
+            ] = preview.as_slice()
+            else {
+                panic!("unexpected preview blocks: {preview:?}");
+            };
+            assert!(matches!(children.as_slice(), [
+                PreviewBlock::Paragraph { text: before, .. },
+                PreviewBlock::Rule { .. },
+                PreviewBlock::Paragraph { text: after, .. },
+            ] if before.text == "版本" && after.text == "更新"));
+
+            let blocks = doc.visual_blocks_shared();
+            assert_thematic_break_coverage(&source, &blocks);
+            let rules = blocks
+                .iter()
+                .filter(|block| matches!(block.kind, VisualBlockKind::Rule))
+                .collect::<Vec<_>>();
+            let [quoted, trailing] = rules.as_slice() else {
+                panic!("expected exactly two visual rules: {rules:?}");
+            };
+            assert_eq!(
+                &source[quoted.source_range.clone()],
+                format!("> ---{newline}")
+            );
+            assert_eq!(
+                &quoted.quote_context.as_ref().unwrap().group_source_range,
+                group
+            );
+            assert_eq!(&source[trailing.source_range.clone()], "---");
+            assert!(trailing.quote_context.is_none());
+
+            let latex = doc.render_latex_document();
+            let after_quote = latex.split_once("\\end{quote}").unwrap();
+            assert_eq!(after_quote.0.matches("\\hrule").count(), 1);
+            assert_eq!(after_quote.1.matches("\\hrule").count(), 1);
+        }
+    }
+
+    #[test]
+    fn quoted_thematic_breaks_keep_disjoint_ranges_in_nested_blocks() {
+        for source in [
+            ">> ***\n",
+            "> [!TIP]\n> ---",
+            "- > ---\n",
+            "> - item\n>\n>   ---\n> - next\n",
+            "> - ***\n> - next\n",
+            "> Term\n> : foo\n>\n>   ***\n",
+        ] {
+            let blocks = MarkdownDocument::from_text(source).visual_blocks_shared();
+            assert_thematic_break_coverage(source, &blocks);
+            let rules = blocks
+                .iter()
+                .filter(|block| matches!(block.kind, VisualBlockKind::Rule))
+                .collect::<Vec<_>>();
+            let [rule] = rules.as_slice() else {
+                panic!("expected one visual rule for {source:?}: {blocks:?}");
+            };
+            assert!(rule.quote_context.is_some());
+        }
+    }
+
+    #[test]
+    fn quoted_setext_heading_is_not_a_thematic_break() {
+        let doc = MarkdownDocument::from_text("> 标题\n> ---");
+        let visual = doc.visual_blocks_shared();
+        assert!(matches!(&visual[..], [block]
+            if matches!(block.kind, VisualBlockKind::Heading { level: 2 })
+                && block.quote_context.is_some()));
+    }
+
+    fn assert_thematic_break_coverage(source: &str, blocks: &[crate::VisualBlock]) {
+        assert_eq!(blocks.first().unwrap().source_range.start, 0);
+        assert_eq!(blocks.last().unwrap().source_range.end, source.len());
+        assert!(
+            blocks
+                .windows(2)
+                .all(|rows| rows[0].source_range.end == rows[1].source_range.start),
+            "overlapping or missing ranges for {source:?}: {blocks:?}"
+        );
+        assert!(
+            blocks
+                .iter()
+                .all(|block| source.get(block.source_range.clone()).is_some()
+                    && block.source_island.is_none()),
+            "unexpected source fallback for {source:?}: {blocks:?}"
+        );
     }
 
     #[test]

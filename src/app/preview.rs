@@ -5220,14 +5220,22 @@ fn visual_block_content_view(
         VisualBlockKind::Rule => {
             let offset = block.source_range.start;
             div()
-                .my_3()
-                .h(px(12.))
+                .w_full()
+                .h(px(36.))
+                .flex()
+                .items_center()
                 .cursor(CursorStyle::IBeam)
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |app, _, _, cx| app.move_to(offset, cx)),
                 )
-                .child(div().mt(px(5.)).h(px(1.)).bg(rgb(0xcbd5e1)))
+                .child(
+                    div()
+                        .debug_selector(move || format!("visual-thematic-break-{block_index}"))
+                        .w_full()
+                        .h(px(1.))
+                        .bg(rgb(0xcbd5e1)),
+                )
         }
         VisualBlockKind::Table {
             rows, alignments, ..
@@ -10421,7 +10429,13 @@ pub(super) fn preview_block_view(
             *presentation,
             source_range.start,
         )),
-        PreviewBlock::Rule { .. } => div().my_3().h(px(1.)).bg(rgb(0xcbd5e1)),
+        PreviewBlock::Rule { .. } => div().w_full().h(px(25.)).flex().items_center().child(
+            div()
+                .debug_selector(move || format!("preview-thematic-break-{block_index}"))
+                .w_full()
+                .h(px(1.))
+                .bg(rgb(0xcbd5e1)),
+        ),
         PreviewBlock::TableOfContents { .. } => document_toc_view(app, "preview-toc", cx),
         PreviewBlock::FootnoteDefinition { label, text, .. } => div()
             .mb(px(typography.paragraph_spacing))

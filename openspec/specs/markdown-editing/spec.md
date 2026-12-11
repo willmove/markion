@@ -1917,7 +1917,7 @@ The derived preview model SHALL keep content nested inside a blockquote attached
 - **THEN** the derived preview block and its rendering are unchanged from previous behavior
 
 ### Requirement: Visual Edit preserves ordered blockquote child flow
-The derived Markdown model SHALL preserve supported paragraphs and list items nested in a blockquote as one child flow in authored order. Split Preview and Read SHALL render that flow in the same order. Visual Edit SHALL project each supported quoted leaf exactly once through a disjoint, contiguous, UTF-8-safe canonical source range carrying its blockquote context, and SHALL render ordered, unordered, nested, and task-list items inside the quote presentation rather than as top-level rows or `Unsupported` source islands. Quote and inner list/task prefixes SHALL retain exact source mappings for progressive reveal and structural editing. Authored straight quotes or other smart-punctuation candidates in otherwise supported quoted prose SHALL remain rendered editable text and SHALL NOT alone force the quoted flow into a complete source island. All derived quote flow, prefix, and presentation metadata SHALL follow the existing per-document-version cache and incremental/full-equivalence rules.
+The derived Markdown model SHALL preserve supported paragraphs, thematic breaks, and list items nested in a blockquote as one child flow in authored order. Split Preview and Read SHALL render that flow in the same order. Visual Edit SHALL project each supported quoted leaf exactly once through a disjoint, contiguous, UTF-8-safe canonical source range carrying its blockquote context, and SHALL render ordered, unordered, nested, and task-list items inside the quote presentation rather than as top-level rows or `Unsupported` source islands. Quote and inner list/task prefixes SHALL retain exact source mappings for progressive reveal and structural editing. Authored straight quotes or other smart-punctuation candidates in otherwise supported quoted prose SHALL remain rendered editable text and SHALL NOT alone force the quoted flow into a complete source island. All derived quote flow, prefix, and presentation metadata SHALL follow the existing per-document-version cache and incremental/full-equivalence rules.
 
 #### Scenario: Mixed quoted prose and ordered list retains authored order
 - **WHEN** a blockquote contains an introductory paragraph, an ordered list, and a trailing paragraph
@@ -1954,6 +1954,11 @@ The derived Markdown model SHALL preserve supported paragraphs and list items ne
 - **WHEN** the user moves the caret, changes selection, scrolls, or repaints a mixed blockquote/list flow without mutating document text
 - **THEN** the document version and cached quoted visual model remain unchanged
 - **AND** GPUI rendering does not reparse the blockquote or rebuild derived Markdown state
+
+#### Scenario: Quoted and document-level thematic breaks keep their placement
+- **WHEN** a blockquote contains a thematic break between paragraphs and a document-level thematic break follows the quote
+- **THEN** Split Preview, Read, and Visual Edit render the first horizontal line between the paragraphs inside the quote and the second below the quote
+- **AND** Visual Edit assigns the quoted break and its quote markers to source ranges without overlap or a raw-source fallback
 
 ### Requirement: Visual Edit block chrome SHALL preserve document content geometry
 Visual Edit SHALL lay out equivalent top-level rendered content on the same document content axis and with the same available column width as its Read-mode presentation, except for intentional Markdown-semantic indentation or component-internal editing chrome. Block-operation and drag affordances SHALL remain outside normal content flow and SHALL NOT change measured content bounds, row height, or line wrapping when they appear, disappear, gain focus, or become unavailable.

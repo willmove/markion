@@ -1767,7 +1767,8 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
                     }
                     PreviewBlock::Table { .. }
                     | PreviewBlock::CodeBlock { .. }
-                    | PreviewBlock::MathBlock { .. } => render_docx_block(state, child),
+                    | PreviewBlock::MathBlock { .. }
+                    | PreviewBlock::Rule { .. } => render_docx_block(state, child),
                     other => {
                         state.end_list_group();
                         let child_text = other.plain_text();
@@ -2018,7 +2019,9 @@ fn render_docx_alert(
             } => {
                 render_docx_list_item(state, None, *level, *ordered, *index, *checked, text);
             }
-            PreviewBlock::Table { .. } => render_docx_block(state, child),
+            PreviewBlock::Table { .. } | PreviewBlock::Rule { .. } => {
+                render_docx_block(state, child);
+            }
             other => {
                 state.end_list_group();
                 let child_text = other.plain_text();
@@ -2729,6 +2732,19 @@ mod tests {
     fn entry<'a>(bytes: &'a [u8], name: &str) -> String {
         let data = read_zip_entry(bytes, name).unwrap_or_else(|| panic!("missing part {name}"));
         String::from_utf8(data).expect("part is UTF-8")
+    }
+
+    #[test]
+    fn docx_export_keeps_quoted_thematic_breaks_between_paragraphs() {
+        for prefix in ["", "> [!TIP]\n"] {
+            let doc =
+                MarkdownDocument::from_text(format!("{prefix}> Before\n>\n> ---\n>\n> After"));
+            let xml = entry(&docx_parts(&doc), "word/document.xml");
+            let before = xml.find(">Before</w:t>").unwrap();
+            let rule = xml.find("<w:bottom w:val=\"single\"").unwrap();
+            let after = xml.find(">After</w:t>").unwrap();
+            assert!(before < rule && rule < after);
+        }
     }
 
     #[test]
