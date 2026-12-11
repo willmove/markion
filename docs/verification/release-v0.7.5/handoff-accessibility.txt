@@ -1,0 +1,20 @@
+Window: "Markion - v075-candidate-handoff.md", App: markion.exe.
+	0 window (区域) Markion - v075-candidate-handoff.md Secondary Actions: Raise
+		1 title bar (标题栏) (settable, string) Value: Markion - v075-candidate-handoff.md
+			2 menu bar (菜单栏) 系统 ID: MenuBar
+				3 menu item (菜单项) 系统
+			4 button (按钮) 最小化
+			5 button (按钮) 最大化
+			6 button (按钮) 关闭
+		7 button (按钮) Application menu
+		8 button (按钮) Show sidebar
+		9 button (按钮) Show outline
+		10 tab (选项卡)
+			11 tab item (选项卡项目) (selectable) v075-candidate-edit.md
+				12 button (按钮) Close Tab
+			15 tab item (选项卡项目) (selectable) v075-candidate-handoff.md
+				16 button (按钮) Close Tab
+		13 button (按钮) New Tab
+		14 button (按钮) Preferences
+
+The focused UI element is 0 window (区域) Markion - v075-candidate-handoff.md Secondary Actions: Raise.

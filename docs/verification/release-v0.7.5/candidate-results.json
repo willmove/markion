@@ -1,0 +1,41 @@
+{
+  "source_commit": "847b87c62e106b952ba946bd6232cd72c8eb0f1d",
+  "workflow": "https://github.com/willmove/markion/actions/runs/48799184027",
+  "windows_packages": {
+    "installer": "markion_0.7.4_x64-setup.exe",
+    "installer_sha256": "8e27694c1fbaf09df450f6e478cf8e05730b01e5a6a707f312999bcbaec0f6be",
+    "portable": "markion_0.7.4_x64-portable.zip",
+    "portable_sha256": "1399c5f8c8a0979dbe8050bf42b68d548e9bd2add2e04c676151a2e1e91a59ce",
+    "executable_sha256": "001461f9f6f53561f8218e5572f7f4216e8b2632356e99764d9ed39c24cf9a95"
+  },
+  "package_resource_counts": {
+    "total": 170,
+    "byte_identical": 27,
+    "line_endings_only": 143
+  },
+  "windows_qa": {
+    "environment": "Windows 11 Pro, 10.0.26300, x86_64",
+    "save": {
+      "equal": true,
+      "expected_bytes": 43,
+      "actual_bytes": 43,
+      "expected_sha256": "455aba708849866026bfbc442ed36d1c91c05e7d08ccbe04d80acc33fb1ef3c3",
+      "actual_sha256": "455aba708849866026bfbc442ed36d1c91c05e7d08ccbe04d80acc33fb1ef3c3",
+      "first_difference": null
+    },
+    "undo": {
+      "equal": true,
+      "expected_bytes": 35,
+      "actual_bytes": 35,
+      "expected_sha256": "003fe7c23f24a3e9c45a8073c6037c66d4c838f36cc1ef60ff42bb1fb3d44086",
+      "actual_sha256": "003fe7c23f24a3e9c45a8073c6037c66d4c838f36cc1ef60ff42bb1fb3d44086",
+      "first_difference": null
+    },
+    "existing_window_handoff": "Opened a second tab and then focused the original tab on reopening its file",
+    "thematic_breaks": "The quote and standalone breaks were visible in Visual Edit and Split Preview",
+    "accessibility": {
+      "file": "handoff-accessibility.txt",
+      "sha256": "bb5545b6bde2bbf62124bb198a3919029ff485de5011a77a5901c5decd5a0835"
+    }
+  }
+}
