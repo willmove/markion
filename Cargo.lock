@@ -1684,7 +1684,7 @@ dependencies = [
 
 [[package]]
 name = "export"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "anyhow",
  "markdown",
@@ -3608,7 +3608,7 @@ checksum = "fc04a4c58212d57930a24bf47d3fa87485264a3a054e9c10e042eb373573ad3c"
 
 [[package]]
 name = "markdown"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "anyhow",
  "once_cell",
@@ -3630,7 +3630,7 @@ dependencies = [
 
 [[package]]
 name = "markion"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3689,7 +3689,7 @@ dependencies = [
 
 [[package]]
 name = "markion-ai"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "dunce",
  "percent-encoding",
@@ -3707,7 +3707,7 @@ dependencies = [
 
 [[package]]
 name = "markion-diagram"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "mermaid-rs-renderer",
  "svg-hush",
@@ -3716,7 +3716,7 @@ dependencies = [
 
 [[package]]
 name = "markion-doc-import"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "markion-html-import",
  "percent-encoding",
@@ -3727,7 +3727,7 @@ dependencies = [
 
 [[package]]
 name = "markion-docx-import"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "image",
  "markdown",
@@ -3743,7 +3743,7 @@ dependencies = [
 
 [[package]]
 name = "markion-git-sync"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "chrono",
  "dunce",
@@ -3759,11 +3759,11 @@ dependencies = [
 
 [[package]]
 name = "markion-html-import"
-version = "0.7.4"
+version = "0.7.5"
 
 [[package]]
 name = "markion-pdf"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "cosmic-text",
  "image",
@@ -7637,7 +7637,7 @@ dependencies = [
 
 [[package]]
 name = "wechat-workspace"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "axum",
  "base64 0.22.1",
