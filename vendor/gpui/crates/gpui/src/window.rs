@@ -3768,6 +3768,13 @@ impl Window {
             .set_background_appearance(background_appearance);
     }
 
+    /// Use Windows Desktop Acrylic with native window controls. Returns true
+    /// only when the renderer can expose a successfully installed backdrop.
+    #[cfg(target_os = "windows")]
+    pub fn set_desktop_acrylic(&self, enabled: bool) -> bool {
+        self.platform_window.set_desktop_acrylic(enabled)
+    }
+
     /// Mark the window as dirty at the platform level.
     pub fn set_window_edited(&mut self, edited: bool) {
         self.platform_window.set_edited(edited);

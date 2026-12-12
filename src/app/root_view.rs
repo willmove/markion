@@ -206,6 +206,7 @@ impl Render for MarkionApp {
             window.is_maximized(),
             window.is_fullscreen(),
         );
+        window.set_client_corner_radii(csd_radii);
         let csd_margin = window_controls::csd_margin(
             window.window_decorations(),
             window.is_maximized(),
@@ -369,6 +370,9 @@ impl Render for MarkionApp {
             })
             .text_color(palette.text)
             .font_family(".SystemUIFont")
+            .id("document-workspace")
+            .role(gpui::Role::Group)
+            .aria_label(self.active_tab().title())
             .track_focus(&self.focus_handle(cx))
             .on_action(cx.listener(Self::new_document))
             .on_action(cx.listener(Self::open_document))
@@ -6859,6 +6863,9 @@ pub(super) fn preferences_panel_view(
         .child(
             div()
                 .occlude()
+                .id("preferences-dialog")
+                .role(gpui::Role::Dialog)
+                .aria_label(app.tr(Msg::ItemPreferences))
                 .track_focus(&app.preferences_panel_focus)
                 .on_key_down(cx.listener(|app, event: &KeyDownEvent, window, cx| {
                     app.handle_shortcut_capture_key(event, window, cx);

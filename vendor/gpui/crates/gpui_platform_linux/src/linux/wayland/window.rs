@@ -1692,9 +1692,22 @@ impl WaylandWindowStatePtr {
         }
     }
 
+    pub(super) fn set_blur_supported(&self, supported: bool) {
+        let mut state = self.state.borrow_mut();
+        state.globals.ext_blur_supported = supported;
+        if state.background_appearance == WindowBackgroundAppearance::Blurred {
+            update_window(state);
+            self.notify_appearance_changed();
+            self.request_redraw();
+        }
+    }
+
     pub fn set_appearance(&mut self, appearance: WindowAppearance) {
         self.state.borrow_mut().appearance = appearance;
+        self.notify_appearance_changed();
+    }
 
+    fn notify_appearance_changed(&self) {
         let callback = self.callbacks.borrow_mut().appearance_changed.take();
         if let Some(mut fun) = callback {
             fun();
@@ -1976,9 +1989,7 @@ impl PlatformWindow for WaylandWindow {
     }
 
     fn backdrop_blur_supported(&self) -> bool {
-        let state = self.borrow();
-        state.globals.background_effects_manager.is_some()
-            || state.globals.kde_blur_manager.is_some()
+        self.borrow().globals.backdrop_blur_supported()
     }
 
     fn background_appearance(&self) -> WindowBackgroundAppearance {
@@ -2537,8 +2548,15 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
     // replaces the deprecated kde-blur protocol, which is no longer supported
     // since KDE Plasma 6.7.
     // https://invent.kde.org/plasma/kwin/-/commit/7f9e0aa1cd2c2ab4fea1097800893b6f780089eb
+    let blurred = state.background_appearance == WindowBackgroundAppearance::Blurred
+        && state.globals.backdrop_blur_supported();
+    if blurred {
+        add_rounded_rect(area, state.client_corner_radii, |x, y, width, height| {
+            region.add(x, y, width, height);
+        });
+    }
     if let Some(ref background_effects_manager) = state.globals.background_effects_manager {
-        if state.background_appearance == WindowBackgroundAppearance::Blurred {
+        if blurred {
             if state.background_effects.is_none() {
                 log::debug!("Using ext-background-effect protocol");
                 let background_effects = background_effects_manager.get_background_effect(
@@ -2549,10 +2567,6 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
                 state.background_effects = Some(background_effects);
             }
 
-            add_rounded_rect(area, state.client_corner_radii, |x, y, width, height| {
-                region.add(x, y, width, height);
-            });
-
             state
                 .background_effects
                 .as_ref()
@@ -2562,13 +2576,15 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
             background_effects.destroy();
         }
     } else if let Some(ref blur_manager) = state.globals.kde_blur_manager {
-        if state.background_appearance == WindowBackgroundAppearance::Blurred {
+        if blurred {
             if state.kde_blur.is_none() {
                 log::debug!("Using kde-blur protocol");
                 let blur = blur_manager.create(&state.surface, &state.globals.qh, ());
                 state.kde_blur = Some(blur);
             }
-            state.kde_blur.as_ref().unwrap().commit();
+            let blur = state.kde_blur.as_ref().unwrap();
+            blur.set_region(Some(&region));
+            blur.commit();
         } else {
             blur_manager.unset(&state.surface);
             if let Some(b) = state.kde_blur.take() {

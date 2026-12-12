@@ -37,6 +37,36 @@ fn run_accessible_action(
 }
 
 #[gpui::test]
+fn workspace_and_preferences_expose_named_focus_targets(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.language = Language::ZhHans;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.simulate_accessibility_activation();
+    let focus = |cx: &mut VisualTestContext| {
+        let tree = cx.update(|window, _| window.debug_a11y_tree_json().unwrap());
+        let tree: serde_json::Value = serde_json::from_str(&tree).unwrap();
+        tree["nodes"][tree["gpui_focus"].as_str().unwrap()]["aria"].clone()
+    };
+    let workspace = focus(cx);
+    assert_eq!(workspace["role"], "Group");
+    assert_eq!(
+        workspace["label"],
+        app.read_with(cx, |app, _| app.active_tab().title())
+    );
+    cx.dispatch_action(ShowPreferences);
+    cx.run_until_parked();
+    let dialog = focus(cx);
+    assert_eq!(dialog["role"], "Dialog");
+    assert_eq!(dialog["label"], t(Language::ZhHans, Msg::ItemPreferences));
+}
+
+#[gpui::test]
 fn accessible_view_mode_controls_and_document_tabs_share_desktop_actions(cx: &mut TestAppContext) {
     use gpui::AccessibleAction::{Click, Collapse, Expand};
 
@@ -445,6 +475,90 @@ fn standard_menu_titles_switch_an_open_dropdown_on_hover(cx: &mut TestAppContext
         click(cx, other_selector);
         assert!(app.update(cx, |app, _| app.active_menu.is_none()));
     }
+}
+
+/// Run once normally and once with GPUI_DISABLE_DIRECT_COMPOSITION=1.
+/// The native render target catches an opaque clear underneath translucent quads.
+#[cfg(windows)]
+#[test]
+#[ignore = "requires a Windows desktop with Desktop Acrylic and D3D11"]
+fn windows_compact_backdrop_native_alpha() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    gpui_platform::application()
+        .with_assets(crate::ui::icon::IconAssets)
+        .run(move |cx| {
+            let opening = cx.open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                        None,
+                        size(px(1000.), px(640.)),
+                        cx,
+                    ))),
+                    ..Default::default()
+                },
+                |_, cx| {
+                    cx.new(|cx| {
+                        let mut app = MarkionApp::new(cx);
+                        app.sidebar_visible = true;
+                        app.outline_visible = false;
+                        app
+                    })
+                },
+            );
+            cx.spawn(async move |cx| {
+                let result = async {
+                    let handle = opening.await?;
+                    let mut samples = Vec::new();
+                    for (compact, enabled) in
+                        [(true, true), (true, false), (true, true), (false, true)]
+                    {
+                        handle.update(cx, |app, _, cx| {
+                            app.compact_interface = compact;
+                            app.compact_translucency = enabled;
+                            cx.notify();
+                        })?;
+                        let sample = gpui::AnyWindowHandle::from(handle).update(
+                            cx,
+                            |_, window, cx| {
+                                window.refresh();
+                                window.draw(cx).clear(cx);
+                                let image = window.render_to_image()?;
+                                let (w, h) = image.dimensions();
+                                // Avoid text and borders by sampling a short run in each region.
+                                let alpha = |x, y| {
+                                    (x..x + 32).map(|i| image.get_pixel(i, y)[3]).min().unwrap()
+                                };
+                                Ok::<_, anyhow::Error>([
+                                    alpha(w / 2, 6),
+                                    alpha(10, h / 2),
+                                    alpha(w / 2, h - 6),
+                                    alpha(w / 2, h / 2),
+                                ])
+                            },
+                        )??;
+                        samples.push(sample);
+                    }
+                    Ok::<_, anyhow::Error>(samples)
+                }
+                .await;
+                let _ = tx.send(result);
+                cx.update(|cx| cx.quit());
+            })
+            .detach();
+        });
+    let samples = rx.recv().unwrap().unwrap();
+    let fallback = matches!(
+        env::var("GPUI_DISABLE_DIRECT_COMPOSITION").as_deref(),
+        Ok("1" | "true")
+    );
+    let solid = [255; 4];
+    let tinted = if fallback {
+        solid
+    } else {
+        [209, 209, 209, 255]
+    };
+    eprintln!("toolbar, sidebar, status, document alpha = {samples:?}");
+    assert_eq!(samples, [tinted, solid, tinted, solid]);
 }
 
 #[test]

@@ -1348,6 +1348,11 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn background_appearance(&self) -> WindowBackgroundAppearance;
     fn set_title(&mut self, title: &str);
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance);
+    /// Apply Windows Desktop Acrylic and report whether the surface now has a backdrop.
+    #[cfg(target_os = "windows")]
+    fn set_desktop_acrylic(&self, _enabled: bool) -> bool {
+        false
+    }
     /// Whether the window compositor supports blur behind translucent surfaces.
     fn backdrop_blur_supported(&self) -> bool {
         true

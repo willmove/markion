@@ -11,9 +11,9 @@ The source overrides in this directory come from the published 0.3.0 crates at u
 | `gpui_renderer_wgpu` | `4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60` |
 
 - **Core** carries native HTML clipboard representations, interface zoom and IME coordinate translation, in-window prompt lifecycle, whole-list scrollbar estimates, weighted table columns, and the closing-punctuation wrap guard. Test support exposes native move requests, painted colors, and accessibility action simulation.
-- **Windows** carries CF_HTML, bounded clipboard retries with an owning window, input-driven frame requests, and native grab cursors.
+- **Windows** carries CF_HTML, bounded clipboard retries with an owning window, input-driven frame requests, native grab cursors, and Desktop Acrylic synchronized with the D3D11 clear color through a GPUI window hook.
 - **macOS** carries HTML on the pasteboard, restores minimized windows on activation, and exposes title-bar geometry for Compact chrome.
-- **Linux** carries HTML under X11 and Wayland, X11 composition cleanup and the patched XIM decoder, X11 backdrop blur and Deepin title-bar integration, and Wayland launch activation tokens.
+- **Linux** carries HTML under X11 and Wayland, X11 composition cleanup and the patched XIM decoder, X11 backdrop blur and Deepin title-bar integration, Wayland launch activation tokens, and Wayland blur capability updates and rounded blur regions.
 - **wgpu** carries the Linux font-style fallback for weight and synthetic italic, and honors `WGPU_BACKEND` for Markion's software-Vulkan retries and backend diagnostics.
 
 GPUI 0.3.0 provides the international Win32 key routing, DirectWrite font lookup, X11 raw handles, macOS behind-window blur, and list scroll-to-caret behavior used by Markion. When updating GPUI, compare those upstream paths and the local changes against the new published sources, then run the workspace tests and desktop checks before removing an override.

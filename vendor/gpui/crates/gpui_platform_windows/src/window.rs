@@ -935,6 +935,42 @@ impl PlatformWindow for WindowsWindow {
             .ok();
     }
 
+    fn set_desktop_acrylic(&self, enabled: bool) -> bool {
+        let hwnd = self.inner.hwnd;
+        let appearance = &self.state.background_appearance;
+        appearance.set(WindowBackgroundAppearance::Opaque);
+        // The fallback HWND swap chain ignores alpha.
+        let style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+        if style & WS_EX_NOREDIRECTIONBITMAP.0 as isize == 0 {
+            return false;
+        }
+        let material = |value: DWM_SYSTEMBACKDROP_TYPE| unsafe {
+            DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_SYSTEMBACKDROP_TYPE,
+                std::ptr::from_ref(&value).cast(),
+                std::mem::size_of_val(&value) as u32,
+            )
+        };
+        if enabled && material(DWMSBT_TRANSIENTWINDOW).is_ok() {
+            let margins = MARGINS {
+                cxLeftWidth: -1,
+                cxRightWidth: -1,
+                cyTopHeight: -1,
+                cyBottomHeight: -1,
+            };
+            if unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) }.is_ok() {
+                // D3D11 clears Opaque windows to white. Update the render state
+                // directly so the legacy accent API cannot replace the DWM material.
+                appearance.set(WindowBackgroundAppearance::Blurred);
+                return true;
+            }
+        }
+        let _ = unsafe { DwmExtendFrameIntoClientArea(hwnd, &MARGINS::default()) };
+        let _ = material(DWMSBT_AUTO);
+        false
+    }
+
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
         self.state.background_appearance.set(background_appearance);
         let hwnd = self.inner.hwnd;

@@ -16839,6 +16839,7 @@ fn csd_window_controls_follow_decorations_and_close_guard() {
     );
     assert!(
         root_view.contains("window_controls::csd_corner_radii(")
+            && root_view.contains("window.set_client_corner_radii(csd_radii)")
             && root_view.contains(".rounded_tl(csd_radii.top_left)"),
         "the rounded silhouette must read the shared CSD radius decision"
     );
@@ -23715,6 +23716,62 @@ fn link_editor_ime_composition_stays_out_of_canonical_markdown_until_apply(
         app.confirm_link_editor(window, cx);
         assert_eq!(app.active_tab().document.text(), "[文档](链接)");
         assert_eq!(app.active_tab().undo_stack.len(), 1);
+    });
+}
+
+#[gpui::test]
+fn mixed_clipboard_preserves_text_and_undo_in_both_format_orders(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    let image = ClipboardEntry::Image(gpui::Image::from_bytes(ImageFormat::Png, tiny_png_bytes()));
+    for (source, html, expected) in [
+        ("A\tB\n1\t2", None, "| A | B |\n| --- | --- |\n| 1 | 2 |"),
+        (
+            "A\tB\n1\t2",
+            Some("<p>A B 1 2</p>"),
+            "| A | B |\n| --- | --- |\n| 1 | 2 |",
+        ),
+        ("Hello", Some("<b>Hello</b>"), "**Hello**"),
+    ] {
+        let text = ClipboardEntry::String(gpui::ClipboardString::new(source.into()));
+        for entries in [vec![image.clone(), text.clone()], vec![text, image.clone()]] {
+            let mut item = ClipboardItem::new(entries);
+            if let Some(html) = html {
+                item = item.with_html(html.into());
+            }
+            app.update_in(cx, |app, window, cx| {
+                app.tabs = vec![EditorTab::new(MarkdownDocument::new())];
+                cx.write_to_clipboard(item);
+                app.paste(&Paste, window, cx);
+                assert_eq!(app.active_tab().document.text(), expected);
+                assert!(app.active_tab_mut().apply_undo());
+                assert_eq!(app.active_tab().document.text(), "");
+                app.paste_plain_text(&PastePlainText, window, cx);
+                assert_eq!(app.active_tab().document.text(), source);
+                assert!(app.active_tab_mut().apply_undo());
+                assert_eq!(app.active_tab().document.text(), "");
+            });
+        }
+    }
+    app.update_in(cx, |app, window, cx| {
+        cx.write_to_clipboard(
+            ClipboardItem::new(vec![image.clone()]).with_html("<b>文字</b>".into()),
+        );
+        app.paste(&Paste, window, cx);
+        assert_eq!(app.active_tab().document.text(), "**文字**");
+        assert!(app.active_tab_mut().apply_undo());
+        app.search_visible = true;
+        app.search_focus = Some(SearchField::Find);
+        app.search_control_focus = Some(SearchOverlayControl::FindField);
+        cx.write_to_clipboard(
+            ClipboardItem::new(vec![
+                image,
+                ClipboardEntry::String(gpui::ClipboardString::new("文字".into())),
+            ])
+            .with_html("<b>文字</b>".into()),
+        );
+        app.paste(&Paste, window, cx);
+        assert_eq!(app.search_query.buffer, "文字");
+        assert_eq!(app.active_tab().document.text(), "");
     });
 }
 

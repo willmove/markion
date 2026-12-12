@@ -5,6 +5,17 @@ fn md(html: &str) -> String {
 }
 
 #[test]
+fn bitmap_wrappers_do_not_count_as_rich_text() {
+    use crate::html_to_markdown_if_text;
+    let wrapper = "<head><title>Image</title></head><p> <img src='a.png' alt='A'> </p>";
+    assert_eq!(html_to_markdown_if_text(wrapper), None);
+    assert_eq!(
+        html_to_markdown_if_text("<p><b>文字</b></p>").as_deref(),
+        Some("**文字**")
+    );
+}
+
+#[test]
 fn headings_and_paragraphs() {
     assert_eq!(
         md("<h1>Title</h1><p>First</p><h2>Sub</h2><p>Second</p><h6>Deep</h6>"),

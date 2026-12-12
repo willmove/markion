@@ -814,7 +814,7 @@ fn render_inline_code(r: &mut Renderer, element: &Element) {
 
 /// Raw descendant text with entity decoding already applied and no
 /// whitespace collapsing or Markdown escaping (the `pre`/`code` policy).
-fn raw_text_of(element: &Element) -> String {
+pub(crate) fn raw_text_of(element: &Element) -> String {
     let mut out = String::new();
     collect_raw_text(&element.children, &mut out);
     out

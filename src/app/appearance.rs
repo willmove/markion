@@ -54,6 +54,14 @@ impl MarkionApp {
     pub(super) fn observe_system_appearance(&mut self, window: &mut Window, cx: &Context<Self>) {
         self.appearance_subscription =
             Some(cx.observe_window_appearance(window, |app, window, cx| {
+                #[cfg(target_os = "linux")]
+                if app.compact_uses_window_backdrop() {
+                    let blurred = window.backdrop_blur_supported();
+                    if blurred != app.compact_backdrop_blurred {
+                        app.compact_backdrop_blurred = blurred;
+                        cx.notify();
+                    }
+                }
                 app.on_system_appearance_changed(window.appearance(), cx);
             }));
     }

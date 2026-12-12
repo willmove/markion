@@ -6737,12 +6737,27 @@ impl MarkionApp {
             cx.notify();
             return;
         };
-        if !self.has_text_input_focus()
+        // GPUI 0.3 can return a bitmap preview alongside a spreadsheet or
+        // rich text. Only a real string represents the text flavor here:
+        // ClipboardItem::text also synthesizes text from copied file paths.
+        let has_text = item.entries().iter().any(
+            |entry| matches!(entry, ClipboardEntry::String(string) if !string.text.is_empty()),
+        );
+        if !has_text
+            && !self.has_text_input_focus()
             && let Some(image) = item.entries().iter().find_map(|entry| match entry {
                 ClipboardEntry::Image(image) => Some(image),
                 ClipboardEntry::String(_) | ClipboardEntry::ExternalPaths(_) => None,
             })
         {
+            if !plain
+                && let Some(markdown) = item
+                    .html()
+                    .and_then(markion_html_import::html_to_markdown_if_text)
+            {
+                self.insert_pasted_document_text(&markdown, cx);
+                return;
+            }
             let extension = match image.format {
                 ImageFormat::Png => "png",
                 ImageFormat::Jpeg => "jpg",

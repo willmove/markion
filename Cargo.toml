@@ -178,12 +178,13 @@ pulldown-cmark = { path = "vendor/pulldown-cmark" }
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 cargo-packager-updater = "0.2.3"
 
-# Native window backdrops and process footprint counters.
+[target.'cfg(windows)'.dev-dependencies]
+gpui_platform = { version = "=0.3.0", default-features = false, features = ["test-support"] }
+
+# Native file operations and process footprint counters.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
     "Win32_Foundation",
-    "Win32_Graphics_Dwm",
-    "Win32_UI_Controls",
     "Win32_UI_WindowsAndMessaging",
     "Win32_Storage_FileSystem",
     "Win32_System_ProcessStatus",

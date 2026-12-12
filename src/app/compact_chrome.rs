@@ -402,56 +402,5 @@ fn set_compact_backdrop(window: &Window, enabled: bool) -> bool {
 
 #[cfg(windows)]
 fn set_compact_backdrop(window: &Window, enabled: bool) -> bool {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use windows::Win32::{
-        Foundation::HWND,
-        Graphics::Dwm::{
-            DWM_SYSTEMBACKDROP_TYPE, DWMSBT_AUTO, DWMSBT_TRANSIENTWINDOW,
-            DWMWA_SYSTEMBACKDROP_TYPE, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
-        },
-        UI::{
-            Controls::MARGINS,
-            WindowsAndMessaging::{GWL_EXSTYLE, GetWindowLongPtrW, WS_EX_NOREDIRECTIONBITMAP},
-        },
-    };
-
-    let Ok(handle) = HasWindowHandle::window_handle(window) else {
-        return false;
-    };
-    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-        return false;
-    };
-    let hwnd = HWND(handle.hwnd.get() as _);
-    // GPUI sets this style for its alpha-capable DirectComposition swap chain.
-    // The fallback HWND swap chain treats alpha as opaque.
-    if unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } & WS_EX_NOREDIRECTIONBITMAP.0 as isize == 0 {
-        return false;
-    }
-    let set_material = |value: DWM_SYSTEMBACKDROP_TYPE| unsafe {
-        DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_SYSTEMBACKDROP_TYPE,
-            std::ptr::from_ref(&value).cast(),
-            std::mem::size_of_val(&value) as u32,
-        )
-    };
-    if !enabled {
-        let _ = unsafe { DwmExtendFrameIntoClientArea(hwnd, &MARGINS::default()) };
-        let _ = set_material(DWMSBT_AUTO);
-        return false;
-    }
-    if set_material(DWMSBT_TRANSIENTWINDOW).is_err() {
-        return false;
-    }
-    let margins = MARGINS {
-        cxLeftWidth: -1,
-        cxRightWidth: -1,
-        cyTopHeight: -1,
-        cyBottomHeight: -1,
-    };
-    if unsafe { DwmExtendFrameIntoClientArea(hwnd, &margins) }.is_err() {
-        let _ = set_material(DWMSBT_AUTO);
-        return false;
-    }
-    true
+    window.set_desktop_acrylic(enabled)
 }
