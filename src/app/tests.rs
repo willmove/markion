@@ -9398,6 +9398,50 @@ fn visual_table_menu_is_dismissed_with_the_block_menu(cx: &mut TestAppContext) {
 }
 
 #[test]
+fn visual_edit_tab_switch_only_restores_the_last_synced_document_version() {
+    let source = visual_edit_paragraph_source(50);
+    let mut tab = EditorTab::new(MarkdownDocument::from_text(source));
+    let start = gpui::ListOffset::default();
+    let sync = |tab: &mut EditorTab| {
+        let blocks = tab.document.visual_blocks_shared();
+        tab.sync_visual_list(&blocks);
+    };
+    let top = gpui::ListOffset {
+        item_ix: 30,
+        offset_in_item: px(9.),
+    };
+    sync(&mut tab);
+    tab.visual_list.scroll_to(top);
+    tab.selected_range = 4..12;
+    tab.selection_reversed = true;
+    tab.enter_dormant();
+    assert_eq!(tab.visual_list.item_count(), 0);
+    tab.enter_dormant(); // Switched away again before the tab could paint.
+    sync(&mut tab);
+    assert_eq!(tab.visual_list.logical_scroll_top(), top);
+    assert_eq!(tab.selected_range, 4..12);
+    assert!(tab.selection_reversed);
+
+    // An edit before dormancy leaves the list one version behind the text.
+    tab.document.insert(0, "New paragraph\n\n");
+    tab.enter_dormant();
+    sync(&mut tab);
+    assert_eq!(tab.visual_list.logical_scroll_top(), start);
+
+    tab.visual_list.scroll_to(top);
+    tab.enter_dormant();
+    tab.document.insert(0, "Changed while inactive\n\n");
+    sync(&mut tab);
+    assert_eq!(tab.visual_list.logical_scroll_top(), start);
+
+    tab.visual_list.scroll_to(top);
+    tab.enter_dormant();
+    tab.reset_preview_list();
+    sync(&mut tab);
+    assert_eq!(tab.visual_list.logical_scroll_top(), start);
+}
+
+#[test]
 fn direct_view_mode_switching_preserves_tab_state() {
     let mut tab = EditorTab::new(MarkdownDocument::from_text("hello"));
     tab.selected_range = 1..4;
@@ -14041,6 +14085,83 @@ fn visual_edit_paragraph_source(count: usize) -> String {
         .map(|index| format!("Paragraph {index}"))
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+#[gpui::test]
+fn visual_edit_tab_switch_restores_reading_and_editing_positions(cx: &mut TestAppContext) {
+    let source = visual_edit_paragraph_source(80);
+    let other = visual_edit_paragraph_source(50);
+    let edit = source.find("Paragraph 40").unwrap() + "Paragraph 40".len();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![
+            EditorTab::new(MarkdownDocument::from_text(&source)),
+            EditorTab::new(MarkdownDocument::from_text(other)),
+        ];
+        app.view_mode = ViewMode::VisualEdit;
+        app.typewriter_mode = false;
+        app
+    });
+    cx.simulate_resize(size(px(800.), px(600.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| app.move_to(edit, cx));
+    cx.run_until_parked();
+    cx.simulate_input("X");
+    cx.run_until_parked();
+    let (editing, version, undo_len) = app.update(cx, |app, cx| {
+        let tab = app.active_tab();
+        let top = tab.visual_list.logical_scroll_top();
+        assert!(top.item_ix > 0);
+        assert_eq!(tab.cursor_offset(), edit + 1);
+        let before = (top, tab.document.version(), tab.undo_stack.len());
+        app.switch_active_tab(1, cx);
+        before
+    });
+    cx.run_until_parked();
+
+    // Read partway through a row without moving the second document's caret.
+    let reading = gpui::ListOffset {
+        item_ix: 24,
+        offset_in_item: px(7.),
+    };
+    app.update(cx, |app, cx| {
+        app.active_tab().visual_list.scroll_to(reading);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(app.active_tab().visual_list.logical_scroll_top(), reading);
+        app.switch_active_tab(0, cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        assert_eq!(tab.visual_list.logical_scroll_top(), editing);
+        assert_eq!(tab.cursor_offset(), edit + 1);
+        let caret = tab.visual_caret_bounds.expect("restored caret must paint");
+        assert!(tab.visual_list.viewport_bounds().intersects(&caret));
+        assert_eq!(tab.document.version(), version);
+        assert!(tab.document.is_dirty());
+        assert_eq!(tab.undo_stack.len(), undo_len);
+    });
+    cx.simulate_input("Y");
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        let mut expected = source.clone();
+        expected.insert_str(edit, "XY");
+        assert_eq!(app.active_tab().document.text(), expected);
+        app.switch_active_tab(1, cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        assert_eq!(tab.visual_list.logical_scroll_top(), reading);
+        assert_eq!(tab.cursor_offset(), 0);
+    });
 }
 
 #[gpui::test]

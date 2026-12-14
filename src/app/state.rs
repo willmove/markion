@@ -871,6 +871,10 @@ pub(super) struct DocumentTabState {
     pub(super) preview_list: ListState,
     pub(super) visual_list: ListState,
     pub(super) visual_list_blocks: std::sync::Arc<Vec<VisualBlock>>,
+    /// Version represented by the last synchronized rows and, while dormant,
+    /// their scroll position. An edit can precede the next list sync.
+    visual_list_version: u64,
+    dormant_visual_scroll: Option<gpui::ListOffset>,
     /// Preview-image keys currently claimed by this tab in `PreviewImageCache`.
     /// Refreshed when preview/visual lists sync; released on tab close/replace.
     pub(super) claimed_preview_images: HashSet<PreviewImageKey>,
@@ -1290,6 +1294,8 @@ impl DocumentTabState {
             preview_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list_blocks: std::sync::Arc::new(Vec::new()),
+            visual_list_version: version,
+            dormant_visual_scroll: None,
             claimed_preview_images: HashSet::new(),
             expanded_visual_source_blocks: HashSet::new(),
             hovered_visual_source_block: None,
@@ -1422,6 +1428,13 @@ impl DocumentTabState {
         }
         self.visual_list_blocks = blocks.clone();
         ensure_visual_list_spacer(&self.visual_list, blocks.len());
+        // Restore after splicing the rows, before any pending caret reveal.
+        if let Some(top) = self.dormant_visual_scroll.take()
+            && self.visual_list_version == self.document.version()
+        {
+            self.visual_list.scroll_to(top);
+        }
+        self.visual_list_version = self.document.version();
         let live_ids: HashSet<VisualBlockId> = blocks.iter().map(|block| block.id).collect();
         if let Some(dormant) = self.dormant_visual_state.take()
             && dormant.version == self.document.version()
@@ -1673,6 +1686,11 @@ impl DocumentTabState {
         self.preview_seen_version = self.document.version();
         self.clear_preview_selection();
 
+        // reset(0) clears GPUI's anchor. Switching again before the next
+        // render must leave the previously captured position intact.
+        if !self.visual_list_blocks.is_empty() {
+            self.dormant_visual_scroll = Some(self.visual_list.logical_scroll_top());
+        }
         self.visual_list.reset(0);
         self.visual_list_blocks = std::sync::Arc::new(Vec::new());
         self.expanded_visual_source_blocks.clear();
@@ -1728,6 +1746,7 @@ impl DocumentTabState {
         // Orphan any in-flight background parse: its result belongs to the
         // replaced document and must not be applied to this one.
         self.preview_parse_inflight = None;
+        self.dormant_visual_scroll = None;
         self.visual_list.reset(0);
         self.visual_list_blocks = std::sync::Arc::new(Vec::new());
         // Claims are released by MarkionApp before reset; clear the local set
