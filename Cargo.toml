@@ -50,6 +50,7 @@ proptest = "1.4"
 # syntect backend.
 two-face = "0.5"
 ratex-parser = "=0.1.13"
+ratex-font = "=0.1.13"
 ratex-layout = "=0.1.13"
 ratex-svg = { version = "=0.1.13", features = ["embed-fonts"] }
 ratex-types = "=0.1.13"
@@ -110,6 +111,9 @@ notify = "6.1"
 # is its input AST/parser (and carries syntect highlighting + incremental
 # parsing for later integration phases).
 typune-markdown = { package = "markdown", path = "crates/markdown" }
+# Share the preview parser and TeX symbol table with the Office Math writer.
+ratex-parser.workspace = true
+ratex-font.workspace = true
 typune-export = { package = "export", path = "crates/export" }
 markion-docx-import = { path = "crates/docx-import" }
 markion-doc-import = { path = "crates/doc-import" }

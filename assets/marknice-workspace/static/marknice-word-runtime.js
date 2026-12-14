@@ -62,7 +62,7 @@ function wordNodeHasVisibleContent(node) {
   if (node.nodeType === 3) return !!node.nodeValue.trim();
   if (node.nodeType !== 1) return false;
   if (/^(br)$/i.test(node.tagName)) return false;
-  return !!(node.textContent || '').trim() || /^(img|svg|math)$/i.test(node.tagName);
+  return !!(node.textContent || '').trim() || /^(img|svg|math)$/i.test(node.tagName) || !!node.querySelector('img');
 }
 
 function wordSegmentTextLength(nodes) {
@@ -395,6 +395,7 @@ async function prepareHtmlForWordExport(html) {
   compactWordTableCells(doc);
   for (const img of Array.from(doc.body.querySelectorAll('img'))) {
     const src = img.getAttribute('src') || '';
+    if (img.style.display === 'inline-block' && img.hasAttribute('width') && img.hasAttribute('height')) continue;
     const dimensions = await wordMeasureImage(src, wordDataImageDimensions(src));
     const hasDimensions = !!dimensions && dimensions.width > 0 && dimensions.height > 0;
     const displayWidth = Math.max(1, Math.min(hasDimensions ? dimensions.width : WORD_EXPORT_MAX_IMAGE_WIDTH_PX, WORD_EXPORT_MAX_IMAGE_WIDTH_PX));

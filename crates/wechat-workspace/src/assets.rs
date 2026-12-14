@@ -14,6 +14,12 @@ pub const BUNDLE_MANIFEST: &str = "bundle-manifest.json";
 const MARKNICE_SOURCE_REPOSITORY: &str = "https://github.com/willmove/marknice";
 const REQUIRED_EXPORT_FILES: &[&str] = &[
     "static/export-runtime.js",
+    "static/render-runtime.js",
+    "static/word-math.js",
+    "static/word-document.js",
+    "static/math-runtime.js",
+    "static/vendor/mermaid.min.js",
+    "LICENSE.mermaid.txt",
     "static/marknice-format-runtime.js",
     "static/marknice-word-runtime.js",
     "static/marknice-word-import-runtime.js",
@@ -320,7 +326,14 @@ fn validate_marknice_export_artifacts(manifest: &BundleManifest) -> Result<(), B
                 && component.license == "MIT"
                 && component.license_file == "LICENSE.jszip.txt"
         });
-    if converter.is_none()
+    let mermaid = manifest.third_party.iter().any(|component| {
+        component.name == "Mermaid"
+            && component.version == "11.17.2"
+            && component.license == "MIT"
+            && component.license_file == "LICENSE.mermaid.txt"
+    });
+    if !mermaid
+        || converter.is_none()
         || jszip.is_none()
         || REQUIRED_EXPORT_FILES
             .iter()

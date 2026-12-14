@@ -639,16 +639,6 @@ async function parseDocx(arrayBuffer) {
 
 window.parseDocx = parseDocx;
 
-function mathNodeTex(node, displayMode) {
-  const fromAttribute = node.getAttribute && node.getAttribute('data-tex');
-  if (fromAttribute) return fromAttribute;
-  const text = node.textContent || '';
-  return (displayMode
-    ? text.replace(/^\\\[/, '').replace(/\\\]$/, '')
-    : text.replace(/^\\\(/, '').replace(/\\\)$/, '')
-  ).trim();
-}
-
 // ===== HTML to Markdown converter =====
 function htmlToMarkdown(html) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -707,14 +697,14 @@ function htmlToMarkdown(html) {
       case 'table': return processTable(node);
       case 'span': {
         if (node.classList && node.classList.contains('math-inline')) {
-          var tex = mathNodeTex(node, false);
+          var tex = MarkionMath.mathTex(node, false);
           return tex ? ('$' + tex + '$') : children;
         }
         return children;
       }
       case 'div': {
         if (node.classList && node.classList.contains('math-block')) {
-          var tex = mathNodeTex(node, true);
+          var tex = MarkionMath.mathTex(node, true);
           return tex ? ('$$' + tex + '$$\n\n') : children;
         }
         return children;

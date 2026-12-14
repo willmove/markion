@@ -21,7 +21,7 @@ use markion_pdf::{
     ListMarker, PdfDocument, PdfMetadata, PdfOptions, Rgb, Run as PdfRun, Style as PdfStyle,
 };
 use typune_export::{DocxExporter, ExportError, ExportOptions, Exporter, PdfExporter};
-use typune_markdown::{MathRenderer, Parser};
+use typune_markdown::{MathRenderOptions, MathRenderer, Parser};
 
 use crate::MarkdownDocument;
 use crate::escape::escape_xml_text;
@@ -51,11 +51,13 @@ fn engine_export(
     source: &str,
     exporter: &dyn Exporter,
     options: &ExportOptions,
+    prepare: impl FnOnce(&mut [typune_markdown::Block]),
 ) -> Result<Vec<u8>, EngineFailureCategory> {
-    let document = Parser::default().parse(source).map_err(|err| {
+    let mut document = Parser::default().parse(source).map_err(|err| {
         tracing::warn!(error = %err, "engine parser failed; using built-in exporter");
         EngineFailureCategory::ConversionError
     })?;
+    prepare(&mut document.blocks);
     exporter.export(&document, options).map_err(|err| {
         let category = engine_failure_category(&err);
         tracing::info!(
@@ -94,7 +96,7 @@ pub(crate) fn engine_pdf(
         resource_path: document_dir.map(Path::to_path_buf),
         ..ExportOptions::default()
     };
-    engine_export(source, &exporter, &options)
+    engine_export(source, &exporter, &options, |_| {})
 }
 
 // --- Built-in PDF IR builder -------------------------------------------------
@@ -813,6 +815,10 @@ fn looks_like_svg_bytes(bytes: &[u8]) -> bool {
 /// raster is supersampled (and capped) for crispness; the returned size is
 /// the SVG's intrinsic size, so callers embed at natural dimensions.
 fn rasterize_svg_png(svg: &str) -> Option<(Vec<u8>, u32, u32)> {
+    rasterize_svg_png_at(svg, EXPORT_SVG_SUPERSAMPLE)
+}
+
+fn rasterize_svg_png_at(svg: &str, supersample: f32) -> Option<(Vec<u8>, u32, u32)> {
     let options = usvg::Options {
         fontdb: EXPORT_FONT_DB.clone(),
         ..usvg::Options::default()
@@ -821,12 +827,8 @@ fn rasterize_svg_png(svg: &str) -> Option<(Vec<u8>, u32, u32)> {
     let size = tree.size();
     let width = size.width().ceil().max(1.0) as u32;
     let height = size.height().ceil().max(1.0) as u32;
-    let scale = if width.max(height) > EXPORT_SVG_MAX_EDGE {
-        (EXPORT_SVG_MAX_EDGE as f32) / (width.max(height) as f32)
-    } else {
-        1.0
-    };
-    let raster_scale = scale * EXPORT_SVG_SUPERSAMPLE;
+    let max_edge = EXPORT_SVG_MAX_EDGE as f32 * EXPORT_SVG_SUPERSAMPLE;
+    let raster_scale = supersample.min(max_edge / width.max(height) as f32);
     let raster_width = ((width as f32) * raster_scale).ceil().max(1.0) as u32;
     let raster_height = ((height as f32) * raster_scale).ceil().max(1.0) as u32;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(raster_width, raster_height)?;
@@ -937,7 +939,61 @@ pub(crate) fn engine_docx(
     } else {
         source
     };
-    engine_export(source, &exporter, &options)
+    engine_export(source, &exporter, &options, |blocks| {
+        if docx.image_policy == DocxImagePolicy::Embed {
+            prepare_pandoc_diagrams(blocks, docx.page_size);
+        }
+    })
+}
+
+fn docx_diagram(language: Option<&str>, code: &str) -> Option<(Vec<u8>, u32, u32)> {
+    let registry = crate::builtin_diagram_registry();
+    let backend = registry.backend_id_for_info(language?)?;
+    let diagram = registry
+        .render(backend, code, markion_diagram::DiagramTheme::Light)
+        .ok()?;
+    rasterize_svg_png(diagram.svg())
+}
+
+/// Pandoc understands data images but has no built-in Mermaid filter. Work on
+/// the export AST so quoted fences work and literal code stays untouched.
+fn prepare_pandoc_diagrams(blocks: &mut [typune_markdown::Block], page: DocxPageSize) {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use typune_markdown::{Block, Inline};
+
+    for block in blocks {
+        match block {
+            Block::CodeBlock { lang, code, id } => {
+                if let Some((png, width, height)) = docx_diagram(lang.as_deref(), code) {
+                    // A blank label avoids Pandoc's implicit figure caption.
+                    // Size the diagram by logical pixels, not the 2x raster.
+                    let (w, h) = page.dimensions_twips();
+                    let scale = docx_image_scale(width, height, w, h);
+                    let width_pt = f64::from(width) * scale * 0.75;
+                    *block = Block::Paragraph {
+                        id: *id,
+                        content: vec![
+                            Inline::Image {
+                                alt: String::new(),
+                                url: format!("data:image/png;base64,{}", STANDARD.encode(png)),
+                                title: None,
+                            },
+                            Inline::Text(format!("{{width={width_pt:.2}pt}}")),
+                        ],
+                    };
+                }
+            }
+            Block::BlockQuote { content, .. } | Block::FootnoteDefinition { content, .. } => {
+                prepare_pandoc_diagrams(content, page);
+            }
+            Block::List { items, .. } => {
+                for item in items {
+                    prepare_pandoc_diagrams(&mut item.blocks, page);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Maps the persisted DOCX export options (plus the reference-doc and
@@ -1124,7 +1180,7 @@ pub(crate) fn build_docx_bytes(
         ),
         (
             "word/_rels/document.xml.rels".to_string(),
-            docx_document_relationships(&rendered).into_bytes(),
+            docx_relationships(&rendered, false).into_bytes(),
         ),
         (
             "word/styles.xml".to_string(),
@@ -1152,6 +1208,12 @@ pub(crate) fn build_docx_bytes(
             "word/footnotes.xml".to_string(),
             footnotes.clone().into_bytes(),
         ));
+        if footnotes.contains("r:embed=") || footnotes.contains("r:id=") {
+            entries.push((
+                "word/_rels/footnotes.xml.rels".to_string(),
+                docx_relationships(&rendered, true).into_bytes(),
+            ));
+        }
     }
     for image in &rendered.images {
         entries.push((format!("word/{}", image.part_name), image.bytes.clone()));
@@ -1220,19 +1282,21 @@ fn docx_normalized_datetime(date: &str) -> String {
     }
 }
 
-/// Builds `word/_rels/document.xml.rels`: fixed style/settings/numbering/
-/// fontTable/theme relationships, collected footnote/image relationships, and
-/// one external relationship per deduplicated hyperlink target.
-fn docx_document_relationships(rendered: &DocxRenderResult) -> String {
+/// Relationship ids are part-local. A formula drawing inside a footnote
+/// needs its own relationship even though the media directory is shared.
+fn docx_relationships(rendered: &DocxRenderResult, footnotes: bool) -> String {
     let mut rels = String::from(
         r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+"#,
+    );
+    if !footnotes {
+        rels.push_str(r#"<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
 <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
 <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>
-<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>"#,
-    );
+<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>"#);
+    }
     for (index, target) in rendered.links.iter().enumerate() {
         rels.push_str(&format!(
             "<Relationship Id=\"rId{}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>",
@@ -1240,7 +1304,7 @@ fn docx_document_relationships(rendered: &DocxRenderResult) -> String {
             escape_xml_text(target)
         ));
     }
-    if rendered.footnotes_xml.is_some() {
+    if !footnotes && rendered.footnotes_xml.is_some() {
         rels.push_str(&format!(
             "<Relationship Id=\"rId{DOCX_FOOTNOTES_RID}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes\" Target=\"footnotes.xml\"/>"
         ));
@@ -1336,16 +1400,21 @@ impl Default for DocxRenderState {
     }
 }
 
+fn docx_image_scale(width: u32, height: u32, page_width: u32, page_height: u32) -> f64 {
+    // 15 twips per CSS pixel at 96 dpi. Reserve one line below a tall drawing.
+    let column = f64::from(page_width - 2 * DOCX_PAGE_MARGIN_TWIPS) / 15.0;
+    let body = f64::from(page_height - 2 * DOCX_PAGE_MARGIN_TWIPS - 480) / 15.0;
+    1.0_f64
+        .min(column / f64::from(width))
+        .min(body / f64::from(height))
+}
+
 impl DocxRenderState {
     /// Text column width (page width minus both margins) in twips.
     fn text_column_twips(&self) -> u32 {
         self.page_width_twips - 2 * DOCX_PAGE_MARGIN_TWIPS
     }
 
-    /// Text column width in EMU — the maximum embedded-image width.
-    fn text_column_emu(&self) -> u64 {
-        u64::from(self.text_column_twips()) * 635
-    }
     fn link_rid(&mut self, target: &str) -> u32 {
         if let Some(index) = self.links.iter().position(|known| known == target) {
             return DOCX_FIRST_HYPERLINK_RID + index as u32;
@@ -1393,13 +1462,29 @@ impl DocxRenderState {
                 (DocxImageKind::Png, bytes, width_px, height_px)
             }
         };
-        let mut cx = u64::from(width_px) * DOCX_EMU_PER_PIXEL;
-        let mut cy = u64::from(height_px) * DOCX_EMU_PER_PIXEL;
-        let column_emu = self.text_column_emu();
-        if cx > column_emu {
-            cy = cy * column_emu / cx;
-            cx = column_emu;
-        }
+        Some(self.image_run(alt, kind, bytes, width_px, height_px, 0.0))
+    }
+
+    fn image_run(
+        &mut self,
+        alt: &str,
+        kind: DocxImageKind,
+        bytes: Vec<u8>,
+        width_px: u32,
+        height_px: u32,
+        descent_px: f32,
+    ) -> String {
+        let scale = docx_image_scale(
+            width_px,
+            height_px,
+            self.page_width_twips,
+            self.page_height_twips,
+        );
+        let emu = |px| {
+            (f64::from(px) * scale * DOCX_EMU_PER_PIXEL as f64)
+                .round()
+                .max(1.0) as u32
+        };
         let doc_pr_id = self.images.len() as u32 + 1;
         let rid = DOCX_FIRST_IMAGE_RID + self.images.len() as u32;
         let part_name = format!("media/image{doc_pr_id}.{}", kind.extension());
@@ -1410,8 +1495,51 @@ impl DocxRenderState {
             extension: kind.extension(),
             bytes,
         });
-        Some(docx_drawing_run(
-            rid, doc_pr_id, &part_name, cx as u32, cy as u32, alt,
+        // Word positions runs in half-points. Lower the bottom edge of inline
+        // math by its measured descent, accounting for any column scaling.
+        let position = (-f64::from(descent_px) * scale * 1.5).round() as i32;
+        docx_drawing_run(
+            rid,
+            doc_pr_id,
+            &part_name,
+            emu(width_px),
+            emu(height_px),
+            alt,
+            position,
+        )
+    }
+
+    fn math_run(&mut self, latex: &str, display: bool) -> String {
+        let equation = |inner: String| {
+            let math = format!("<m:oMath>{inner}</m:oMath>");
+            if display {
+                format!("<m:oMathPara>{math}</m:oMathPara>")
+            } else {
+                math
+            }
+        };
+        if let Some(inner) = tex_to_omml(latex, display) {
+            return equation(inner);
+        }
+        if self.embed_images {
+            // Match the 10.5 pt Normal style at 96 dpi, so a rasterized
+            // formula stays at the same scale as its editable neighbors.
+            const BODY_PX: f32 = 14.0;
+            let options = if display {
+                MathRenderOptions::display(BODY_PX, [0, 0, 0, 255])
+            } else {
+                MathRenderOptions::inline(BODY_PX, [0, 0, 0, 255])
+            };
+            if let Ok(rendered) = MathRenderer::new().render(latex, options)
+                && let Some((png, width, height)) = rasterize_svg_png_at(&rendered.svg, 4.0)
+            {
+                let descent = if display { 0.0 } else { rendered.descent };
+                return self.image_run(latex, DocxImageKind::Png, png, width, height, descent);
+            }
+        }
+        equation(format!(
+            "<m:r><m:t xml:space=\"preserve\">{}</m:t></m:r>",
+            escape_xml_text(latex)
         ))
     }
 
@@ -1506,7 +1634,7 @@ impl DocxRenderState {
         for span in &rich.spans {
             if let Some(math) = &span.math {
                 flush_link(&mut runs, &mut active_link);
-                runs.push_str(&format!("<m:oMath>{}</m:oMath>", omml_inner(&math.latex)));
+                runs.push_str(&self.math_run(&math.latex, false));
                 continue;
             }
             if let Some(image) = &span.image {
@@ -1608,6 +1736,8 @@ fn docx_run_properties(style: &InlineStyle, hyperlink: bool) -> String {
     format!("<w:rPr>{props}</w:rPr>")
 }
 
+const DOCX_NAMESPACES: &str = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
+
 fn render_docx_document_xml(
     document: &MarkdownDocument,
     front_matter_title: Option<&str>,
@@ -1648,7 +1778,7 @@ fn render_docx_document_xml(
     let page_width_twips = state.page_width_twips;
     let page_height_twips = state.page_height_twips;
     let document_xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><w:body>{}<w:sectPr><w:pgSz w:w=\"{page_width_twips}\" w:h=\"{page_height_twips}\"/><w:pgMar w:top=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:right=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:bottom=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:left=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document {DOCX_NAMESPACES}><w:body>{}<w:sectPr><w:pgSz w:w=\"{page_width_twips}\" w:h=\"{page_height_twips}\"/><w:pgMar w:top=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:right=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:bottom=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:left=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
         state.body
     );
     DocxRenderResult {
@@ -1769,6 +1899,11 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
                     | PreviewBlock::CodeBlock { .. }
                     | PreviewBlock::MathBlock { .. }
                     | PreviewBlock::Rule { .. } => render_docx_block(state, child),
+                    PreviewBlock::Paragraph { text, .. } => {
+                        state.end_list_group();
+                        let runs = state.rich_runs(text);
+                        state.push_paragraph(Some("Quote"), None, None, &runs);
+                    }
                     other => {
                         state.end_list_group();
                         let child_text = other.plain_text();
@@ -1783,6 +1918,13 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
         }
         PreviewBlock::CodeBlock { language, code, .. } => {
             state.end_list_group();
+            if state.embed_images
+                && let Some((png, width, height)) = docx_diagram(language.as_deref(), code)
+            {
+                let runs = state.image_run("Mermaid", DocxImageKind::Png, png, width, height, 0.0);
+                state.push_paragraph_ex(None, None, None, r#"<w:jc w:val="center"/>"#, &runs);
+                return;
+            }
             if let Some(language) = language {
                 let runs = docx_plain_runs(&format!("Code: {language}"));
                 state.push_paragraph(None, None, None, &runs);
@@ -1798,11 +1940,8 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
         }
         PreviewBlock::MathBlock { latex, .. } => {
             state.end_list_group();
-            let runs = format!(
-                "<m:oMathPara><m:oMath>{}</m:oMath></m:oMathPara>",
-                omml_inner(latex)
-            );
-            state.push_paragraph(None, None, None, &runs);
+            let runs = state.math_run(latex, true);
+            state.push_paragraph_ex(None, None, None, r#"<w:jc w:val="center"/>"#, &runs);
         }
         PreviewBlock::Html { html, .. } => {
             state.end_list_group();
@@ -2019,8 +2158,16 @@ fn render_docx_alert(
             } => {
                 render_docx_list_item(state, None, *level, *ordered, *index, *checked, text);
             }
-            PreviewBlock::Table { .. } | PreviewBlock::Rule { .. } => {
+            PreviewBlock::Table { .. }
+            | PreviewBlock::Rule { .. }
+            | PreviewBlock::CodeBlock { .. }
+            | PreviewBlock::MathBlock { .. } => {
                 render_docx_block(state, child);
+            }
+            PreviewBlock::Paragraph { text, .. } => {
+                state.end_list_group();
+                let runs = state.rich_runs(text);
+                state.push_paragraph_ex(None, None, Some(720), &border, &runs);
             }
             other => {
                 state.end_list_group();
@@ -2035,19 +2182,6 @@ fn render_docx_alert(
     }
 }
 
-/// OMML for one formula: the supported TeX subset converts to real OMML
-/// structures; anything else preserves the authored LaTeX as the math-zone
-/// text (never a Unicode approximation, never a `Math: ` prefix).
-fn omml_inner(latex: &str) -> String {
-    match tex_to_omml(latex) {
-        Some(omml) => omml,
-        None => format!(
-            "<m:r><m:t xml:space=\"preserve\">{}</m:t></m:r>",
-            escape_xml_text(latex)
-        ),
-    }
-}
-
 /// Builds `word/footnotes.xml` when the document defines footnotes: separator
 /// and continuationSeparator placeholders (ids -1/0) precede the definitions,
 /// which start at id 1 in collection order and reuse the inline run builder.
@@ -2055,8 +2189,8 @@ fn docx_footnotes_xml(state: &mut DocxRenderState) -> Option<String> {
     if state.footnotes.is_empty() {
         return None;
     }
-    let mut xml = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:footnotes xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>",
+    let mut xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:footnotes {DOCX_NAMESPACES}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>",
     );
     // `rich_runs` borrows the state mutably, so the definitions are taken out
     // for the loop and restored afterwards.
@@ -2148,11 +2282,17 @@ fn docx_drawing_run(
     cx: u32,
     cy: u32,
     alt: &str,
+    position: i32,
 ) -> String {
+    let properties = if position == 0 {
+        String::new()
+    } else {
+        format!(r#"<w:rPr><w:position w:val="{position}"/></w:rPr>"#)
+    };
     let alt = escape_xml_text(alt);
     let name = escape_xml_text(part_name.rsplit('/').next().unwrap_or(part_name));
     format!(
-        "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{doc_pr_id}\" name=\"Picture {doc_pr_id}\" descr=\"{alt}\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{doc_pr_id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rId{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"
+        "<w:r>{properties}<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{doc_pr_id}\" name=\"Picture {doc_pr_id}\" descr=\"{alt}\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{doc_pr_id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rId{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"
     )
 }
 
@@ -3440,6 +3580,40 @@ mod tests {
     }
 
     #[test]
+    fn docx_diagrams_embed_with_source_fallback_and_respect_policy() {
+        let source = "~~~MerMaid title\nflowchart LR\nA[开始] --> B[结束]\n~~~\n\n~~~rust\nlet x = 1;\n~~~\n\n~~~mermaid\nnot a diagram <&>\n~~~";
+        let document = MarkdownDocument::from_text(source);
+        let bytes = docx_parts(&document);
+        let xml = entry(&bytes, "word/document.xml");
+        assert_eq!(xml.matches("<w:drawing>").count(), 1, "{xml}");
+        assert!(!xml.contains("flowchart LR"));
+        assert!(xml.contains("let x = 1;") && xml.contains("not a diagram &lt;&amp;&gt;"));
+        assert!(xml.contains(r#"r:embed="rId1000""#));
+        let rels = entry(&bytes, "word/_rels/document.xml.rels");
+        assert!(rels.contains("rId1000") && rels.contains("media/image1.png"));
+        assert!(entry(&bytes, "[Content_Types].xml").contains("image/png"));
+        let png = read_zip_entry(&bytes, "word/media/image1.png").unwrap();
+        let image = image::load_from_memory(&png).unwrap().to_rgba8();
+        assert!(image.width() > image.height());
+        assert!(image.pixels().any(|p| p[3] > 0 && p[0] < 180));
+
+        let options = DocxExportOptions {
+            image_policy: DocxImagePolicy::TextFallback,
+            ..Default::default()
+        };
+        let bytes = build_docx_bytes(&document, &options, &HashMap::new()).unwrap();
+        assert!(entry(&bytes, "word/document.xml").contains("flowchart LR"));
+        assert!(read_zip_entry(&bytes, "word/media/image1.png").is_none());
+
+        let mut transient = Parser::default().parse(source).unwrap();
+        prepare_pandoc_diagrams(&mut transient.blocks, DocxPageSize::A4);
+        let input = typune_markdown::render_to_markdown(&transient);
+        assert!(input.contains("![](data:image/png;base64,iVBOR") && input.contains("){width="));
+        assert!(input.contains("let x = 1;") && input.contains("not a diagram <&>"));
+        assert_eq!(document.text(), source);
+    }
+
+    #[test]
     fn display_math_becomes_omml_structures() {
         let document = MarkdownDocument::from_text("$$\n\\frac{a}{b} + \\sqrt{x}\n$$\n");
         let bytes = docx_parts(&document);
@@ -3462,12 +3636,138 @@ mod tests {
 
     #[test]
     fn unsupported_math_preserves_authored_latex() {
-        let document = MarkdownDocument::from_text("$$\n\\begin{matrix} a \\end{matrix}\n$$\n");
+        let document = MarkdownDocument::from_text("$$\n\\badcommand{a < b}\n$$\n");
         let bytes = docx_parts(&document);
         let document_xml = entry(&bytes, "word/document.xml");
         assert!(document_xml.contains("<m:oMathPara>"));
-        assert!(document_xml.contains("\\begin{matrix} a \\end{matrix}"));
+        assert!(document_xml.contains("\\badcommand{a &lt; b}"));
         assert!(!document_xml.contains("Math:"));
+    }
+
+    #[test]
+    fn docx_math_keeps_equations_editable_and_renders_matrix_layout() {
+        let source = r#"> Mean $\bar{x} = \frac{1}{N}\sum_{i=1}^{N}x_i$
+
+Before $\begin{pmatrix}a&b\\c&d\end{pmatrix}$ after $\text{net profit}$
+
+Drawing $\rule{1em}{1ex}$ within text.
+
+~~~MaTh linenos
+\begin{matrix}a&b\\c&d\end{matrix}
+~~~
+
+$$x^2$$
+
+$$
+\frac{d}{n}
+$$
+"#;
+        let document = MarkdownDocument::from_text(source);
+        let bytes = docx_parts(&document);
+        let xml = entry(&bytes, "word/document.xml");
+        assert!(xml.contains("<m:acc>") && xml.contains("<m:nary>"), "{xml}");
+        assert!(xml.contains(">net profit</m:t>"));
+        assert_eq!(xml.matches("<m:m>").count(), 2, "{xml}");
+        assert_eq!(xml.matches("<m:mr>").count(), 4);
+        assert_eq!(xml.matches("<w:drawing>").count(), 1, "{xml}");
+        assert!(xml.contains(r#"<w:position w:val="-"#));
+        assert!(xml.contains(r#"descr="\rule{1em}{1ex}""#));
+        assert!(xml.find("Before").unwrap() < xml.find("<m:m>").unwrap());
+        assert!(xml.find("after").unwrap() > xml.find("<m:m>").unwrap());
+        assert!(xml.contains("<m:oMathPara>"));
+        let png = read_zip_entry(&bytes, "word/media/image1.png").unwrap();
+        let image = image::load_from_memory(&png).unwrap().to_rgba8();
+        assert!(image.pixels().any(|p| p[3] > 0));
+        let options = DocxExportOptions {
+            image_policy: DocxImagePolicy::TextFallback,
+            ..Default::default()
+        };
+        let bytes = build_docx_bytes(&document, &options, &HashMap::new()).unwrap();
+        let xml = entry(&bytes, "word/document.xml");
+        assert!(!xml.contains("<w:drawing>"));
+        assert_eq!(xml.matches("<m:m>").count(), 2);
+        assert!(xml.contains(r">\rule{1em}{1ex}</m:t>"));
+        let parsed = Parser::default().parse(source).unwrap();
+        let input = typune_markdown::render_to_markdown(&parsed);
+        assert!(
+            input.contains("$$\nx^2\n$$")
+                && input.contains("$$\n\\begin{matrix}")
+                && input.contains("$$\n\\frac{d}{n}\n$$"),
+            "{input}"
+        );
+    }
+
+    #[test]
+    fn docx_structured_math_stays_native_without_any_image_copy() {
+        let cases = [
+            (r"\lim_{x\to0}\frac{\sin x}{x}=1", "<m:limLow>"),
+            (r"\int_0^\infty e^{-x}\,dx + \iint_D xy\,dx\,dy", "<m:nary>"),
+            (
+                r"\begin{cases} x^2&x\ge0\\-x&\text{其他}\end{cases}",
+                "<m:m>",
+            ),
+            (
+                r"\begin{aligned}a&=b+c\\&=\frac{d}{2}\end{aligned}",
+                "<m:eqArr>",
+            ),
+            (r"\left\langle \mathbf{x},\vec{y}\right\rangle", "<m:d>"),
+            (r"\binom{n}{k}=\frac{n!}{k!(n-k)!}", r#"m:val="noBar""#),
+            (r"\overbrace{x+y}^{n}+\underbrace{a+b}_{k}", "<m:groupChr>"),
+            (
+                r"\boxed{\sqrt[n]{x}}+\overset{!}{=}+\underset{x}{\max}",
+                "<m:borderBox>",
+            ),
+            (r"\sum_{j=1}^n\prod_{i=1}^m x_{ij}", "<m:nary>"),
+            (r"\mathbb{R}\ni a\ne b\quad x' + y''", "≠"),
+            (r"a\equiv b\pmod n", "≡"),
+            (r"\begin{pmatrix}a&\cdots\\\vdots&\ddots\end{pmatrix}", "⋮"),
+            (r"\underleftarrow{AB}+\underrightarrow{AB}", "<m:groupChr>"),
+            (
+                r"\begin{array}{cc|c}1&2&3\\4&5&6\end{array}",
+                r#"<m:sepChr m:val="|"/>"#,
+            ),
+            (r"\overline{z}+\widehat{\beta}+\text{时间 < 2}", "<m:bar>"),
+        ];
+        for (tex, tag) in cases {
+            let document = MarkdownDocument::from_text(&format!("$$\n{tex}\n$$\n"));
+            let bytes = docx_parts(&document);
+            let xml = entry(&bytes, "word/document.xml");
+            assert!(
+                xml.contains(tag) && xml.contains("<m:oMathPara>"),
+                "{tex} should contain {tag}"
+            );
+            assert!(!xml.contains("<w:drawing>") && !xml.contains('\\'), "{tex}");
+            assert!(read_zip_entry(&bytes, "word/media/image1.png").is_none());
+        }
+    }
+
+    #[test]
+    fn docx_fitted_delimiters_and_math_alphabets_are_structured() {
+        let document = MarkdownDocument::from_text(
+            r"$\left(\frac{x}{y}\right)^2 \in \mathbb{R}$, $\mathbf{a}+\sqrt[n+1]{x}$",
+        );
+        let xml = entry(&docx_parts(&document), "word/document.xml");
+        assert!(xml.contains("<m:sSup><m:e><m:d>"));
+        assert!(xml.contains(r#"<m:scr m:val="double-struck"/>"#));
+        assert!(xml.contains(r#"<m:sty m:val="b"/>"#));
+        assert!(xml.contains("<m:deg><m:r>"));
+    }
+
+    #[test]
+    fn docx_math_in_footnotes_has_namespaces_and_image_relationships() {
+        let document = MarkdownDocument::from_text(
+            "Ref[^a].\n\n[^a]: $x^2$, $\\begin{pmatrix}a&b\\end{pmatrix}$ and $\\rule{1em}{1ex}$\n",
+        );
+        let bytes = docx_parts(&document);
+        let notes = entry(&bytes, "word/footnotes.xml");
+        assert!(notes.contains("<m:m>"));
+        assert!(
+            notes.contains("xmlns:m=") && notes.contains("<m:oMath>"),
+            "{notes}"
+        );
+        assert!(notes.contains("xmlns:wp=") && notes.contains(r#"r:embed="rId1000""#));
+        let rels = entry(&bytes, "word/_rels/footnotes.xml.rels");
+        assert!(rels.contains("rId1000") && rels.contains("media/image1.png"));
     }
 
     #[test]

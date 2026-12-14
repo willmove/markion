@@ -27,19 +27,6 @@ function applyLocalImages(root) {
   });
 }
 function localImageStatusSuffix() { return ''; }
-marked.setOptions({ breaks: true, gfm: true });
-function escapeMathHtml(value) {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-marked.use({ extensions: [
-  { name: 'mathBlock', level: 'block', start: src => (src.match(/\$\$/) || { index: -1 }).index, tokenizer(src) { const m = src.match(/^\$\$([\s\S]+?)\$\$/); if (m) return { type: 'mathBlock', raw: m[0], tex: m[1].trim() }; }, renderer: token => { const tex = escapeMathHtml(token.tex); return `<div class="math-block" data-tex="${tex}">\\[${tex}\\]</div>`; } },
-  { name: 'mathInline', level: 'inline', start: src => (src.match(/\$/) || { index: -1 }).index, tokenizer(src) { const m = src.match(/^\$([^$\n]+?)\$/); if (m) return { type: 'mathInline', raw: m[0], tex: m[1].trim() }; }, renderer: token => { const tex = escapeMathHtml(token.tex); return `<span class="math-inline" data-tex="${tex}">\\(${tex}\\)</span>`; } }
-] });
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
@@ -175,7 +162,7 @@ async function runExportChecks(docxFixture) {
   paraSpacingOffset = 4;
   markdownEl.value = docxFixture.markdown;
   window.__markionRenderTimer = window.setTimeout(() => { markdownEl.value = 'stale debounce value'; }, 0);
-  const snapshot = MarkionWorkspaceExports.buildExportSnapshot();
+  const snapshot = await MarkionWorkspaceExports.buildExportSnapshot();
   await new Promise(resolve => window.setTimeout(resolve, 10));
   assert(snapshot.markdown === markdownEl.value, 'export snapshot did not use current textarea content');
   assert(snapshot.theme === 'night' && snapshot.fontSizeOffset === 2 && snapshot.paraSpacingOffset === 4, 'export snapshot did not retain presentation settings');
@@ -219,7 +206,7 @@ async function runExportChecks(docxFixture) {
   assert(prepared.fallbackCount === 3, 'unsafe image fallback count failed');
   const documentPrepared = await MarkionWorkspaceExports.prepareWordArticle(snapshot);
   assert(documentPrepared.articleHtml.includes('background:#0f1220') && documentPrepared.articleHtml.includes('font-size:17px'), 'HTML export did not preserve the selected theme or typography offsets');
-  assert(documentPrepared.articleHtml.includes('E=mc²') && documentPrepared.articleHtml.includes('x²+y²=z²'), 'Word export did not degrade formulas to linear text');
+  assert(documentPrepared.nativeWord?.equations.size === 2 && !/data:image\/png|<svg/.test(documentPrepared.articleHtml), 'Word did not prefer editable formulas');
   const oversizedResource = {
     id: 'oversized',
     blob: new Blob([new Uint8Array(MarkionWorkspaceExports.MAX_EMBEDDED_IMAGE_BYTES + 1)], { type: 'image/png' }),
@@ -255,13 +242,22 @@ async function runExportChecks(docxFixture) {
   const documentXml = new TextDecoder().decode(await unzipEntry(archive, 'word/document.xml'));
   const rootRelationships = new TextDecoder().decode(await unzipEntry(archive, '_rels/.rels'));
   const documentRelationships = new TextDecoder().decode(await unzipEntry(archive, 'word/_rels/document.xml.rels'));
-  const mht = new TextDecoder().decode(await unzipEntry(archive, 'word/afchunk.mht'));
-  assert(contentTypes.includes('wordprocessingml.document') && documentXml.includes('altChunk'), 'DOCX package structure is incomplete');
+  assert(contentTypes.includes('wordprocessingml.document') && !documentXml.includes('altChunk'), 'native DOCX package structure is incomplete');
+  const parsed = new DOMParser().parseFromString(documentXml,'application/xml');
+  assert(!parsed.querySelector('parsererror') && parsed.getElementsByTagNameNS('http://schemas.openxmlformats.org/officeDocument/2006/math','oMath').length === 2, 'invalid Word equation markup');
+  for (const part of ['<m:sSup>', '<m:oMathPara>', '<w:tbl>', '<w:numPr>', '<w:hyperlink ', '<w:strike/>', '<w:b/>', '<w:i/>', '0F1220', '<w:sz w:val="26"/>', 'Consolas']) {
+    assert(documentXml.includes(part), 'native Word formatting lost ' + part);
+  }
+  assert(documentRelationships.includes('https://example.com/link') && documentRelationships.includes('https://example.com/remote.png'), 'Word links missing');
   assert(!/(?:blob:|file:|127\.0\.0\.1|javascript:|markion\.wechat\.session)/i.test(rootRelationships + documentRelationships), 'DOCX relationship target leaked a local/session reference');
-  const leakedDocxReference = mht.match(/(?:blob:|file:|127\.0\.0\.1|javascript:|markion\.wechat\.session)/i);
+  const leakedDocxReference = documentXml.match(/(?:blob:|file:|127\.0\.0\.1|javascript:|markion\.wechat\.session)/i);
   assert(!leakedDocxReference, 'DOCX package leaked a local/session reference');
-  assert(mht.includes('Content-Location: urn:markion:image0.gif') && mht.includes('R0lGODlhAQABAAAAACw='), 'DOCX package did not retain embedded managed image data');
-  docxFixture.expected_package_text.forEach(text => assert(mht.includes(text), `DOCX package fixture lost ${text}`));
+  const gif = await unzipEntry(archive,'word/media/image2.gif');
+  assert(gif.length === fixtureGif.length && gif.every((byte,index) => byte === fixtureGif[index]), 'DOCX lost managed image data');
+  docxFixture.expected_package_text.forEach(text => assert(documentXml.includes(text), `DOCX package fixture lost ${text}`));
+  const compatibility = await MarkionWorkspaceExports.createDocxBlob(snapshot,prepared);
+  const mht = new TextDecoder().decode(await unzipEntry(new Uint8Array(await compatibility.arrayBuffer()),'word/afchunk.mht'));
+  assert(mht.includes('Content-Location: image0.gif') && mht.includes('R0lGODlhAQABAAAAACw='), 'compatibility route lost image MIME references');
   const converterDescriptor = Object.getOwnPropertyDescriptor(window, 'htmlDocx');
   try {
     Object.defineProperty(window, 'htmlDocx', { configurable: true, value: undefined });
@@ -285,6 +281,85 @@ function setPreviewMode(phone) {
   document.getElementById('previewContainer')?.classList.toggle('phone-mode', phone);
   document.querySelectorAll('.mode-btn').forEach(button => button.classList.remove('active'));
   document.getElementById(phone ? 'phoneModeBtn' : 'desktopModeBtn')?.classList.add('active');
+}
+
+async function runDiagramAndMathChecks() {
+  const previous = markdownEl.value;
+  try {
+    markdownEl.value = [
+      'Before $\\frac{1}{2}$ after. `$literal$` and \\$5.',
+      '$$\\bar{x}=\\sum_{i=1}^{n}x_i$$',
+      '~~~MaTh linenos\n\\begin{matrix}a&b\\\\c&d\\end{matrix}\n~~~',
+      '~~~MerMaid title\nflowchart LR\nA[开始] --> B[结束]\n~~~',
+      '~~~rust\nlet x = "$not_math$";\n~~~',
+      'Graphical $\\rule{1em}{1ex}$ fallback.',
+      '~~~mermaid\ninvalid diagram <script>\n~~~',
+      'Invalid $\\badcommand{a}$'
+    ].join('\n\n');
+    const saving = MarkionWorkspaceExports.buildExportSnapshot();
+    const original = previewEl.firstElementChild;
+    markdownEl.value = 'Latest edit\n\n~~~mermaid\nsequenceDiagram\nAlice->>Bob: Hello\n~~~';
+    render();
+    await MarkionRendering.ready(previewEl.firstElementChild);
+    const snapshot = await saving;
+    assert(previewEl.querySelector('img[data-mn-diagram]')?.alt.includes('Alice'), 'stale diagram overwrote newer preview');
+    assert(previewEl.dataset.html.includes('Latest edit') && !previewEl.dataset.html.includes('开始'), 'stale copy HTML');
+    assert(original.querySelectorAll('.math-inline svg').length === 2 && original.querySelectorAll('.math-block svg').length === 2, 'incorrect inline, display or fenced layout');
+    assert(original.querySelector('img[data-mn-diagram]')?.alt.includes('开始'), 'Mermaid snapshot lost labels');
+    assert(original.textContent.includes('$literal$') && original.textContent.includes('$not_math$'), 'math consumed literal code');
+    assert(original.textContent.includes('invalid diagram <script>') && original.textContent.includes('\\badcommand{a}') && !original.querySelector('script'), 'failed render lost safe source');
+
+    const prepared = await MarkionWorkspaceExports.prepareWordArticle(snapshot);
+    const body = await prepareHtmlForWordExport(prepared.articleHtml);
+    const doc = new DOMParser().parseFromString(body, 'text/html');
+    const images = [...doc.querySelectorAll('img')];
+    assert(images.length === 2 && images[1].alt.includes('rule'), 'only diagram and graphical fallback should be images');
+    for (const image of images) {
+      assert(image.style.display === 'inline-block' && image.width > 0 && image.width <= 560, 'Word lost logical dimensions');
+      const decoded = new Image();
+      decoded.src = image.src;
+      await decoded.decode();
+      assert(decoded.naturalWidth > image.width, 'graphic lost supersampling');
+    }
+    const blob = await MarkionWorkspaceExports.createDocxBlob(snapshot, prepared);
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const xml = await zip.file('word/document.xml').async('string');
+    assert(!/urn:markion:|<svg|blob:|file:|Latest edit|data-mn-/.test(xml), 'Word snapshot has stale or unresolved content');
+    assert(xml.includes('\\badcommand{a}') && xml.includes('invalid diagram &lt;script&gt;'), 'invalid source lost');
+    assert((xml.match(/<m:oMath>/g) || []).length === 3 && (xml.match(/<m:oMathPara>/g) || []).length === 2, 'incorrect Office Math count');
+    assert(xml.includes('<m:m>') && xml.includes('<m:nary>') && xml.includes('<m:acc>'), 'matrix, sum or accent flattened');
+    const first = xml.split('</w:p>')[0];
+    assert(first.includes('Before') && first.indexOf('Before') < first.indexOf('<m:f>') && first.indexOf('<m:f>') < first.indexOf('after.'), 'inline equation left its paragraph');
+    assert(zip.file(/^word\/media\//).length === 2 && (xml.match(/<w:drawing>/g)||[]).length === 2, 'unexpected raster copy of math');
+    for (const [tex, tag] of [
+      ['\\begin{cases} x^2&x\\ge0\\\\ -x&x<0\\end{cases}', 'm:m'],
+      ['\\begin{aligned}a&=b\\\\&=c\\end{aligned}', 'm:eqArr'],
+      ['\\lim_{x\\to0}\\frac{\\sin x}{x}', 'm:limLow'],
+      ['\\int_0^1 x^2\\,dx', 'm:nary'],
+      ['\\left\\langle\\mathbf{x},\\vec{y}\\right\\rangle', 'm:d'],
+      ['\\binom{n}{k}', 'm:f'],
+      ['\\sqrt[3]{x}', 'm:rad'],
+      ['\\boxed{\\mathbb{R}}', 'm:borderBox']
+    ]) {
+      assert(MarkionOfficeMath.convert(tex,true)?.includes('<' + tag + '>'), 'expected editable ' + tex);
+    }
+    markdownEl.value = '| Formula | Value |\n| --- | --- |\n| $x_i$ | $a+b$ |';
+    const cells = await MarkionWorkspaceExports.buildExportSnapshot();
+    assert(MarkionOfficeMath.convert('\\binom{n}{k}', false).includes('<m:begChr m:val="("/>'), 'binomial delimiters lost');
+    assert(MarkionOfficeMath.convert('\\begin{array}{cc|c}1&2&3\\\\4&5&6\\end{array}',true).includes('<m:sepChr m:val="|"/>'), 'matrix divider lost');
+    assert(MarkionOfficeMath.convert('\\begin{aligned}a&=b\\\\&=c\\end{aligned}', true).includes('<m:t>&amp;</m:t>'), 'equation alignment lost');
+    const tableDoc = await MarkionWorkspaceExports.createDocxBlob(cells,await MarkionWorkspaceExports.prepareWordArticle(cells));
+    const tableZip = await JSZip.loadAsync(await tableDoc.arrayBuffer());
+    const tableXml = await tableZip.file('word/document.xml').async('string');
+    assert(tableXml.includes('<w:tbl>') && tableXml.includes('<m:sSub>') && !tableZip.file(/^word\/media\//).length, 'table math should be editable');
+    markdownEl.value = 'Text $$x^2$$ then $ y $ and $5 and $10.\n$$\n\\sqrt{z}\n$$\nEnd';
+    render();
+    assert(previewEl.querySelectorAll('.math-block svg').length === 2 && previewEl.querySelectorAll('.math-inline svg').length === 1, 'math delimiters changed inline/display semantics');
+    assert(previewEl.textContent.includes('$5 and $10.') && previewEl.textContent.includes('End') && !previewEl.textContent.includes('$$'), 'math swallowed currency or neighboring prose');
+  } finally {
+    markdownEl.value = previous;
+    render();
+  }
 }
 
 async function runLocaleChecks() {
@@ -531,6 +606,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     await runExportChecks(docxFixture);
   } catch (error) {
     results.push({ export: 'browser artifacts', pass: false, error: String(error?.message || error) });
+  }
+  try {
+    await runDiagramAndMathChecks();
+  } catch (error) {
+    results.push({ graphics: 'Mermaid and math', pass: false, error: String(error?.message || error) });
   }
   try {
     await runLocaleChecks();

@@ -8,7 +8,7 @@ unsaved edits—and opens a private loopback URL in the default browser. The URL
 contains a one-time capability in its fragment; the page removes it immediately
 and exchanges it for a token kept in that browser tab's `sessionStorage`.
 
-The editor, all 15 pinned MarkNice themes, marked, MathJax, and CSS are
+The editor, all 15 pinned MarkNice themes, marked, MathJax, Mermaid, and CSS are
 packaged with Markion and load without external networking. The workspace
 chrome is an editor skin derived from the pinned MarkNice editor section: dual
 rounded cards, traffic-light headers, indigo accent, Inter / PingFang SC /
@@ -18,8 +18,12 @@ Session-local and privacy disclosures stay visible; the MarkNice marketing
 navbar, hero, features, guide, and footer are not packaged. Formulas are
 typeset by MathJax into self-contained inline SVG (the same approach as the
 MarkNice Obsidian plugin), so they survive the WeChat editor's paste-time
-filtering without the duplication that hidden MathML caused. Edits made in the
-browser are session-local: there is no endpoint that saves them to Markion.
+filtering without the duplication that hidden MathML caused. Use `$…$` for
+inline math and `$$…$$` or a `math` fence for display math. The first
+`mermaid` fence loads the bundled renderer locally. Its diagrams appear as
+static images. An invalid diagram or formula retains readable source.
+Edits made in the browser stay in the session. The workspace cannot save
+them to Markion.
 Return to Markion to make durable edits and launch again for a new snapshot.
 
 Managed images under the saved document's `<document>.assets` directory are
@@ -51,11 +55,19 @@ The export toolbar also provides browser-local recovery/export actions:
   than 8 MiB or when the export would exceed 24 MiB is replaced with a visible
   non-sensitive text fallback. Authored remote HTTP(S) images remain linked to
   their original hosts, so such an export is not fully offline.
-- **Save as Word** creates a browser-generated MarkNice DOCX from the same
-  current presentation. It uses a Word-oriented HTML compatibility path and is
-  distinct from Markion's native/Pandoc DOCX export. Microsoft Word desktop is
-  the compatibility target; LibreOffice, Pages, web viewers, and OS previews
-  are best-effort only.
+- **Save as Word** downloads the themed article. Both this action and
+  Markion's built-in **Export → DOCX** prefer editable Office Math equations
+  for inline, display and fenced math. Click an equation in Word to edit it.
+  Fractions, roots, scripts, sums, integrals, limits, accents, matrices,
+  piecewise functions and aligned equations keep their structure.
+  A formula with graphical notation that cannot be preserved as Office Math
+  (such as an array with intersecting rules) uses a high-resolution PNG.
+  Unrenderable expressions retain their source. Mermaid diagrams stay images.
+  The desktop text-only image preference keeps editable equations and writes
+  source for diagrams and unsupported formulas.
+  The browser works locally and maps the theme to Word formatting. Layout
+  and pagination can differ from the preview. Microsoft Word desktop is the
+  compatibility target. Other viewers are supported on a best-effort basis.
 - **Save as PDF** prints a clone of the current themed, sanitized preview
   (theme plus font-size and paragraph-spacing offsets) through the browser
   print dialog. Choose “Save as PDF” there. JavaScript cannot prove a file was
@@ -88,9 +100,15 @@ and the browser-generated **Word export** work. On 2026-09-02 the editor-skin
 self-test, in-browser Word-import fixture, and themed print-clone checks were
 added; macOS and Linux default-browser visual comparison with the sibling
 MarkNice editor remains deferred with the existing workspace evidence matrix.
-The remaining release matrix still includes standalone HTML, denial/cancellation/repeat/session/image edge
-cases, other supported browser/platform combinations, a recorded Microsoft Word
-version, and a secondary DOCX viewer.
+
+On 2026-12-14, the offline Edge test exercised a Word download during a
+preview update. A Chinese sample exported with each of the 15 themes
+contained 14 native equations and two Mermaid images. Microsoft Word
+16.0.20625.20206 opened both the browser and built-in versions. Editing a
+variable, saving a copy and reopening retained all 14 equations. WPS Writer
+on Windows also displayed the browser sample. The
+remaining release matrix includes standalone HTML, denial, cancellation,
+repeat, session and image edge cases, and other browser/platform combinations.
 
 The browser needs clipboard permission for the preferred `text/html` plus
 `text/plain` WeChat path and for preferred Markdown plain-text copying. A
@@ -101,7 +119,7 @@ and at most eight snapshots are retained. Relaunch from Markion after expiry.
 ## Maintainer refresh
 
 The runtime is pinned to MarkNice commit
-`c009c1ec7e7c92f89afa5a32edcb126b5296bda7`, marked 15.0.12, MathJax 3.2.2,
+`c009c1ec7e7c92f89afa5a32edcb126b5296bda7`, marked 15.0.12, MathJax 3.2.2, Mermaid 11.17.2,
 html-docx-js 0.3.1, and JSZip 3.10.1.
 Normal builds use only checked-in files and require neither the sibling MarkNice
 repository, Node.js, nor downloads.
@@ -137,17 +155,25 @@ Source inventory for the pinned revision:
   need no embedded assets because MathJax emits self-contained SVG.
 - MarkNice's KaTeX-based `renderMath` is replaced at sync time with the curated
   `static/math-runtime.js` (MathJax tex-svg with `fontCache: 'none'`, matching
-  the MarkNice Obsidian plugin), which also provides the linear-text formula
-  fallback used by the browser DOCX export.
+  the MarkNice Obsidian plugin). The shared `static/render-runtime.js`
+  handles Markdown extensions, asynchronous diagram rendering and bounded
+  SVG rasterization for graphical Word fallbacks.
+- `static/word-math.js` converts MathJax presentation MathML to native
+  Office Math. For articles containing editable equations,
+  `static/word-document.js` writes the checked Word snapshot as paragraphs,
+  tables, lists, links, equations and drawings in `word/document.xml`.
+  The HTML compatibility path remains for articles with no native equations.
 - The generated `static/marknice-word-runtime.js` is the unique region between
   `// ===== Word export helpers =====` and `// ===== Save as Word =====`.
 - The generated `static/marknice-word-import-runtime.js` concatenates
-  `src/docx-parser.js`, `mathNodeTex`, and the unique HTML-to-Markdown region
+  `src/docx-parser.js` and the unique HTML-to-Markdown region
   between `// ===== HTML to Markdown converter =====` and
-  `// ===== Word (.docx) import =====`. Sync also asserts the editor-section
+  `// ===== Word (.docx) import =====`. It reads TeX through the workspace's
+  `MarkionMath.mathTex` helper. Sync also asserts the editor-section
   CSS region between `/* ===== Editor Section ===== */` and
   `/* ===== Footer ===== */`.
-- `static/vendor/jszip.min.js` is JSZip 3.10.1 (MIT), required by Word import.
+- `static/vendor/jszip.min.js` is JSZip 3.10.1 (MIT), used by Word import
+  and native equation export.
   Do not reuse the private zipper inside `html-docx.js`.
 - Save as PDF is curated in `static/export-runtime.js`: it prints the sanitized
   themed preview clone and must not port MarkNice web's generic article print
@@ -159,8 +185,8 @@ Source inventory for the pinned revision:
   placeholders around the imported selection/caret behavior.
 - `static/vendor/html-docx.js` starts from html-docx-js 0.3.1 (MIT). Its
   synthetic MHT `file:///C:/fake/...` locations are deterministically rewritten
-  to non-resolving `urn:markion:...` locations so no filesystem reference is
-  placed in a downloaded DOCX while package-local image matching is retained.
+  to relative MIME locations such as `image0.png`. Word and WPS can then
+  resolve each embedded image without a filesystem or network reference.
 
 Digest generation and verification both normalize text-file line endings to LF,
 and `.gitattributes` pins `assets/marknice-workspace/**` to LF checkouts, so

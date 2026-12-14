@@ -49,7 +49,7 @@ The editor SHALL provide a preference (persisted) that toggles line-number rende
 - **THEN** fenced code blocks in the preview show or hide a numbered gutter, and the choice persists across launches
 
 ### Requirement: Markdown math parsing with validation and readable fallback
-The parser SHALL recognize `$...$` inline math, `$$...$$` display math, and fenced blocks whose first info-string token is `math`, and SHALL extract the delimiter-free payload, delimiter kind, text/display style, and byte-exact authored source range as structured data. For valid expressions, Split Preview, Read, and unfocused Visual Edit SHALL render offline, high-quality typesetting with a KaTeX-compatible core and common AMS-style constructs, using text style and a measured surrounding-text baseline for inline math and display style for centered block math. Rendering SHALL require no browser, JavaScript runtime, network resource, external font, or TeX installation. Invalid or unsupported expressions SHALL show a localized, bounded fallback containing the exact authored source and useful error position when available. Built-in DOCX export SHALL retain its readable Unicode/source fallback in this change.
+The parser SHALL recognize `$...$` inline math, `$$...$$` display math, and fenced blocks whose first info-string token is `math`, and SHALL extract the delimiter-free payload, delimiter kind, text/display style, and byte-exact authored source range as structured data. For valid expressions, Split Preview, Read, and unfocused Visual Edit SHALL render offline, high-quality typesetting with a KaTeX-compatible core and common AMS-style constructs, using text style and a measured surrounding-text baseline for inline math and display style for centered block math. Rendering SHALL require no browser, JavaScript runtime, network resource, external font, or TeX installation. Invalid or unsupported expressions SHALL show a localized, bounded fallback containing the exact authored source and useful error position when available. Built-in DOCX export SHALL follow the equation and fallback requirements in the export specification.
 
 #### Scenario: Inline and display math retain semantic source data
 - **WHEN** a document contains `$...$` or `$$...$$`
@@ -85,8 +85,8 @@ The parser SHALL recognize `$...$` inline math, `$$...$$` display math, and fenc
 - **AND** the preview and document remain usable without a crash or stale formula image
 
 #### Scenario: Built-in DOCX behavior is unchanged
-- **WHEN** a document containing math is exported through the built-in DOCX writer
-- **THEN** the existing readable Unicode/source fallback is used rather than claiming native high-quality typesetting
+- **WHEN** the preview theme changes and a document containing math is exported through the built-in DOCX writer
+- **THEN** the writer still prefers editable Word equations, then rendered images when enabled, and finally the authored source
 
 ### Requirement: Direct fenced-code editing in Visual Edit
 Visual Edit SHALL present an ordinary, exactly ranged fenced code block as a syntax-highlighted direct code editor whose editable text is the authored code payload — the rendered form of a code block IS highlighted code with its fence hidden, so this is rendered WYSIWYG. Payload editing SHALL preserve the authored opening fence, closing fence, fence length, info-string spacing, language token, indentation, blank lines, and final-newline semantics outside the replaced payload. Registered diagram fences SHALL render as a diagram image with an editable source payload (see the `diagram-rendering` capability). Unclosed and ambiguous fenced constructs are WYSIWYG coverage gaps under the `markdown-editing` capability's `WYSIWYG coverage roadmap` and SHALL show raw source only as a transitional affordance until a future change closes the gap.

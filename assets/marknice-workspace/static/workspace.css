@@ -200,6 +200,9 @@ body[data-mode='dark'] .preview-container.phone-mode .preview-area::before { bac
 
 .expired { display: grid; place-items: center; min-height: 40vh; text-align: center; color: #8a2b2b; padding: 24px; }
 
+.math-block { display: block; margin: 1em 0; text-align: center; overflow-x: auto; }
+.math-inline svg { display: inline-block; }
+
 @media (max-width: 1024px) {
   .workspace { grid-template-columns: 1fr; }
 }

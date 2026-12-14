@@ -94,7 +94,7 @@ The built-in HTML export SHALL keep inline and display math payloads byte-identi
 - **AND** no ordered environment silently restarts at 1
 
 ### Requirement: Built-in HTML export renders static diagrams
-The built-in styled and plain HTML exporters SHALL resolve registered diagram fences through the same GUI-free diagram registry used by preview. A valid Mermaid fence SHALL be replaced with sanitized inline SVG inside a stable diagram container after Markdown extended-inline and math transformations have completed. The exported document SHALL NOT add Mermaid.js, executable scripts, external diagram resources, network dependencies, or interactive event handlers. Diagram rendering failures SHALL NOT fail the entire HTML export; the exporter SHALL instead preserve the exact authored source as escaped fenced-code fallback content. Export formats other than styled and plain HTML SHALL retain their existing behavior in this change.
+The built-in styled and plain HTML exporters SHALL resolve registered diagram fences through the same GUI-free diagram registry used by preview. A valid Mermaid fence SHALL be replaced with sanitized inline SVG inside a stable diagram container after Markdown extended-inline and math transformations have completed. The exported document SHALL NOT add Mermaid.js, executable scripts, external diagram resources, network dependencies, or interactive event handlers. Diagram rendering failures SHALL NOT fail the entire HTML export; the exporter SHALL instead preserve the exact authored source as escaped fenced-code fallback content. DOCX diagram embedding follows the Word export requirements.
 
 #### Scenario: Styled HTML contains inline Mermaid SVG
 - **WHEN** a document with a valid Mermaid fence is exported as styled HTML
@@ -113,11 +113,11 @@ The built-in styled and plain HTML exporters SHALL resolve registered diagram fe
 - **THEN** the sanitized SVG is inserted after those Markdown transformations and its label content is not rewritten by them
 
 #### Scenario: Other export formats keep current behavior
-- **WHEN** a document with a Mermaid fence is exported to Markdown, LaTeX, DOCX, PDF, PNG, or JPEG
+- **WHEN** a document with a Mermaid fence is exported to Markdown, LaTeX, PDF, PNG, or JPEG
 - **THEN** that format follows its pre-existing code-block or text-snapshot behavior rather than claiming rich diagram rendering
 
 ### Requirement: Built-in HTML export renders static math
-The built-in styled and plain HTML exporters SHALL render valid inline and display math through the same GPUI-free math renderer used by native preview. Each formula SHALL be emitted in a stable inline/display container containing its byte-identical authored payload (modulo HTML attribute escaping) in `data-latex`, style/validity metadata, an accessible authored-source label or fallback, and sanitized self-contained SVG. Exported math SHALL require no script, browser-side renderer, network resource, event handler, external font, or interactive runtime. A rendering failure SHALL NOT fail the document export and SHALL instead preserve exact escaped authored syntax in a stable error container. Export formats other than styled and plain HTML SHALL retain their existing math behavior in this change.
+The built-in styled and plain HTML exporters SHALL render valid inline and display math through the same GPUI-free math renderer used by native preview. Each formula SHALL be emitted in a stable inline/display container containing its byte-identical authored payload (modulo HTML attribute escaping) in `data-latex`, style/validity metadata, an accessible authored-source label or fallback, and sanitized self-contained SVG. Exported math SHALL require no script, browser-side renderer, network resource, event handler, external font, or interactive runtime. A rendering failure SHALL NOT fail the document export and SHALL instead preserve exact escaped authored syntax in a stable error container. DOCX equations follow the Word export requirements.
 
 #### Scenario: Styled HTML contains self-contained formula SVG
 - **WHEN** a document with valid inline and display math is exported as styled HTML
@@ -145,7 +145,7 @@ The built-in styled and plain HTML exporters SHALL render valid inline and displ
 - **AND** authored text and metadata cannot inject markup
 
 #### Scenario: Other export formats keep current behavior
-- **WHEN** a document with math is exported to Markdown, LaTeX, DOCX, PNG, or JPEG
+- **WHEN** a document with math is exported to Markdown, LaTeX, PNG, or JPEG
 - **THEN** that format follows its pre-existing source-preserving, Unicode fallback, pandoc, or text-snapshot behavior rather than claiming the new static-SVG path
 
 #### Scenario: PDF math follows the PDF writer requirements
@@ -248,14 +248,22 @@ The built-in DOCX writer SHALL render tables with a bold header row marked `w:tb
 - **THEN** the export contains a real `w:tbl` with the parsed rows and cells instead of one paragraph per cell
 
 ### Requirement: Built-in DOCX fallback renders math as OMML
-The built-in DOCX writer SHALL convert inline and display math into OMML (`m:oMath` / `m:oMathPara`) so equations open as native editable Word equations. When a formula cannot be converted, the math zone SHALL contain the authored LaTeX source as its text (not a Unicode approximation, and without a `Math: ` prefix), and the export SHALL still succeed.
+The built-in DOCX writer SHALL convert supported inline and display math into editable OMML (`m:oMath` / `m:oMathPara`), including nested fractions, radicals, scripts, sums, integrals, limits, accents, styled symbols, matrices, cases and aligned equations. Conversion SHALL preserve the mathematical structure even when image embedding is disabled. Only when conversion cannot preserve the notation and embedding is enabled SHALL the writer embed a rendered formula with its LaTeX description if the native renderer accepts it. Otherwise the math zone SHALL contain the authored LaTeX source without a prefix. Each failure SHALL be local.
 
 #### Scenario: Display math becomes a native equation
-- **WHEN** a document contains a `$$`-fenced formula
+- **WHEN** a document contains a supported `$$`-fenced formula
 - **THEN** `word/document.xml` contains an `m:oMathPara` representing the formula
 
+#### Scenario: Structured math remains editable
+- **WHEN** the document contains an inline matrix, a piecewise definition and a multiline derivation with nested fractions and limits
+- **THEN** each expression uses editable equation structures without a raster copy, including under the text-only image policy
+
+#### Scenario: Formulas beyond the editable subset
+- **WHEN** an inline or display formula outside the editable subset can be rendered and embedding is enabled
+- **THEN** the equation appears inline or centered as appropriate with its source available as alternative text
+
 #### Scenario: Unconvertible math preserves its source
-- **WHEN** a formula uses constructs the converter does not support
+- **WHEN** neither conversion nor image embedding can provide the formula
 - **THEN** the math zone text is the byte-identical authored LaTeX and the export succeeds
 
 ### Requirement: Built-in DOCX fallback footnotes, rules, and alerts
@@ -570,3 +578,15 @@ When the built-in PDF writer selects a font face it cannot load for embedding, i
 #### Scenario: Incompatible host font has a compatible fallback
 - **WHEN** shaping selects a host face the PDF writer rejects and another face can render the text
 - **THEN** the PDF is exported with glyphs shaped and embedded from the compatible fallback
+
+### Requirement: DOCX embeds rendered Mermaid diagrams
+
+Desktop DOCX export SHALL place supported Mermaid fences in document order as self-contained, proportionally sized images when embedding is enabled. A renderer failure or the text-only image policy SHALL retain readable diagram source. Other code fences SHALL keep their code formatting.
+
+#### Scenario: Diagram in a document with code
+- **WHEN** Markdown contains a valid Mermaid flowchart and a Rust fence
+- **THEN** Word shows the diagram and Rust code in order
+
+#### Scenario: Unavailable diagram
+- **WHEN** one Mermaid diagram is invalid or image embedding is disabled
+- **THEN** Word contains its source and the rest of the export succeeds

@@ -61,25 +61,34 @@
     return `${base.slice(0, 80).replace(/[. ]+$/g, '') || 'MarkNice export'}.${suffix}`;
   }
 
-  function buildExportSnapshot() {
+  async function buildExportSnapshot() {
     window.clearTimeout(window.__markionRenderTimer);
     render();
     const markdown = markdownEl.value;
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(`<body>${previewEl.dataset.html || ''}</body>`, 'text/html');
-    const article = doc.body.firstElementChild || doc.createElement('section');
-    return Object.freeze({
+    // Retain this particular render even if the user edits again while
+    // Mermaid is working. Read text, theme and font metrics before awaiting.
+    const article = previewEl.firstElementChild || document.createElement('section');
+    const snapshot = {
       markdown,
-      articleHtml: article.outerHTML,
       title: exportTitle(markdown),
       theme: themeSelect.value,
       fontSizeOffset,
       paraSpacingOffset,
       language: document.documentElement.lang || 'en',
+      formulas: [...article.querySelectorAll('.math-inline, .math-block')].map(el => {
+        const svg = el.querySelector(':scope > svg');
+        if (!svg) return null;
+        const { width, height } = svg.getBoundingClientRect();
+        const { color, verticalAlign } = getComputedStyle(svg);
+        const fontSize = parseFloat(getComputedStyle(el).fontSize);
+        return { width, height, color, fontSize, baseline: parseFloat(verticalAlign) || 0 };
+      }),
       protectedResources: Object.freeze([...protectedImages.values()]
         .slice(0, MAX_MANAGED_EXPORT_RESOURCES)
         .map(resource => Object.freeze({ id: resource.id, blob: resource.blob || null }))),
-    });
+    };
+    await MarkionRendering.ready(article);
+    return Object.freeze({ ...snapshot, articleHtml: article.outerHTML });
   }
 
   function isLoopbackHost(hostname) {
@@ -117,13 +126,14 @@
     image.replaceWith(fallback);
   }
 
-  async function prepareExportArticle(snapshot) {
+  async function prepareExportArticle(snapshot, word = false) {
     const doc = new DOMParser().parseFromString(`<body>${snapshot.articleHtml}</body>`, 'text/html');
     const root = doc.body.firstElementChild || doc.createElement('section');
     root.querySelectorAll(BLOCKED_EXPORT_ELEMENTS).forEach(node => node.remove());
     root.querySelectorAll('svg').forEach(node => {
       if (!node.closest('.math-block, .math-inline')) node.remove();
     });
+    const equations = word ? await prepareWordGraphics(root, snapshot.formulas) : null;
     let fallbackCount = 0;
     let remoteImageCount = 0;
     let embeddedBytes = 0;
@@ -150,7 +160,18 @@
         }
         continue;
       }
-      if (SAFE_DATA_IMAGE.test(original)) continue;
+      if (SAFE_DATA_IMAGE.test(original)) {
+        if (image.hasAttribute('data-mn-diagram') || image.hasAttribute('data-mn-formula')) {
+          const bytes = Math.ceil((original.length - original.indexOf(',') - 1) * 0.75);
+          if (bytes > MAX_EMBEDDED_IMAGE_BYTES || embeddedBytes + bytes > MAX_EMBEDDED_IMAGE_TOTAL_BYTES) {
+            replaceWithImageFallback(doc, image, index);
+            fallbackCount += 1;
+          } else {
+            embeddedBytes += bytes;
+          }
+        }
+        continue;
+      }
       const remote = safeHttpUrl(original);
       if (remote) {
         image.setAttribute('src', remote);
@@ -187,17 +208,64 @@
       throw new Error('unsafe local reference remained in export');
     }
     const html = root.outerHTML;
-    return Object.freeze({ articleHtml: html, fallbackCount, remoteImageCount });
+    // Retain the sanitized nodes by identity. No authored attribute, placeholder
+    // string or raw HTML can inject XML or refer to another formula.
+    const nativeWord = equations?.size ? { root, equations } : null;
+    return Object.freeze({ articleHtml: html, fallbackCount, remoteImageCount, nativeWord });
   }
 
-  /* Word renders the DOCX body via altChunk(MHT), which supports neither MathML
-     nor SVG math layout, so formulas are degraded to linear readable text from
-     their preserved TeX source before the durable-artifact safety pass. */
-  async function prepareWordArticle(snapshot) {
-    const rewritten = typeof window.MarkionMath?.rewriteForWordExport === 'function'
-      ? { ...snapshot, articleHtml: window.MarkionMath.rewriteForWordExport(snapshot.articleHtml) }
-      : snapshot;
-    return prepareExportArticle(rewritten);
+  // Keep logical sizes separate from raster sizes on both Word paths.
+  function sizeWordGraphic(image, width, height, baseline = 0) {
+    const scale = Math.min(1, WORD_EXPORT_MAX_IMAGE_WIDTH_PX / width, 800 / height);
+    image.width = Math.max(1, Math.round(width * scale));
+    image.height = Math.max(1, Math.round(height * scale));
+    image.style.cssText = `display:inline-block;width:${wordPxToPt(image.width)}pt;height:${wordPxToPt(image.height)}pt;margin:0;vertical-align:${wordPxToPt(baseline * scale)}pt`;
+  }
+
+  async function prepareWordGraphics(root, metrics = []) {
+    const equations = new Map();
+    for (const image of root.querySelectorAll('img[data-mn-diagram]')) {
+      sizeWordGraphic(image, image.width, image.height);
+      image.style.backgroundColor = 'white';
+      // Word ignores HTML5 figure alignment when importing the HTML part.
+      if (image.parentElement.tagName === 'FIGURE') {
+        const paragraph = root.ownerDocument.createElement('p');
+        paragraph.style.cssText = 'text-align:center;margin:10pt 0;page-break-inside:avoid';
+        image.parentElement.replaceWith(paragraph);
+        paragraph.append(image);
+      }
+    }
+    const formulas = [...root.querySelectorAll('.math-inline, .math-block')];
+    for (const [index, el] of formulas.entries()) {
+      const svg = el.querySelector(':scope > svg');
+      const display = el.classList.contains('math-block');
+      const tex = MarkionMath.mathTex(el, display);
+      if (display) el.style.cssText = 'text-align:center;margin:10pt 0;page-break-inside:avoid';
+      const omml = MarkionOfficeMath.convert(tex, display, metrics[index]);
+      if (omml) {
+        equations.set(el, { display, omml });
+        el.textContent = tex;
+        continue;
+      }
+      if (!svg) continue;
+      try {
+        const { width, height, color, baseline } = metrics[index];
+        svg.style.color = color;
+        const image = root.ownerDocument.createElement('img');
+        image.src = await MarkionRendering.rasterize(svg, width, height, 4);
+        image.alt = tex;
+        image.setAttribute('data-mn-formula', '');
+        sizeWordGraphic(image, width, height, display ? 0 : baseline);
+        el.replaceChildren(image);
+      } catch (_) {
+        el.textContent = tex;
+      }
+    }
+    return equations;
+  }
+
+  function prepareWordArticle(snapshot) {
+    return prepareExportArticle(snapshot, true);
   }
 
   function standaloneHtml(snapshot, prepared) {
@@ -226,6 +294,9 @@ body{font-family:'PingFang SC','Microsoft YaHei',SimHei,sans-serif;font-size:14p
   }
 
   async function createDocxBlob(snapshot, prepared) {
+    if (prepared.nativeWord) {
+      return MarkionWordDocument.write(prepared.nativeWord, WORD_DOCX_TYPE);
+    }
     if (typeof window.htmlDocx?.asBlob !== 'function' || typeof window.prepareHtmlForWordExport !== 'function') {
       throw new Error('DOCX converter unavailable');
     }
@@ -298,7 +369,7 @@ body{font-family:'PingFang SC','Microsoft YaHei',SimHei,sans-serif;font-size:14p
     if (button?.disabled) return false;
     setBusy(button, true);
     try {
-      const snapshot = buildExportSnapshot();
+      const snapshot = await buildExportSnapshot();
       if (!hasRenderableContent(snapshot)) {
         updateStatus(exportedMessage('empty', 'Enter content before exporting.'));
         return false;
@@ -322,7 +393,7 @@ body{font-family:'PingFang SC','Microsoft YaHei',SimHei,sans-serif;font-size:14p
     if (button?.disabled) return false;
     setBusy(button, true);
     try {
-      const snapshot = buildExportSnapshot();
+      const snapshot = await buildExportSnapshot();
       if (!hasRenderableContent(snapshot)) {
         updateStatus(exportedMessage('empty', 'Enter content before exporting.'));
         return false;
@@ -428,7 +499,7 @@ ${prepared.articleHtml}
     if (button?.disabled) return false;
     setBusy(button, true);
     try {
-      const snapshot = buildExportSnapshot();
+      const snapshot = await buildExportSnapshot();
       if (!hasRenderableContent(snapshot)) {
         updateStatus(exportedMessage('empty', 'Enter content before exporting.'));
         return false;

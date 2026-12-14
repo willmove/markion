@@ -13131,7 +13131,7 @@ var _ = {escape: _dereq_("lodash.escape")};
 module.exports = function(obj){
 var __t,__p='',__j=Array.prototype.join,print=function(){__p+=__j.call(arguments,'');};
 with(obj||{}){
-__p+='MIME-Version: 1.0\nContent-Type: multipart/related;\n    type="text/html";\n    boundary="----=mhtDocumentPart"\n\n\n------=mhtDocumentPart\nContent-Type: text/html;\n    charset="utf-8"\nContent-Transfer-Encoding: quoted-printable\nContent-Location: urn:markion:document.html\n\n'+
+__p+='MIME-Version: 1.0\nContent-Type: multipart/related;\n    type="text/html";\n    boundary="----=mhtDocumentPart"\n\n\n------=mhtDocumentPart\nContent-Type: text/html;\n    charset="utf-8"\nContent-Transfer-Encoding: quoted-printable\nContent-Location: document.html\n\n'+
 ((__t=( htmlSource ))==null?'':__t)+
 '\n\n'+
 ((__t=( contentParts ))==null?'':__t)+
@@ -13183,7 +13183,7 @@ module.exports = {
       var contentLocation, extension, index;
       index = imageContentParts.length;
       extension = contentType.split('/')[1];
-      contentLocation = "urn:markion:image" + index + "." + extension;
+      contentLocation = "image" + index + "." + extension;
       imageContentParts.push(mhtPartTemplate({
         contentType: contentType,
         contentEncoding: contentEncoding,

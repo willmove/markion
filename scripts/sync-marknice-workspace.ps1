@@ -12,6 +12,7 @@ $vendorRoot = Join-Path $staticRoot "vendor"
 $htmlDocxVersion = "0.3.1"
 $jszipVersion = "3.10.1"
 $mathjaxVersion = "3.2.2"
+$mermaidVersion = "11.17.2"
 $wordImportMaxBytes = 20 * 1024 * 1024
 
 if ((git -C $Source rev-parse HEAD).Trim() -ne $expectedCommit) {
@@ -105,15 +106,21 @@ $formatRuntime += "`nwindow.MarkionMarkdownFormat = Object.freeze({ runMarkdownA
 Set-Content -LiteralPath (Join-Path $staticRoot "marknice-format-runtime.js") -Value $formatRuntime -Encoding utf8NoBOM
 $wordRuntime = "/* Generated from MarkNice $expectedCommit by scripts/sync-marknice-workspace.ps1. */`n" +
     (Get-UniqueSourceRegion -Text $sourceText -StartMarker "// ===== Word export helpers =====" -EndMarker "// ===== Save as Word =====")
+# The browser renderer supplies logical dimensions for supersampled images.
+$wordRuntime = Replace-UniqueSourceText -Text $wordRuntime -Search "    const dimensions = await wordMeasureImage(src, wordDataImageDimensions(src));" -Replacement "    if (img.style.display === 'inline-block' && img.hasAttribute('width') && img.hasAttribute('height')) continue;`n    const dimensions = await wordMeasureImage(src, wordDataImageDimensions(src));" -Description "rendered Word image sizing"
+$wordRuntime = Replace-UniqueSourceText -Text $wordRuntime -Search "|| /^(img|svg|math)$/i.test(node.tagName);" -Replacement "|| /^(img|svg|math)$/i.test(node.tagName) || !!node.querySelector('img');" -Description "soft break image visibility"
 Set-Content -LiteralPath (Join-Path $staticRoot "marknice-word-runtime.js") -Value $wordRuntime -Encoding utf8NoBOM
 $cssText = [System.IO.File]::ReadAllText((Join-Path $Source "src\styles.css"))
 $null = Get-UniqueSourceRegion -Text $cssText -StartMarker "/* ===== Editor Section ===== */" -EndMarker "/* ===== Footer ===== */"
 $null = Get-UniqueSourceRegion -Text $sourceText -StartMarker "// ===== Word (.docx) import =====" -EndMarker "// ===== Save as HTML ====="
 $htmlToMarkdown = Get-UniqueSourceRegion -Text $sourceText -StartMarker "// ===== HTML to Markdown converter =====" -EndMarker "// ===== Word (.docx) import ====="
-$mathNodeTex = Get-UniqueSourceRegion -Text $sourceText -StartMarker "function mathNodeTex(node, displayMode) {" -EndMarker "// Math extension for marked:"
+# The pinned revision reads textContent directly. Use the workspace helper
+# so imported equations can also recover the TeX stored alongside SVG.
+$htmlToMarkdown = Replace-UniqueSourceText -Text $htmlToMarkdown -Search "node.textContent.replace(/^\\\(/, '').replace(/\\\)$/, '').trim()" -Replacement "MarkionMath.mathTex(node, false)" -Description "inline TeX import"
+$htmlToMarkdown = Replace-UniqueSourceText -Text $htmlToMarkdown -Search "node.textContent.replace(/^\\\[/, '').replace(/\\\]$/, '').trim()" -Replacement "MarkionMath.mathTex(node, true)" -Description "display TeX import"
 $parserText = [System.IO.File]::ReadAllText((Join-Path $Source "src\docx-parser.js"))
 $wordImportRuntime = "/* Generated from MarkNice $expectedCommit by scripts/sync-marknice-workspace.ps1. */`n" +
-    $parserText.TrimEnd() + "`n`n" + $mathNodeTex.TrimEnd() + "`n`n" + $htmlToMarkdown.TrimEnd() +
+    $parserText.TrimEnd() + "`n`n" + $htmlToMarkdown.TrimEnd() +
     "`n`nwindow.MarkionWordImportRuntime = Object.freeze({ parseDocx: window.parseDocx, htmlToMarkdown });`n"
 [System.IO.File]::WriteAllText((Join-Path $staticRoot "marknice-word-import-runtime.js"), $wordImportRuntime, [System.Text.UTF8Encoding]::new($false))
 Copy-Item -LiteralPath (Join-Path $Source "LICENSE") -Destination (Join-Path $bundleRoot "LICENSE.marknice.txt") -Force
@@ -127,24 +134,29 @@ if ($RefreshThirdParty) {
     try {
         $markedArchive = (& npm pack marked@15.0.12 --pack-destination $refreshRoot --silent | Select-Object -Last 1).Trim()
         $mathjaxArchive = (& npm pack "mathjax@$mathjaxVersion" --pack-destination $refreshRoot --silent | Select-Object -Last 1).Trim()
+        $mermaidArchive = (& npm pack "mermaid@$mermaidVersion" --pack-destination $refreshRoot --silent | Select-Object -Last 1).Trim()
         $htmlDocxArchive = (& npm pack "html-docx-js@$htmlDocxVersion" --pack-destination $refreshRoot --silent | Select-Object -Last 1).Trim()
         $jszipArchive = (& npm pack "jszip@$jszipVersion" --pack-destination $refreshRoot --silent | Select-Object -Last 1).Trim()
-        if ($LASTEXITCODE -ne 0 -or -not $markedArchive -or -not $mathjaxArchive -or -not $htmlDocxArchive -or -not $jszipArchive) {
+        if ($LASTEXITCODE -ne 0 -or -not $markedArchive -or -not $mathjaxArchive -or -not $mermaidArchive -or -not $htmlDocxArchive -or -not $jszipArchive) {
             throw "npm could not fetch the pinned renderer packages"
         }
         $markedExtract = Join-Path $refreshRoot "marked"
         $mathjaxExtract = Join-Path $refreshRoot "mathjax"
+        $mermaidExtract = Join-Path $refreshRoot "mermaid"
         $htmlDocxExtract = Join-Path $refreshRoot "html-docx-js"
         $jszipExtract = Join-Path $refreshRoot "jszip"
-        New-Item -ItemType Directory -Path $markedExtract, $mathjaxExtract, $htmlDocxExtract, $jszipExtract | Out-Null
+        New-Item -ItemType Directory -Path $markedExtract, $mathjaxExtract, $mermaidExtract, $htmlDocxExtract, $jszipExtract | Out-Null
         tar -xf (Join-Path $refreshRoot $markedArchive) -C $markedExtract
         tar -xf (Join-Path $refreshRoot $mathjaxArchive) -C $mathjaxExtract
+        tar -xf (Join-Path $refreshRoot $mermaidArchive) -C $mermaidExtract package/dist/mermaid.min.js package/LICENSE
         tar -xf (Join-Path $refreshRoot $htmlDocxArchive) -C $htmlDocxExtract
         tar -xf (Join-Path $refreshRoot $jszipArchive) -C $jszipExtract
         Copy-Item -LiteralPath (Join-Path $markedExtract "package\lib\marked.umd.js") -Destination (Join-Path $vendorRoot "marked.umd.js") -Force
         Copy-Item -LiteralPath (Join-Path $markedExtract "package\LICENSE.md") -Destination (Join-Path $bundleRoot "LICENSE.marked.txt") -Force
         Copy-Item -LiteralPath (Join-Path $mathjaxExtract "package\es5\tex-svg-full.js") -Destination (Join-Path $vendorRoot "tex-svg-full.js") -Force
         Copy-Item -LiteralPath (Join-Path $mathjaxExtract "package\LICENSE") -Destination (Join-Path $bundleRoot "LICENSE.mathjax.txt") -Force
+        Copy-Item -LiteralPath (Join-Path $mermaidExtract "package\dist\mermaid.min.js") -Destination (Join-Path $vendorRoot "mermaid.min.js") -Force
+        Copy-Item -LiteralPath (Join-Path $mermaidExtract "package\LICENSE") -Destination (Join-Path $bundleRoot "LICENSE.mermaid.txt") -Force
         Copy-Item -LiteralPath (Join-Path $htmlDocxExtract "package\dist\html-docx.js") -Destination (Join-Path $vendorRoot "html-docx.js") -Force
         Copy-Item -LiteralPath (Join-Path $htmlDocxExtract "package\LICENSE") -Destination (Join-Path $bundleRoot "LICENSE.html-docx-js.txt") -Force
         Copy-Item -LiteralPath (Join-Path $jszipExtract "package\dist\jszip.min.js") -Destination (Join-Path $vendorRoot "jszip.min.js") -Force
@@ -158,7 +170,7 @@ if ($RefreshThirdParty) {
     }
 }
 
-$requiredThirdParty = @("marked.umd.js", "tex-svg-full.js", "html-docx.js", "jszip.min.js")
+$requiredThirdParty = @("marked.umd.js", "tex-svg-full.js", "mermaid.min.js", "html-docx.js", "jszip.min.js")
 foreach ($file in $requiredThirdParty) {
     if (-not (Test-Path -LiteralPath (Join-Path $vendorRoot $file) -PathType Leaf)) {
         throw "Missing vendored dependency $file; rerun with -RefreshThirdParty"
@@ -167,15 +179,14 @@ foreach ($file in $requiredThirdParty) {
 
 # html-docx-js writes synthetic `file:///C:/fake/...` MHT part locations. They
 # are not user paths, but they would escape into the downloaded package and
-# violate the workspace's no-filesystem-reference artifact boundary. MHT part
-# locations accept absolute URIs, so use deterministic non-resolving URNs while
-# preserving the converter's intra-package image matching behavior.
+# violate the workspace's no-filesystem-reference artifact boundary. Use
+# matching relative MIME part names. WPS drops images addressed by URNs.
 $htmlDocxPath = Join-Path $vendorRoot "html-docx.js"
 $htmlDocxRuntime = [System.IO.File]::ReadAllText($htmlDocxPath)
-$documentLocation = "file:///C:/fake/document.html"
+$documentLocation = "Content-Location: file:///C:/fake/document.html"
 $imageLocation = '"file:///C:/fake/image" + index + "." + extension'
-$safeDocumentLocation = "urn:markion:document.html"
-$safeImageLocation = '"urn:markion:image" + index + "." + extension'
+$safeDocumentLocation = "Content-Location: document.html"
+$safeImageLocation = '"image" + index + "." + extension'
 $documentLocationCount = [regex]::Matches($htmlDocxRuntime, [regex]::Escape($documentLocation)).Count
 $imageLocationCount = [regex]::Matches($htmlDocxRuntime, [regex]::Escape($imageLocation)).Count
 $safeDocumentLocationCount = [regex]::Matches($htmlDocxRuntime, [regex]::Escape($safeDocumentLocation)).Count
@@ -199,7 +210,7 @@ function Get-BundleFileSha256 {
     param([Parameter(Mandatory = $true)][string]$LiteralPath)
     $bytes = [System.IO.File]::ReadAllBytes($LiteralPath)
     $extension = [System.IO.Path]::GetExtension($LiteralPath).TrimStart('.').ToLowerInvariant()
-    if ($script:textExtensions -contains $extension) {
+    if ($script:textExtensions -contains $extension -and [Array]::IndexOf($bytes, [byte]13) -ge 0) {
         $normalized = [System.Collections.Generic.List[byte]]::new()
         for ($index = 0; $index -lt $bytes.Length; $index++) {
             if ($bytes[$index] -eq 13) {
@@ -239,6 +250,7 @@ $manifest = [ordered]@{
         [ordered]@{ name = "MarkNice"; version = $expectedCommit; license = "MIT"; license_file = "LICENSE.marknice.txt" }
         [ordered]@{ name = "marked"; version = "15.0.12"; license = "MIT"; license_file = "LICENSE.marked.txt" }
         [ordered]@{ name = "MathJax"; version = $mathjaxVersion; license = "Apache-2.0"; license_file = "LICENSE.mathjax.txt" }
+        [ordered]@{ name = "Mermaid"; version = $mermaidVersion; license = "MIT"; license_file = "LICENSE.mermaid.txt" }
         [ordered]@{ name = "html-docx-js"; version = $htmlDocxVersion; license = "MIT"; license_file = "LICENSE.html-docx-js.txt" }
         [ordered]@{ name = "JSZip"; version = $jszipVersion; license = "MIT"; license_file = "LICENSE.jszip.txt" }
     )

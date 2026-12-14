@@ -375,6 +375,19 @@ impl AstBuilder {
         let id = self.alloc_id();
         let mut pos = start + 1;
         let inner = collect_until_end(events, &mut pos, TagEnd::Paragraph);
+        // A standalone display equation must round-trip as $$...$$ in the
+        // Markdown handed to Pandoc. InlineMath would serialize with one $.
+        if let [Event::DisplayMath(latex)] = inner {
+            return Ok((
+                Block::MathBlock {
+                    // The renderer supplies its own line breaks. An extra
+                    // blank line terminates Pandoc's display math early.
+                    latex: latex.trim_matches(['\r', '\n']).to_string(),
+                    id,
+                },
+                pos - start,
+            ));
+        }
         let content = self.parse_inlines(inner)?;
         Ok((Block::Paragraph { content, id }, pos - start))
     }
@@ -403,8 +416,11 @@ impl AstBuilder {
                 }
             }
         }
-        // Check for math block: lang is "math" or "$$"
-        if lang.as_deref() == Some("math") || lang.as_deref() == Some("$$") {
+        if lang
+            .as_deref()
+            .and_then(|info| info.split_ascii_whitespace().next())
+            .is_some_and(|name| name.eq_ignore_ascii_case("math") || name == "$$")
+        {
             return Ok((Block::MathBlock { latex: code, id }, pos - start));
         }
         Ok((Block::CodeBlock { lang, code, id }, pos - start))

@@ -3660,6 +3660,8 @@ dependencies = [
  "notify",
  "percent-encoding",
  "pulldown-cmark",
+ "ratex-font",
+ "ratex-parser",
  "raw-window-handle",
  "regex",
  "resvg 0.49.0",
