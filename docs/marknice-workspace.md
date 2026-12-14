@@ -26,6 +26,13 @@ Edits made in the browser stay in the session. The workspace cannot save
 them to Markion.
 Return to Markion to make durable edits and launch again for a new snapshot.
 
+The WeChat preview inherits **Bold with punctuation (no space)** from Markion's
+General Preferences when you open the workspace. With it enabled, both
+`采用**“实拍”**` and `**接口（PHY）**以及缓存` show the marked phrase in bold.
+The same rule applies to browser edits, rich copy and themed exports. Escaped
+asterisks stay literal. To pick up a changed preference, open a new workspace
+from Markion. Existing tabs keep their original setting.
+
 Managed images under the saved document's `<document>.assets` directory are
 available only through authenticated opaque resource IDs and browser blob URLs.
 They can be previewed but cannot survive a paste into WeChat. When local images

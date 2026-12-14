@@ -71,7 +71,7 @@
     },
     {
       "path": "static/bridge.js",
-      "sha256": "257bfec11cb7faeb198a0c3f2a6b1176d80c34098ff7419c0a4cac635c131a00"
+      "sha256": "cbc4f3e0cc469b268af883ae4b8f9372d00a38d21185cf366be20f5af66f72cc"
     },
     {
       "path": "static/compatibility-corpus.json",
@@ -107,7 +107,7 @@
     },
     {
       "path": "static/render-runtime.js",
-      "sha256": "15310054ef8ef860698684c5eeaf40710b9662440d46087ae74e52fa1bcb885d"
+      "sha256": "97be919156775d98ea8b64bfca6cb26df435718ce399b2f427c062d18effc816"
     },
     {
       "path": "static/self-test.html",
@@ -115,7 +115,7 @@
     },
     {
       "path": "static/self-test.js",
-      "sha256": "b2614a15b86f0ccb5580fcafc7c0c0ed8bce8a7f8f66da94258e5128b465174c"
+      "sha256": "8a6d876a8b53b7cb227b9f3958f0cb6df289cbc7508290594c763a53bb39804f"
     },
     {
       "path": "static/theme-runtime.js",

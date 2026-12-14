@@ -86,6 +86,7 @@ impl Default for SessionLimits {
 #[derive(Debug, Clone)]
 pub struct PublishingSnapshot {
     pub markdown: Arc<str>,
+    pub punctuation_adjacent_bold: bool,
     pub display_name: String,
     pub language: String,
     pub resources: Vec<PublishingResource>,
@@ -101,6 +102,7 @@ pub struct ResourceMetadata {
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct DocumentPayload {
     pub markdown: Arc<str>,
+    pub punctuation_adjacent_bold: bool,
     pub display_name: String,
     pub language: String,
     pub resources: Vec<ResourceMetadata>,
@@ -249,6 +251,7 @@ impl PublishingSnapshot {
     pub(crate) fn payload(&self) -> DocumentPayload {
         DocumentPayload {
             markdown: Arc::clone(&self.markdown),
+            punctuation_adjacent_bold: self.punctuation_adjacent_bold,
             display_name: self.display_name.clone(),
             language: self.language.clone(),
             resources: self
@@ -295,6 +298,7 @@ mod tests {
     fn snapshot(text: &str) -> PublishingSnapshot {
         PublishingSnapshot {
             markdown: Arc::from(text),
+            punctuation_adjacent_bold: true,
             display_name: "note.md".into(),
             language: "en-US".into(),
             resources: Vec::new(),

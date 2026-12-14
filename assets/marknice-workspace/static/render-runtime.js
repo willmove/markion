@@ -13,8 +13,33 @@
       : `<span class="math-inline" data-tex="${tex}">\\(${tex}\\)</span>`;
   }
 
-  marked.setOptions({ breaks: true, gfm: true });
+  marked.setOptions({ breaks: true, gfm: true, punctuationAdjacentBold: true });
   marked.use({
+    tokenizer: {
+      emStrong(src, maskedSrc, prevChar) {
+        if (!this.options.punctuationAdjacentBold || !src.startsWith('**') || src[2] === '*') return false;
+
+        // Marked passes the full inline mask even after consuming earlier tokens.
+        // Search its remaining portion so escaped stars, code and links stay opaque.
+        const offset = maskedSrc.length - src.length;
+        if (maskedSrc[offset - 1] === '*') return false;
+        const mask = maskedSrc.slice(offset);
+        const close = mask.indexOf('**', 2);
+        if (close <= 2 || mask[close + 2] === '*') return false;
+        const end = close + 2;
+        const word = /^[^\s\p{P}\p{S}]/u;
+        const relaxOpen = word.test(prevChar) && /^\*\*[\p{P}\p{S}]/u.test(src);
+        const relaxClose = /[\p{P}\p{S}]$/u.test(mask.slice(0, close)) && word.test(src.slice(end));
+        if (!relaxOpen && !relaxClose) return false;
+
+        // Present just this candidate at an inline boundary. Marked still handles
+        // nested formatting and produces the original strong token and raw text.
+        const token = marked.Tokenizer.prototype.emStrong.call(
+          this, src.slice(0, end), mask.slice(0, end), relaxOpen ? '' : prevChar
+        );
+        return token?.type === 'strong' && token.raw.length === end ? token : false;
+      }
+    },
     renderer: {
       code(token) {
         const language = (token.lang || '').trim().split(/\s+/, 1)[0].toLowerCase();

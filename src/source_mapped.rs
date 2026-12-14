@@ -1213,6 +1213,56 @@ mod tests {
     use crate::VisualBlockId;
 
     #[test]
+    fn punctuation_adjacent_bold_keeps_quoted_and_ordinary_spans_separate() {
+        let source = "开头\n\n的**精品独家漫剧**及**“真人+AI特效”混合剧**给予\n\n结束";
+        let mut document = MarkdownDocument::from_text(source);
+        document.set_punctuation_adjacent_bold(true);
+        let preview = document.preview_blocks_shared();
+        let PreviewBlock::Paragraph { text, .. } = &preview[1] else {
+            panic!("expected a paragraph");
+        };
+        let expected = [
+            ("的", false),
+            ("精品独家漫剧", true),
+            ("及", false),
+            ("“真人+AI特效”混合剧", true),
+            ("给予", false),
+        ];
+        assert_eq!(
+            text.spans
+                .iter()
+                .map(|span| (span.text.as_str(), span.style.bold))
+                .collect::<Vec<_>>(),
+            expected
+        );
+        assert!(
+            document.render_html_fragment().contains(
+                "的<strong>精品独家漫剧</strong>及<strong>“真人+AI特效”混合剧</strong>给予"
+            )
+        );
+        let visual = document.visual_blocks_shared();
+        let paragraph = visual.iter().find(|b| b.reveal_groups.len() == 2).unwrap();
+        assert_eq!(
+            paragraph
+                .editable_runs
+                .iter()
+                .map(|run| (run.visible_text.as_str(), run.style.bold))
+                .collect::<Vec<_>>(),
+            expected
+        );
+        let quoted = &paragraph.reveal_groups[1];
+        assert_eq!(quoted.kind, crate::VisualRevealKind::Strong);
+        let Range { start, end } = quoted.source_range;
+        assert_eq!(&source[start..end], "**“真人+AI特效”混合剧**");
+        assert!(paragraph.marker_ranges.contains(&(start..start + 2)));
+        assert!(paragraph.marker_ranges.contains(&(end - 2..end)));
+
+        let offset = source.find("真人").unwrap();
+        document.insert(offset, "高清");
+        assert_incremental_visual_matches_full(&document);
+    }
+
+    #[test]
     fn punctuation_adjacent_bold_keeps_exact_incremental_visual_ranges() {
         let source =
             "开头\n\n负责**模拟电路、PCIe / HBM 接口（PHY）**以及部分**SRAM 缓存**。\n\n结束";
@@ -1255,6 +1305,10 @@ mod tests {
 
         let start = source.find("模拟电路").unwrap();
         document.replace_range(start..start + "模拟电路".len(), "高速 SerDes");
+        assert_incremental_visual_matches_full(&document);
+    }
+
+    fn assert_incremental_visual_matches_full(document: &MarkdownDocument) {
         let incremental = document.visual_blocks();
         let full = document.clone().visual_blocks();
         assert_eq!(incremental.len(), full.len());

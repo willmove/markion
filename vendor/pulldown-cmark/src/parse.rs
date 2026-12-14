@@ -293,7 +293,7 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
         }
     }
 
-    /// Allow a double asterisk between punctuation and text to close strong emphasis.
+    /// Allow double asterisks to enclose punctuation without spaces in surrounding text.
     pub fn with_punctuation_adjacent_bold(mut self, enabled: bool) -> Self {
         self.punctuation_adjacent_bold = enabled;
         self
@@ -973,11 +973,10 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
                     let offset = self.tree[cur_ix].item.start;
                     let c = self.text.as_bytes()[offset];
                     let both = can_open && can_close;
-                    let relaxed_strong = self.punctuation_adjacent_bold
+                    let strong_pair = self.punctuation_adjacent_bold && c == b'*' && count == 2;
+                    let relaxed_close = strong_pair
                         && !can_close
                         && can_open
-                        && c == b'*'
-                        && count == 2
                         && self.text[..offset]
                             .chars()
                             .next_back()
@@ -986,13 +985,19 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
                             .chars()
                             .next()
                             .is_some_and(|ch| !ch.is_whitespace() && !is_punctuation(ch));
-                    if can_close || relaxed_strong {
+                    if can_close || relaxed_close {
                         while let Some(el) = self.inline_stack.find_match(
                             &mut self.tree,
                             c,
                             run_length,
-                            both || relaxed_strong,
-                            relaxed_strong,
+                            both || relaxed_close,
+                            if relaxed_close {
+                                Closer::RelaxedStrong
+                            } else if strong_pair && count == 2 {
+                                Closer::StrongPair
+                            } else {
+                                Closer::Standard
+                            },
                         ) {
                             // have a match!
                             if let Some(prev_ix) = prev {
@@ -1064,11 +1069,8 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
 
                             if el.count > match_count {
                                 self.inline_stack.push(InlineEl {
-                                    start: el.start,
                                     count: el.count - match_count,
-                                    run_length: el.run_length,
-                                    c: el.c,
-                                    both: el.both,
+                                    ..el
                                 })
                             }
                             count -= match_count;
@@ -1080,13 +1082,28 @@ impl<'input, F: BrokenLinkCallback<'input>> Parser<'input, F> {
                         }
                     }
                     if count > 0 {
-                        if can_open {
+                        // In text**“quoted”**, the first pair is normally close-only.
+                        // Give earlier formatting priority and keep only an intact pair.
+                        let strong_only = strong_pair
+                            && count == 2
+                            && !can_open
+                            && can_close
+                            && self.text[..offset]
+                                .chars()
+                                .next_back()
+                                .is_some_and(|ch| !ch.is_whitespace() && !is_punctuation(ch))
+                            && self.text[offset + count..]
+                                .chars()
+                                .next()
+                                .is_some_and(is_punctuation);
+                        if can_open || strong_only {
                             self.inline_stack.push(InlineEl {
                                 start: cur_ix,
                                 run_length,
                                 count,
                                 c,
                                 both,
+                                strong_only,
                             });
                         } else {
                             for i in 0..count {
@@ -1564,6 +1581,15 @@ struct InlineEl {
     c: u8,
     /// can both open and close
     both: bool,
+    /// A punctuation-adjacent opener can only match an intact double asterisk.
+    strong_only: bool,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Closer {
+    Standard,
+    StrongPair,
+    RelaxedStrong,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -1573,7 +1599,7 @@ struct InlineStack {
     // a strikethrough delimiter will never match with any element
     // in the stack with index smaller than
     // `lower_bounds[InlineStack::TILDES]`.
-    lower_bounds: [usize; 10],
+    lower_bounds: [usize; 12],
 }
 
 impl InlineStack {
@@ -1586,6 +1612,7 @@ impl InlineStack {
     const TILDES: usize = 5;
     const UNDERSCORE_BASE: usize = 6;
     const RELAXED_STRONG: usize = 9;
+    const STRONG_PAIR_BASE: usize = 10;
 
     fn pop_all(&mut self, tree: &mut Tree<Item>) {
         for el in self.stack.drain(..) {
@@ -1656,19 +1683,28 @@ impl InlineStack {
         c: u8,
         run_length: usize,
         both: bool,
-        relaxed_strong: bool,
+        closer: Closer,
     ) -> Option<InlineEl> {
-        let lowerbound = if relaxed_strong {
-            self.lower_bounds[Self::RELAXED_STRONG]
-        } else {
-            min(self.stack.len(), self.get_lowerbound(c, run_length, both))
+        // A failed single-star search can skip a strong-only opener. Keep separate
+        // bounds for intact pairs, including the two CommonMark modulo-three cases.
+        let pair_bound = match closer {
+            Closer::Standard => None,
+            Closer::StrongPair => Some(Self::STRONG_PAIR_BASE + both as usize),
+            Closer::RelaxedStrong => Some(Self::RELAXED_STRONG),
+        };
+        let lowerbound = match pair_bound {
+            Some(ix) => self.lower_bounds[ix],
+            None => min(self.stack.len(), self.get_lowerbound(c, run_length, both)),
         };
         let res = self.stack[lowerbound..]
             .iter()
             .cloned()
             .enumerate()
             .rfind(|(_, el)| {
-                if (c == b'~' && run_length != el.run_length) || (relaxed_strong && el.count < 2) {
+                if (c == b'~' && run_length != el.run_length)
+                    || (closer == Closer::RelaxedStrong && el.count < 2)
+                    || (el.strong_only && closer == Closer::Standard)
+                {
                     return false;
                 }
                 el.c == c
@@ -1688,8 +1724,8 @@ impl InlineStack {
             }
             self.truncate(matching_ix);
             Some(matching_el)
-        } else if relaxed_strong {
-            self.lower_bounds[Self::RELAXED_STRONG] = self.stack.len();
+        } else if let Some(ix) = pair_bound {
+            self.lower_bounds[ix] = self.stack.len();
             None
         } else {
             self.set_lowerbound(c, run_length, both, self.stack.len());
@@ -2462,6 +2498,13 @@ mod test {
             ("**Hello!**World", "**Hello!**"),
             ("**接口。**以及 **缓存**", "**接口。**"),
             ("**[链接](target)**后续", "**[链接](target)**"),
+            ("采用**“实拍 + AI”**", "**“实拍 + AI”**"),
+            ("及**“真人+AI特效”混合剧**给予", "**“真人+AI特效”混合剧**"),
+            ("通过**“三层软硬绑定”**将", "**“三层软硬绑定”**"),
+            ("see**(example)**now", "**(example)**"),
+            ("前**「含*斜体*」**后", "**「含*斜体*」**"),
+            // A failed search with the same length modulo three must not hide the opener.
+            ("前**“甲***** 乙”丙**", "**“甲***** 乙”丙**"),
         ] {
             let offset = source.find(authored).unwrap();
             let range = offset..offset + authored.len();
@@ -2479,6 +2522,30 @@ mod test {
             "**Hello!\n\n**World",
         ] {
             assert_eq!(strong(source, false), strong(source, true), "{source}");
+        }
+    }
+
+    #[test]
+    fn punctuation_adjacent_bold_preserves_literal_and_standard_delimiters() {
+        for source in [
+            r"通过\*\*“三层软硬绑定”\*\*将",
+            "`前**“示例”**后`",
+            "前**“示例”*",
+            "前*“示例”*",
+            "前__“示例”__",
+            "前** “示例”**",
+            "前**“示例” **",
+            "前**“示例”\n\n**后",
+            "前***“示例”***后",
+            "前**普通**，**下一段**。",
+            "*普通**“示例”**",
+        ] {
+            let standard: Vec<_> = Parser::new(source).into_offset_iter().collect();
+            let enabled: Vec<_> = Parser::new(source)
+                .with_punctuation_adjacent_bold(true)
+                .into_offset_iter()
+                .collect();
+            assert_eq!(enabled, standard, "{source}");
         }
     }
 

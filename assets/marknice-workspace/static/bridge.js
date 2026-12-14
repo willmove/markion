@@ -358,6 +358,7 @@ async function bootstrapWorkspace() {
     sessionStorage.setItem('markion.wechat.session', sessionToken);
     const payload = await (await api('/api/document')).json();
     localize(payload.language);
+    marked.setOptions({ punctuationAdjacentBold: payload.punctuation_adjacent_bold !== false });
     unresolvedCount = payload.unresolved_local_images.length;
     await loadProtectedImages(payload.resources);
     document.getElementById('documentName').textContent = payload.display_name;

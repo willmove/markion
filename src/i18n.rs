@@ -2050,7 +2050,7 @@ pub enum Msg {
     PrefPanelSlashCommands,
     /// Toggle the automatic formatting toolbar beside selected Visual Edit text.
     PrefPanelSelectionToolbar,
-    /// Optional Markdown rule for closing bold after punctuation.
+    /// Optional Markdown rules for bold that begins or ends with punctuation.
     PrefPanelPunctuationAdjacentBold,
     /// "Sidebar" row label.
     PrefPanelSidebar,

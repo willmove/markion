@@ -172,7 +172,7 @@ zed-xim = { path = "vendor/zed-xim" }
 # cc-rs's parallel feature is unified in through libgit2-sys. The local patch
 # avoids MSVC 19.44's reproducible C1056 object timestamp failures.
 cc = { path = "vendor/cc-rs" }
-# Keep the locked CommonMark parser with Markion's opt-in strong closing rule.
+# Keep the locked CommonMark parser with Markion's opt-in punctuation-adjacent bold rules.
 pulldown-cmark = { path = "vendor/pulldown-cmark" }
 
 # Signed in-app updater: Windows verifies and launches the passive NSIS

@@ -115,6 +115,43 @@ function runFormattingChecks() {
   markdownEl.setSelectionRange(stateBefore.selectionStart, stateBefore.selectionEnd);
 }
 
+async function runPunctuationAdjacentBoldChecks() {
+  const original = markdownEl.value;
+  const enabled = marked.defaults.punctuationAdjacentBold;
+  const boldText = root => [...root.querySelectorAll('strong')].map(el => el.textContent).join('|');
+  try {
+    markdownEl.value = '采用**“实拍”**';
+    marked.setOptions({ punctuationAdjacentBold: false });
+    render();
+    assert(!boldText(previewEl) && previewEl.textContent.includes(markdownEl.value), 'disabled bold rule changed the source');
+    marked.setOptions({ punctuationAdjacentBold: true });
+    render();
+    assert(boldText(previewEl) === '“实拍”', 'leading punctuation prevented bold');
+
+    const source = '采用**“实拍”**及**“真人+AI”混合剧**给予\n\n**接口（PHY）**以及部分**缓存**';
+    markdownEl.value = source;
+    const snapshot = await MarkionWorkspaceExports.buildExportSnapshot();
+    const expected = '“实拍”|“真人+AI”混合剧|接口（PHY）|缓存';
+    const article = new DOMParser().parseFromString(snapshot.articleHtml, 'text/html');
+    assert(boldText(previewEl) === expected && boldText(article) === expected, 'incorrect bold boundaries in preview or export');
+    assert(snapshot.markdown === source && markdownEl.value === source, 'bold rendering rewrote Markdown');
+
+    assert(marked.parseInline('see**(example)**now') === 'see<strong>(example)</strong>now', 'ASCII punctuation failed');
+    assert(marked.parseInline('前**“含*斜体*和`**`”**后') === '前<strong>“含<em>斜体</em>和<code>**</code>”</strong>后', 'nested markup changed bold boundaries');
+    const standard = new marked.Marked({ gfm: true, breaks: true });
+    for (const value of [
+      '通过\\*\\*“示例”\\*\\*将', '`采用**“示例”**`', '~~~\n采用**“示例”**\n~~~',
+      '前**“示例”*', '前***“示例”***后', '前*“示例”*后', '前__“示例”__后', '前** “示例”**后'
+    ]) {
+      assert(marked.parse(value) === standard.parse(value), 'literal or unrelated syntax changed: ' + value);
+    }
+  } finally {
+    marked.setOptions({ punctuationAdjacentBold: enabled });
+    markdownEl.value = original;
+    render();
+  }
+}
+
 function readU16(bytes, offset) { return bytes[offset] | (bytes[offset + 1] << 8); }
 function readU32(bytes, offset) { return (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0; }
 
@@ -597,6 +634,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
   const themeCount = results.length;
+  try {
+    await runPunctuationAdjacentBoldChecks();
+  } catch (error) {
+    results.push({ bold: 'punctuation-adjacent bold', pass: false, error: String(error?.message || error) });
+  }
   try {
     runFormattingChecks();
   } catch (error) {

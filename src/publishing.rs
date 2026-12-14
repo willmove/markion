@@ -48,6 +48,7 @@ pub fn build_publishing_snapshot(
 
     PublishingSnapshot {
         markdown: Arc::from(document.text()),
+        punctuation_adjacent_bold: document.punctuation_adjacent_bold(),
         display_name: document
             .path()
             .and_then(Path::file_name)
@@ -65,6 +66,21 @@ mod tests {
     use super::*;
     use crate::document_asset_dir;
     use std::fs;
+
+    #[test]
+    fn publishing_captures_bold_preference_without_changing_markdown() {
+        let source = "采用**“实拍”**及**“真人+AI”混合剧**给予";
+        let mut document = MarkdownDocument::from_text(source);
+        document.set_punctuation_adjacent_bold(true);
+        let enabled = build_publishing_snapshot(&document, "zh-hans");
+        document.set_punctuation_adjacent_bold(false);
+        let disabled = build_publishing_snapshot(&document, "zh-hans");
+
+        assert!(enabled.punctuation_adjacent_bold);
+        assert!(!disabled.punctuation_adjacent_bold);
+        assert_eq!(enabled.markdown.as_ref(), source);
+        assert_eq!(disabled.markdown.as_ref(), source);
+    }
 
     #[test]
     fn saved_document_resolves_scope_images_without_touching_caches() {

@@ -24,6 +24,7 @@ async fn main() -> ExitCode {
         let service = WorkspaceService::new(WorkspaceConfig::new(assets))?;
         let launch = service
             .create_session(PublishingSnapshot {
+                punctuation_adjacent_bold: true,
                 markdown: Arc::from(
                     "# MarkNice browser check\n\n- Theme and **rich text**\n- Math: $E=mc^2$\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n![managed](note.assets/markion.png)",
                 ),

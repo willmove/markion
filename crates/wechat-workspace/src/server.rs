@@ -479,6 +479,7 @@ mod tests {
     fn snapshot(markdown: &str) -> PublishingSnapshot {
         PublishingSnapshot {
             markdown: Arc::from(markdown),
+            punctuation_adjacent_bold: true,
             display_name: "note.md".into(),
             language: "en-US".into(),
             resources: Vec::new(),
@@ -587,7 +588,9 @@ mod tests {
         )
         .unwrap();
         let one = service.create_session(snapshot("one")).await.unwrap();
-        let two = service.create_session(snapshot("two")).await.unwrap();
+        let mut second = snapshot("two");
+        second.punctuation_adjacent_bold = false;
+        let two = service.create_session(second).await.unwrap();
         let base = format!("http://{}", service.local_addr().unwrap());
         let client = reqwest::Client::builder().no_proxy().build().unwrap();
         let (_, one_body) = exchange(&client, &base, claim_from_url(one.url())).await;
@@ -620,8 +623,12 @@ mod tests {
             .text()
             .await
             .unwrap();
-        assert!(one_document.contains("one"));
-        assert!(two_document.contains("two"));
+        let one_document: serde_json::Value = serde_json::from_str(&one_document).unwrap();
+        let two_document: serde_json::Value = serde_json::from_str(&two_document).unwrap();
+        assert_eq!(one_document["markdown"], "one");
+        assert_eq!(two_document["markdown"], "two");
+        assert_eq!(one_document["punctuation_adjacent_bold"], true);
+        assert_eq!(two_document["punctuation_adjacent_bold"], false);
 
         clock.advance(Duration::from_secs(11));
         assert_eq!(
