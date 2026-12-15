@@ -1,0 +1,17 @@
+case_id,title,priority,variant,environment_id,artifact_sha256,attempt,method,result,expected,actual,evidence,defect,exception,reason
+D04,外部修改、删除与冲突选择,P0,external/dirty/warning,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,四项互相独立,原生按钮依次为 1、-2、-3、2,evidence.json,WIN-076-01,,
+D04,外部修改、删除与冲突选择,P0,external/dirty/Cancel,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,1,OS_INPUT,PASS,不改变原件、本地编辑与快照,Esc 取消后本地 Baseline076 及快照仍在，磁盘 EXTERNAL-NEW,evidence.json,WIN-076-01,,
+D04,外部修改、删除与冲突选择,P0,external/dirty/Save a Copy/cancel,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,1,OS_INPUT,PASS,打开保存对话框，取消后不丢本地修改,Space 激活后取消路径选择，未生成文件，文本、快照及外部原件均保留,evidence.json,WIN-076-01,,
+D04,外部修改、删除与冲突选择,P0,external/dirty/Save a Copy,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,3,OS_INPUT,PASS,另存本地文本并保留外部原件,Enter 打开另存为，Conflict-076-copy.md 为 Baseline076，原件 EXTERNAL-NEW，快照清空,evidence.json,WIN-076-01,,
+D04,外部修改、删除与冲突选择,P0,external/dirty/Overwrite,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,明确覆盖后只写原件,原件为 Baseline076，既无副本也无未保存标记,evidence.json,WIN-076-01,,
+D04,外部修改、删除与冲突选择,P0,external/dirty/Reload,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,1,OS_INPUT,PASS,接受磁盘正文,编辑器与原件均为 EXTERNAL-NEW，未保存标记清除,evidence.json,WIN-076-01,,
+D07,强制中断后的文档恢复,P0,named/snapshot/force-exit,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,恢复后按保存才写盘,重启并恢复时原件为 Baseline，保存后匹配 Baseline076，快照清零,evidence.json,,,
+X01,内置导出逐格式检查,P1,Word/desktop/report,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,内置 Word 导出保留图文、目录及脚注,同一输入的文件哈希与首轮内置版完全一致，DOCX 结构校验通过,evidence.json,,,
+X05,MarkNice 正常流程和查看器,P1,Edge/Word/layout,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,导出可打开的完整报告,Word 打开 4 页，包内有 1 表、2 图、2 公式，源文件哈希不变,evidence.json,,,
+X05,MarkNice 正常流程和查看器,P1,Edge/Word/YAML,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,元数据不进入正文和目录,正文及目录无 YAML，Word 更新完整目录后只有列表与结构和公式与图表,evidence.json,WEB-076-02,,
+X05,MarkNice 正常流程和查看器,P1,Edge/Word/footnote,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,真实脚注编号及内容,Word 第 4 页显示脚注 1 和导出脚注。编号、关系与内容类型匹配,evidence.json,WEB-076-03,,
+P01,逐包安装、启动与用户数据保留,P0,portable/start,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,OS_INPUT,PASS,隔离配置启动候选包,便携版打开并编辑合成笔记,candidate-packages.json,,,
+P01,逐包安装、启动与用户数据保留,P0,NSIS/extract,WIN-NSIS,831e0ef422fa0631bffb668af5d9fea997dbc2672b33626a33ffc85c8ec50c8c,2,CLI_CHECK,PASS,程序及资源逐项一致,解包后 EXE 及 176 个资源一致,candidate-packages.json,,,
+P01,逐包安装、启动与用户数据保留,P0,NSIS/install-restart-uninstall,WIN-NSIS,831e0ef422fa0631bffb668af5d9fea997dbc2672b33626a33ffc85c8ec50c8c,2,,BLOCKED,安装、重启、卸载并核对数据,未执行,candidate-packages.json,,,缺少独立 Windows 测试账户或可回滚的虚拟机
+P05,真实连续输入与内存观察,P1,native-window/callback,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,1,CALLBACK_REPLAY,BLOCKED,输入回调与绘制通过,首次未找到测试数据，未产生观察记录,evidence.json,,,回放目录缺少测试文件
+P05,真实连续输入与内存观察,P1,native-window/callback,WIN-ZIP,d3938c7571e48f96567550b8dff2f3c335d29092f08c4a402dc24558c0e911ea,2,CALLBACK_REPLAY,PASS,输入回调与绘制通过,补齐测试文件后 9 条记录通过，含 100、300、600、1024 KiB,evidence.json,,,

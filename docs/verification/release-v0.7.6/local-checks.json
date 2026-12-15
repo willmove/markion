@@ -1,0 +1,57 @@
+{
+  "workspace": {
+    "groups": 54,
+    "passed": 2564,
+    "failed": 0,
+    "ignored": 6
+  },
+  "ignored_reruns": {
+    "test_docx_export_integration": [
+      "test docx::tests::test_docx_export_integration ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.08s"
+    ],
+    "engine_and_fallback_both_produce_openable_packages": [
+      "test export::tests::engine_and_fallback_both_produce_openable_packages ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 884 filtered out; finished in 0.12s"
+    ],
+    "windows_compact_backdrop_native_alpha": [
+      "toolbar, sidebar, status, document alpha = [[209, 209, 209, 255], [255, 255, 255, 255], [209, 209, 209, 255], [255, 255, 255, 255]]",
+      "test app::compact_chrome_tests::windows_compact_backdrop_native_alpha ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1055 filtered out; finished in 0.20s"
+    ],
+    "windows_compact_backdrop_native_alpha-fallback": [
+      "toolbar, sidebar, status, document alpha = [[255, 255, 255, 255], [255, 255, 255, 255], [255, 255, 255, 255], [255, 255, 255, 255]]",
+      "test app::compact_chrome_tests::windows_compact_backdrop_native_alpha ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1055 filtered out; finished in 0.16s"
+    ],
+    "concrete_http_client_fetches_external_image": [
+      "test app::network::tests::concrete_http_client_fetches_external_image ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1055 filtered out; finished in 1.08s"
+    ],
+    "live_github_latest_release_can_be_checked": [
+      "test app::update::tests::live_github_latest_release_can_be_checked ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1055 filtered out; finished in 1.19s"
+    ]
+  },
+  "pending": "export_produces_pdf_bytes_with_pandoc (xelatex)",
+  "marknice_self_test": "MarkNice compatibility self-test (source harness) on ChatGPT in-app browser / Windows. PASS (15 themes + formatting + exports + skin + word + pdf)",
+  "examples": 144,
+  "openspec": 130,
+  "marknice": "c009c1ec7e7c92f89afa5a32edcb126b5296bda7",
+  "log_hashes": {
+    "check.log": "52e7e21cefb1bdecb8ba469cdb85bb41e5ca9e4f20fe10edbfbac3adb7c6bbec",
+    "concrete_http_client_fetches_external_image.log": "c70ff2dff48317eee6718ab630de9058975aaa44f8c8d3390a47d2e11abdd153",
+    "engine_and_fallback_both_produce_openable_packages.log": "bb4355a918b29f9a0e8dc9291978b226eaaf313fb4257567c1d46991e4fc5269",
+    "examples.log": "67da1df9fe5f71eac4d24d77291787290fae87039941622bceba470fa47dce47",
+    "fixtures.log": "0e15dd12dbecad623d3895e47eaf69d7761bd357d8d466d5db3a7a2a2d9471e8",
+    "harness-build.log": "dd36cb1d9e3ff8a276fcecc56ead0d5542d3f3c4f3e9a5165e2021e3f1adce87",
+    "installer.log": "8489b9a877727c9c0a5680928c6480de2f63a883d04485fe85da5fe53c03b70d",
+    "live_github_latest_release_can_be_checked.log": "05e87fb8de5aab45fe1b9ee9d4a40694ae1b3df1bcfba870751d08cfaeef7a08",
+    "pandoc.log": "39c6e45f575c5ec4eee63e74ea75fbf28c790d32f863d7475d29f9d03f8a52d5",
+    "progress.log": "7d3d27023389e7dfbff5fd15118d3cc783a26321b86c0581e2e87bd156145afc",
+    "quality.log": "a7723a93279edb2b8ef756c600347f0e690681d60352ebfa54d6ce78be612acf",
+    "test_docx_export_integration.log": "d43ba219e539918c80ac2b46a16b833297813de13ad80f9ba6aa935ba0706bb0",
+    "windows_compact_backdrop_native_alpha-fallback.log": "6308fb690d785d0fdf22f60aa77eb294aea3f54233af9e3092bacdfeaf4e23d1",
+    "windows_compact_backdrop_native_alpha.log": "a1c25225e7061ff3744b3bbde788e3221d7220932d41a1aa8b66b5aac47ea0c7"
+  }
+}

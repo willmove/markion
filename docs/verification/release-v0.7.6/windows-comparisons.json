@@ -1,0 +1,197 @@
+{
+  "after-browser-import": {
+    "equal": true,
+    "expected_bytes": 670,
+    "actual_bytes": 670,
+    "expected_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "actual_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "first_difference": null
+  },
+  "browser-copy-policy": {
+    "source_equal_except_target": true,
+    "asset_equal": true,
+    "asset_sha256": "1fa1de60cc06833d8e17d4d4bf188b1440a369cec0fecc8dcf2b7edc8ca7c5ca",
+    "target": "paste-076.assets/checker-1-c7fc5fcd067949c7.png"
+  },
+  "browser-roundtrip": {
+    "equal": false,
+    "expected_bytes": 670,
+    "actual_bytes": 699,
+    "expected_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "actual_sha256": "91f57eca5316123991990d561ae193b79a44064b1d9448406bcd1f15f7faa59b",
+    "first_difference": 420
+  },
+  "cancel-baseline": {
+    "equal": true,
+    "expected_bytes": 114,
+    "actual_bytes": 114,
+    "expected_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "actual_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "first_difference": null
+  },
+  "conflict-disk": [
+    {
+      "run": "win-recovery",
+      "pid": "15800",
+      "files": [
+        {
+          "Name": "Recovery-076.md",
+          "Length": 13,
+          "text": "EXTERNAL-NEW\n",
+          "sha256": "93EE2E39242174B82F9D77480842E782EBF0FD9976E06503C42A31EB7EC6551F"
+        }
+      ],
+      "snapshot_count": 0
+    },
+    {
+      "run": "win-conflict",
+      "pid": "22232",
+      "files": [
+        {
+          "Name": "Conflict-076.md",
+          "Length": 13,
+          "text": "EXTERNAL-NEW\n",
+          "sha256": "93EE2E39242174B82F9D77480842E782EBF0FD9976E06503C42A31EB7EC6551F"
+        }
+      ],
+      "snapshot_count": 0
+    }
+  ],
+  "crash-disk": {
+    "processes": [
+      "2628",
+      "21132"
+    ],
+    "snapshot": "Baseline076",
+    "before": "Baseline\n",
+    "after_restore": "Baseline\n",
+    "after_save": "Baseline076\n",
+    "expected": "64AFC652AD48A0571FB7C17B62347ECB33147C00E3D75A9B6E9FE852F46D668B",
+    "actual": "64AFC652AD48A0571FB7C17B62347ECB33147C00E3D75A9B6E9FE852F46D668B",
+    "snapshots_after_save": 0
+  },
+  "excel-save": {
+    "equal": true,
+    "expected_bytes": 59,
+    "actual_bytes": 59,
+    "expected_sha256": "1df71778bc4db67604cc34a78f3e3d95d74ac389840a5bd6d4f1376710a2757e",
+    "actual_sha256": "1df71778bc4db67604cc34a78f3e3d95d74ac389840a5bd6d4f1376710a2757e",
+    "first_difference": null
+  },
+  "excel-undo": {
+    "equal": true,
+    "expected_bytes": 0,
+    "actual_bytes": 0,
+    "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first_difference": null
+  },
+  "ime-save": {
+    "equal": true,
+    "expected_bytes": 117,
+    "actual_bytes": 117,
+    "expected_sha256": "4bfcfdefafbd551588b69cffa6fef9ef5db54be59d0488bbfe41732f178c6b7e",
+    "actual_sha256": "4bfcfdefafbd551588b69cffa6fef9ef5db54be59d0488bbfe41732f178c6b7e",
+    "first_difference": null
+  },
+  "ime-undo": {
+    "equal": true,
+    "expected_bytes": 114,
+    "actual_bytes": 114,
+    "expected_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "actual_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "first_difference": null
+  },
+  "input-probe-undo": {
+    "equal": false,
+    "expected_bytes": 114,
+    "actual_bytes": 115,
+    "expected_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "actual_sha256": "4a548e97fd7f7c89044573ad5565a2567a236d94c47fedfa0ac0360babd5ced7",
+    "first_difference": 65
+  },
+  "input-reset": {
+    "equal": true,
+    "expected_bytes": 114,
+    "actual_bytes": 114,
+    "expected_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "actual_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "first_difference": null
+  },
+  "long-unchanged": {
+    "equal": true,
+    "expected_bytes": 18441,
+    "actual_bytes": 18441,
+    "expected_sha256": "706fd7a2533553589a1e65f268baca82f3b001f6a9b1e13871c9e44c82d9b8b1",
+    "actual_sha256": "706fd7a2533553589a1e65f268baca82f3b001f6a9b1e13871c9e44c82d9b8b1",
+    "first_difference": null
+  },
+  "plain-save": {
+    "equal": true,
+    "expected_bytes": 28,
+    "actual_bytes": 28,
+    "expected_sha256": "d4fc0c0c5af0cfe17c3289fc2972b9405c264b233092f4769407b9911587a13d",
+    "actual_sha256": "d4fc0c0c5af0cfe17c3289fc2972b9405c264b233092f4769407b9911587a13d",
+    "first_difference": null
+  },
+  "plain-undo": {
+    "equal": true,
+    "expected_bytes": 0,
+    "actual_bytes": 0,
+    "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first_difference": null
+  },
+  "report-source": {
+    "equal": true,
+    "expected_bytes": 670,
+    "actual_bytes": 670,
+    "expected_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "actual_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "first_difference": null
+  },
+  "undo-browser-paste": {
+    "equal": true,
+    "expected_bytes": 0,
+    "actual_bytes": 0,
+    "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "first_difference": null
+  },
+  "undo-resource-path": {
+    "equal": true,
+    "expected_bytes": 670,
+    "actual_bytes": 670,
+    "expected_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "actual_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "first_difference": null
+  },
+  "visual-save": {
+    "equal": true,
+    "expected_bytes": 117,
+    "actual_bytes": 117,
+    "expected_sha256": "2b7414453fde237f592badeb42f9421f67e461626ae78de665e1d06660a39f3e",
+    "actual_sha256": "2b7414453fde237f592badeb42f9421f67e461626ae78de665e1d06660a39f3e",
+    "first_difference": null
+  },
+  "visual-undo": {
+    "equal": true,
+    "expected_bytes": 114,
+    "actual_bytes": 114,
+    "expected_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "actual_sha256": "79858cfec78e94c00157636b858862d08ad4b21ed4b8e917bb07a5a0e6f89d76",
+    "first_difference": null
+  },
+  "conflict-save": {
+    "Reload": "CommandButton_1",
+    "Overwrite": "CommandButton_1",
+    "Save a Copy": "CommandButton_1",
+    "Cancel": "CommandButton_2"
+  },
+  "copy-focused": {
+    "Reload": "CommandButton_1",
+    "Overwrite": "CommandButton_1",
+    "Save a Copy": "CommandButton_1",
+    "Cancel": "CommandButton_2"
+  }
+}

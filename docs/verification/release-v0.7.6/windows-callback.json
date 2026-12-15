@@ -1,0 +1,559 @@
+{
+  "passed": true,
+  "error": null,
+  "platform": "windows",
+  "version": "0.7.6",
+  "evidence": "real native GPUI window and paint; application input callbacks; no OS mouse/keyboard/IME injection",
+  "observations": [
+    {
+      "fixture_kb": 100,
+      "resident_bytes": 142553088,
+      "commit_bytes": 107278336,
+      "paint_samples": [
+        {
+          "kind": "open",
+          "bytes": 102400,
+          "elapsed_us": 153246
+        },
+        {
+          "kind": "input",
+          "bytes": 102401,
+          "elapsed_us": 16700,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102402,
+          "elapsed_us": 16687,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102403,
+          "elapsed_us": 18287,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102404,
+          "elapsed_us": 19912,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102405,
+          "elapsed_us": 21106,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 102406,
+          "elapsed_us": 10268,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 102407,
+          "elapsed_us": 12441,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 102408,
+          "elapsed_us": 14834,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102409,
+          "elapsed_us": 17027,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102410,
+          "elapsed_us": 18537,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102411,
+          "elapsed_us": 22360,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102412,
+          "elapsed_us": 8528,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102413,
+          "elapsed_us": 10500,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 102414,
+          "elapsed_us": 12230,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 102415,
+          "elapsed_us": 13638,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102416,
+          "elapsed_us": 18167,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102417,
+          "elapsed_us": 21250,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102418,
+          "elapsed_us": 22070,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102419,
+          "elapsed_us": 8871,
+          "thread_cpu_us": 0
+        },
+        {
+          "kind": "input",
+          "bytes": 102420,
+          "elapsed_us": 11203,
+          "thread_cpu_us": 15625
+        }
+      ]
+    },
+    {
+      "fixture_kb": 300,
+      "resident_bytes": 194859008,
+      "commit_bytes": 159109120,
+      "paint_samples": [
+        {
+          "kind": "open",
+          "bytes": 307200,
+          "elapsed_us": 247088
+        },
+        {
+          "kind": "input",
+          "bytes": 307201,
+          "elapsed_us": 24686,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307202,
+          "elapsed_us": 25022,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307203,
+          "elapsed_us": 26862,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307204,
+          "elapsed_us": 31760,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307205,
+          "elapsed_us": 20648,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307206,
+          "elapsed_us": 19086,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307207,
+          "elapsed_us": 20525,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307208,
+          "elapsed_us": 25611,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307209,
+          "elapsed_us": 26970,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307210,
+          "elapsed_us": 32675,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307211,
+          "elapsed_us": 16194,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307212,
+          "elapsed_us": 22259,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307213,
+          "elapsed_us": 20144,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307214,
+          "elapsed_us": 21766,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307215,
+          "elapsed_us": 24629,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307216,
+          "elapsed_us": 27708,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307217,
+          "elapsed_us": 29394,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307218,
+          "elapsed_us": 19152,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307219,
+          "elapsed_us": 19021,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 307220,
+          "elapsed_us": 20476,
+          "thread_cpu_us": 15625
+        }
+      ]
+    },
+    {
+      "fixture_kb": 600,
+      "resident_bytes": 246878208,
+      "commit_bytes": 211251200,
+      "paint_samples": [
+        {
+          "kind": "open",
+          "bytes": 614400,
+          "elapsed_us": 841910
+        },
+        {
+          "kind": "input",
+          "bytes": 614401,
+          "elapsed_us": 41816,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 614402,
+          "elapsed_us": 41625,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614403,
+          "elapsed_us": 33242,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614404,
+          "elapsed_us": 36225,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 614405,
+          "elapsed_us": 37476,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 614406,
+          "elapsed_us": 51317,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614407,
+          "elapsed_us": 34357,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614408,
+          "elapsed_us": 34922,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614409,
+          "elapsed_us": 40165,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 614410,
+          "elapsed_us": 43661,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614411,
+          "elapsed_us": 34107,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614412,
+          "elapsed_us": 35690,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 614413,
+          "elapsed_us": 33149,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614414,
+          "elapsed_us": 33543,
+          "thread_cpu_us": 15625
+        },
+        {
+          "kind": "input",
+          "bytes": 614415,
+          "elapsed_us": 36753,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614416,
+          "elapsed_us": 33884,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614417,
+          "elapsed_us": 39949,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614418,
+          "elapsed_us": 37072,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 614419,
+          "elapsed_us": 33609,
+          "thread_cpu_us": 31250
+        },
+        {
+          "kind": "input",
+          "bytes": 614420,
+          "elapsed_us": 37256,
+          "thread_cpu_us": 46875
+        }
+      ]
+    },
+    {
+      "fixture_kb": 1024,
+      "resident_bytes": 377667584,
+      "commit_bytes": 343425024,
+      "paint_samples": [
+        {
+          "kind": "open",
+          "bytes": 1048576,
+          "elapsed_us": 2295798
+        },
+        {
+          "kind": "input",
+          "bytes": 1048577,
+          "elapsed_us": 73913,
+          "thread_cpu_us": 78125
+        },
+        {
+          "kind": "input",
+          "bytes": 1048578,
+          "elapsed_us": 66650,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048579,
+          "elapsed_us": 69416,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048580,
+          "elapsed_us": 62321,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 1048581,
+          "elapsed_us": 63063,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 1048582,
+          "elapsed_us": 62423,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 1048583,
+          "elapsed_us": 60697,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 1048584,
+          "elapsed_us": 61702,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048585,
+          "elapsed_us": 69762,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048586,
+          "elapsed_us": 68915,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048587,
+          "elapsed_us": 63066,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048588,
+          "elapsed_us": 63785,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 1048589,
+          "elapsed_us": 60434,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048590,
+          "elapsed_us": 67413,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048591,
+          "elapsed_us": 61561,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048592,
+          "elapsed_us": 62933,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048593,
+          "elapsed_us": 62387,
+          "thread_cpu_us": 62500
+        },
+        {
+          "kind": "input",
+          "bytes": 1048594,
+          "elapsed_us": 59625,
+          "thread_cpu_us": 46875
+        },
+        {
+          "kind": "input",
+          "bytes": 1048595,
+          "elapsed_us": 63556,
+          "thread_cpu_us": 78125
+        },
+        {
+          "kind": "input",
+          "bytes": 1048596,
+          "elapsed_us": 63703,
+          "thread_cpu_us": 62500
+        }
+      ]
+    },
+    {
+      "case": "block selection, native text/HTML clipboard, delete and undo",
+      "passed": true
+    },
+    {
+      "case": "visible table rectangle clear and undo preserve native viewport",
+      "passed": true
+    },
+    {
+      "case": "native table rectangle, matrix paste, final-cell Tab and undo",
+      "passed": true
+    },
+    {
+      "case": "native code folding geometry and navigation expansion",
+      "passed": true
+    },
+    {
+      "case": "IME callbacks after candidate-selection pause, real shaped candidate bounds and composition undo",
+      "passed": true,
+      "candidate_pause_ms": 1100,
+      "system_candidate_window_tested": false
+    }
+  ]
+}

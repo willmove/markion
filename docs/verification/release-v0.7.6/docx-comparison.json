@@ -1,0 +1,65 @@
+{
+  "builtin": {
+    "sha256": "1d6e99becc3cb19b6d69cd3e62f58e42cda56d9777dccbbde5cf4c96d8befd75",
+    "bytes": 17464,
+    "xml_ok": true,
+    "toc": true,
+    "page_numbers": true,
+    "table_count": 1,
+    "equations": 2,
+    "fractions": 1,
+    "images": [
+      "word/media/image1.png",
+      "word/media/image2.png"
+    ],
+    "drawing_count": 2,
+    "sections": 3,
+    "chinese": true,
+    "contains_source_diagram": false,
+    "custom_title_matched": true,
+    "body": "Markion 0.7.6 中文技术报告 QA • Windows 目录 TOC \\o \"1-2\" \\h \\z \\u 列表与结构 – 公式与图表 – 正文 中文😀 é、 粗体 、 斜体 、 删除线 、 inline 与 link 。 列表与结构 中文 “重点” 与 「说明」 。 first second nested 中文 [ ] 待办 [x] 完成 说明 提示正文。 Term definition 表 1 Name Value 中文 42 图 1 公式与图表 公式 x 2 。 1 2 ( 1 ) Code: rust fn export_qa() { println!(\"中文\"); } 图 2 脚注 。",
+    "footnotes": "导出脚注。"
+  },
+  "browser": {
+    "sha256": "a3ca00eaefc0c104f9f0f102020dcb0288d2c92f8cafcb3b7d104635aba59501",
+    "bytes": 15019,
+    "xml_ok": true,
+    "toc": true,
+    "page_numbers": true,
+    "table_count": 1,
+    "equations": 2,
+    "fractions": 1,
+    "images": [
+      "word/media/image1.png",
+      "word/media/image2.png"
+    ],
+    "drawing_count": 2,
+    "sections": 3,
+    "chinese": true,
+    "contains_source_diagram": false,
+    "custom_title_matched": false,
+    "body": "导出 QA 目录 TOC \\o \"1-2\" \\h \\z \\u title: \"Export QA 中文\"author: \"Synthetic QA\" – 导出 QA – 列表与结构 – 公式与图表 – title: \"Export QA 中文\" author: \"Synthetic QA\" 导出 QA 正文 中文😀 é、 粗体 、 斜体 、 删除线 、 inline 与 link 。 列表与结构 中文 “重点” 与 「说明」 。 first second nested 中文 待办 完成 说明 提示正文。 Term : definition 表 1 Name Value 中文 42 图 1 公式与图表 公式 x 2 。 1 2 fn export_qa() { println!(\"中文\"); } 图 2 脚注 ^one 。",
+    "footnotes": null
+  },
+  "input": "---\ntitle: \"Export QA 中文\"\nauthor: \"Synthetic QA\"\n---\n\n# 导出 QA\n\n正文 中文😀 é、**粗体**、*斜体*、~~删除线~~、`inline` 与 [link](https://example.com)。\n\n## 列表与结构\n\n中文**“重点”**与**「说明」**。\n\n1. first\n2. second\n   - nested 中文\n\n- [ ] 待办\n- [x] 完成\n\n> [!NOTE]\n> 提示正文。\n\nTerm\n: definition\n\n| Name | Value |\n| --- | ---: |\n| 中文 | 42 |\n\n![checker](images/checker.png \"QA image\")\n\n## 公式与图表\n\n公式 $x^2$。\n\n$$\n\\frac{1}{2}\n$$\n\n```rust\nfn export_qa() { println!(\"中文\"); }\n```\n\n```mermaid\nflowchart LR\n    A[Input] --> B[Check] --> C[Output]\n```\n\n脚注[^one]。\n\n[^one]: 导出脚注。\n",
+  "input_sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+  "desktop_updated_toc": [
+    "列表与结构\t1",
+    "公式与图表\t2"
+  ],
+  "edge_html": [
+    "1116 text (标题) 导出 QA",
+    "1128 text (标题) 列表与结构",
+    "1149 table (表格)",
+    "1156 image (图形) checker Description: QA image",
+    "1157 text (标题) 公式与图表",
+    "1162 image (图形) flowchart LR A[Input] --> B[Check] --> C[Output]",
+    "列表与结构",
+    "公式与图表"
+  ],
+  "edge_import": [
+    "697 text (文本) 已导入当前浏览器标签页，不会写回 Markion。请复制 Markdown 或自行另存 MD 后再带回编辑器。",
+    "\t\t\t\t\t\t\t\t\t\t\t\t\t\t716 text (标题) 列表与结构",
+    "\t\t\t\t\t\t\t\t\t\t\t\t\t\t750 text (标题) 公式与图表"
+  ]
+}

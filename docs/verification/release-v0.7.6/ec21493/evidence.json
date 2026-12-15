@@ -1,0 +1,210 @@
+{
+  "sha": "ec214932b25bdeace6a29c70e999998f40202528",
+  "platform": "Windows 11 Pro x64 26300",
+  "methods": [
+    "OS_INPUT",
+    "CLI_CHECK",
+    "CALLBACK_REPLAY"
+  ],
+  "buttons": {
+    "Reload": "CommandButton_1",
+    "Overwrite": "CommandButton_-2",
+    "Save a Copy": "CommandButton_-3",
+    "Cancel": "CommandButton_2"
+  },
+  "disk": {
+    "cancel": {
+      "test": "win01",
+      "step": "cancel",
+      "pid": "26164",
+      "files": [
+        {
+          "name": "Conflict-076.md",
+          "content": "EXTERNAL-NEW\n",
+          "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f"
+        }
+      ],
+      "snapshots": [
+        "Baseline076"
+      ]
+    },
+    "cancelled-save": {
+      "test": "win01",
+      "step": "cancelled-save",
+      "pid": "26164",
+      "files": [
+        {
+          "name": "Conflict-076.md",
+          "content": "EXTERNAL-NEW\n",
+          "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f"
+        }
+      ],
+      "snapshots": [
+        "Baseline076"
+      ]
+    },
+    "copy-result": {
+      "test": "win01",
+      "step": "copy-result",
+      "pid": "26164",
+      "files": [
+        {
+          "name": "Conflict-076-copy.md",
+          "content": "Baseline076\n",
+          "sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b"
+        },
+        {
+          "name": "Conflict-076.md",
+          "content": "EXTERNAL-NEW\n",
+          "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f"
+        }
+      ],
+      "snapshots": []
+    },
+    "overwrite": {
+      "test": "win-overwrite",
+      "step": "overwrite",
+      "pid": "5408",
+      "files": [
+        {
+          "name": "Conflict-076.md",
+          "content": "Baseline076\n",
+          "sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b"
+        }
+      ],
+      "snapshots": []
+    },
+    "reload": {
+      "test": "win-reload",
+      "step": "reload",
+      "pid": "17108",
+      "files": [
+        {
+          "name": "Conflict-076.md",
+          "content": "EXTERNAL-NEW\n",
+          "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f"
+        }
+      ],
+      "snapshots": []
+    },
+    "crash": {
+      "processes": [
+        "26024",
+        "17308"
+      ],
+      "snapshot": "Baseline076",
+      "before": "Baseline\n",
+      "after_restore": "Baseline\n",
+      "after_save": "Baseline076\n",
+      "expected": "64AFC652AD48A0571FB7C17B62347ECB33147C00E3D75A9B6E9FE852F46D668B",
+      "actual": "64AFC652AD48A0571FB7C17B62347ECB33147C00E3D75A9B6E9FE852F46D668B",
+      "snapshots_after_save": 0
+    }
+  },
+  "input": {
+    "name": "Report-076.md",
+    "sha256": "57bdc41cfb90d9f3cd13ae663c72d7c1961bac9524d81491b318c9d181389acd",
+    "bytes": 670
+  },
+  "docx": {
+    "marknice": {
+      "sha256": "99e5f1b7dd38a44c6717d360dc32e0f733c8db6fd0bebce7bdbda98fef1a7d3f",
+      "size": 15361,
+      "paragraphs_before_body": [
+        "导出 QA",
+        "目录",
+        "TOC \\o \"1-2\" \\h \\z \\u 列表与结构–",
+        "公式与图表–",
+        "正文 中文😀 é、粗体、斜体、删除线、inline 与 link。",
+        "列表与结构",
+        "中文“重点”与「说明」。"
+      ],
+      "article_text": "导出 QA目录列表与结构–公式与图表–正文 中文😀 é、粗体、斜体、删除线、inline 与 link。列表与结构中文“重点”与「说明」。firstsecondnested 中文 待办 完成说明提示正文。Term: definition表 1NameValue中文42图 1公式与图表公式 。fn export_qa() { println!(\"中文\"); }图 2脚注。",
+      "ref_ids": [
+        "1"
+      ],
+      "footnotes": {
+        "1": "导出脚注。"
+      },
+      "note_relationship": true,
+      "note_content_type": true,
+      "tables": 1,
+      "equations": 2,
+      "drawings": 2
+    },
+    "built-in": {
+      "sha256": "1d6e99becc3cb19b6d69cd3e62f58e42cda56d9777dccbbde5cf4c96d8befd75",
+      "size": 17464,
+      "paragraphs_before_body": [
+        "Markion 0.7.6",
+        "中文技术报告",
+        "QA • Windows",
+        "目录",
+        "TOC \\o \"1-2\" \\h \\z \\u 列表与结构–",
+        "公式与图表–",
+        "正文 中文😀 é、粗体、斜体、删除线、inline 与 link。"
+      ],
+      "article_text": "Markion 0.7.6中文技术报告QA • Windows目录列表与结构–公式与图表–正文 中文😀 é、粗体、斜体、删除线、inline 与 link。列表与结构中文“重点”与「说明」。firstsecondnested 中文[ ] 待办[x] 完成说明提示正文。Termdefinition表 1NameValue中文42图 1公式与图表公式 。(1)Code: rustfn export_qa() { println!(\"中文\"); }图 2脚注。",
+      "ref_ids": [
+        "1"
+      ],
+      "footnotes": {
+        "1": "导出脚注。"
+      },
+      "note_relationship": true,
+      "note_content_type": true,
+      "tables": 1,
+      "equations": 2,
+      "drawings": 2
+    }
+  },
+  "word": {
+    "refreshed_toc": [
+      "列表与结构 1",
+      "公式与图表 1"
+    ],
+    "pages": 4,
+    "footnote_page": 4,
+    "footnote_text": "导出脚注。"
+  },
+  "checks": {
+    "cargo_workspace": {
+      "groups": 54,
+      "passed": 2566,
+      "failed": 0,
+      "ignored": 6
+    },
+    "supplementary_ignored_tests_passed": 5,
+    "unavailable": "XeLaTeX",
+    "openspec_strict_after_archive": 130,
+    "marknice_pinned_files": 29,
+    "marknice_browser_themes": 15,
+    "markdown_examples": 144
+  },
+  "callback": {
+    "passed": true,
+    "observations": 9,
+    "sizes_kib": [
+      100,
+      300,
+      600,
+      1024
+    ]
+  },
+  "local_screenshot_sha256": {
+    "copy-dirty.jpg": "6318b742d1112a8884f257aecf0563ac299cb68dfc3ac011b5701fc0eb25e77a",
+    "copy-focused-1.jpg": "da094fbbdfd7e0964ac1015c9ad001c4259236f589b730895e3e19dd0a0452c1",
+    "copy-enter-focused-1.jpg": "da094fbbdfd7e0964ac1015c9ad001c4259236f589b730895e3e19dd0a0452c1",
+    "picker-final-cancel.jpg": "b78c0550adfc354bae356e701f208f33fc449202ac644957d4248e6933053814",
+    "copy-confirmed.jpg": "8b442c23e4a0ed6315b3023c1e8e08e8733faa09a055c44d8bdcbff837ce39eb",
+    "overwrite-result.jpg": "8d3b46502b93de4356d90c53ef3cf242991254bd64bdb5802d28129f595b7444",
+    "reload-result.jpg": "91f47ce6239cba0373461cb6dbd9f2307d344757cba4e06139f8ba2209a2a635",
+    "crash-restart.jpg": "986480fb9904dc4dc0d2fe021b065558cea49cd17e936604db3653d1a9397523",
+    "crash-restore.jpg": "750648ad8a745bee34a6c5ca001687c1a15dff2ae462dcca0993d3c92295b385",
+    "crash-saved.jpg": "f4a19053ebbfeff27b565bc3e71b1c090d692ed0df6da5263e1f34c450286481",
+    "desktop-success.jpg": "d512a2b2c1fc569de0d56a87140986a7c94229b94b17e882cd6ac776e9b526bb",
+    "word-footnote.jpg": "0f60355bc05f81fc8e2e44a8544af7fefe422222ce8c7db48e9468ccfe8b5c99",
+    "word-note-verified.jpg": "072cdc7b59c881f0e47aa55210804adcb8aa596dbf155a199a9fafd520b1959c",
+    "word-refresh-all.jpg": "0dbea8fdf31dae6516225b3c83184374dd31a68ca9cbe6bd137bbf7af102d330"
+  }
+}
