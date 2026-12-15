@@ -8817,7 +8817,11 @@ fn preferences_export_body(
                                 ])),
                         )
                         .child(preference_boolean_row(
-                            app.tr(Msg::PrefExportDocxToc),
+                            if pandoc {
+                                app.tr(Msg::PrefExportDocxToc)
+                            } else {
+                                markion::i18n::WordLabel::Contents.text(app.language)
+                            },
                             app.export_preferences.docx.toc,
                             app.language,
                             palette,
@@ -8865,6 +8869,9 @@ fn preferences_export_body(
                                 ])),
                         ),
                 )
+                .when(!pandoc, |body| {
+                    body.child(word_prefs::panel(app, palette, cx))
+                })
                 // PDF options.
                 .child(
                     div()
@@ -9528,6 +9535,7 @@ pub(super) fn preference_font_row(
     let palette = app.palette();
     let label = app.font_slot_label(slot);
     let explicit: Option<&String> = match slot {
+        FontSlot::Word => app.export_preferences.docx.layout.font.as_ref(),
         FontSlot::Editor => app.editor_font_family.as_ref(),
         FontSlot::Rendered => app.rendered_font_family.as_ref(),
         FontSlot::Code => app.code_font_family.as_ref(),
@@ -9576,7 +9584,11 @@ pub(super) fn preference_font_row(
                 .flex()
                 .items_center()
                 .text_color(palette.muted)
-                .child(app.trf(Msg::PrefPanelFontFollowTheme, &[&effective])),
+                .child(if slot == FontSlot::Word {
+                    markion::i18n::WordLabel::Auto.text(app.language).into()
+                } else {
+                    app.trf(Msg::PrefPanelFontFollowTheme, &[&effective])
+                }),
         )
     };
 
@@ -9620,6 +9632,7 @@ fn font_picker_list(
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
     let explicit = match slot {
+        FontSlot::Word => app.export_preferences.docx.layout.font.clone(),
         FontSlot::Editor => app.editor_font_family.clone(),
         FontSlot::Rendered => app.rendered_font_family.clone(),
         FontSlot::Code => app.code_font_family.clone(),
@@ -9648,7 +9661,11 @@ fn font_picker_list(
         // hitbox the scrollable panel body behind scrolls concurrently.
         .occlude()
         .child(font_picker_entry(
-            app.tr(Msg::PrefPanelFontFollowThemeAction).into(),
+            if slot == FontSlot::Word {
+                markion::i18n::WordLabel::Auto.text(app.language).into()
+            } else {
+                app.tr(Msg::PrefPanelFontFollowThemeAction).into()
+            },
             None,
             explicit.is_none(),
             palette,

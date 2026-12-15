@@ -482,6 +482,7 @@ struct DocxExportFile {
     toc: bool,
     /// "embed" | "text-fallback"; unknown values fall back to embed.
     image_policy: String,
+    layout: crate::WordLayout,
 }
 
 impl Default for DocxExportFile {
@@ -491,6 +492,7 @@ impl Default for DocxExportFile {
             page_size: defaults.page_size.config_value().to_string(),
             toc: defaults.toc,
             image_policy: defaults.image_policy.config_value().to_string(),
+            layout: defaults.layout,
         }
     }
 }
@@ -501,6 +503,7 @@ impl From<&DocxExportOptions> for DocxExportFile {
             page_size: options.page_size.config_value().to_string(),
             toc: options.toc,
             image_policy: options.image_policy.config_value().to_string(),
+            layout: options.layout.clone(),
         }
     }
 }
@@ -511,6 +514,7 @@ impl From<DocxExportFile> for DocxExportOptions {
             page_size: DocxPageSize::from_config(&file.page_size),
             toc: file.toc,
             image_policy: DocxImagePolicy::from_config(&file.image_policy),
+            layout: file.layout.normalized(),
         }
     }
 }
@@ -2103,7 +2107,14 @@ mod tests {
             page_size: DocxPageSize::Legal,
             toc: true,
             image_policy: DocxImagePolicy::TextFallback,
+            ..Default::default()
         };
+        preferences
+            .export
+            .docx
+            .apply_preset(crate::WordPreset::Report);
+        preferences.export.docx.layout.cover_template = Some("artwork.docx".into());
+        preferences.export.docx.layout.cell_x_pt = 8;
         let rendered = render_app_preferences(&preferences);
         assert!(rendered.contains("[export.docx]"));
         assert!(rendered.contains("page_size = \"legal\""));

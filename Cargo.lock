@@ -3666,6 +3666,7 @@ dependencies = [
  "regex",
  "resvg 0.49.0",
  "rfd",
+ "roxmltree 0.21.1",
  "same-file",
  "serde",
  "serde_json",

@@ -1,3 +1,32 @@
+#wordLayout {
+  width: min(620px, 94vw); max-height: 88vh; margin: auto; padding: 0; border: 1px solid var(--card-border);
+  border-radius: var(--radius); background: var(--card); color: var(--text); font-size: 14px;
+}
+#wordLayout::backdrop { background: rgb(15 23 42 / 40%); }
+#wordLayout h2 { padding: 20px 24px 0; font-size: 18px; }
+#wordLayout fieldset {
+  margin: 16px 24px; padding: 14px; display: grid; gap: 12px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(218px,100%),1fr)); min-width: 0;
+  border: 1px solid var(--card-border); border-radius: var(--radius-sm);
+}
+#wordLayout legend { color: var(--accent); font-weight: 600; padding: 0 6px; }
+#wordLayout label { display: flex; gap: 8px; align-items: center; min-width: 0; }
+#wordLayout .wide { grid-column: 1 / -1; flex-wrap: wrap; }
+#wordLayout input { accent-color: var(--accent); min-width: 0; color: inherit; }
+#wordLayout input:not([type=checkbox]), #wordLayout button {
+  font: inherit; color: inherit; border: 1px solid var(--input-border);
+  background: var(--input-bg); border-radius: 6px; padding: 6px 9px;
+}
+#wordLayout input[type=number] { margin-left: auto; width: 108px; }
+#wordLayout .wide input { flex: 1 1 180px; }
+#wordLayout footer {
+  position: sticky; bottom: 0; display: flex; justify-content: space-between; padding: 14px 24px;
+  background: var(--bg-soft); border-top: 1px solid var(--card-border);
+}
+#wordLayout button { cursor: pointer; justify-self: start; }
+#wordLayout button[type=submit] { background: var(--accent); padding-inline: 24px; color: white; }
+#wordLayout button:hover { border-color: var(--accent); }
+
 :root {
   --bg: #ffffff;
   --bg-soft: #f8fafc;

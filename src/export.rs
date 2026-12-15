@@ -9,6 +9,9 @@
 //! writes through the hand-written implementations directly, so export never
 //! requires external tools.
 
+mod word;
+use crate::i18n::WordLabel;
+
 use std::{
     collections::HashMap,
     fs, io,
@@ -1153,13 +1156,16 @@ pub(crate) fn build_docx_bytes(
         .path()
         .and_then(Path::parent)
         .map(Path::to_path_buf);
+    let mut options = options.clone();
+    options.layout = options.layout.normalized();
     let rendered = render_docx_document_xml(
         document,
         front_matter_title,
+        title,
         base_dir,
-        options,
+        &options,
         remote_images,
-    );
+    )?;
 
     let mut entries: Vec<(String, Vec<u8>)> = vec![
         (
@@ -1172,7 +1178,7 @@ pub(crate) fn build_docx_bytes(
         ),
         (
             "docProps/core.xml".to_string(),
-            docx_core_properties(title, author, date).into_bytes(),
+            docx_core_properties(&rendered.title, author, date).into_bytes(),
         ),
         (
             "word/document.xml".to_string(),
@@ -1184,7 +1190,7 @@ pub(crate) fn build_docx_bytes(
         ),
         (
             "word/styles.xml".to_string(),
-            DOCX_STYLES_XML.as_bytes().to_vec(),
+            docx_styles_xml(&options).into_bytes(),
         ),
         (
             "word/numbering.xml".to_string(),
@@ -1192,7 +1198,16 @@ pub(crate) fn build_docx_bytes(
         ),
         (
             "word/settings.xml".to_string(),
-            DOCX_SETTINGS_XML.as_bytes().to_vec(),
+            if options.toc {
+                DOCX_SETTINGS_XML
+                    .replace(
+                        "</w:settings>",
+                        r#"<w:updateFields w:val="true"/></w:settings>"#,
+                    )
+                    .into_bytes()
+            } else {
+                DOCX_SETTINGS_XML.as_bytes().to_vec()
+            },
         ),
         (
             "word/fontTable.xml".to_string(),
@@ -1203,6 +1218,9 @@ pub(crate) fn build_docx_bytes(
             DOCX_THEME_XML.as_bytes().to_vec(),
         ),
     ];
+    for (name, _, xml) in &rendered.running_parts {
+        entries.push((format!("word/{name}.xml"), xml.as_bytes().to_vec()));
+    }
     if let Some(footnotes) = &rendered.footnotes_xml {
         entries.push((
             "word/footnotes.xml".to_string(),
@@ -1227,6 +1245,9 @@ fn docx_content_types(rendered: &DocxRenderResult) -> String {
         extras.push_str(&format!(
             "<Default Extension=\"{extension}\" ContentType=\"{mime}\"/>"
         ));
+    }
+    for (name, _, _) in &rendered.running_parts {
+        extras.push_str(&format!(r#"<Override PartName="/word/{name}.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.{name}+xml"/>"#));
     }
     if rendered.footnotes_xml.is_some() {
         extras.push_str("<Override PartName=\"/word/footnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml\"/>");
@@ -1297,6 +1318,11 @@ fn docx_relationships(rendered: &DocxRenderResult, footnotes: bool) -> String {
 <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>
 <Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>"#);
     }
+    if !footnotes {
+        for (name, rid, _) in &rendered.running_parts {
+            rels.push_str(&format!(r#"<Relationship Id="rId{rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/{name}" Target="{name}.xml"/>"#));
+        }
+    }
     for (index, target) in rendered.links.iter().enumerate() {
         rels.push_str(&format!(
             "<Relationship Id=\"rId{}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>",
@@ -1322,6 +1348,8 @@ fn docx_relationships(rendered: &DocxRenderResult, footnotes: bool) -> String {
 /// Everything the package builder needs from one render pass over the
 /// preview blocks.
 struct DocxRenderResult {
+    title: String,
+    running_parts: Vec<(&'static str, u32, String)>,
     document_xml: String,
     links: Vec<String>,
     ordered_groups: Vec<DocxOrderedGroup>,
@@ -1362,6 +1390,18 @@ struct DocxOrderedGroup {
 
 /// images, and footnote definitions collected in a pre-pass.
 struct DocxRenderState {
+    layout: crate::WordLayout,
+    language: crate::i18n::Language,
+    wide: bool,
+    first_body_section: bool,
+    heading_shift: u8,
+    headings: Vec<(u8, String)>,
+    last_heading: Option<std::ops::Range<usize>>,
+    wide_heading: bool,
+    authored_widths: HashMap<usize, Vec<u8>>,
+    figures: usize,
+    tables: usize,
+    equations: usize,
     body: String,
     links: Vec<String>,
     ordered_group: Option<u32>,
@@ -1385,6 +1425,18 @@ struct DocxRenderState {
 impl Default for DocxRenderState {
     fn default() -> Self {
         Self {
+            layout: Default::default(),
+            language: Default::default(),
+            wide: false,
+            first_body_section: true,
+            heading_shift: 0,
+            headings: Vec::new(),
+            last_heading: None,
+            wide_heading: false,
+            authored_widths: HashMap::new(),
+            figures: 0,
+            tables: 0,
+            equations: 0,
             body: String::new(),
             links: Vec::new(),
             ordered_group: None,
@@ -1474,12 +1526,22 @@ impl DocxRenderState {
         height_px: u32,
         descent_px: f32,
     ) -> String {
-        let scale = docx_image_scale(
-            width_px,
-            height_px,
-            self.page_width_twips,
-            self.page_height_twips,
-        );
+        let scale = if self.wide {
+            let height = self.page_height_twips
+                - 1920
+                - if self.layout.captions { 1080 } else { 600 }
+                - if self.wide_heading { 1500 } else { 0 };
+            (f64::from(self.page_width_twips - 1920) / f64::from(width_px))
+                .min(f64::from(height) / f64::from(height_px))
+                / 15.0
+        } else {
+            docx_image_scale(
+                width_px,
+                height_px,
+                self.page_width_twips,
+                self.page_height_twips,
+            )
+        };
         let emu = |px| {
             (f64::from(px) * scale * DOCX_EMU_PER_PIXEL as f64)
                 .round()
@@ -1505,7 +1567,7 @@ impl DocxRenderState {
             emu(width_px),
             emu(height_px),
             alt,
-            position,
+            DrawingPlacement::Inline(position),
         )
     }
 
@@ -1522,13 +1584,11 @@ impl DocxRenderState {
             return equation(inner);
         }
         if self.embed_images {
-            // Match the 10.5 pt Normal style at 96 dpi, so a rasterized
-            // formula stays at the same scale as its editable neighbors.
-            const BODY_PX: f32 = 14.0;
+            let body_px = f32::from(self.layout.font_half_points) * 2.0 / 3.0;
             let options = if display {
-                MathRenderOptions::display(BODY_PX, [0, 0, 0, 255])
+                MathRenderOptions::display(body_px, [0, 0, 0, 255])
             } else {
-                MathRenderOptions::inline(BODY_PX, [0, 0, 0, 255])
+                MathRenderOptions::inline(body_px, [0, 0, 0, 255])
             };
             if let Ok(rendered) = MathRenderer::new().render(latex, options)
                 && let Some((png, width, height)) = rasterize_svg_png_at(&rendered.svg, 4.0)
@@ -1603,10 +1663,10 @@ impl DocxRenderState {
                 "<w:numPr><w:ilvl w:val=\"{ilvl}\"/><w:numId w:val=\"{num_id}\"/></w:numPr>"
             ));
         }
+        ppr.push_str(extra_ppr);
         if let Some(left) = indent_left {
             ppr.push_str(&format!("<w:ind w:left=\"{left}\"/>"));
         }
-        ppr.push_str(extra_ppr);
         if ppr.is_empty() {
             self.body.push_str(&format!("<w:p>{runs}</w:p>"));
         } else {
@@ -1632,6 +1692,12 @@ impl DocxRenderState {
             }
         };
         for span in &rich.spans {
+            if span.hard_break {
+                // Word collapses literal newlines in w:t to spaces.
+                flush_link(&mut runs, &mut active_link);
+                runs.push_str("<w:r><w:br/></w:r>");
+                continue;
+            }
             if let Some(math) = &span.math {
                 flush_link(&mut runs, &mut active_link);
                 runs.push_str(&self.math_run(&math.latex, false));
@@ -1741,12 +1807,15 @@ const DOCX_NAMESPACES: &str = "xmlns:w=\"http://schemas.openxmlformats.org/wordp
 fn render_docx_document_xml(
     document: &MarkdownDocument,
     front_matter_title: Option<&str>,
+    fallback_title: &str,
     base_dir: Option<PathBuf>,
     options: &DocxExportOptions,
     remote_images: &HashMap<String, Vec<u8>>,
-) -> DocxRenderResult {
+) -> io::Result<DocxRenderResult> {
     let (page_width_twips, page_height_twips) = options.page_size.dimensions_twips();
     let mut state = DocxRenderState {
+        layout: options.layout.clone(),
+        language: word::language(document.text()),
         base_dir,
         page_width_twips,
         page_height_twips,
@@ -1754,40 +1823,139 @@ fn render_docx_document_xml(
         remote_images: remote_images.clone(),
         ..DocxRenderState::default()
     };
-    // Collect footnote definitions up front so in-text references resolve to
-    // footnote ids during the render pass; the definitions themselves move to
-    // `word/footnotes.xml` instead of body paragraphs.
-    for block in document.preview_blocks() {
-        if let PreviewBlock::FootnoteDefinition { label, text, .. } = block {
-            state.footnotes.push((label.clone(), text.clone()));
+    let blocks = document.preview_blocks_shared();
+    for block in blocks.iter() {
+        match block {
+            PreviewBlock::FootnoteDefinition { label, text, .. } => {
+                state.footnotes.push((label.clone(), text.clone()))
+            }
+            PreviewBlock::Table {
+                rows, source_range, ..
+            } => {
+                let start = crate::table::leading_table_column_width_comment_range(
+                    document.text(),
+                    source_range.start,
+                )
+                .map_or(source_range.start, |r| r.start);
+                if let Some(widths) = document.text().get(start..source_range.end).and_then(|s| {
+                    crate::authored_table_column_percents(s, rows.first().map_or(0, Vec::len))
+                }) {
+                    state.authored_widths.insert(source_range.start, widths);
+                }
+            }
+            _ => {}
         }
     }
-    if let Some(title) = front_matter_title {
-        let runs = docx_plain_runs(title);
-        state.push_paragraph(Some("Title"), None, None, &runs);
+    let first = match blocks.first() {
+        Some(PreviewBlock::Heading { level: 1, text, .. }) => Some(text),
+        _ => None,
+    };
+    let layout = &options.layout;
+    let title = Some(layout.cover_title.trim())
+        .filter(|v| layout.cover && !v.is_empty())
+        .or(front_matter_title)
+        .or_else(|| first.map(|t| t.text.as_str()))
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or(fallback_title)
+        .to_owned();
+    let mut skip = 0;
+    let mut front = String::new();
+    if layout.cover {
+        let details = if layout.cover_details.trim().is_empty() {
+            document
+                .front_matter()
+                .ok()
+                .flatten()
+                .map(|m| {
+                    [m.author, m.date]
+                        .into_iter()
+                        .flatten()
+                        .collect::<Vec<_>>()
+                        .join("    ")
+                })
+                .unwrap_or_default()
+        } else {
+            layout.cover_details.clone()
+        };
+        state.cover(&title, &details)?;
+        if let Some(text) = first
+            && text.spans.iter().all(|s| {
+                s.math.is_none() && s.image.is_none() && s.footnote.is_none() && s.link.is_none()
+            })
+            && (text.text.trim() == title.trim() || !layout.cover_title.trim().is_empty())
+        {
+            skip = 1;
+            if !blocks
+                .iter()
+                .skip(1)
+                .any(|b| matches!(b, PreviewBlock::Heading { level: 1, .. }))
+            {
+                state.heading_shift = 1;
+            }
+        }
+        if layout.cover_quote
+            && layout.cover_template.is_none()
+            && let Some(
+                block @ PreviewBlock::BlockQuote {
+                    children,
+                    alert: None,
+                    ..
+                },
+            ) = blocks.get(skip)
+            && children
+                .iter()
+                .all(|b| matches!(b, PreviewBlock::Paragraph { .. }))
+            && block.plain_text().chars().count() < 420
+        {
+            render_docx_block(&mut state, block);
+            skip += 1;
+        }
+        if blocks[skip..].iter().any(|block| {
+            !matches!(
+                block,
+                PreviewBlock::FootnoteDefinition { .. } | PreviewBlock::TableOfContents { .. }
+            )
+        }) {
+            state.end_section(true);
+            front = std::mem::take(&mut state.body);
+        }
+    } else if let Some(title) = front_matter_title
+        && !first.is_some_and(|t| t.text.trim() == title.trim())
+    {
+        state.push_paragraph(Some("Title"), None, None, &docx_plain_runs(title));
     }
-    for block in document.preview_blocks() {
-        render_docx_block(&mut state, &block);
+    for block in &blocks[skip..] {
+        if matches!(block, PreviewBlock::FootnoteDefinition { .. }) {
+            continue;
+        }
+        state.orientation(false);
+        render_docx_block(&mut state, block);
     }
     if state.body.is_empty() {
-        let runs = docx_plain_runs("");
-        state.push_paragraph(None, None, None, &runs);
+        state.push_paragraph(None, None, None, &docx_plain_runs(""));
+    }
+    let section = state.section(layout.cover && front.is_empty());
+    let body = std::mem::take(&mut state.body);
+    if options.toc {
+        state.orientation(false);
+        state.contents();
+        front.push_str(&state.body);
+        state.body.clear();
     }
     let footnotes_xml = docx_footnotes_xml(&mut state);
-
-    let page_width_twips = state.page_width_twips;
-    let page_height_twips = state.page_height_twips;
     let document_xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document {DOCX_NAMESPACES}><w:body>{}<w:sectPr><w:pgSz w:w=\"{page_width_twips}\" w:h=\"{page_height_twips}\"/><w:pgMar w:top=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:right=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:bottom=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:left=\"{DOCX_PAGE_MARGIN_TWIPS}\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
-        state.body
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document {DOCX_NAMESPACES}><w:body>{front}{body}{section}</w:body></w:document>"#
     );
-    DocxRenderResult {
+    Ok(DocxRenderResult {
+        running_parts: word::running_parts(&title, layout),
+        title,
         document_xml,
         links: std::mem::take(&mut state.links),
         ordered_groups: std::mem::take(&mut state.ordered_groups),
         images: std::mem::take(&mut state.images),
         footnotes_xml,
-    }
+    })
 }
 
 /// Renders one list item (top-level or inside a blockquote) as a real Word
@@ -1835,14 +2003,11 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
     match block {
         PreviewBlock::Heading { level, text, .. } => {
             state.end_list_group();
-            let style = format!("Heading{}", (*level).clamp(1, 6));
-            let runs = state.rich_runs(text);
-            state.push_paragraph(Some(&style), None, None, &runs);
+            state.heading(*level, text);
         }
         PreviewBlock::Paragraph { text, .. } => {
             state.end_list_group();
-            let runs = state.rich_runs(text);
-            state.push_paragraph(None, None, None, &runs);
+            state.prose(text);
         }
         PreviewBlock::DefinitionTerm { text, .. } => {
             state.end_list_group();
@@ -1921,8 +2086,15 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
             if state.embed_images
                 && let Some((png, width, height)) = docx_diagram(language.as_deref(), code)
             {
+                if state.layout.landscape
+                    && width >= 800
+                    && width as f32 >= height as f32 * 1.1
+                    && (height >= 300 || code.contains("subgraph"))
+                {
+                    state.orientation(true);
+                }
                 let runs = state.image_run("Mermaid", DocxImageKind::Png, png, width, height, 0.0);
-                state.push_paragraph_ex(None, None, None, r#"<w:jc w:val="center"/>"#, &runs);
+                state.figure(&runs);
                 return;
             }
             if let Some(language) = language {
@@ -1940,8 +2112,7 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
         }
         PreviewBlock::MathBlock { latex, .. } => {
             state.end_list_group();
-            let runs = state.math_run(latex, true);
-            state.push_paragraph_ex(None, None, None, r#"<w:jc w:val="center"/>"#, &runs);
+            state.display_math(latex);
         }
         PreviewBlock::Html { html, .. } => {
             state.end_list_group();
@@ -1984,31 +2155,39 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
             state.end_list_group();
         }
         PreviewBlock::Table {
-            rows, alignments, ..
+            rows,
+            alignments,
+            source_range,
+            ..
         } => {
             state.end_list_group();
-            render_docx_table(state, rows, alignments);
+            let widths = state.authored_widths.remove(&source_range.start);
+            render_docx_table(state, rows, alignments, widths.as_deref());
         }
     }
 }
 
 /// Markdown pipe tables: bold header row with `w:tblHeader` (repeat on page
 /// breaks), per-column `w:jc` from the separator row, and a fixed grid
-/// spanning the text column with equal column widths.
+/// spanning the text column, honoring authored widths when available.
 fn render_docx_table(
     state: &mut DocxRenderState,
     rows: &[Vec<RichText>],
     alignments: &[TableAlignment],
+    authored: Option<&[u8]>,
 ) {
     if rows.is_empty() {
         return;
     }
-    let columns = rows.iter().map(Vec::len).max().unwrap_or(0).max(1);
-    let column_width = state.text_column_twips() / columns as u32;
-    push_table_open(state, columns, column_width);
+    let weights = crate::table_column_flex_weights_with_authored(
+        rows,
+        f32::from(state.layout.font_half_points) * 2.0 / 3.0,
+        authored,
+    );
+    let widths = push_table_open(state, &weights);
     for (row_index, row) in rows.iter().enumerate() {
         push_table_row_open(state, row_index == 0);
-        for column in 0..columns {
+        for (column, column_width) in widths.iter().enumerate() {
             let props = format!("<w:tcW w:w=\"{column_width}\" w:type=\"dxa\"/>");
             let jc = alignments.get(column).and_then(table_alignment_jc);
             let runs = match row.get(column) {
@@ -2016,7 +2195,7 @@ fn render_docx_table(
                 Some(cell) => state.rich_runs(cell),
                 None => docx_plain_runs(""),
             };
-            push_table_cell(state, &props, jc, &runs);
+            push_table_cell(state, &props, jc, &runs, row_index == 0, row_index);
         }
         state.body.push_str("</w:tr>");
     }
@@ -2029,22 +2208,22 @@ fn render_docx_table(
 /// `rowspan` becomes `w:vMerge` restart/continue pairs.
 fn render_docx_html_table(state: &mut DocxRenderState, grid: &HtmlTableGrid) {
     let columns = grid.columns.max(1);
-    let column_width = state.text_column_twips() / columns as u32;
-    push_table_open(state, columns, column_width);
-    for row in &grid.rows {
+    let widths = push_table_open(state, &vec![1.0; columns]);
+    for (row_index, row) in grid.rows.iter().enumerate() {
         push_table_row_open(state, row.iter().any(|cell| cell.is_header_row));
+        let mut col = 0;
         for cell in row {
-            let mut props = format!(
-                "<w:tcW w:w=\"{}\" w:type=\"dxa\"/>",
-                column_width * cell.colspan.max(1) as u32
-            );
+            let end = (col + cell.colspan.max(1)).min(columns);
+            let width: u32 = widths[col..end].iter().sum();
+            col = end;
+            let mut props = format!(r#"<w:tcW w:w="{width}" w:type="dxa"/>"#);
             if cell.colspan > 1 {
                 props.push_str(&format!("<w:gridSpan w:val=\"{}\"/>", cell.colspan));
             }
             if cell.is_spacer {
                 props.push_str("<w:vMerge/>");
                 let runs = docx_plain_runs("");
-                push_table_cell(state, &props, None, &runs);
+                push_table_cell(state, &props, None, &runs, cell.is_header_row, row_index);
                 continue;
             }
             if cell.rowspan > 1 {
@@ -2055,45 +2234,73 @@ fn render_docx_html_table(state: &mut DocxRenderState, grid: &HtmlTableGrid) {
             } else {
                 state.rich_runs(&cell.content)
             };
-            push_table_cell(state, &props, None, &runs);
+            push_table_cell(state, &props, None, &runs, cell.is_header_row, row_index);
         }
         state.body.push_str("</w:tr>");
     }
     state.body.push_str("</w:tbl>");
 }
 
-/// Shared table preamble: full text-column width, single-line borders, and a
-/// fixed equal-width grid so Word does not auto-fit columns.
-fn push_table_open(state: &mut DocxRenderState, columns: usize, column_width: u32) {
-    let mut grid = String::new();
-    for _ in 0..columns {
-        grid.push_str(&format!("<w:gridCol w:w=\"{column_width}\"/>"));
-    }
+/// Round cumulative boundaries so the final cell always ends at the text margin.
+fn push_table_open(state: &mut DocxRenderState, weights: &[f32]) -> Vec<u32> {
+    state.caption(true);
     let text_column = state.text_column_twips();
-    state.body.push_str(&format!(
-        "<w:tbl><w:tblPr><w:tblW w:w=\"{text_column}\" w:type=\"dxa\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:left w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:right w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/><w:insideV w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/></w:tblBorders></w:tblPr><w:tblGrid>{grid}</w:tblGrid>"
-    ));
+    let mut grid = String::new();
+    let sum = weights.iter().sum::<f32>().max(1.0);
+    let mut cum = 0.0;
+    let mut prev = 0;
+    let mut widths = Vec::new();
+    for weight in weights {
+        cum += weight;
+        let end = (cum / sum * text_column as f32).round() as u32;
+        let width = end - prev;
+        prev = end;
+        widths.push(width);
+        grid.push_str(&format!(r#"<w:gridCol w:w="{width}"/>"#));
+    }
+    let x = state.layout.cell_x_pt * 20;
+    let y = state.layout.cell_y_pt * 20;
+    let borders = ["top", "left", "bottom", "right", "insideH", "insideV"]
+        .map(|side| format!(r#"<w:{side} w:val="single" w:sz="4" w:space="0" w:color="BCCBDD"/>"#))
+        .join("");
+    state.body.push_str(&format!(r#"<w:tbl><w:tblPr><w:tblW w:w="{text_column}" w:type="dxa"/><w:tblBorders>{borders}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="{y}" w:type="dxa"/><w:left w:w="{x}" w:type="dxa"/><w:bottom w:w="{y}" w:type="dxa"/><w:right w:w="{x}" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>{grid}</w:tblGrid>"#));
+    widths
 }
 
 fn push_table_row_open(state: &mut DocxRenderState, header: bool) {
-    if header {
-        state.body.push_str("<w:tr><w:trPr><w:tblHeader/></w:trPr>");
-    } else {
-        state.body.push_str("<w:tr>");
+    state.body.push_str("<w:tr><w:trPr><w:cantSplit/>");
+    if header && state.layout.repeat_header {
+        state.body.push_str("<w:tblHeader/>");
     }
+    state.body.push_str("</w:trPr>");
 }
 
-fn push_table_cell(state: &mut DocxRenderState, props: &str, jc: Option<&str>, runs: &str) {
-    state
-        .body
-        .push_str(&format!("<w:tc><w:tcPr>{props}</w:tcPr>"));
-    match jc {
-        Some(jc) => state.body.push_str(&format!(
-            "<w:p><w:pPr><w:jc w:val=\"{jc}\"/></w:pPr>{runs}</w:p>"
-        )),
-        None => state.body.push_str(&format!("<w:p>{runs}</w:p>")),
+fn push_table_cell(
+    state: &mut DocxRenderState,
+    props: &str,
+    jc: Option<&str>,
+    runs: &str,
+    header: bool,
+    row_index: usize,
+) {
+    let fill = if header && state.layout.header_fill {
+        r#"<w:shd w:fill="21466D"/>"#
+    } else if !header && state.layout.banded && row_index % 2 == 0 {
+        r#"<w:shd w:fill="F0F5FA"/>"#
+    } else {
+        ""
+    };
+    let style = if header { "TableHeader" } else { "TableText" };
+    let vertical = if header { "center" } else { "top" };
+    state.body.push_str(&format!(
+        r#"<w:tc><w:tcPr>{props}{fill}<w:vAlign w:val="{vertical}"/></w:tcPr><w:p><w:pPr><w:pStyle w:val="{style}"/><w:spacing w:before="0" w:after="0"/>"#
+    ));
+    if let Some(jc) = jc {
+        state.body.push_str(&format!(r#"<w:jc w:val="{jc}"/>"#));
     }
-    state.body.push_str("</w:tc>");
+    state.body.push_str("</w:pPr>");
+    state.body.push_str(runs);
+    state.body.push_str("</w:p></w:tc>");
 }
 
 fn table_alignment_jc(alignment: &TableAlignment) -> Option<&'static str> {
@@ -2114,7 +2321,7 @@ fn bolded(rich: &RichText) -> RichText {
 /// `alt: url` text fallback for remote, data-URI, or unreadable sources.
 fn render_docx_image(state: &mut DocxRenderState, alt: &str, url: &str) {
     if let Some(drawing) = state.embed_image(alt, url) {
-        state.push_paragraph(None, None, None, &drawing);
+        state.figure(&drawing);
         return;
     }
     let label = if alt.is_empty() { "Image" } else { alt };
@@ -2130,22 +2337,29 @@ fn render_docx_alert(
     title: Option<&str>,
     children: &[PreviewBlock],
 ) {
-    let (label, color) = match kind {
-        AlertKind::Note => ("Note", "0969DA"),
-        AlertKind::Tip => ("Tip", "1A7F37"),
-        AlertKind::Important => ("Important", "8250DF"),
-        AlertKind::Warning => ("Warning", "9A6700"),
-        AlertKind::Caution => ("Caution", "D1242F"),
+    let (label, color, fill) = match kind {
+        AlertKind::Note => (WordLabel::Note, "0969DA", "EFF6FF"),
+        AlertKind::Tip => (WordLabel::Tip, "1A7F37", "ECF9F0"),
+        AlertKind::Important => (WordLabel::Important, "8250DF", "F5F1FD"),
+        AlertKind::Warning => (WordLabel::Warning, "9A6700", "FFF8E5"),
+        AlertKind::Caution => (WordLabel::Caution, "D1242F", "FFF2F2"),
     };
+    let label = label.text(state.language);
     let border = format!(
-        "<w:pBdr><w:left w:val=\"single\" w:sz=\"24\" w:space=\"4\" w:color=\"{color}\"/></w:pBdr>"
+        r#"<w:pBdr><w:left w:val="single" w:sz="24" w:space="4" w:color="{color}"/></w:pBdr><w:shd w:fill="{fill}"/><w:spacing w:before="0" w:after="0"/>"#
     );
     let label_style = InlineStyle {
         bold: true,
         ..InlineStyle::default()
     };
     let runs = docx_run(title.unwrap_or(label), &label_style, false);
-    state.push_paragraph_ex(None, None, Some(720), &border, &runs);
+    state.push_paragraph_ex(
+        None,
+        None,
+        Some(720),
+        &format!("<w:keepNext/>{border}"),
+        &runs,
+    );
     for child in children {
         match child {
             PreviewBlock::ListItem {
@@ -2273,8 +2487,13 @@ fn docx_image_dimensions(bytes: &[u8]) -> Option<(DocxImageKind, u32, u32)> {
     None
 }
 
-/// `w:drawing` run embedding one packaged image inline (`wp:inline`), sized
-/// in EMU with the alt text preserved as the drawing description.
+/// Inline drawings have a baseline offset in half-points. A cover is
+/// positioned behind the editable cover paragraphs relative to the page.
+enum DrawingPlacement {
+    Inline(i32),
+    Cover,
+}
+
 fn docx_drawing_run(
     rid: u32,
     doc_pr_id: u32,
@@ -2282,8 +2501,26 @@ fn docx_drawing_run(
     cx: u32,
     cy: u32,
     alt: &str,
-    position: i32,
+    placement: DrawingPlacement,
 ) -> String {
+    let (start, wrap, end, position) = match placement {
+        DrawingPlacement::Inline(position) => (
+            r#"<wp:inline distT="0" distB="0" distL="0" distR="0">"#,
+            "",
+            "</wp:inline>",
+            position,
+        ),
+        DrawingPlacement::Cover => (
+            concat!(
+                r#"<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1">"#,
+                r#"<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>"#,
+                r#"<wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>"#
+            ),
+            "<wp:wrapNone/>",
+            "</wp:anchor>",
+            0,
+        ),
+    };
     let properties = if position == 0 {
         String::new()
     } else {
@@ -2292,7 +2529,7 @@ fn docx_drawing_run(
     let alt = escape_xml_text(alt);
     let name = escape_xml_text(part_name.rsplit('/').next().unwrap_or(part_name));
     format!(
-        "<w:r>{properties}<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{doc_pr_id}\" name=\"Picture {doc_pr_id}\" descr=\"{alt}\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{doc_pr_id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rId{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"
+        "<w:r>{properties}<w:drawing>{start}<wp:extent cx=\"{cx}\" cy=\"{cy}\"/>{wrap}<wp:docPr id=\"{doc_pr_id}\" name=\"Picture {doc_pr_id}\" descr=\"{alt}\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{doc_pr_id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rId{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>{end}</w:drawing></w:r>"
     )
 }
 
@@ -2346,23 +2583,73 @@ fn docx_decimal_abstract_num(id: u32, starts: &[u64; 9]) -> String {
 /// for CJK text) plus every paragraph/character style referenced from
 /// `word/document.xml` — Normal, Title, Heading1-6, Quote, CodeBlock, and
 /// Hyperlink, FootnoteText, and FootnoteReference.
-const DOCX_STYLES_XML: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+fn docx_styles_xml(options: &DocxExportOptions) -> String {
+    let layout = &options.layout;
+    let right = options.page_size.dimensions_twips().0 - 2 * DOCX_PAGE_MARGIN_TWIPS - 60;
+    let mut toc_styles = String::new();
+    for level in 1..=3 {
+        let indent = 360 * (level - 1);
+        let size = if level == 1 { 22 } else { 20 };
+        let bold = if level == 1 { "<w:b/>" } else { "" };
+        toc_styles.push_str(&format!(r#"<w:style w:type="paragraph" w:styleId="TOC{level}"><w:name w:val="toc {level}"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="{right}"/></w:tabs><w:spacing w:before="0" w:after="60" w:line="260" w:lineRule="auto"/><w:ind w:left="{indent}"/></w:pPr><w:rPr>{bold}<w:color w:val="244669"/><w:sz w:val="{size}"/></w:rPr></w:style>"#));
+    }
+    let (body_fonts, heading_fonts) = if cfg!(target_os = "windows") {
+        let yahei = r#"<w:rFonts w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei"/>"#;
+        (yahei, yahei)
+    } else {
+        (
+            r#"<w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="DengXian"/>"#,
+            r#"<w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/>"#,
+        )
+    };
+    let custom = layout.font.as_deref().map(|v| {
+        let font = escape_xml_text(v);
+        format!(r#"<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:eastAsia="{font}"/>"#)
+    });
+    let body_fonts = custom.as_deref().unwrap_or(body_fonts);
+    let heading_fonts = custom.as_deref().unwrap_or(heading_fonts);
+    let size = layout.font_half_points;
+    let line = layout.line_percent * 240 / 100;
+    let before = layout.paragraph_before_pt * 20;
+    let after = layout.paragraph_after_pt * 20;
+    let cell_size = (size - 1).clamp(16, 20);
+    let header_color = if layout.header_fill {
+        "FFFFFF"
+    } else {
+        "21466D"
+    };
+    let (scale, accent) = match layout.preset {
+        crate::WordPreset::Standard => (100, "1C3148"),
+        crate::WordPreset::Report => (112, "163B64"),
+        crate::WordPreset::Compact => (85, "273A50"),
+    };
+    let mut headings = String::new();
+    for (i, delta) in [12, 8, 5, 3, 1, 0].iter().enumerate() {
+        let n = i + 1;
+        let sz = size + delta;
+        let gap = (280 - i * 30) * scale / 100;
+        let end = 110 * scale / 100;
+        headings.push_str(&format!(r#"<w:style w:type="paragraph" w:styleId="Heading{n}"><w:name w:val="heading {n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="{gap}" w:after="{end}" w:line="280" w:lineRule="auto"/><w:outlineLvl w:val="{i}"/></w:pPr><w:rPr>{heading_fonts}<w:b/><w:color w:val="{accent}"/><w:sz w:val="{sz}"/></w:rPr></w:style>"#));
+    }
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="DengXian"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-US" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:docDefaults><w:rPrDefault><w:rPr>{body_fonts}<w:sz w:val="{size}"/><w:szCs w:val="{size}"/><w:lang w:val="en-US" w:eastAsia="zh-CN"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:widowControl/><w:spacing w:before="{before}" w:after="{after}" w:line="{line}" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
-<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="240" w:after="240"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="56"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="32"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="120"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="28"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="80"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="24"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading4"><w:name w:val="heading 4"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80"/><w:outlineLvl w:val="3"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="22"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading5"><w:name w:val="heading 5"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80"/><w:outlineLvl w:val="4"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="21"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading6"><w:name w:val="heading 6"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="80"/><w:outlineLvl w:val="5"/></w:pPr><w:rPr><w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light" w:eastAsia="Microsoft YaHei"/><w:b/><w:sz w:val="20"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:left="720"/></w:pPr><w:rPr><w:i/><w:color w:val="595959"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="240" w:after="240"/></w:pPr><w:rPr>{heading_fonts}<w:b/><w:sz w:val="56"/></w:rPr></w:style>
+{headings}
+{toc_styles}
+<w:style w:type="paragraph" w:styleId="TableText"><w:name w:val="Table Text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:line="264" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="{cell_size}"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="TableHeader"><w:name w:val="Table Header Text"/><w:basedOn w:val="TableText"/><w:pPr><w:keepNext/></w:pPr><w:rPr><w:b/><w:color w:val="{header_color}"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="80" w:after="120" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr><w:rPr><w:color w:val="435D7C"/><w:sz w:val="19"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:pBdr><w:left w:val="single" w:sz="16" w:space="6" w:color="5386BD"/></w:pBdr><w:shd w:fill="F2F6FC"/><w:ind w:left="360" w:right="160"/><w:jc w:val="left"/></w:pPr><w:rPr><w:color w:val="314961"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="CodeBlock"><w:name w:val="Code Block"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:eastAsia="DengXian"/><w:sz w:val="20"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr></w:style>
 <w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/><w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>
-</w:styles>"#;
+</w:styles>"#
+    )
+}
 
 const DOCX_SETTINGS_XML: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/></w:settings>"#;
@@ -2875,6 +3162,124 @@ mod tests {
     }
 
     #[test]
+    fn docx_report_has_editable_front_matter_numbering_and_body() {
+        let doc = MarkdownDocument::from_text(
+            "# 封面 & Title\n\n> **第一行**  \n> 下一行\n\n## 正文\n\n说明\n$$\n\\frac{1}{x}\n$$\n\n1. 文字 $a+b$\n2. 二\n\n> [!NOTE]\n> 说明\n\n## 讨论",
+        );
+        let cache = doc.preview_blocks_shared();
+        let mut options = DocxExportOptions::default();
+        options.apply_preset(crate::WordPreset::Report);
+        options.layout.cover_subtitle = "副标题 <sample>".into();
+        options.layout.font = Some("Test & Font".into());
+        options.layout.chapter_breaks = true;
+        let bytes = build_docx_bytes(&doc, &options, &HashMap::new()).unwrap();
+        for name in [
+            "word/document.xml",
+            "word/styles.xml",
+            "word/settings.xml",
+            "word/_rels/document.xml.rels",
+            "word/header.xml",
+            "word/footer.xml",
+            "[Content_Types].xml",
+        ] {
+            let text = entry(&bytes, name);
+            roxmltree::Document::parse(&text).unwrap();
+        }
+        let xml = entry(&bytes, "word/document.xml");
+        assert_eq!(xml.matches("封面 &amp; Title").count(), 1);
+        assert!(xml.contains("副标题 &lt;sample&gt;"));
+        assert!(xml.find("第一行").unwrap() < xml.find(" TOC ").unwrap());
+        assert_eq!(xml.matches("<w:sectPr>").count(), 3);
+        assert_eq!(xml.matches("<w:pgNumType").count(), 1);
+        assert_eq!(xml.matches("<w:footerReference").count(), 1);
+        assert!(entry(&bytes, "word/footer.xml").contains(" PAGE "));
+        assert_eq!(xml.matches(" PAGEREF ").count(), 2);
+        assert_eq!(xml.matches("<w:bookmarkStart").count(), 2);
+        assert!(xml.contains("<w:pageBreakBefore/>"));
+        assert_eq!(xml.matches("<m:oMath>").count(), 2);
+        assert_eq!(xml.matches("<m:oMathPara>").count(), 1);
+        assert_eq!(xml.matches("<w:numPr>").count(), 2);
+        assert!(xml.contains("EFF6FF") && xml.contains(r#"w:firstLineChars="200""#));
+        let styles = entry(&bytes, "word/styles.xml");
+        assert!(styles.contains("Test &amp; Font") && styles.contains(r#"w:line="360""#));
+        assert!(Arc::ptr_eq(&cache, &doc.preview_blocks_shared()));
+    }
+
+    #[test]
+    fn docx_uses_authored_grid_and_table_overrides_with_editable_fields() {
+        let doc = MarkdownDocument::from_text(
+            "<!-- markion-cols:30,70 -->\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n$$\nx^2\n$$",
+        );
+        let mut options = DocxExportOptions::default();
+        options.apply_preset(crate::WordPreset::Compact);
+        options.layout.repeat_header = false;
+        options.layout.header_fill = false;
+        options.layout.captions = true;
+        options.layout.equation_numbers = true;
+        options.layout.cell_x_pt = 9;
+        let bytes = build_docx_bytes(&doc, &options, &HashMap::new()).unwrap();
+        let xml = entry(&bytes, "word/document.xml");
+        assert!(xml.contains(r#"<w:gridCol w:w="2708"/><w:gridCol w:w="6318"/>"#));
+        assert!(xml.contains(r#"<w:left w:w="180""#));
+        assert!(xml.contains(r#"<w:top w:w="40""#));
+        assert!(!xml.contains("<w:tblHeader/>") && !xml.contains("21466D"));
+        assert_eq!(xml.matches("<w:cantSplit/>").count(), 2);
+        assert!(
+            xml.contains(" SEQ Table ")
+                && xml.contains(" SEQ Equation ")
+                && xml.contains("<m:oMath>")
+        );
+    }
+
+    #[test]
+    fn docx_template_import_is_picture_only_and_invalid_input_preserves_destination() {
+        let dir = tempfile::tempdir().unwrap();
+        let art = dir.path().join("art.png");
+        let template = dir.path().join("sample.docx");
+        let dest = dir.path().join("result.docx");
+        image::RgbaImage::new(4, 6).save(&art).unwrap();
+        let source = MarkdownDocument::from_text("# Confidential old title\n\nOriginal body");
+        let mut options = DocxExportOptions::default();
+        options.layout.cover = true;
+        options.layout.cover_template = Some(art.display().to_string());
+        write_docx(&template, &source, &options, &HashMap::new()).unwrap();
+        options.layout.cover_template = Some(template.display().to_string());
+        let doc = MarkdownDocument::from_text("# New document\n\n## Start\n\nBody");
+        write_docx(&dest, &doc, &options, &HashMap::new()).unwrap();
+        let bytes = fs::read(&dest).unwrap();
+        let xml = entry(&bytes, "word/document.xml");
+        assert!(xml.contains("<wp:anchor") && xml.contains("New document"));
+        assert!(!xml.contains("Confidential") && !xml.contains("Original body"));
+        assert_eq!(
+            read_zip_entry(&bytes, "word/media/cover.png").unwrap(),
+            fs::read(&art).unwrap()
+        );
+        fs::write(&template, docx_parts(&doc)).unwrap();
+        assert!(write_docx(&dest, &doc, &options, &HashMap::new()).is_err());
+        assert_eq!(fs::read(dest).unwrap(), bytes);
+    }
+
+    #[test]
+    fn docx_landscape_keeps_the_preceding_heading_and_resumes_page_numbers() {
+        let mut state = DocxRenderState::default();
+        state.layout.page_numbers = true;
+        state.push_paragraph(None, None, None, &docx_plain_runs("Body"));
+        let mut text = RichText::default();
+        text.text = "Diagram".to_string();
+        state.heading(2, &text);
+        state.orientation(true);
+        state.figure(&docx_plain_runs("Drawing"));
+        state.orientation(false);
+        state.push_paragraph(None, None, None, &docx_plain_runs("After"));
+        let xml = format!("{}{}", state.body, state.section(false));
+        let boundary = xml.find("</w:sectPr>").unwrap();
+        assert!(boundary < xml.find("Diagram").unwrap());
+        assert!(xml.find("landscape").unwrap() < xml.find("Drawing").unwrap());
+        assert!(xml.find("landscape").unwrap() < xml.find("After").unwrap());
+        assert_eq!(xml.matches("<w:pgNumType").count(), 1);
+    }
+
+    #[test]
     fn docx_export_keeps_quoted_thematic_breaks_between_paragraphs() {
         for prefix in ["", "> [!TIP]\n"] {
             let doc =
@@ -3368,6 +3773,7 @@ mod tests {
             page_size: DocxPageSize::Letter,
             toc: true,
             image_policy: DocxImagePolicy::TextFallback,
+            ..Default::default()
         };
         let options = docx_engine_options(&settings, Some(Path::new("/docs")));
         assert_eq!(options.page_size, typune_export::PageSize::Letter);
@@ -3396,16 +3802,24 @@ mod tests {
 
     #[test]
     fn cjk_fonts_are_declared() {
-        let document = MarkdownDocument::from_text("# 标题\n\n正文");
+        let document = MarkdownDocument::from_text("# 标题 AI\n\n正文 Word `code`");
         let bytes = docx_parts(&document);
         let styles_xml = entry(&bytes, "word/styles.xml");
-        assert!(styles_xml.contains("<w:eastAsia w:val") || styles_xml.contains("w:eastAsia="));
         let doc_defaults = styles_xml
             .split("<w:style ")
             .next()
             .expect("docDefaults section");
-        assert!(doc_defaults.contains("w:eastAsia=\"DengXian\""));
-        assert!(styles_xml.contains("w:eastAsia=\"Microsoft YaHei\""));
+        if cfg!(target_os = "windows") {
+            let yahei = r#"w:ascii="Microsoft YaHei" w:hAnsi="Microsoft YaHei" w:eastAsia="Microsoft YaHei""#;
+            assert!(doc_defaults.contains(yahei));
+            // Document defaults, title and all six heading levels.
+            assert_eq!(styles_xml.matches(yahei).count(), 8);
+        } else {
+            assert!(doc_defaults.contains(r#"w:eastAsia="DengXian""#));
+            assert!(styles_xml.contains(r#"w:eastAsia="Microsoft YaHei""#));
+        }
+        assert!(styles_xml.contains(r#"w:ascii="Consolas""#));
+        assert!(document_xml(&bytes).contains(r#"w:ascii="Consolas""#));
         assert!(document_xml(&bytes).contains("标题"));
     }
 
@@ -3551,6 +3965,43 @@ mod tests {
     }
 
     #[test]
+    fn docx_quote_keeps_line_breaks_and_inline_formatting() {
+        let document = MarkdownDocument::from_text(
+            "> **Report** Q4  \n> **Date** 2026  \n> **Formula** $x^2$\n",
+        );
+        let xml = document_xml(&docx_parts(&document));
+        let quote = xml
+            .split_once(r#"<w:pStyle w:val="Quote"/>"#)
+            .unwrap()
+            .1
+            .split_once("</w:p>")
+            .unwrap()
+            .0;
+        let lines: Vec<_> = quote.split("<w:br/>").collect();
+        assert_eq!(lines.len(), 3);
+        assert!(lines[0].contains("Report") && lines[1].contains("Date"));
+        assert!(lines[2].contains("Formula") && lines[2].contains("<m:oMath>"));
+        assert!(lines.iter().all(|line| line.contains("<w:b/>")));
+    }
+
+    fn assert_table_cell_spacing(xml: &str) {
+        let margins = xml
+            .split_once("<w:tblCellMar>")
+            .unwrap()
+            .1
+            .split_once("</w:tblCellMar>")
+            .unwrap()
+            .0;
+        for (side, width) in [("top", 60), ("left", 120), ("bottom", 60), ("right", 120)] {
+            assert!(margins.contains(&format!(r#"<w:{side} w:w="{width}" w:type="dxa"/>"#)));
+        }
+        for cell in xml.split("<w:tc>").skip(1) {
+            let (cell, _) = cell.split_once("</w:tc>").unwrap();
+            assert!(cell.contains(r#"<w:spacing w:before="0" w:after="0"/>"#));
+        }
+    }
+
+    #[test]
     fn table_header_repeats_bold_and_alignment_applies() {
         let document =
             MarkdownDocument::from_text("| A | B | C |\n|:---|:---:|---:|\n| 1 | 2 | 3 |\n");
@@ -3558,6 +4009,7 @@ mod tests {
         let document_xml = entry(&bytes, "word/document.xml");
         assert!(document_xml.contains("<w:tblHeader/>"));
         assert!(document_xml.contains("<w:tblW w:w=\"9026\" w:type=\"dxa\"/>"));
+        assert_table_cell_spacing(&document_xml);
         assert!(document_xml.contains("<w:jc w:val=\"left\"/>"));
         assert!(document_xml.contains("<w:jc w:val=\"center\"/>"));
         assert!(document_xml.contains("<w:jc w:val=\"right\"/>"));
@@ -3576,6 +4028,7 @@ mod tests {
         let document_xml = entry(&bytes, "word/document.xml");
         assert_eq!(document_xml.matches("<w:tbl>").count(), 1);
         assert_eq!(document_xml.matches("<w:tc>").count(), 4);
+        assert_table_cell_spacing(&document_xml);
         assert!(document_xml.contains("<w:tblHeader/>"));
     }
 

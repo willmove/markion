@@ -71,6 +71,7 @@
     const snapshot = {
       markdown,
       title: exportTitle(markdown),
+      wordLayout: MarkionWordLayout.snapshot(),
       theme: themeSelect.value,
       fontSizeOffset,
       paraSpacingOffset,
@@ -133,7 +134,9 @@
     root.querySelectorAll('svg').forEach(node => {
       if (!node.closest('.math-block, .math-inline')) node.remove();
     });
-    const equations = word ? await prepareWordGraphics(root, snapshot.formulas) : null;
+    if (word) normalizeWordTheme(root, snapshot.theme);
+    const diagrams = word ? new Set(root.querySelectorAll('img[data-mn-diagram]')) : null;
+    const equations = word ? await prepareWordGraphics(root, snapshot.formulas, snapshot.wordLayout) : null;
     let fallbackCount = 0;
     let remoteImageCount = 0;
     let embeddedBytes = 0;
@@ -207,14 +210,70 @@
     if (localReference || root.querySelector('[data-mn-local-image-id], [data-mn-resource], [data-mn-session]')) {
       throw new Error('unsafe local reference remained in export');
     }
+    if (word) prepareWordLayout(root);
     const html = root.outerHTML;
     // Retain the sanitized nodes by identity. No authored attribute, placeholder
     // string or raw HTML can inject XML or refer to another formula.
-    const nativeWord = equations?.size ? { root, equations } : null;
+    const nativeWord = word ? {root, equations, diagrams, snapshot} : null;
     return Object.freeze({ articleHtml: html, fallbackCount, remoteImageCount, nativeWord });
   }
 
-  // Keep logical sizes separate from raster sizes on both Word paths.
+  // Restore semantic elements in the detached article. The WeChat preview
+  // keeps its ribbons, circle badges and hand-drawn ordered-list markers.
+  function normalizeWordTheme(root, theme) {
+    const doc = root.ownerDocument;
+    for (const ribbon of root.querySelectorAll('section[role="heading"][aria-level]')) {
+      const level = ribbon.getAttribute('aria-level');
+      const label = ribbon.firstElementChild;
+      if (!/^[12]$/.test(level) || label?.tagName !== 'SECTION') continue;
+      const h = doc.createElement('h'+level);
+      h.style.cssText = ribbon.style.cssText + ';' + label.style.cssText;
+      h.append(...label.childNodes);
+      ribbon.replaceWith(h);
+    }
+    if (theme === 'amber' || theme === 'warmred') {
+      for (const h of root.querySelectorAll('div > h1, div > h2')) {
+        const holder = h.parentElement;
+        if (holder.style.textAlign !== 'center' || holder.lastElementChild !== h) continue;
+        if (holder.children.length>1 && (theme!=='warmred' || holder.children.length!==2 ||
+            !/^\d+$/.test(holder.firstElementChild.textContent))) continue;
+        h.style.textAlign = 'center';
+        if (theme === 'warmred') {
+          h.style.margin = holder.style.margin;
+          if (holder.firstElementChild !== h) h.prepend(holder.firstElementChild, '  ');
+          else if (h.firstElementChild?.style.verticalAlign === 'middle') h.firstElementChild.after('  ');
+        }
+        holder.replaceWith(h);
+      }
+    }
+    if (theme === 'amber') {
+      for (const ol of root.querySelectorAll('ol')) {
+        [...ol.children].forEach((li,i) => {
+          const badge = li.firstElementChild;
+          if (badge?.tagName === 'SPAN' && badge.textContent === (i+1)+'、' &&
+              badge.style.color === 'rgb(200, 114, 42)') badge.remove();
+        });
+      }
+    }
+  }
+
+  // Keep short lines left-aligned without splitting paragraphs or
+  // cloning the nodes that identify editable equations.
+  function prepareWordLayout(root) {
+    for (const block of root.querySelectorAll('blockquote, p, li')) {
+      // Word stretches short lines ending in a manual break in justified text.
+      if (block.style.textAlign === 'justify' && (block.closest('blockquote, li') || block.querySelector('br'))) {
+        block.style.textAlign = 'left';
+      }
+    }
+    for (const cell of root.querySelectorAll('th[align], td[align]')) {
+      // Markdown alignment takes precedence over a theme's left-aligned header.
+      const align = cell.getAttribute('align');
+      if (/^(left|center|right)$/.test(align)) cell.style.textAlign = align;
+    }
+  }
+
+  // Keep the drawing dimensions independent of raster resolution.
   function sizeWordGraphic(image, width, height, baseline = 0) {
     const scale = Math.min(1, WORD_EXPORT_MAX_IMAGE_WIDTH_PX / width, 800 / height);
     image.width = Math.max(1, Math.round(width * scale));
@@ -222,7 +281,7 @@
     image.style.cssText = `display:inline-block;width:${wordPxToPt(image.width)}pt;height:${wordPxToPt(image.height)}pt;margin:0;vertical-align:${wordPxToPt(baseline * scale)}pt`;
   }
 
-  async function prepareWordGraphics(root, metrics = []) {
+  async function prepareWordGraphics(root, metrics = [], layout = {}) {
     const equations = new Map();
     for (const image of root.querySelectorAll('img[data-mn-diagram]')) {
       sizeWordGraphic(image, image.width, image.height);
@@ -241,7 +300,9 @@
       const display = el.classList.contains('math-block');
       const tex = MarkionMath.mathTex(el, display);
       if (display) el.style.cssText = 'text-align:center;margin:10pt 0;page-break-inside:avoid';
-      const omml = MarkionOfficeMath.convert(tex, display, metrics[index]);
+      const style = layout.FontSize && !el.closest('h1,h2,h3,h4,h5,h6') ?
+        {...metrics[index],fontSize:layout.FontSize*4/3} : metrics[index];
+      const omml = MarkionOfficeMath.convert(tex, display, style);
       if (omml) {
         equations.set(el, { display, omml });
         el.textContent = tex;
@@ -294,16 +355,8 @@ body{font-family:'PingFang SC','Microsoft YaHei',SimHei,sans-serif;font-size:14p
   }
 
   async function createDocxBlob(snapshot, prepared) {
-    if (prepared.nativeWord) {
-      return MarkionWordDocument.write(prepared.nativeWord, WORD_DOCX_TYPE);
-    }
-    if (typeof window.htmlDocx?.asBlob !== 'function' || typeof window.prepareHtmlForWordExport !== 'function') {
-      throw new Error('DOCX converter unavailable');
-    }
-    const wordBody = await window.prepareHtmlForWordExport(prepared.articleHtml);
-    const converted = window.htmlDocx.asBlob(wordHtml(snapshot, wordBody));
-    if (!(converted instanceof Blob) || converted.size < 64) throw new Error('invalid DOCX converter output');
-    return new Blob([converted], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    const data = prepared.nativeWord || (await prepareWordArticle(snapshot)).nativeWord;
+    return MarkionWordDocument.write(data, WORD_DOCX_TYPE);
   }
 
   function startDownload(blob, filename) {
@@ -405,7 +458,8 @@ body{font-family:'PingFang SC','Microsoft YaHei',SimHei,sans-serif;font-size:14p
       return true;
     } catch (error) {
       console.error(error);
-      updateStatus(exportedMessage('exportFailed', 'Export could not be completed.'));
+      updateStatus(error.message === MarkionWordLayout.label('Error') ? error.message :
+        exportedMessage('exportFailed', 'Export could not be completed.'));
       return false;
     } finally {
       setBusy(button, false);

@@ -319,7 +319,7 @@ The pandoc binary location SHALL be configurable via `[export] pandoc_path` in `
 - **THEN** subsequent engine invocations use that path, the choice persists, and resetting returns to the PATH lookup
 
 ### Requirement: User-facing DOCX export options
-DOCX export options SHALL be configured in the Preferences panel rather than at export time: page size (A4, Letter, Legal), table of contents on the pandoc engine path (default off), and image embedding policy (embed local images vs. text fallback, default embed). Triggering a DOCX export SHALL go directly to the save-path prompt and apply the stored options. Both the pandoc engine path and the built-in writer SHALL honor the applicable options. The options SHALL persist across sessions via the `[export.docx]` config section.
+DOCX export options SHALL be configured in the Preferences panel rather than at export time: page size (A4, Letter, Legal), table of contents on either backend (default off in Standard), and image embedding policy (embed local images vs. text fallback, default embed). Triggering a DOCX export SHALL go directly to the save-path prompt and apply the stored options. Both the pandoc engine path and the built-in writer SHALL honor the applicable options. The options SHALL persist across sessions via the `[export.docx]` config section.
 
 #### Scenario: Options reach the engine path
 - **WHEN** the backend preference is `pandoc`, pandoc is available, and the table of contents option is enabled
@@ -590,3 +590,40 @@ Desktop DOCX export SHALL place supported Mermaid fences in document order as se
 #### Scenario: Unavailable diagram
 - **WHEN** one Mermaid diagram is invalid or image embedding is disabled
 - **THEN** Word contains its source and the rest of the export succeeds
+
+### Requirement: Built-in DOCX paragraph breaks, cell spacing and Windows text fonts
+
+The built-in DOCX writer SHALL leave positive margins inside all four cell edges in Markdown and raw HTML tables, with equal left and right insets inside the existing table width. On Windows it SHALL use Microsoft YaHei for normal prose and table text, including Chinese and Latin characters. Code and editable equations SHALL retain their dedicated typography.
+
+The writer SHALL preserve authored line breaks from the rich text preview as line breaks in the Word paragraph.
+
+#### Scenario: A quote has multiple lines of metadata
+- **WHEN** the user exports a quoted paragraph with bold labels separated by authored line breaks
+- **THEN** the lines remain distinct inside the same Word quote and retain their inline styles
+
+#### Scenario: Text stays clear of the cell borders
+- **WHEN** the writer exports a pipe table with aligned columns and an HTML table
+- **THEN** both headers and data cells have equal left and right margins and balanced vertical spacing
+- **AND** the pipe table retains the column alignments and fits the text column
+
+#### Scenario: Mixed Chinese and English text on Windows
+- **WHEN** the built-in writer exports Chinese prose, Latin text, a table, code and a supported formula on Windows
+- **THEN** the body and table use Microsoft YaHei, code retains a monospace font and the equation remains editable
+
+### Requirement: Built-in Word publication layouts
+
+The built-in writer SHALL apply the selected Standard, Report or Compact layout and user overrides. A separate cover SHALL use editable text with optional local artwork from an image or the full-page picture in a DOCX cover. No template body, code, external resource or original title SHALL be imported. An invalid selected template SHALL produce a clear failure before writing the destination. Automatic contents SHALL have internal links and a Word TOC field. Optional page numbering SHALL start on the body and continue across orientation changes.
+
+#### Scenario: A technical report with a cover
+- **WHEN** the user exports a titled report with cover, contents, page numbers and large diagram rotation enabled
+- **THEN** the cover has the report title, the contents link to headings and large wide diagrams occupy landscape sections with subsequent prose in portrait
+- **AND** the original Markdown and cached preview remain unchanged
+
+#### Scenario: Authored structure and typography survive
+- **WHEN** a document contains adjacent display formulas, nested lists, callouts and tables with long text
+- **THEN** standalone display math stays centered in editable math paragraphs, lists retain numbering and alerts have distinct labels and fills
+- **AND** tables respect explicit column proportions or use content-aware sizing with adjustable margins, header treatment and row pagination
+
+#### Scenario: Unusable template
+- **WHEN** a selected DOCX has no supported cover artwork
+- **THEN** export reports a cover error and preserves the existing destination

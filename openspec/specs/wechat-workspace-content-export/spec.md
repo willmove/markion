@@ -66,3 +66,33 @@ The browser Word export SHALL write supported equations as editable native Offic
 #### Scenario: Editable equations and images coexist
 - **WHEN** the themed article contains equations inside text and tables, a fenced matrix, a supported drawing-only formula and an image
 - **THEN** the supported equations are native structures without duplicate pictures, the drawing-only expression uses an embedded image, and the surrounding article keeps its formatting and order
+
+### Requirement: Save as Word keeps quote alignment and table padding
+
+The publishing workspace SHALL left-align normally justified blockquote text and prose containing manual line breaks when saving Word documents. Header and data cells SHALL retain positive horizontal padding from the selected theme. These rules SHALL hold whether or not an editable formula appears elsewhere in the article. Ordinary uninterrupted paragraphs SHALL retain their theme alignment and display equations SHALL remain centered.
+
+#### Scenario: A report starts with multiple lines of quoted metadata
+- **WHEN** a themed report contains a quote with manual breaks followed by ordinary prose and a supported equation
+- **THEN** Word displays the quoted lines left aligned without stretching short lines and preserves their bold labels and breaks
+- **AND** the prose keeps its theme alignment and the equation is editable
+
+#### Scenario: Tables keep their insets across Word export paths
+- **WHEN** the user saves a themed article containing a table, then adds an editable formula and saves again
+- **THEN** both documents leave space between the text and the left and right borders of header and data cells
+- **AND** the native Word table retains explicit column alignment and fits the text column including its insets
+
+### Requirement: Local Word layout controls and consistent native documents
+
+Save as Word SHALL create native OOXML from the sanitized article with or without equations. Browser-local settings SHALL allow theme defaults or overrides for body font, size, spacing, indentation, cover artwork and text, navigation, page fields, wide diagrams, table headers and cell margins. The export SHALL preserve theme accents, editable lists, equations and heading styles. It SHALL omit publishing-only direction marks and render Markdown alert labels as themed notices.
+
+#### Scenario: A themed article with a technical cover
+- **WHEN** the user selects a local cover image or a DOCX with a full-page cover picture, sets the title and saves Word
+- **THEN** the artwork and editable title appear on a separate cover without importing other document parts, changing the preview or transmitting the file
+
+#### Scenario: Consistent pagination
+- **WHEN** an article with tables, alerts and diagrams is saved before and after adding an equation
+- **THEN** both documents use the same native styles, table layout and orientation rules and the later document includes editable math
+
+#### Scenario: Saved content stays isolated
+- **WHEN** a user changes settings while an export is running
+- **THEN** the export uses its original snapshot and no session references or local paths are written

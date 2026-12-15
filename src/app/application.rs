@@ -523,6 +523,7 @@ impl MarkionApp {
             pane_scrollbars: HashMap::new(),
             auto_save_preferences: preferences.auto_save,
             git_preferences: preferences.git.clone(),
+            word_cover_inputs: word_prefs::cover_inputs(&preferences.export.docx.layout, cx),
             export_preferences: preferences.export.clone(),
             image_preferences: preferences.images.clone(),
             ai_preferences: preferences.ai.clone(),

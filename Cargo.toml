@@ -135,6 +135,8 @@ two-face.workspace = true
 # would break the Linux release build; Markion's own save-dialog adapter uses
 # rfd's GTK-free XDG Portal/Wayland backend instead).
 serde.workspace = true
+zip.workspace = true
+roxmltree.workspace = true
 serde_json.workspace = true
 toml.workspace = true
 tracing.workspace = true
@@ -157,7 +159,6 @@ hmac = "0.12"
 
 [dev-dependencies]
 gpui = { version = "=0.3.0", default-features = false, features = ["test-support"] }
-zip.workspace = true
 
 [patch.crates-io]
 # Standalone GPUI 0.3.0 with Markion's desktop compatibility patches.

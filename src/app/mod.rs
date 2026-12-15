@@ -2684,6 +2684,7 @@ pub(super) struct ResolvedFontFamilies {
 /// and the family setter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum FontSlot {
+    Word,
     Editor,
     Rendered,
     Code,
@@ -2694,7 +2695,7 @@ impl FontSlot {
     pub(super) fn select(self, fonts: &ResolvedFontFamilies) -> &SharedString {
         match self {
             FontSlot::Editor => &fonts.editor,
-            FontSlot::Rendered => &fonts.rendered,
+            FontSlot::Rendered | FontSlot::Word => &fonts.rendered,
             FontSlot::Code => &fonts.code,
         }
     }
@@ -3306,6 +3307,7 @@ mod structured_editing;
 mod themed_dialog;
 mod update;
 mod window_controls;
+mod word_prefs;
 mod workspace;
 
 use workspace::OpenPathIntent;
@@ -3683,6 +3685,7 @@ struct MarkionApp {
     /// Export settings from the config file ([export] table). Not editable
     /// in the Preferences panel; kept to round-trip on save.
     export_preferences: ExportPreferences,
+    word_cover_inputs: [Entity<ai_input::AiInput>; 3],
     image_preferences: ImagePreferences,
     ai_preferences: markion_ai::AiPreferences,
     ai_ui: ai_panel::AiUi,

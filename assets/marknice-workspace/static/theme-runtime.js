@@ -393,7 +393,9 @@ function sanitizeForWechat(html) {
         offset,
         paraSpacingOffset
       ));
-      label.textContent = h.textContent || '';
+      wrapper.setAttribute('role', 'heading');
+      wrapper.setAttribute('aria-level', h.tagName[1]);
+      label.append(...h.childNodes);
       const tail = doc.createElement('span');
       tail.setAttribute('style', `display:inline-block;width:0;height:0;border-left:${opts.tailWidth}px solid ${theme.headingTailBg || '#e5e7eb'};border-top:${opts.tailHeight}px solid transparent;vertical-align:bottom;`);
       wrapper.appendChild(label);

@@ -62,6 +62,7 @@ The export toolbar also provides browser-local recovery/export actions:
   than 8 MiB or when the export would exceed 24 MiB is replaced with a visible
   non-sensitive text fallback. Authored remote HTTP(S) images remain linked to
   their original hosts, so such an export is not fully offline.
+- **Word layout** adjusts the cover, type, spacing, navigation, automatic numbering, wide diagrams and table settings for the current tab. See [Word layout](user-guide.md#word-layout) for supported template artwork and field updates.
 - **Save as Word** downloads the themed article. Both this action and
   Markion's built-in **Export → DOCX** prefer editable Office Math equations
   for inline, display and fenced math. Click an equation in Word to edit it.
@@ -166,10 +167,12 @@ Source inventory for the pinned revision:
   handles Markdown extensions, asynchronous diagram rendering and bounded
   SVG rasterization for graphical Word fallbacks.
 - `static/word-math.js` converts MathJax presentation MathML to native
-  Office Math. For articles containing editable equations,
-  `static/word-document.js` writes the checked Word snapshot as paragraphs,
-  tables, lists, links, equations and drawings in `word/document.xml`.
-  The HTML compatibility path remains for articles with no native equations.
+  Office Math. `static/word-layout.js` provides local controls, captures
+  immutable options and reads bounded cover artwork from a selected file.
+  `static/word-document.js` writes every checked article as native Word
+  paragraphs, tables, lists, links, equations and drawings. A document with
+  no formulas follows the same layout path. The sync patch preserves the
+  heading level on ribbon decorations for the Word outline and contents.
 - The generated `static/marknice-word-runtime.js` is the unique region between
   `// ===== Word export helpers =====` and `// ===== Save as Word =====`.
 - The generated `static/marknice-word-import-runtime.js` concatenates
@@ -180,7 +183,7 @@ Source inventory for the pinned revision:
   CSS region between `/* ===== Editor Section ===== */` and
   `/* ===== Footer ===== */`.
 - `static/vendor/jszip.min.js` is JSZip 3.10.1 (MIT), used by Word import
-  and native equation export.
+  and native package export, including local cover image extraction.
   Do not reuse the private zipper inside `html-docx.js`.
 - Save as PDF is curated in `static/export-runtime.js`: it prints the sanitized
   themed preview clone and must not port MarkNice web's generic article print
@@ -192,8 +195,9 @@ Source inventory for the pinned revision:
   placeholders around the imported selection/caret behavior.
 - `static/vendor/html-docx.js` starts from html-docx-js 0.3.1 (MIT). Its
   synthetic MHT `file:///C:/fake/...` locations are deterministically rewritten
-  to relative MIME locations such as `image0.png`. Word and WPS can then
-  resolve each embedded image without a filesystem or network reference.
+  to relative MIME locations such as `image0.png`. The pinned upstream
+  dependency remains available for compatibility tests. Save as Word writes
+  the package directly with JSZip.
 
 Digest generation and verification both normalize text-file line endings to LF,
 and `.gitattributes` pins `assets/marknice-workspace/**` to LF checkouts, so

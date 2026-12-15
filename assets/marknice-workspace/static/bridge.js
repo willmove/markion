@@ -315,6 +315,7 @@ function localize(language) {
   setLocalizedText('downloadHtmlLabel', locale.downloadHtml);
   setLocalizedText('savePdfLabel', locale.savePdf);
   setLocalizedText('downloadDocxLabel', locale.downloadDocx);
+  setLocalizedText('wordLayoutBtn', MarkionWordLayout.label('Layout',language));
   setLocalizedText('importWordText', locale.importWord);
   setLocalizedText('editorHeading', locale.editorTitle);
   setLocalizedText('previewHeading', locale.previewTitle);

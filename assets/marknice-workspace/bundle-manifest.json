@@ -43,7 +43,7 @@
   "files": [
     {
       "path": "index.html",
-      "sha256": "939fc448860150a8d7363b6022e715ce6b1212078b9e473c29b6de1c43cfe7be"
+      "sha256": "a861f2f744f59a76bfa5ec0f4949972565673c00f2f96e6d572d41a09344e0d7"
     },
     {
       "path": "LICENSE.html-docx-js.txt",
@@ -71,7 +71,7 @@
     },
     {
       "path": "static/bridge.js",
-      "sha256": "cbc4f3e0cc469b268af883ae4b8f9372d00a38d21185cf366be20f5af66f72cc"
+      "sha256": "596bb9c8d874bb868a49edeec0c73d5e49ee72a893b68f0e0eeec3588dd7d95b"
     },
     {
       "path": "static/compatibility-corpus.json",
@@ -79,7 +79,7 @@
     },
     {
       "path": "static/compatibility-golden.json",
-      "sha256": "0c4045714c837051b078f08165814ac04fc9ed23c921e6f062b206ab921b26d5"
+      "sha256": "faa2ec4321b388da693c964b6635498860f4c626850e965f29790a79116d3132"
     },
     {
       "path": "static/docx-compatibility-fixture.json",
@@ -87,7 +87,7 @@
     },
     {
       "path": "static/export-runtime.js",
-      "sha256": "0aaa7e7704c7b57e0a7019702302456ef4924f1d481b108e0b0e811b0b38e8c8"
+      "sha256": "d0df07eda3be7e510c07bff83a5457b2e761a93e93dfff10e9bf91fc77486857"
     },
     {
       "path": "static/marknice-format-runtime.js",
@@ -111,15 +111,15 @@
     },
     {
       "path": "static/self-test.html",
-      "sha256": "1d30372a2bf244a25bec895dad402fb682f9d0d2bc40ec067fb4127e211f1101"
+      "sha256": "372be68d5cc16dc0c2b1145a29191a158a177c84bae615e7fdbb7ba80c9f331c"
     },
     {
       "path": "static/self-test.js",
-      "sha256": "8a6d876a8b53b7cb227b9f3958f0cb6df289cbc7508290594c763a53bb39804f"
+      "sha256": "f22ec0298a818471ad4c261521ff75f398be080d3c5f56c38e3876b1989b1d18"
     },
     {
       "path": "static/theme-runtime.js",
-      "sha256": "46b698699d618ad3518d83b5d81bb425cd42f317b4e3e4c468cf65429cc56628"
+      "sha256": "38e30e8992a458ebcdec01e659721c22f01fc022ea70d2e0cee9164d08379508"
     },
     {
       "path": "static/vendor/html-docx.js",
@@ -143,7 +143,11 @@
     },
     {
       "path": "static/word-document.js",
-      "sha256": "f3207bd341c8a0054ef250cdbeebcfe543893feed1be2fd0dcfc6d45ccaa8a8c"
+      "sha256": "d52e46270e81f95ecaff39da3b3467e3f57638007294fd329f8c4820e6ecdf8b"
+    },
+    {
+      "path": "static/word-layout.js",
+      "sha256": "cacc013876a15fd4e413e3fab875680d153396e084ca4b40a901a567a819c08f"
     },
     {
       "path": "static/word-math.js",
@@ -151,7 +155,7 @@
     },
     {
       "path": "static/workspace.css",
-      "sha256": "4e79d65ff7d973d6fa4a90e143aa04ffb9be98643b047d9ae51cbf2f6283c1b1"
+      "sha256": "787773313ca8ee3e61ba9241a654363a14e43e50d74c74b1d5a97f75b5027a4f"
     }
   ]
 }

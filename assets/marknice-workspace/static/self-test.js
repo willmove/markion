@@ -292,19 +292,9 @@ async function runExportChecks(docxFixture) {
   const gif = await unzipEntry(archive,'word/media/image2.gif');
   assert(gif.length === fixtureGif.length && gif.every((byte,index) => byte === fixtureGif[index]), 'DOCX lost managed image data');
   docxFixture.expected_package_text.forEach(text => assert(documentXml.includes(text), `DOCX package fixture lost ${text}`));
-  const compatibility = await MarkionWorkspaceExports.createDocxBlob(snapshot,prepared);
-  const mht = new TextDecoder().decode(await unzipEntry(new Uint8Array(await compatibility.arrayBuffer()),'word/afchunk.mht'));
-  assert(mht.includes('Content-Location: image0.gif') && mht.includes('R0lGODlhAQABAAAAACw='), 'compatibility route lost image MIME references');
-  const converterDescriptor = Object.getOwnPropertyDescriptor(window, 'htmlDocx');
-  try {
-    Object.defineProperty(window, 'htmlDocx', { configurable: true, value: undefined });
-    await MarkionWorkspaceExports.createDocxBlob(snapshot, prepared).then(() => { throw new Error('missing DOCX converter was accepted'); }, () => {});
-    Object.defineProperty(window, 'htmlDocx', { configurable: true, value: { asBlob: () => new Blob(['bad']) } });
-    await MarkionWorkspaceExports.createDocxBlob(snapshot, prepared).then(() => { throw new Error('malformed DOCX converter output was accepted'); }, () => {});
-  } finally {
-    if (converterDescriptor) Object.defineProperty(window, 'htmlDocx', converterDescriptor);
-    else delete window.htmlDocx;
-  }
+  const rebuilt = await MarkionWorkspaceExports.createDocxBlob(snapshot,prepared);
+  const rebuiltXml = new TextDecoder().decode(await unzipEntry(new Uint8Array(await rebuilt.arrayBuffer()),'word/document.xml'));
+  assert(rebuiltXml.includes('<m:oMath>') && !rebuiltXml.includes('altChunk'), 'non-Word snapshot was not prepared for native export');
   markdownEl.value = stateBefore.markdown;
   themeSelect.value = stateBefore.theme;
   fontSizeOffset = stateBefore.fontSizeOffset;
@@ -318,6 +308,84 @@ function setPreviewMode(phone) {
   document.getElementById('previewContainer')?.classList.toggle('phone-mode', phone);
   document.querySelectorAll('.mode-btn').forEach(button => button.classList.remove('active'));
   document.getElementById(phone ? 'phoneModeBtn' : 'desktopModeBtn')?.classList.add('active');
+}
+
+async function runWordLayoutChecks() {
+  const previous = markdownEl.value, theme = themeSelect.value;
+  try {
+    themeSelect.value = 'simple';
+    markdownEl.value = [
+      '> **Report** with a long introductory line  \n> **Date** Q4',
+      '> Short quote',
+      'Ordinary prose',
+      'First line  \nSecond line',
+      '| Item | Value |\n| :---: | ---: |\n| Total | 42 |'
+    ].join('\n\n');
+    const { buildExportSnapshot, prepareWordArticle, createDocxBlob } = MarkionWorkspaceExports;
+    const plain = await prepareWordArticle(await buildExportSnapshot());
+    const html = new DOMParser().parseFromString(await prepareHtmlForWordExport(plain.articleHtml), 'text/html');
+    assert(plain.nativeWord?.equations.size === 0 && [...html.querySelectorAll('blockquote p')].every(p => p.style.textAlign === 'left'),
+      'HTML Word quotes lost left alignment');
+    assert(html.querySelector('td').style.paddingLeft === '8px', 'HTML Word table padding changed');
+
+    const plainFile = await createDocxBlob(plain.nativeWord.snapshot, plain);
+    const plainZip = await JSZip.loadAsync(await plainFile.arrayBuffer());
+    const plainXml = await plainZip.file('word/document.xml').async('string');
+    assert(!plainXml.includes('altChunk') && plainXml.includes('<w:tblHeader/>') && plainXml.includes('<w:cantSplit/>'),
+      'a document without equations lost native table properties');
+    markdownEl.value += '\n\n$$x^2$$';
+    const snapshot = await buildExportSnapshot();
+    const blob = await createDocxBlob(snapshot, await prepareWordArticle(snapshot));
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    const doc = new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'), 'application/xml');
+    const paragraphs = [...doc.getElementsByTagName('w:p')];
+    const find = text => paragraphs.find(p => p.textContent.includes(text));
+    const alignment = p => p.getElementsByTagName('w:jc')[0].getAttribute('w:val');
+    const quote = find('Report');
+    assert(alignment(quote) === 'left' && quote.textContent.includes('Date') && quote.getElementsByTagName('w:br').length === 1 &&
+      quote.getElementsByTagName('w:b').length === 2, 'native Word quote lost alignment, breaks or emphasis');
+    assert(alignment(find('Short quote')) === 'left' && alignment(find('First line')) === 'left' &&
+      alignment(find('Ordinary prose')) === 'both', 'native Word paragraph alignment changed');
+    assert(alignment(paragraphs.find(p => p.getElementsByTagName('m:oMathPara').length)) === 'center', 'display equation shifted');
+    const width = doc.getElementsByTagName('w:tblW')[0];
+    assert(width.getAttribute('w:type') === 'dxa' && width.getAttribute('w:w') === '9072', 'table exceeds text column');
+    const margins = doc.getElementsByTagName('w:tblCellMar')[0];
+    for (const side of ['left', 'right']) {
+      assert(margins.getElementsByTagName('w:' + side)[0].getAttribute('w:w') === '120', 'expected 6pt cell margin');
+    }
+    assert(alignment(find('Item')) === 'center' && alignment(find('42')) === 'right', 'table column alignment lost');
+
+    // Decorative wrappers must never replace document semantics or double
+    // the ordered-list prefix. Exercise both plain and decorated themes.
+    markdownEl.value = '# Title\n\n## Chapter\n\n> [!WARNING]\n> Stop\n\n1. **First**\n2. Second\n\n$$x^2$$\n\n' +
+      '<!-- markion-cols:30,70 -->\n|A|B|\n|---|---|\n|a|b|';
+    for (const option of themeSelect.options) {
+      themeSelect.value = option.value;
+      const current = await buildExportSnapshot();
+      const request = {...current,wordLayout:{...current.wordLayout,Cover:true,Contents:true,
+        RunningTitle:true,PageNumbers:true,PadX:8,FontSize:12,Line:150,Captions:true,Equations:true}};
+      const file = await createDocxBlob(request,await prepareWordArticle(request));
+      const packageZip = await JSZip.loadAsync(await file.arrayBuffer());
+      const xml = await packageZip.file('word/document.xml').async('string');
+      const tree = new DOMParser().parseFromString(xml,'application/xml');
+      const count = name => tree.getElementsByTagName(name).length;
+      assert(!tree.querySelector('parsererror') && count('w:bookmarkStart')===1 && count('w:numPr')===2 &&
+        count('m:oMath')===1 && count('w:sectPr')===3 && count('w:pgNumType')===1 &&
+        packageZip.file('word/footer.xml') && packageZip.file('word/header.xml') && packageZip.file('word/styles.xml') &&
+        xml.includes(' TOC ') && xml.includes(' SEQ Equation ') && xml.includes(' SEQ Table ') &&
+        xml.includes('<w:gridCol w:w="2722"/>') && xml.includes('<w:left w:w="160"') &&
+        !xml.includes('[!WARNING]') && !xml.includes('\u200e') && !xml.includes('1、'),
+        'Word layout or native structure lost on '+option.value);
+    }
+    await MarkionWordLayout.artwork({Cover:true,Template:new File(['bad'],'bad.docx')}).then(
+      () => { throw new Error('invalid Word cover accepted'); },
+      error => assert(error.message === MarkionWordLayout.label('Error'),'cover error did not identify the problem')
+    );
+  } finally {
+    markdownEl.value = previous;
+    themeSelect.value = theme;
+    render();
+  }
 }
 
 async function runDiagramAndMathChecks() {
@@ -646,6 +714,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   try {
     await runExportChecks(docxFixture);
+    await runWordLayoutChecks();
   } catch (error) {
     results.push({ export: 'browser artifacts', pass: false, error: String(error?.message || error) });
   }

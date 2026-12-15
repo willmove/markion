@@ -1025,15 +1025,139 @@ impl DocxImagePolicy {
     }
 }
 
-/// User-facing DOCX export options, persisted as the last-used choices.
-/// `toc` applies only to the pandoc engine path; page size and image policy
-/// are honored by both backends.
+/// Applying a preset initializes the controls. Overrides remain independent
+/// of the editor font, PDF settings and external Pandoc reference document.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WordPreset {
+    Report,
+    Compact,
+    #[default]
+    #[serde(other)]
+    Standard,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct WordLayout {
+    pub preset: WordPreset,
+    pub font: Option<String>,
+    pub font_half_points: u16,
+    pub line_percent: u16,
+    pub paragraph_before_pt: u16,
+    pub paragraph_after_pt: u16,
+    pub indent: bool,
+    pub cover: bool,
+    pub cover_template: Option<String>,
+    pub cover_title: String,
+    pub cover_subtitle: String,
+    pub cover_details: String,
+    pub cover_quote: bool,
+    pub toc_depth: u16,
+    pub page_numbers: bool,
+    pub running_title: bool,
+    pub chapter_breaks: bool,
+    pub landscape: bool,
+    pub captions: bool,
+    pub equation_numbers: bool,
+    pub header_fill: bool,
+    pub repeat_header: bool,
+    pub banded: bool,
+    pub cell_x_pt: u16,
+    pub cell_y_pt: u16,
+}
+
+impl Default for WordLayout {
+    fn default() -> Self {
+        Self {
+            preset: WordPreset::Standard,
+            font: None,
+            font_half_points: 21,
+            line_percent: 125,
+            paragraph_before_pt: 0,
+            paragraph_after_pt: 6,
+            indent: false,
+            cover: false,
+            cover_template: None,
+            cover_title: String::new(),
+            cover_subtitle: String::new(),
+            cover_details: String::new(),
+            cover_quote: false,
+            toc_depth: 2,
+            page_numbers: false,
+            running_title: false,
+            chapter_breaks: false,
+            landscape: true,
+            captions: false,
+            equation_numbers: false,
+            header_fill: true,
+            repeat_header: true,
+            banded: true,
+            cell_x_pt: 6,
+            cell_y_pt: 3,
+        }
+    }
+}
+
+impl WordLayout {
+    pub fn normalized(mut self) -> Self {
+        self.font_half_points = self.font_half_points.clamp(16, 40);
+        self.line_percent = self.line_percent.clamp(100, 220);
+        self.paragraph_before_pt = self.paragraph_before_pt.min(36);
+        self.paragraph_after_pt = self.paragraph_after_pt.min(36);
+        self.cell_x_pt = self.cell_x_pt.clamp(1, 18);
+        self.cell_y_pt = self.cell_y_pt.min(12);
+        self.toc_depth = self.toc_depth.clamp(1, 3);
+        self.font = self
+            .font
+            .filter(|s| !s.trim().is_empty() && s.len() <= 256 && !s.contains(char::is_control));
+        self
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DocxExportOptions {
     pub page_size: DocxPageSize,
-    /// Table of contents (pandoc engine only; the built-in writer ignores it).
     pub toc: bool,
     pub image_policy: DocxImagePolicy,
+    pub layout: WordLayout,
+}
+
+impl DocxExportOptions {
+    pub fn apply_preset(&mut self, preset: WordPreset) {
+        let old = std::mem::take(&mut self.layout);
+        let mut layout = WordLayout {
+            preset,
+            cover_template: old.cover_template,
+            cover_title: old.cover_title,
+            cover_subtitle: old.cover_subtitle,
+            cover_details: old.cover_details,
+            ..WordLayout::default()
+        };
+        self.toc = preset == WordPreset::Report;
+        match preset {
+            WordPreset::Standard => {}
+            WordPreset::Report => {
+                layout.font_half_points = 24;
+                layout.line_percent = 150;
+                layout.indent = true;
+                layout.cover = true;
+                layout.cover_quote = true;
+                layout.page_numbers = true;
+                layout.running_title = true;
+                layout.cell_y_pt = 4;
+            }
+            WordPreset::Compact => {
+                layout.font_half_points = 20;
+                layout.line_percent = 105;
+                layout.paragraph_after_pt = 3;
+                layout.landscape = false;
+                layout.cell_x_pt = 4;
+                layout.cell_y_pt = 2;
+            }
+        }
+        self.layout = layout;
+    }
 }
 
 /// Which implementation produced an export artifact — the absorbed Typune

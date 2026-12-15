@@ -175,7 +175,24 @@ Markion exports to:
 - PDF
 - PNG and JPEG document snapshots
 
-PDF and DOCX default to the built-in exporters and need no external converter. Select `backend = "pandoc"` in export preferences to use the absorbed Typune/pandoc engine; if it is unavailable or fails, the built-in exporter takes over and the status bar identifies the backend. The built-in PDF engine provides pagination, embedded fonts with CJK fallback, headings, code, tables, images, and rendered math. PNG/JPEG snapshots use that layout engine. Export fidelity varies by format; diagram fences retain code presentation outside the supported rendered-HTML path.
+PDF and DOCX default to the built-in exporters and need no external converter. Select `backend = "pandoc"` in export preferences to use the absorbed Typune/pandoc engine; if it is unavailable or fails, the built-in exporter takes over and the status bar identifies the backend. The built-in PDF engine provides pagination, embedded fonts with CJK fallback, headings, code, tables, images, and rendered math. PNG/JPEG snapshots use that layout engine. Supported Mermaid diagrams render as pictures in Word. Unsupported diagrams retain their source.
+
+## Word layout
+
+Under **Preferences → Export**, select the built-in backend and choose a layout. The preset sets the initial values. Adjust individual controls afterwards. **Export → DOCX** uses the saved values and opens the save prompt.
+
+| Preset | Body and spacing | Defaults |
+| --- | --- | --- |
+| Standard | 10.5 pt, 125%, 6 pt after | No cover, 6 × 3 pt cell padding, wide diagrams can rotate |
+| Report | 12 pt, 150%, 6 pt after | Two-character first-line indent, cover, two-level contents, running title, page numbers, 6 × 4 pt cell padding |
+| Compact | 10 pt, 105%, 3 pt after | Portrait pages, 4 × 2 pt cell padding |
+
+Windows defaults to Microsoft YaHei. Adjust the font, size, line spacing and paragraph gaps separately from editor preferences. In MarkNice, open **Word layout** beside **Save as Word**. Blank overrides use the theme's print defaults. The browser keeps choices in that tab. A local cover file stays on your device.
+
+- **Cover** uses editable title, subtitle and details. Leave the title empty to use the document title. With a plain cover, you can move a short opening quote to that page. With artwork, the quote stays in the body. Choose a portrait PNG or JPEG or a DOCX with an embedded full-page portrait picture on its first page. Leave the upper left clear for text. The picture fills the paper, so match the aspect ratio. Artwork limits are 16 MiB and 40 megapixels. DOCX input is limited to 32 MiB. The writer ignores the template's text boxes, body, headers, macros and external links. A template with no supported picture fails before saving.
+- **Navigation** controls contents depth (1–3), chapter breaks, title in the header and page numbers starting at 1 in the body. If the contents or numbers need refreshing, select all in Word and update fields with **F9**. Captions and display equation numbers are optional fields.
+- **Tables** have adjustable horizontal and vertical padding, header shading, repeating header rows and alternating shading. The writer uses authored column proportions or estimates them from the contents of Markdown tables. Very tall rows can still split in Word.
+- **Math and diagrams** use editable Office Math when supported, with high-resolution images for graphical expressions. Native list numbering remains editable. Large wide Mermaid diagrams may occupy a landscape section. Later text returns to portrait.
 
 ## Word import
 
@@ -438,7 +455,24 @@ Markion 可导出为：
 - PDF
 - PNG 和 JPEG 文档快照
 
-PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出偏好中选择 `backend = "pandoc"` 后会调用源自 Typune 的 Pandoc 引擎；不可用或转换失败时回退到内置导出器，状态栏会注明实际后端。内置 PDF 支持分页、嵌入字体与中文回退、标题、代码、表格、图片和公式；PNG/JPEG 快照复用该排版引擎。不同格式保真度不同，图表围栏在已支持的渲染 HTML 路径之外仍保留代码呈现。
+PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出偏好中选择 `backend = "pandoc"` 后会调用源自 Typune 的 Pandoc 引擎；不可用或转换失败时回退到内置导出器，状态栏会注明实际后端。内置 PDF 支持分页、嵌入字体与中文回退、标题、代码、表格、图片和公式；PNG/JPEG 快照复用该排版引擎。Word 导出会把支持的 Mermaid 图表渲染成图片，无法渲染时保留源码。
+
+## Word 排版
+
+在 **偏好设置 → 导出** 选择内置后端，先选排版预设，再按需微调。重新选择预设会重置排版参数，保留已选封面文件及填写的封面文字。**导出 → DOCX** 会使用保存的设置，直接打开另存对话框。
+
+| 预设 | 正文与段距 | 默认选项 |
+| --- | --- | --- |
+| 标准文档 | 10.5 磅、125% 行距、段后 6 磅 | 无封面，单元格左右 6 磅、上下 3 磅，大型宽图可横排 |
+| 专业报告 | 12 磅、150% 行距、段后 6 磅 | 首行缩进两字符、独立封面、两级目录、页眉标题和页码，单元格左右 6 磅、上下 4 磅 |
+| 紧凑文档 | 10 磅、105% 行距、段后 3 磅 | 默认全篇纵向，单元格左右 4 磅、上下 2 磅 |
+
+Windows 下内置导出默认使用微软雅黑。可独立调整字体、字号、行距、段前段后和首行缩进。浏览器里打开 **发布与导出（MarkNice）→ Word 排版**，设置后点 **完成**，再点 **存为 Word**。留空的参数沿用主题的打印默认值。设置仅留在当前标签页，封面文件只在本机读取。
+
+- **封面** 的标题、副标题和署名、版本或日期均可在 Word 中编辑。主标题留空时自动取文档标题。无背景时可将开篇短引用移到封面，使用背景图时引用保留在正文。可选纵向 PNG、JPEG 或首页含整页嵌入式图片的 DOCX。背景会铺满纸张，请尽量匹配纸张比例，并在左上方给文字留白。图片上限 16 MiB、4000 万像素，DOCX 上限 32 MiB。仅提取底图，模板原有文本框、正文、页眉、宏和外链均不导入。无可用图片时会在写入前提示。
+- **页面与导航** 可选 1 至 3 级目录、章节另起一页、页眉标题及从正文第 1 页开始的页码。图表题注和独立公式编号可选。如果目录页码或编号尚未刷新，在 Word 中按 **Ctrl+A**，再按 **F9** 更新域。
+- **表格** 可调整单元格左右及上下边距、突出表头、跨页重复表头和隔行底色。Markdown 表格优先使用指定列宽，未指定时按内容分配。Word 仍可能拆分高于一页的行。
+- **公式、列表和图表** 保留原生可编辑公式及列表编号。无法用原生公式表示的图形表达式可回退到高清图片。大型宽幅 Mermaid 图可单独横向分页，后文恢复纵向。
 
 ## Word 导入
 

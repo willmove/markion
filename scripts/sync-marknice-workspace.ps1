@@ -79,6 +79,14 @@ $runtime = [regex]::Replace(
 if ($runtime -notlike '*MarkionMath.renderInto*' -or $runtime -like '*katex.renderToString*') {
     throw "MarkNice math rendering patch failed: renderMath source shape changed"
 }
+# Preserve heading semantics and inline math when a theme draws a ribbon.
+$runtime = $runtime.Replace(
+    "label.textContent = h.textContent || '';",
+    "wrapper.setAttribute('role', 'heading');`n      wrapper.setAttribute('aria-level', h.tagName[1]);`n      label.append(...h.childNodes);"
+)
+if (!$runtime.Contains("wrapper.setAttribute('aria-level', h.tagName[1])")) {
+    throw "MarkNice ribbon heading source shape changed"
+}
 Set-Content -LiteralPath (Join-Path $staticRoot "theme-runtime.js") -Value $runtime -Encoding utf8NoBOM
 $formatRuntime = "/* Generated from MarkNice $expectedCommit by scripts/sync-marknice-workspace.ps1. */`n" +
     (Get-UniqueSourceRegion -Text $sourceText -StartMarker "const markdownFormatToolbar = document.querySelector('.markdown-format-toolbar');" -EndMarker "function localImageRecordsForCurrentPreview() {")

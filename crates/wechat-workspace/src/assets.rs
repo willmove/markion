@@ -16,6 +16,7 @@ const REQUIRED_EXPORT_FILES: &[&str] = &[
     "static/export-runtime.js",
     "static/render-runtime.js",
     "static/word-math.js",
+    "static/word-layout.js",
     "static/word-document.js",
     "static/math-runtime.js",
     "static/vendor/mermaid.min.js",

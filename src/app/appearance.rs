@@ -663,6 +663,7 @@ impl MarkionApp {
         t(
             self.language,
             match slot {
+                FontSlot::Word => return markion::i18n::WordLabel::Font.text(self.language),
                 FontSlot::Editor => Msg::PrefPanelEditorFontFamily,
                 FontSlot::Rendered => Msg::PrefPanelRenderedFontFamily,
                 FontSlot::Code => Msg::PrefPanelCodeFontFamily,
@@ -680,6 +681,12 @@ impl MarkionApp {
     ) {
         let family = markion::normalize_font_family(family.as_deref());
         let current = match slot {
+            FontSlot::Word => {
+                self.export_preferences.docx.layout.font = family;
+                self.persist_preferences();
+                cx.notify();
+                return;
+            }
             FontSlot::Editor => &mut self.editor_font_family,
             FontSlot::Rendered => &mut self.rendered_font_family,
             FontSlot::Code => &mut self.code_font_family,
