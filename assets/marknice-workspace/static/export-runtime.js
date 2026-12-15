@@ -61,35 +61,114 @@
     return `${base.slice(0, 80).replace(/[. ]+$/g, '') || 'MarkNice export'}.${suffix}`;
   }
 
-  async function buildExportSnapshot() {
-    window.clearTimeout(window.__markionRenderTimer);
-    render();
-    const markdown = markdownEl.value;
+  // A rule at the top of an article is also valid Markdown. Only consume a
+  // closed block whose first significant line introduces a YAML mapping.
+  function wordBody(source) {
+    const header = /^\uFEFF?---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(source);
+    if (!header) return source;
+    const first = header[1].split('\n').find(line => !/^\s*(?:#|$)/.test(line));
+    return /^\s*(?:[\p{L}\p{N}_-]+|"[^"]+"|'[^']+')\s*:(?:\s|$)/u.test(first || '')
+      ? source.slice(header[0].length) : source;
+  }
+
+  function wordArticle(markdown) {
+    // Use Marked's block/inline passes so fences, code spans and escaped
+    // brackets remain literal. Keep extensions local to this single export.
+    const notes = new Map();
+    const marker = 'data-mn-note-' + crypto.randomUUID();
+    function definition(src) {
+      const m = /^ {0,3}\[\^([^\]\n]+)\]:[ \t]*([^\n]*(?:\n(?: {4}|\t)[^\n]*)*)(?:\n|$)/.exec(src);
+      if (!m || !m[2].trim() || notes.has(m[1])) return;
+      const note = {text:m[2].replace(/\n(?: {4}|\t)/g,'\n').trim(), used:false};
+      notes.set(m[1],note);
+      return {type:'wordDefinition',raw:m[0],note};
+    }
+    function reference(src) {
+      const m = /^\[\^([^\]\n]+)\](?!\()/.exec(src);
+      const note = m && notes.get(m[1]);
+      if (!note || this.lexer.state.inRawBlock) return;
+      note.used = true;
+      return {type:'wordReference',raw:m[0],note};
+    }
+    const bodies = [];
+    const ext = marked.defaults.extensions;
+    const html = marked.parse(markdown,{extensions:{
+      ...ext, block:[definition,...ext.block], inline:[reference,...ext.inline],
+      startBlock:[...ext.startBlock, src => {
+        const next = src.search(/\n {0,3}\[\^[^\]\n]+\]:/);
+        return next < 0 ? undefined : next + 1;
+      }],
+      renderers:{
+        ...ext.renderers,
+        wordDefinition: token => token.note.used ? '' : '<p>'+escapeHtml(token.raw)+'</p>',
+        wordReference({note}) {
+          if (!note.id) note.id = bodies.push(note.text);
+          return '<sup '+marker+'="'+note.id+'"></sup>';
+        }
+      }
+    }});
+    // Marked shares its renderer. Finish the article before parsing note text.
+    // Keep link targets and local resources out of the footnotes part.
+    const text = bodies.map(source => {
+      const template = document.createElement('template');
+      template.innerHTML = marked.parseInline(source);
+      template.content.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+      template.content.querySelectorAll('img').forEach(img => img.replaceWith(img.alt || '🖼'));
+      return template.content.textContent || '…';
+    });
+    return {html:sanitizeForWechat(html),marker,bodies:Object.freeze(text)};
+  }
+
+  async function buildExportSnapshot({word = false} = {}) {
+    const source = markdownEl.value;
+    const markdown = word ? wordBody(source) : source;
+    let holder, notes;
+    if (word && (markdown !== source || markdown.includes('[^'))) {
+      // Measure the Word-only article with the current theme without ever
+      // replacing the live preview or changing the Markdown input.
+      const {html,marker,bodies} = wordArticle(markdown);
+      notes = Object.freeze({marker,bodies});
+      holder = previewEl.cloneNode(false);
+      holder.removeAttribute('id');
+      holder.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:'+previewEl.clientWidth+'px';
+      holder.innerHTML = html;
+      renderMath(holder);
+      for (const hook of __mnHooks.afterRender) hook(holder);
+      previewEl.after(holder);
+    } else {
+      window.clearTimeout(window.__markionRenderTimer);
+      render();
+    }
     // Retain this particular render even if the user edits again while
     // Mermaid is working. Read text, theme and font metrics before awaiting.
-    const article = previewEl.firstElementChild || document.createElement('section');
-    const snapshot = {
-      markdown,
-      title: exportTitle(markdown),
-      wordLayout: MarkionWordLayout.snapshot(),
-      theme: themeSelect.value,
-      fontSizeOffset,
-      paraSpacingOffset,
-      language: document.documentElement.lang || 'en',
-      formulas: [...article.querySelectorAll('.math-inline, .math-block')].map(el => {
-        const svg = el.querySelector(':scope > svg');
-        if (!svg) return null;
-        const { width, height } = svg.getBoundingClientRect();
-        const { color, verticalAlign } = getComputedStyle(svg);
-        const fontSize = parseFloat(getComputedStyle(el).fontSize);
-        return { width, height, color, fontSize, baseline: parseFloat(verticalAlign) || 0 };
-      }),
-      protectedResources: Object.freeze([...protectedImages.values()]
-        .slice(0, MAX_MANAGED_EXPORT_RESOURCES)
-        .map(resource => Object.freeze({ id: resource.id, blob: resource.blob || null }))),
-    };
-    await MarkionRendering.ready(article);
-    return Object.freeze({ ...snapshot, articleHtml: article.outerHTML });
+    const article = (holder || previewEl).firstElementChild || document.createElement('section');
+    try {
+      const snapshot = {
+        markdown,
+        notes,
+        title: exportTitle(markdown),
+        wordLayout: MarkionWordLayout.snapshot(),
+        theme: themeSelect.value,
+        fontSizeOffset,
+        paraSpacingOffset,
+        language: document.documentElement.lang || 'en',
+        formulas: [...article.querySelectorAll('.math-inline, .math-block')].map(el => {
+          const svg = el.querySelector(':scope > svg');
+          if (!svg) return null;
+          const { width, height } = svg.getBoundingClientRect();
+          const { color, verticalAlign } = getComputedStyle(svg);
+          const fontSize = parseFloat(getComputedStyle(el).fontSize);
+          return { width, height, color, fontSize, baseline: parseFloat(verticalAlign) || 0 };
+        }),
+        protectedResources: Object.freeze([...protectedImages.values()]
+          .slice(0, MAX_MANAGED_EXPORT_RESOURCES)
+          .map(resource => Object.freeze({ id: resource.id, blob: resource.blob || null }))),
+      };
+      await MarkionRendering.ready(article);
+      return Object.freeze({ ...snapshot, articleHtml: article.outerHTML });
+    } finally {
+      holder?.remove();
+    }
   }
 
   function isLoopbackHost(hostname) {
@@ -135,6 +214,14 @@
       if (!node.closest('.math-block, .math-inline')) node.remove();
     });
     if (word) normalizeWordTheme(root, snapshot.theme);
+    const footnotes = new Map();
+    if (word && snapshot.notes) {
+      const {marker,bodies} = snapshot.notes;
+      for (const ref of root.querySelectorAll('sup['+marker+']')) {
+        const text = bodies[Number(ref.getAttribute(marker))-1];
+        if (text) footnotes.set(ref,text);
+      }
+    }
     const diagrams = word ? new Set(root.querySelectorAll('img[data-mn-diagram]')) : null;
     const equations = word ? await prepareWordGraphics(root, snapshot.formulas, snapshot.wordLayout) : null;
     let fallbackCount = 0;
@@ -214,7 +301,7 @@
     const html = root.outerHTML;
     // Retain the sanitized nodes by identity. No authored attribute, placeholder
     // string or raw HTML can inject XML or refer to another formula.
-    const nativeWord = word ? {root, equations, diagrams, snapshot} : null;
+    const nativeWord = word ? {root, equations, diagrams, footnotes, snapshot} : null;
     return Object.freeze({ articleHtml: html, fallbackCount, remoteImageCount, nativeWord });
   }
 
@@ -446,7 +533,7 @@ body{font-family:'PingFang SC','Microsoft YaHei',SimHei,sans-serif;font-size:14p
     if (button?.disabled) return false;
     setBusy(button, true);
     try {
-      const snapshot = await buildExportSnapshot();
+      const snapshot = await buildExportSnapshot({word:true});
       if (!hasRenderableContent(snapshot)) {
         updateStatus(exportedMessage('empty', 'Enter content before exporting.'));
         return false;

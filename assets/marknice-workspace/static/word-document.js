@@ -183,7 +183,7 @@
         (i===entries.length-1?'<w:r><w:fldChar w:fldCharType="end"/></w:r>':''))).join('');
   }
 
-  async function write({root, equations, diagrams, snapshot}, mimeType) {
+  async function write({root, equations, diagrams, footnotes, snapshot}, mimeType) {
     const layout = snapshot.wordLayout || MarkionWordLayout.snapshot();
     const chinese = /[\u4e00-\u9fff]/.test(snapshot.markdown || '');
     const language = chinese && !/^zh|^ja/.test(snapshot.language) ? 'zh-hans' : snapshot.language;
@@ -191,7 +191,7 @@
     const headings = [], wide = new Set();
     const first = root.firstElementChild;
     const consume = layout.Cover && first?.tagName === 'H1' && !first.querySelector('img,a') &&
-      ![...equations.keys()].some(el=>first.contains(el));
+      ![...equations.keys(), ...footnotes.keys()].some(el=>first.contains(el));
     const shift = consume && root.querySelectorAll('h1').length === 1 ? 1 : 0;
     const title = (layout.Cover && layout.Title) || (consume && first.textContent.trim()) || snapshot.title || 'MarkNice';
     const art = await MarkionWordLayout.artwork(layout);
@@ -203,6 +203,8 @@
     const zip = new JSZip();
     const rels = [], lists = [], formats = new Set();
     const drawings = new Map();
+    const noteBodies = [];
+    const superscript = '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr>';
     function relationship(type, target, external) {
       const id = `rId${rels.length + 1}`;
       rels.push(rel(id, type, target, external));
@@ -403,6 +405,12 @@
             landscape = wide.has(child);
           }
         }
+        if (footnotes.has(child)) {
+          // Each occurrence needs its own Word ID, even for a repeated label.
+          const id = noteBodies.push(footnotes.get(child));
+          inline += wrap('r', superscript + '<w:footnoteReference w:id="'+id+'"/>');
+          return;
+        }
         const eq = equations.get(child);
         if (eq) {
           if (eq.display) {
@@ -478,6 +486,17 @@
     zip.file('word/settings.xml', header+
       `<w:settings xmlns:w="${word}" xmlns:m="${math}">${layout.Contents?'<w:updateFields w:val="true"/>':''}<m:mathPr><m:mathFont m:val="Cambria Math"/><m:defJc m:val="centerGroup"/></m:mathPr></w:settings>`);
     relationship('settings','settings.xml');
+    if (noteBodies.length) {
+      const separator = (id,kind) => '<w:footnote w:type="'+kind+'" w:id="'+id+'">' +
+        wrap('p',wrap('r','<w:'+kind+'/>')) + '</w:footnote>';
+      const notes = noteBodies.map((text,i) => '<w:footnote w:id="'+(i+1)+'">' +
+        wrap('p',wrap('r',superscript+'<w:footnoteRef/>')+run(' '+text,{...baseStyle,size:13})) +
+        '</w:footnote>').join('');
+      zip.file('word/footnotes.xml',header+'<w:footnotes xmlns:w="'+word+'">' +
+        separator(-1,'separator') + separator(0,'continuationSeparator') + notes + '</w:footnotes>');
+      types += part('footnotes','footnotes');
+      relationship('footnotes','footnotes.xml');
+    }
     if (lists.length) {
       const definitions = lists.map(list => list.abstract).join('') + lists.map(list => list.instance).join('');
       zip.file('word/numbering.xml', header + `<w:numbering xmlns:w="${word}">${definitions}</w:numbering>`);

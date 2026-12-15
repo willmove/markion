@@ -1,5 +1,15 @@
 use super::*;
 
+pub(super) fn external_conflict_buttons(language: Language) -> [PromptButton; 4] {
+    [
+        PromptButton::ok(p0_t(language, P0Msg::Reload)),
+        // Windows maps every Ok to IDOK. Other buttons get unique native IDs.
+        PromptButton::new(p0_t(language, P0Msg::Overwrite)),
+        PromptButton::new(p0_t(language, P0Msg::SaveCopy)),
+        PromptButton::cancel(t(language, Msg::DialogButtonCancel)),
+    ]
+}
+
 impl MarkionApp {
     pub(super) fn new_document(
         &mut self,
@@ -847,73 +857,70 @@ impl MarkionApp {
             PromptLevel::Warning,
             p0_t(self.language, P0Msg::ExternalDialogTitle),
             Some(&p0_tf(self.language, P0Msg::ExternalDialogDetail, &[&path])),
-            &[
-                PromptButton::ok(p0_t(self.language, P0Msg::Reload)),
-                PromptButton::ok(p0_t(self.language, P0Msg::Overwrite)),
-                PromptButton::ok(p0_t(self.language, P0Msg::SaveCopy)),
-                PromptButton::cancel(self.tr(Msg::DialogButtonCancel)),
-            ],
+            &external_conflict_buttons(self.language),
             cx,
         );
         let window_handle = window.window_handle();
         self.status = p0_t(self.language, P0Msg::WaitingExternalDecision).into();
         cx.notify();
 
-        cx.spawn(async move |this, cx| match answer.await {
-            Ok(0) => {
-                let _ = this.update(cx, |app, cx| app.reload_active_external(cx));
-            }
-            Ok(1) => {
+        let target = TabContextTarget::capture(self.active_tab, self.active_tab());
+        let version = self.active_tab().document.version();
+        cx.spawn(async move |this, cx| {
+            let choice = answer.await;
+            let _ = window_handle.update(cx, |_, window, cx| {
                 let _ = this.update(cx, |app, cx| {
-                    let path = app.active_tab().document.path().map(Path::to_path_buf);
-                    let _admission = match path
-                        .as_ref()
-                        .map(|path| app.git_operations.try_write(path))
-                        .transpose()
-                    {
-                        Ok(admission) => admission,
-                        Err(markion_git_sync::AdmissionError::ConflictOwned) => {
-                            app.status = app.git_label(GitMsg::ConflictNeedsAttention).into();
-                            cx.notify();
-                            return;
-                        }
-                        Err(_) => {
-                            app.status = t(app.language, Msg::StatusGitWorkspaceUpdating).into();
-                            cx.notify();
-                            return;
-                        }
-                    };
-                    match app
-                        .active_tab_mut()
-                        .save_explicitly(MarkdownDocument::force_save)
-                    {
-                        Ok(()) => {
-                            app.active_tab_mut().external_conflict = None;
-                            app.discard_current_recovery_file();
-                            app.status = p0_t(app.language, P0Msg::ExternalOverwritten).into();
-                        }
-                        Err(err) => {
-                            app.status = app.trf(Msg::StatusSaveFailed, &[&err.to_string()]);
+                    // A delayed answer must never discard a different tab or newer edits.
+                    let tab = app.active_tab();
+                    if target.matches(tab) && tab.document.version() == version {
+                        match choice {
+                            Ok(0) => return app.reload_active_external(cx),
+                            Ok(1) => return app.overwrite_active_external(cx),
+                            Ok(2) => return app.choose_save_destination(true, window, cx),
+                            _ => {}
                         }
                     }
+                    app.status = app.tr(Msg::StatusCanceled).into();
                     cx.notify();
                 });
-            }
-            Ok(2) => {
-                let _ = window_handle.update(cx, |_, window, cx| {
-                    let _ = this.update(cx, |app, cx| {
-                        app.save_document_as(&SaveDocumentAs, window, cx)
-                    });
-                });
-            }
-            _ => {
-                let _ = this.update(cx, |app, cx| {
-                    app.status = t(app.language, Msg::StatusCanceled).into();
-                    cx.notify();
-                });
-            }
+            });
         })
         .detach();
+    }
+
+    fn overwrite_active_external(&mut self, cx: &mut Context<Self>) {
+        let path = self.active_tab().document.path().map(Path::to_path_buf);
+        let _admission = match path
+            .as_ref()
+            .map(|path| self.git_operations.try_write(path))
+            .transpose()
+        {
+            Ok(admission) => admission,
+            Err(markion_git_sync::AdmissionError::ConflictOwned) => {
+                self.status = self.git_label(GitMsg::ConflictNeedsAttention).into();
+                cx.notify();
+                return;
+            }
+            Err(_) => {
+                self.status = t(self.language, Msg::StatusGitWorkspaceUpdating).into();
+                cx.notify();
+                return;
+            }
+        };
+        match self
+            .active_tab_mut()
+            .save_explicitly(MarkdownDocument::force_save)
+        {
+            Ok(()) => {
+                self.active_tab_mut().external_conflict = None;
+                self.discard_current_recovery_file();
+                self.status = p0_t(self.language, P0Msg::ExternalOverwritten).into();
+            }
+            Err(err) => {
+                self.status = self.trf(Msg::StatusSaveFailed, &[&err.to_string()]);
+            }
+        }
+        cx.notify();
     }
 
     fn reload_active_external(&mut self, cx: &mut Context<Self>) {
@@ -951,9 +958,21 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.choose_save_destination(false, window, cx);
+    }
+
+    fn choose_save_destination(
+        &mut self,
+        save_copy: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let target = SaveTarget::for_document_path(self.active_tab().document.path());
         let directory = self.suggested_directory();
-        let suggested_name = self.active_tab().title();
+        let mut suggested_name = self.active_tab().title();
+        if save_copy && let Some(stem) = Path::new(&suggested_name).file_stem() {
+            suggested_name = target.suggested_name(&format!("{}-copy", stem.to_string_lossy()));
+        }
         let tab_target = TabContextTarget::capture(self.active_tab, self.active_tab());
         let save_future =
             prompt_for_save_path(window, &directory, &suggested_name, self.language, target);
@@ -973,6 +992,17 @@ impl MarkionApp {
                             cx.notify();
                             return;
                         };
+                        if save_copy
+                            && (!tab_target.matches(&app.tabs[index])
+                                || tab_target.path.as_deref().is_some_and(|source| {
+                                    comparable_document_path(source)
+                                        == comparable_document_path(&path)
+                                }))
+                        {
+                            app.status = app.tr(Msg::StatusSaveCanceled).into();
+                            cx.notify();
+                            return;
+                        }
                         let _admission = match app.git_operations.try_write(&path) {
                             Ok(admission) => admission,
                             Err(markion_git_sync::AdmissionError::ConflictOwned) => {

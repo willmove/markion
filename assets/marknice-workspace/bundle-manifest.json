@@ -87,7 +87,7 @@
     },
     {
       "path": "static/export-runtime.js",
-      "sha256": "d0df07eda3be7e510c07bff83a5457b2e761a93e93dfff10e9bf91fc77486857"
+      "sha256": "6d3246760c5ac369338f8ae4c567f119794082c44c4c7631320ab1b158cda399"
     },
     {
       "path": "static/marknice-format-runtime.js",
@@ -115,7 +115,7 @@
     },
     {
       "path": "static/self-test.js",
-      "sha256": "f22ec0298a818471ad4c261521ff75f398be080d3c5f56c38e3876b1989b1d18"
+      "sha256": "0d42224efadcf73274523e2e0ff8d05e9507625648647296b40ddfb43bd3bfa9"
     },
     {
       "path": "static/theme-runtime.js",
@@ -143,7 +143,7 @@
     },
     {
       "path": "static/word-document.js",
-      "sha256": "d52e46270e81f95ecaff39da3b3467e3f57638007294fd329f8c4820e6ecdf8b"
+      "sha256": "57ae4207e5c95fc3a9d962395611a610b12dcf39d09005cbb6e7922959b55675"
     },
     {
       "path": "static/word-layout.js",

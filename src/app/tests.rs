@@ -25494,6 +25494,78 @@ fn visual_bare_fence_language_chip_click_lands_in_the_insertion_range(cx: &mut T
     assert_eq!(block_id.as_u64() > 0, true);
 }
 
+#[test]
+fn external_conflict_buttons_do_not_alias_windows_idok() {
+    use gpui::PromptButton::{Cancel, Ok, Other};
+    let buttons = documents::external_conflict_buttons(Language::En);
+    assert!(matches!(&buttons, [Ok(_), Other(_), Other(_), Cancel(_)]));
+    assert_eq!(
+        buttons.each_ref().map(|button| button.label().as_ref()),
+        ["Reload", "Overwrite", "Save a Copy", "Cancel"]
+    );
+}
+
+#[gpui::test]
+fn external_conflict_actions_respect_the_selected_document(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("conflict.md");
+    fs::write(&path, "baseline").unwrap();
+    let mut document = MarkdownDocument::open(&path).unwrap();
+    document.set_text("local");
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.language = Language::En;
+        app.tabs = vec![EditorTab::new(document)];
+        app
+    });
+    fs::write(&path, "external").unwrap();
+    let save = |cx: &mut VisualTestContext| {
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| app.save_document(&SaveDocument, window, cx));
+        });
+        cx.run_until_parked();
+        assert!(cx.has_pending_prompt());
+    };
+    save(cx);
+    cx.simulate_prompt_answer("Cancel");
+    cx.run_until_parked();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "external");
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "local");
+        assert!(app.active_tab().document.is_dirty());
+    });
+
+    save(cx);
+    app.update(cx, |app, _| {
+        app.tabs.push(EditorTab::new(MarkdownDocument::new()));
+        app.active_tab = 1;
+        app.active_tab_mut().document.set_text("other tab");
+    });
+    cx.simulate_prompt_answer("Reload");
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "other tab");
+        assert_eq!(app.status, t(Language::En, Msg::StatusCanceled));
+        app.active_tab = 0;
+    });
+
+    save(cx);
+    cx.simulate_prompt_answer("Overwrite");
+    cx.run_until_parked();
+    assert_eq!(fs::read_to_string(&path).unwrap(), "local");
+    fs::write(&path, "new disk content").unwrap();
+    app.update(cx, |app, _| {
+        app.active_tab_mut().document.set_text("later edits")
+    });
+    save(cx);
+    cx.simulate_prompt_answer("Reload");
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "new disk content");
+        assert!(!app.active_tab().document.is_dirty());
+    });
+}
+
 #[gpui::test]
 fn external_change_reload_and_dirty_conflict_preserve_expected_source(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();

@@ -310,6 +310,58 @@ function setPreviewMode(phone) {
   document.getElementById(phone ? 'phoneModeBtn' : 'desktopModeBtn')?.classList.add('active');
 }
 
+async function runWordContentChecks() {
+  const previous = markdownEl.value;
+  const {buildExportSnapshot, prepareWordArticle, createDocxBlob} = MarkionWorkspaceExports;
+  async function exportWord(source) {
+    markdownEl.value = source;
+    render();
+    const preview = previewEl.innerHTML;
+    const captured = await buildExportSnapshot({word:true});
+    const snapshot = {...captured, wordLayout:{...captured.wordLayout,Cover:true,Contents:true}};
+    assert(markdownEl.value === source && previewEl.innerHTML === preview, 'Word changed the source or preview');
+    markdownEl.value = 'an edit after capture';
+    const file = await createDocxBlob(snapshot, await prepareWordArticle(snapshot));
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const xml = await zip.file('word/document.xml').async('string');
+    const tree = new DOMParser().parseFromString(xml,'application/xml');
+    assert(!tree.querySelector('parsererror'), 'invalid Word article XML');
+    return {zip,xml,tree};
+  }
+  try {
+    const {zip,xml,tree} = await exportWord([
+      '---\ntitle: Hidden title\nauthor: Hidden author\n---',
+      '# Article', '## Chapter', '中文[^one]。 **Again[^one]** $x^2$ [^missing]',
+      '[^one]: 导出脚注 & more\n    continued',
+      'Other[^two].\n[^two]: Second note', '~~~\n[^code]: literal\n~~~',
+      'Inline `[^one]` and \\[^one].'
+    ].join('\n\n'));
+    assert(!xml.includes('Hidden') && xml.includes('Article') && xml.includes(' TOC ') &&
+      tree.getElementsByTagName('w:bookmarkStart').length === 1, 'YAML leaked into Word article or TOC');
+    const refs = [...tree.getElementsByTagName('w:footnoteReference')];
+    assert(refs.length === 3 && xml.includes('[^missing]') && xml.includes('[^code]: literal') &&
+      xml.includes('<m:oMath>') && xml.split('[^one]').length === 3, 'lost native references, literal syntax or math');
+    const notes = await zip.file('word/footnotes.xml').async('string');
+    const footnotes = new DOMParser().parseFromString(notes,'application/xml');
+    const entries = [...footnotes.getElementsByTagName('w:footnote')];
+    assert(!footnotes.querySelector('parsererror') && refs.every((ref,i) => {
+      const item = entries.find(entry => entry.getAttribute('w:id') === ref.getAttribute('w:id'));
+      return item && item.textContent.includes(i === 2 ? 'Second note' : '导出脚注 & more');
+    }) && notes.includes('continued'), 'footnote bodies do not match references');
+    assert((await zip.file('[Content_Types].xml').async('string')).includes('/word/footnotes.xml') &&
+      (await zip.file('word/_rels/document.xml.rels').async('string')).includes('Target="footnotes.xml"'),
+      'missing footnotes relationship or content type');
+    const plain = await exportWord('---\ntitle: Unclosed\n\n~~~\n[^code]: literal\n~~~\n\nBody[^code].');
+    assert(plain.xml.includes('Unclosed') && plain.xml.includes('[^code]') && !plain.zip.file('word/footnotes.xml'),
+      'unclosed metadata or code was consumed');
+    const rules = await exportWord('---\n\nKeep this paragraph\n\n---\n\nEnd');
+    assert(rules.xml.includes('Keep this paragraph'), 'thematic rules swallowed prose');
+  } finally {
+    markdownEl.value = previous;
+    render();
+  }
+}
+
 async function runWordLayoutChecks() {
   const previous = markdownEl.value, theme = themeSelect.value;
   try {
@@ -715,6 +767,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     await runExportChecks(docxFixture);
     await runWordLayoutChecks();
+    await runWordContentChecks();
   } catch (error) {
     results.push({ export: 'browser artifacts', pass: false, error: String(error?.message || error) });
   }
