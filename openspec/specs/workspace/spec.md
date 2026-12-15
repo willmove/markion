@@ -258,10 +258,10 @@ The editor SHALL, after a period of inactivity while `[auto_save] enabled` is tr
 - **THEN** the new values persist in `[auto_save]` and apply to subsequent inactivity timers without requiring a restart
 
 ### Requirement: Open documents SHALL observe external file changes safely
-Markion SHALL periodically compare every named open tab with its last known on-disk identity and SHALL also compare synchronously before save. A clean tab whose file changed SHALL reload the new source in the same tab with user-facing status. A dirty tab, or a tab whose file disappeared, SHALL preserve its in-memory source and enter an explicit conflict state until the user chooses Reload, Overwrite, or Save a Copy.
+Markion SHALL periodically compare every named open tab with its last known on-disk identity and SHALL also compare synchronously before save. A clean tab whose file changed and which has no pending redo from an unresolved conflict SHALL reload the new source in the same tab with user-facing status. A dirty tab, or a tab whose file disappeared, SHALL preserve its in-memory source and enter an explicit conflict state until the user chooses Reload, Overwrite, or Save a Copy.
 
 #### Scenario: Clean tab reloads an external edit
-- **WHEN** a named clean tab's on-disk bytes change externally
+- **WHEN** a named clean tab's on-disk bytes change externally without pending redo from an unresolved conflict
 - **THEN** the same tab reloads the complete new source and refreshes its disk identity
 - **AND** tab identity and unrelated tabs are preserved
 
@@ -274,6 +274,16 @@ Markion SHALL periodically compare every named open tab with its last known on-d
 - **WHEN** the destination of an open tab disappears
 - **THEN** Markion retains the in-memory document and reports the missing destination
 - **AND** no automatic save recreates it without an explicit user action
+
+#### Scenario: Undo after cancelling a conflict
+- **WHEN** the user cancels conflict resolution and undoes back to the saved source
+- **THEN** background checks SHALL preserve the unresolved conflict and the ability to redo the local edits
+- **AND** the external file remains untouched
+
+#### Scenario: Linux conflict dialog shows the complete file path
+- **WHEN** a long path or localized explanation exceeds the default dialog width on Linux
+- **THEN** the entire message SHALL be readable through wrapping or scrolling
+- **AND** Reload, Overwrite, Save a Copy and Cancel remain accessible, with Cancel as the default
 
 ### Requirement: Folder expansion reveals one level
 

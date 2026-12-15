@@ -853,13 +853,32 @@ impl MarkionApp {
             .path()
             .map(|path| path.display().to_string())
             .unwrap_or_default();
-        let answer = window.prompt(
-            PromptLevel::Warning,
-            p0_t(self.language, P0Msg::ExternalDialogTitle),
-            Some(&p0_tf(self.language, P0Msg::ExternalDialogDetail, &[&path])),
-            &external_conflict_buttons(self.language),
+        let title = p0_t(self.language, P0Msg::ExternalDialogTitle);
+        let detail = p0_tf(self.language, P0Msg::ExternalDialogDetail, &[&path]);
+        let buttons = external_conflict_buttons(self.language);
+        // The fixed-width Linux fallback clips long paths and localized actions.
+        #[cfg(target_os = "linux")]
+        let answer = self.show_labeled_prompt(
+            "external-conflict-dialog",
+            title.into(),
+            detail.into(),
+            [
+                "external-dialog-reload",
+                "external-dialog-overwrite",
+                "external-dialog-copy",
+                "external-dialog-cancel",
+            ]
+            .into_iter()
+            .zip(buttons.iter().map(|button| button.label().clone()))
+            .collect(),
+            window,
             cx,
         );
+        #[cfg(not(target_os = "linux"))]
+        let answer = {
+            let response = window.prompt(PromptLevel::Warning, title, Some(&detail), &buttons, cx);
+            async move { response.await.ok() }
+        };
         let window_handle = window.window_handle();
         self.status = p0_t(self.language, P0Msg::WaitingExternalDecision).into();
         cx.notify();
@@ -874,9 +893,9 @@ impl MarkionApp {
                     let tab = app.active_tab();
                     if target.matches(tab) && tab.document.version() == version {
                         match choice {
-                            Ok(0) => return app.reload_active_external(cx),
-                            Ok(1) => return app.overwrite_active_external(cx),
-                            Ok(2) => return app.choose_save_destination(true, window, cx),
+                            Some(0) => return app.reload_active_external(cx),
+                            Some(1) => return app.overwrite_active_external(cx),
+                            Some(2) => return app.choose_save_destination(true, window, cx),
                             _ => {}
                         }
                     }

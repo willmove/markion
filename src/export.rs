@@ -1414,6 +1414,8 @@ struct DocxRenderState {
     remote_images: HashMap<String, Vec<u8>>,
     /// (label, text) pairs; the `w:footnote` id is the 1-based position.
     footnotes: Vec<(String, RichText)>,
+    /// Length of the prefix already assigned IDs in first-reference order.
+    referenced_footnotes: usize,
     /// Page geometry from the export options (drives `w:sectPr` and the text
     /// column width tables/images are sized against).
     page_width_twips: u32,
@@ -1445,6 +1447,7 @@ impl Default for DocxRenderState {
             images: Vec::new(),
             remote_images: HashMap::new(),
             footnotes: Vec::new(),
+            referenced_footnotes: 0,
             page_width_twips: DOCX_PAGE_WIDTH_TWIPS,
             page_height_twips: DOCX_PAGE_HEIGHT_TWIPS,
             embed_images: true,
@@ -1475,14 +1478,19 @@ impl DocxRenderState {
         DOCX_FIRST_HYPERLINK_RID + self.links.len() as u32 - 1
     }
 
-    /// Footnote id (1-based) for a definition label collected in the
-    /// pre-pass; in-text references render as superscript spans whose text is
-    /// the label.
-    fn footnote_id(&self, label: &str) -> Option<u32> {
-        self.footnotes
+    /// Some readers display notes in part order. Keep IDs and definitions
+    /// in reading order even when Markdown defines them in a different order.
+    fn footnote_id(&mut self, label: &str) -> Option<u32> {
+        let index = self
+            .footnotes
             .iter()
-            .position(|(known, _)| known == label)
-            .map(|index| index as u32 + 1)
+            .position(|(known, _)| known == label)?;
+        if index < self.referenced_footnotes {
+            return Some(index as u32 + 1);
+        }
+        self.footnotes.swap(index, self.referenced_footnotes);
+        self.referenced_footnotes += 1;
+        Some(self.referenced_footnotes as u32)
     }
 
     /// Embeds a normalized image into the package and returns its `w:drawing`
@@ -1720,12 +1728,11 @@ impl DocxRenderState {
             if span.text.is_empty() {
                 continue;
             }
-            let footnote = span
-                .style
-                .superscript
-                .then(|| self.footnote_id(&span.text))
-                .flatten();
-            if let Some(id) = footnote {
+            if let Some(id) = span
+                .footnote
+                .as_deref()
+                .and_then(|label| self.footnote_id(label))
+            {
                 flush_link(&mut runs, &mut active_link);
                 runs.push_str(&format!(
                     "<w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"{id}\"/></w:r>"
@@ -1919,10 +1926,6 @@ fn render_docx_document_xml(
             state.end_section(true);
             front = std::mem::take(&mut state.body);
         }
-    } else if let Some(title) = front_matter_title
-        && !first.is_some_and(|t| t.text.trim() == title.trim())
-    {
-        state.push_paragraph(Some("Title"), None, None, &docx_plain_runs(title));
     }
     for block in &blocks[skip..] {
         if matches!(block, PreviewBlock::FootnoteDefinition { .. }) {
@@ -3484,14 +3487,28 @@ mod tests {
     }
 
     #[test]
-    fn front_matter_title_uses_title_style() {
-        let document = MarkdownDocument::from_text("---\ntitle: My Paper\n---\nBody");
-        let bytes = docx_parts(&document);
-        let document_xml = entry(&bytes, "word/document.xml");
-        assert!(document_xml.contains("<w:pStyle w:val=\"Title\"/>"));
-        assert!(document_xml.contains(">My Paper</w:t>"));
-        let core = entry(&bytes, "docProps/core.xml");
-        assert!(core.contains("<dc:title>My Paper</dc:title>"));
+    fn docx_front_matter_title_is_confined_to_properties_and_requested_cover() {
+        let document = MarkdownDocument::from_text(
+            "---\ntitle: My Paper\ntags: [private-tag]\n---\n# Article\n\nBody",
+        );
+        let mut options = DocxExportOptions {
+            toc: true,
+            ..Default::default()
+        };
+        for cover in [false, true] {
+            options.layout.cover = cover;
+            let bytes = build_docx_bytes(&document, &options, &HashMap::new()).unwrap();
+            let xml = entry(&bytes, "word/document.xml");
+            assert_eq!(xml.matches("My Paper").count(), usize::from(cover));
+            assert_eq!(
+                xml.matches(r#"<w:pStyle w:val="Title"/>"#).count(),
+                usize::from(cover)
+            );
+            assert!(!xml.contains("private-tag"));
+            assert!(xml.contains(r#"<w:pStyle w:val="TOC1"/>"#));
+            assert_eq!(xml.matches("Article").count(), 2);
+            assert!(entry(&bytes, "docProps/core.xml").contains("<dc:title>My Paper</dc:title>"));
+        }
     }
 
     #[test]
@@ -4221,6 +4238,27 @@ $$
         assert!(notes.contains("xmlns:wp=") && notes.contains(r#"r:embed="rId1000""#));
         let rels = entry(&bytes, "word/_rels/footnotes.xml.rels");
         assert!(rels.contains("rId1000") && rels.contains("media/image1.png"));
+    }
+
+    #[test]
+    fn docx_footnotes_follow_first_reference_even_with_reversed_definitions() {
+        let document = MarkdownDocument::from_text(
+            "x^two^ A[^one] B[^two] again[^one]\n\n[^two]: Beta\n[^one]: **Alpha**\n",
+        );
+        let bytes = docx_parts(&document);
+        let xml = entry(&bytes, "word/document.xml");
+        let ids: Vec<_> = xml
+            .split(r#"<w:footnoteReference w:id=""#)
+            .skip(1)
+            .map(|s| s.split('"').next().unwrap())
+            .collect();
+        assert_eq!(ids, ["1", "2", "1"]);
+        assert!(xml.contains(">two</w:t>"));
+        let notes = entry(&bytes, "word/footnotes.xml");
+        let (first, second) = notes.split_once(r#"<w:footnote w:id="2">"#).unwrap();
+        assert!(first.contains(r#"<w:footnote w:id="1">"#));
+        assert!(first.contains("Alpha") && first.contains("<w:b/>"));
+        assert!(second.contains("Beta"));
     }
 
     #[test]

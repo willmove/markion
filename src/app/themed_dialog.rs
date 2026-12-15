@@ -35,15 +35,30 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut App,
     ) -> impl std::future::Future<Output = Option<usize>> + use<> {
+        let choices = choices
+            .iter()
+            .map(|&(id, msg)| (id, t(self.language, msg).into()))
+            .collect();
+        self.show_labeled_prompt(id, title, detail, choices, window, cx)
+    }
+
+    pub(super) fn show_labeled_prompt(
+        &self,
+        id: &'static str,
+        title: SharedString,
+        detail: SharedString,
+        choices: Vec<(&'static str, SharedString)>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> impl std::future::Future<Output = Option<usize>> + use<> {
         let view = cx.new(|cx| ThemedPrompt {
             id,
             focus: cx.focus_handle(),
             palette: self.palette(),
-            language: self.language,
             title,
             detail,
-            choices,
             selected: choices.len() - 1,
+            choices,
             details_scroll: ScrollHandle::new(),
         });
         let answer = window.show_prompt_view(view, cx);
@@ -55,10 +70,9 @@ struct ThemedPrompt {
     id: &'static str,
     focus: FocusHandle,
     palette: ThemePalette,
-    language: Language,
     title: SharedString,
     detail: SharedString,
-    choices: &'static [(&'static str, Msg)],
+    choices: Vec<(&'static str, SharedString)>,
     selected: usize,
     details_scroll: ScrollHandle,
 }
@@ -160,7 +174,7 @@ impl Render for ThemedPrompt {
                             .justify_end()
                             .gap_2()
                             .children(self.choices.iter().enumerate().map(
-                                |(index, &(id, label))| {
+                                |(index, &(id, ref label))| {
                                     div()
                                         .id(id)
                                         .debug_selector(move || id.to_owned())
@@ -186,7 +200,7 @@ impl Render for ThemedPrompt {
                                                 .bg(palette.control_hover_bg)
                                                 .text_color(palette.control_hover_text)
                                         })
-                                        .child(t(self.language, label))
+                                        .child(label.clone())
                                         .on_click(cx.listener(move |_, _, _, cx| {
                                             cx.emit(PromptResponse(index));
                                         }))

@@ -25508,6 +25508,11 @@ fn external_conflict_buttons_do_not_alias_windows_idok() {
 #[gpui::test]
 fn external_conflict_actions_respect_the_selected_document(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
+    #[cfg(target_os = "linux")]
+    let path = dir
+        .path()
+        .join(format!("{}-conflict.md", "longpath".repeat(20)));
+    #[cfg(not(target_os = "linux"))]
     let path = dir.path().join("conflict.md");
     fs::write(&path, "baseline").unwrap();
     let mut document = MarkdownDocument::open(&path).unwrap();
@@ -25519,15 +25524,50 @@ fn external_conflict_actions_respect_the_selected_document(cx: &mut TestAppConte
         app
     });
     fs::write(&path, "external").unwrap();
+    #[cfg(target_os = "linux")]
+    cx.simulate_resize(gpui::size(px(360.), px(300.)));
     let save = |cx: &mut VisualTestContext| {
         cx.update(|window, cx| {
             app.update(cx, |app, cx| app.save_document(&SaveDocument, window, cx));
         });
         cx.run_until_parked();
+        #[cfg(not(target_os = "linux"))]
         assert!(cx.has_pending_prompt());
+        #[cfg(target_os = "linux")]
+        {
+            let dialog = cx.debug_bounds("external-conflict-dialog").unwrap();
+            let viewport = cx.debug_bounds("themed-dialog-detail-scroll").unwrap();
+            let detail = cx.debug_bounds("themed-dialog-detail").unwrap();
+            assert!(dialog.right() <= px(360.) && dialog.bottom() <= px(300.));
+            assert!(detail.size.width <= viewport.size.width && viewport.size.height > px(0.));
+            for id in [
+                "external-dialog-reload",
+                "external-dialog-overwrite",
+                "external-dialog-copy",
+                "external-dialog-cancel",
+            ] {
+                let action = cx.debug_bounds(id).unwrap();
+                assert!(action.left() >= dialog.left() && action.right() <= dialog.right());
+                assert!(action.top() >= viewport.bottom() && action.bottom() <= dialog.bottom());
+            }
+        }
+    };
+    let answer = |cx: &mut VisualTestContext, label: &str| {
+        #[cfg(not(target_os = "linux"))]
+        cx.simulate_prompt_answer(label);
+        #[cfg(target_os = "linux")]
+        match label {
+            "Cancel" => cx.simulate_keystrokes("enter"),
+            "Reload" => cx.simulate_keystrokes("tab enter"),
+            "Overwrite" => {
+                let button = cx.debug_bounds("external-dialog-overwrite").unwrap();
+                cx.simulate_click(button.center(), Modifiers::none());
+            }
+            _ => unreachable!(),
+        }
     };
     save(cx);
-    cx.simulate_prompt_answer("Cancel");
+    answer(cx, "Cancel");
     cx.run_until_parked();
     assert_eq!(fs::read_to_string(&path).unwrap(), "external");
     app.update(cx, |app, _| {
@@ -25541,7 +25581,7 @@ fn external_conflict_actions_respect_the_selected_document(cx: &mut TestAppConte
         app.active_tab = 1;
         app.active_tab_mut().document.set_text("other tab");
     });
-    cx.simulate_prompt_answer("Reload");
+    answer(cx, "Reload");
     cx.run_until_parked();
     app.update(cx, |app, _| {
         assert_eq!(app.active_tab().document.text(), "other tab");
@@ -25550,7 +25590,7 @@ fn external_conflict_actions_respect_the_selected_document(cx: &mut TestAppConte
     });
 
     save(cx);
-    cx.simulate_prompt_answer("Overwrite");
+    answer(cx, "Overwrite");
     cx.run_until_parked();
     assert_eq!(fs::read_to_string(&path).unwrap(), "local");
     fs::write(&path, "new disk content").unwrap();
@@ -25558,12 +25598,49 @@ fn external_conflict_actions_respect_the_selected_document(cx: &mut TestAppConte
         app.active_tab_mut().document.set_text("later edits")
     });
     save(cx);
-    cx.simulate_prompt_answer("Reload");
+    answer(cx, "Reload");
     cx.run_until_parked();
     app.update(cx, |app, _| {
         assert_eq!(app.active_tab().document.text(), "new disk content");
         assert!(!app.active_tab().document.is_dirty());
     });
+}
+
+#[gpui::test]
+fn unresolved_conflict_preserves_redo_after_undo_to_saved_text(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("redo.md");
+    fs::write(&path, "baseline").unwrap();
+    let document = MarkdownDocument::open(&path).unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(document)];
+        app
+    });
+    app.update(cx, |app, _| {
+        let tab = app.active_tab_mut();
+        tab.push_undo_snapshot();
+        tab.document.replace_range(0..0, "local ");
+    });
+    fs::write(&path, "external").unwrap();
+    app.update(cx, |app, cx| app.check_external_changes(cx));
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        let tab = app.active_tab_mut();
+        assert_eq!(tab.external_conflict, Some(DiskState::Modified));
+        assert!(tab.apply_undo());
+        assert!(!tab.document.is_dirty());
+    });
+    app.update(cx, |app, cx| app.check_external_changes(cx));
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        let tab = app.active_tab_mut();
+        assert_eq!(tab.document.text(), "baseline");
+        assert_eq!(tab.external_conflict, Some(DiskState::Modified));
+        assert!(tab.apply_redo());
+        assert_eq!(tab.document.text(), "local baseline");
+    });
+    assert_eq!(fs::read_to_string(path).unwrap(), "external");
 }
 
 #[gpui::test]
@@ -26637,6 +26714,45 @@ fn memory_report_with_footprint_leaves_unpopulated_caches(cx: &mut TestAppContex
         );
         assert_eq!(app.active_tab().document.version(), version);
     });
+}
+
+#[test]
+fn dormant_preview_restores_only_the_matching_document_position() {
+    let text = "first\n\nsecond\n\nthird\n\nfourth";
+    let mut tab = EditorTab::new(MarkdownDocument::from_text(text));
+    let sync = |tab: &mut EditorTab| {
+        let blocks = tab.document.preview_blocks_shared();
+        tab.preview_reflects_version = Some(tab.document.version());
+        tab.sync_preview_list(&blocks);
+    };
+    let top = gpui::ListOffset {
+        item_ix: 2,
+        offset_in_item: px(7.),
+    };
+    sync(&mut tab);
+    tab.preview_list.scroll_to(top);
+    tab.enter_dormant();
+    assert!(tab.preview_list_blocks.is_empty());
+    tab.enter_dormant();
+    sync(&mut tab);
+    assert_eq!(tab.preview_list.logical_scroll_top(), top);
+
+    tab.document.replace_range(0..0, "inserted\n\n");
+    tab.enter_dormant();
+    sync(&mut tab);
+    assert_eq!(
+        tab.preview_list.logical_scroll_top(),
+        gpui::ListOffset::default()
+    );
+
+    tab.preview_list.scroll_to(top);
+    tab.enter_dormant();
+    tab.reset_preview_list();
+    sync(&mut tab);
+    assert_eq!(
+        tab.preview_list.logical_scroll_top(),
+        gpui::ListOffset::default()
+    );
 }
 
 #[gpui::test]

@@ -869,6 +869,8 @@ pub(super) struct DocumentTabState {
     /// the viewport (+overdraw), so preview cost is O(visible blocks) instead of
     /// O(document). The state is intrusive and must persist across frames.
     pub(super) preview_list: ListState,
+    /// Version of the rendered rows and their anchor, without retaining the rows.
+    dormant_preview_scroll: Option<(u64, gpui::ListOffset)>,
     pub(super) visual_list: ListState,
     pub(super) visual_list_blocks: std::sync::Arc<Vec<VisualBlock>>,
     /// Version represented by the last synchronized rows and, while dormant,
@@ -1199,6 +1201,13 @@ impl std::ops::DerefMut for WorkspaceTab {
 }
 
 impl DocumentTabState {
+    /// Undo can temporarily return a conflicted document to its saved text.
+    /// An implicit reload would then discard the local edits in the redo stack.
+    pub(super) fn can_auto_reload(&self) -> bool {
+        !self.document.is_dirty()
+            && (self.external_conflict.is_none() || self.redo_stack.is_empty())
+    }
+
     pub(super) fn resource_dir(&self) -> Option<&Path> {
         self.document
             .path()
@@ -1295,6 +1304,7 @@ impl DocumentTabState {
             visual_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list_blocks: std::sync::Arc::new(Vec::new()),
             visual_list_version: version,
+            dormant_preview_scroll: None,
             dormant_visual_scroll: None,
             claimed_preview_images: HashSet::new(),
             expanded_visual_source_blocks: HashSet::new(),
@@ -1407,6 +1417,11 @@ impl DocumentTabState {
         let (range, count) = preview_block_splice(&self.preview_list_blocks, blocks);
         if !range.is_empty() || count != 0 {
             self.preview_list.splice(range, count);
+        }
+        if let Some((version, top)) = self.dormant_preview_scroll.take()
+            && version == self.document.version()
+        {
+            self.preview_list.scroll_to(top);
         }
         self.preview_list_blocks = blocks.clone();
         self.sync_scroll_state.invalidate_geometry();
@@ -1676,6 +1691,14 @@ impl DocumentTabState {
         *self.measured_height_cache.borrow_mut() = None;
         *self.line_offsets_cache.borrow_mut() = None;
 
+        // A debounced preview may still show the version before the last edit.
+        // Keep the saved anchor if we switch away again before the next render.
+        if !self.preview_list_blocks.is_empty() {
+            let version = self
+                .preview_reflects_version
+                .unwrap_or_else(|| self.document.version());
+            self.dormant_preview_scroll = Some((version, self.preview_list.logical_scroll_top()));
+        }
         self.preview_list.reset(0);
         self.preview_list_blocks = std::sync::Arc::new(Vec::new());
         self.preview_reflects_version = None;
@@ -1732,6 +1755,7 @@ impl DocumentTabState {
     /// rebuilds the list from scratch and starts at the top rather than
     /// inheriting the previous document's scroll offset.
     pub(super) fn reset_preview_list(&mut self) {
+        self.dormant_preview_scroll = None;
         self.preview_list.reset(0);
         self.preview_list_blocks = std::sync::Arc::new(Vec::new());
         *self.outline_folding.borrow_mut() = OutlineFoldingState::default();

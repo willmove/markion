@@ -1343,7 +1343,7 @@ impl MarkionApp {
                     recovery_id: doc.recovery_id,
                     path: doc.document.path()?.to_path_buf(),
                     known: doc.document.disk_identity().cloned(),
-                    read_for_reload: !doc.document.is_dirty(),
+                    read_for_reload: doc.can_auto_reload(),
                     instance: doc.document.instance_id(),
                     version: doc.document.version(),
                     repository_epoch: self.git_operations.capture_read_epoch(doc.document.path()?),
@@ -1419,10 +1419,10 @@ impl MarkionApp {
                     tab.external_conflict = None;
                 }
                 ExternalCheckOutcome::Modified { reload } => match reload {
-                    // Only the dirty precondition is checked here; instance and
+                    // Recheck eligibility after the background read. Instance and
                     // version staleness is decided (and journaled) by the
                     // checked boundary so a rejected reload stays attributable.
-                    Some(Ok((text, identity))) if !self.tabs[index].document.is_dirty() => {
+                    Some(Ok((text, identity))) if self.tabs[index].can_auto_reload() => {
                         tracing::debug!(
                             target: "markion::editing",
                             op = "reload_external_disk",
@@ -1472,7 +1472,7 @@ impl MarkionApp {
                             self.status = p0_t(self.language, P0Msg::ExternalReloaded).into();
                         }
                     }
-                    Some(Err(err)) if !self.tabs[index].document.is_dirty() => {
+                    Some(Err(err)) if self.tabs[index].can_auto_reload() => {
                         self.tabs[index].external_conflict = Some(DiskState::Modified);
                         tracing::warn!(error = %err, "external file reload failed");
                     }

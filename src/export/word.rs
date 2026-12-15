@@ -255,11 +255,16 @@ impl DocxRenderState {
             if text.trim().is_empty() {
                 continue;
             }
+            let style = if i == 0 {
+                r#"<w:pStyle w:val="Title"/>"#
+            } else {
+                ""
+            };
             let gap = if i == 0 { before } else { 120 };
             let picture = if i == 0 { art.as_str() } else { "" };
             let bold = if i == 0 { "<w:b/>" } else { "" };
             let text = escape_xml_text(text.trim());
-            self.body.push_str(&format!(r#"<w:p><w:pPr><w:spacing w:before="{gap}" w:after="160" w:line="280" w:lineRule="auto"/><w:ind w:right="{right}"/><w:jc w:val="{align}"/></w:pPr>{picture}<w:r><w:rPr>{bold}<w:color w:val="{color}"/><w:sz w:val="{pt}"/></w:rPr><w:t xml:space="preserve">{text}</w:t></w:r></w:p>"#));
+            self.body.push_str(&format!(r#"<w:p><w:pPr>{style}<w:spacing w:before="{gap}" w:after="160" w:line="280" w:lineRule="auto"/><w:ind w:right="{right}"/><w:jc w:val="{align}"/></w:pPr>{picture}<w:r><w:rPr>{bold}<w:color w:val="{color}"/><w:sz w:val="{pt}"/></w:rPr><w:t xml:space="preserve">{text}</w:t></w:r></w:p>"#));
         }
         Ok(())
     }

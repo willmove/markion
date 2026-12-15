@@ -165,8 +165,13 @@ The built-in DOCX writer SHALL emit a structurally complete OOXML package in whi
 - **THEN** `word/document.xml` references six distinct styles Heading1–Heading6 with no collapse of deeper levels
 
 #### Scenario: Front matter title uses a Title style
-- **WHEN** the document front matter provides a title
-- **THEN** the exported document opens with a Title-styled paragraph and the title is still written to `docProps/core.xml`
+- **WHEN** a cover is requested and front matter supplies its title
+- **THEN** the Title-styled paragraph appears on the cover only, outside the article and automatic contents
+
+#### Scenario: Front matter title stays in metadata
+- **WHEN** front matter provides a title and no cover is requested
+- **THEN** the writer SHALL keep the title in `docProps/core.xml` and SHALL exclude front matter from the article and automatic contents
+- **AND** headings authored in the article remain eligible for the contents
 
 ### Requirement: Built-in DOCX fallback inline fidelity
 The built-in DOCX writer SHALL preserve resolved inline styling by consuming the rich-text spans already computed for preview. Bold, italic, strikethrough, highlight, superscript, subscript, and inline code SHALL map to the corresponding `w:rPr` properties (with `w:highlight` for highlight and `w:vertAlign` for super/subscript), and links SHALL be emitted as real `w:hyperlink` elements backed by external relationships in `word/_rels/document.xml.rels` so the target URL survives. Inline code SHALL use a monospace font declaration.
@@ -280,6 +285,11 @@ The built-in DOCX writer SHALL emit real footnotes: `word/footnotes.xml` carries
 #### Scenario: GFM alert renders as a callout
 - **WHEN** the document contains `> [!WARNING]` with a body
 - **THEN** the export renders a bold kind label and the body with callout-style borders/indentation
+
+#### Scenario: Footnote definitions appear in reverse order
+- **WHEN** the article references A before B but defines B before A
+- **THEN** the writer SHALL number the references and serialize the corresponding definitions in first-use order, preserving the text of each note
+- **AND** repeated references retain their assigned ID and ordinary superscripts remain ordinary text
 
 ### Requirement: DOCX package is deflate-compressed
 The built-in DOCX writer SHALL compress package entries with deflate instead of storing them uncompressed.
