@@ -12,13 +12,30 @@ const FILE_TREE_POLL_INTERVAL: Duration = Duration::from_secs(2);
 /// the exact document generation that was checked, so a read completing
 /// after intervening edits cannot overwrite them.
 pub(super) struct ExternalCheckRequest {
-    pub(super) recovery_id: u64,
-    pub(super) path: PathBuf,
+    recovery_id: u64,
+    path: PathBuf,
     pub(super) known: Option<DiskIdentity>,
     pub(super) read_for_reload: bool,
-    pub(super) instance: DocumentInstanceId,
-    pub(super) version: u64,
-    pub(super) repository_epoch: Option<ReadEpoch>,
+    instance: DocumentInstanceId,
+    version: u64,
+    repository_epoch: Option<ReadEpoch>,
+    save_conflict_generation: u64,
+}
+
+impl ExternalCheckRequest {
+    pub(super) fn capture(tab: &DocumentTabState, git: &GitOperationRegistry) -> Option<Self> {
+        let path = tab.document.path()?;
+        Some(Self {
+            recovery_id: tab.recovery_id,
+            path: path.to_path_buf(),
+            known: tab.document.disk_identity().cloned(),
+            read_for_reload: tab.can_auto_reload(),
+            instance: tab.document.instance_id(),
+            version: tab.document.version(),
+            repository_epoch: git.capture_read_epoch(path),
+            save_conflict_generation: tab.save_conflict_generation,
+        })
+    }
 }
 
 /// Snapshot captured on the UI thread when an autosave timer fires; the
@@ -1338,16 +1355,7 @@ impl MarkionApp {
             .tabs
             .iter()
             .filter_map(|tab| {
-                let doc = tab.document_tab()?;
-                Some(ExternalCheckRequest {
-                    recovery_id: doc.recovery_id,
-                    path: doc.document.path()?.to_path_buf(),
-                    known: doc.document.disk_identity().cloned(),
-                    read_for_reload: doc.can_auto_reload(),
-                    instance: doc.document.instance_id(),
-                    version: doc.document.version(),
-                    repository_epoch: self.git_operations.capture_read_epoch(doc.document.path()?),
-                })
+                ExternalCheckRequest::capture(tab.document_tab()?, &self.git_operations)
             })
             .collect();
         if requests.is_empty() {
@@ -1402,6 +1410,8 @@ impl MarkionApp {
                 let doc = &self.tabs[index];
                 if doc.document.path() != Some(request.path.as_path())
                     || doc.document.disk_identity() != request.known.as_ref()
+                    // An older "unchanged" result must not clear a newer save conflict.
+                    || doc.save_conflict_generation != request.save_conflict_generation
                     || request
                         .repository_epoch
                         .as_ref()
@@ -2234,7 +2244,7 @@ impl MarkionApp {
                 } => {
                     tab.last_recovery_file = Some(recovery);
                     if external_conflict {
-                        tab.external_conflict = Some(DiskState::Modified);
+                        tab.record_save_conflict();
                     }
                     tracing::warn!(error = %error, "auto-save failed after recovery");
                     tf(language, Msg::StatusAutoSaveFailed, &[&error])

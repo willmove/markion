@@ -848,6 +848,8 @@ pub(super) struct DocumentTabState {
     /// Destination divergence detected after open/save. This state never
     /// rewrites the canonical in-memory Markdown by itself.
     pub(super) external_conflict: Option<DiskState>,
+    /// A failed save can discover a conflict without changing the disk identity.
+    pub(super) save_conflict_generation: u64,
     pub(super) recovery_id: u64,
     pub(super) undo_stack: Vec<UndoEntry>,
     pub(super) redo_stack: Vec<UndoEntry>,
@@ -1201,6 +1203,11 @@ impl std::ops::DerefMut for WorkspaceTab {
 }
 
 impl DocumentTabState {
+    pub(super) fn record_save_conflict(&mut self) {
+        self.external_conflict = Some(DiskState::Modified);
+        self.save_conflict_generation = self.save_conflict_generation.wrapping_add(1);
+    }
+
     /// Undo can temporarily return a conflicted document to its saved text.
     /// An implicit reload would then discard the local edits in the redo stack.
     pub(super) fn can_auto_reload(&self) -> bool {
@@ -1291,6 +1298,7 @@ impl DocumentTabState {
             bundled_example: None,
             draft_title: None,
             external_conflict: None,
+            save_conflict_generation: 0,
             recovery_id: next_recovery_id(),
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),

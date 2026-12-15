@@ -370,16 +370,7 @@ fn delayed_reload_cannot_overwrite_intervening_edits(cx: &mut TestAppContext) {
 
     // Capture the round exactly as check_external_changes would.
     let request = app.update(cx, |app, _| {
-        let tab = app.active_tab().document_tab().unwrap();
-        ExternalCheckRequest {
-            recovery_id: tab.recovery_id,
-            path: path.clone(),
-            known: tab.document.disk_identity().cloned(),
-            read_for_reload: true,
-            instance: tab.document.instance_id(),
-            version: tab.document.version(),
-            repository_epoch: None,
-        }
+        ExternalCheckRequest::capture(app.active_tab(), &app.git_operations).unwrap()
     });
 
     // Intervening edit plus undo: the text rounds back to the on-disk bytes
@@ -407,7 +398,7 @@ fn delayed_reload_cannot_overwrite_intervening_edits(cx: &mut TestAppContext) {
         };
         app.apply_external_check_outcomes(
             vec![(
-                ExternalCheckRequest { ..request },
+                request,
                 markion::ExternalCheckOutcome::Modified {
                     reload: Some(Ok(("disk two\n".to_string(), identity))),
                 },

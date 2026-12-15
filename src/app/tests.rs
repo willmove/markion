@@ -5075,6 +5075,10 @@ fn shortcut_remap_persists_reloads_rejects_conflict_and_resets(cx: &mut TestAppC
 fn issue_86_shortcut_reset_clears_default_key_conflicts(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let preferences_path = dir.path().join("config.toml");
+    let (bold, italic) = match ShortcutPlatform::current() {
+        ShortcutPlatform::MacOS => ("cmd-b", "cmd-i"),
+        ShortcutPlatform::WindowsLinux => ("ctrl-b", "ctrl-i"),
+    };
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     app.update(cx, |app, cx| {
         app.preferences_path = preferences_path.clone();
@@ -5082,17 +5086,16 @@ fn issue_86_shortcut_reset_clears_default_key_conflicts(cx: &mut TestAppContext)
         app.shortcut_overrides.clear();
         app.shortcut_overrides
             .insert("bold".into(), "ctrl-alt-b".into());
-        app.shortcut_overrides
-            .insert("italic".into(), "ctrl-b".into());
+        app.shortcut_overrides.insert("italic".into(), bold.into());
         app.rebind_keys(cx);
         assert_eq!(
-            app.shortcut_assignment_error("bold", "ctrl-b"),
+            app.shortcut_assignment_error("bold", bold),
             Some(ShortcutCaptureError::Conflict("Italic".into()))
         );
         app.reset_shortcut("bold", cx);
         assert!(app.shortcut_overrides.is_empty());
-        assert_eq!(app.shortcut_assignment_error("bold", "ctrl-b"), None);
-        assert_eq!(app.shortcut_assignment_error("italic", "ctrl-i"), None);
+        assert_eq!(app.shortcut_assignment_error("bold", bold), None);
+        assert_eq!(app.shortcut_assignment_error("italic", italic), None);
     });
     let saved = load_app_preferences(&preferences_path).unwrap();
     assert!(saved.shortcut_overrides.is_empty());
@@ -25607,6 +25610,67 @@ fn external_conflict_actions_respect_the_selected_document(cx: &mut TestAppConte
 }
 
 #[gpui::test]
+fn late_unchanged_check_cannot_clear_a_save_conflict(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("redo.md");
+    fs::write(&path, "Baseline\n").unwrap();
+    let document = MarkdownDocument::open(&path).unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.language = Language::En;
+        app.tabs = vec![EditorTab::new(document)];
+        app
+    });
+    let request = app.update(cx, |app, _| {
+        let tab = app.active_tab_mut();
+        tab.push_undo_snapshot();
+        tab.document.replace_range(8..8, "076");
+        ExternalCheckRequest::capture(app.active_tab(), &app.git_operations).unwrap()
+    });
+    // The filesystem was unchanged when the worker read it. Hold its response
+    // until the user has discovered the conflict through an explicit save.
+    let stale = check_path_state(&path, request.known.as_ref(), request.read_for_reload);
+    assert!(matches!(stale, ExternalCheckOutcome::Unchanged { .. }));
+    fs::write(&path, "EXTERNAL-NEW\n").unwrap();
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| app.save_document(&SaveDocument, window, cx));
+    });
+    cx.run_until_parked();
+    #[cfg(not(target_os = "linux"))]
+    cx.simulate_prompt_answer("Cancel");
+    #[cfg(target_os = "linux")]
+    cx.simulate_keystrokes("enter");
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(
+            app.active_tab().external_conflict,
+            Some(DiskState::Modified)
+        );
+        app.apply_external_check_outcomes(vec![(request, stale)], cx);
+        assert!(app.active_tab_mut().apply_undo());
+        app.check_external_changes(cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        let tab = app.active_tab_mut();
+        assert_eq!(tab.document.text(), "Baseline\n");
+        assert_eq!(tab.external_conflict, Some(DiskState::Modified));
+        assert!(tab.apply_redo());
+        assert_eq!(tab.document.text(), "Baseline076\n");
+    });
+    assert_eq!(fs::read_to_string(&path).unwrap(), "EXTERNAL-NEW\n");
+
+    // A fresh check can still clear the conflict if the original bytes return.
+    fs::write(&path, "Baseline\n").unwrap();
+    app.update(cx, |app, cx| app.check_external_changes(cx));
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().external_conflict, None);
+        assert_eq!(app.active_tab().document.text(), "Baseline076\n");
+    });
+}
+
+#[gpui::test]
 fn unresolved_conflict_preserves_redo_after_undo_to_saved_text(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("redo.md");
@@ -25703,22 +25767,14 @@ fn external_check_outcome_is_dropped_when_the_document_was_saved_meanwhile(
     app.update(cx, |app, cx| {
         app.active_tab_mut().document.set_text("saved locally");
         app.active_tab_mut().document.force_save().unwrap();
-        let tab = app.active_tab().document_tab().unwrap();
-        let recovery_id = tab.recovery_id;
         // Keep instance/version current so this test still isolates the
         // identity-staleness guard; the version guard has its own coverage.
-        let (instance, version) = (tab.document.instance_id(), tab.document.version());
+        let mut request =
+            ExternalCheckRequest::capture(app.active_tab(), &app.git_operations).unwrap();
+        request.known = stale_identity;
         app.apply_external_check_outcomes(
             vec![(
-                ExternalCheckRequest {
-                    recovery_id,
-                    path: path.clone(),
-                    known: stale_identity,
-                    read_for_reload: true,
-                    instance,
-                    version,
-                    repository_epoch: None,
-                },
+                request,
                 markion::ExternalCheckOutcome::Modified {
                     reload: Some(Ok((
                         "outdated reload".to_string(),

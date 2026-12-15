@@ -285,6 +285,11 @@ Markion SHALL periodically compare every named open tab with its last known on-d
 - **THEN** the entire message SHALL be readable through wrapping or scrolling
 - **AND** Reload, Overwrite, Save a Copy and Cancel remain accessible, with Cancel as the default
 
+#### Scenario: A pending disk check finishes after a save detects divergence
+- **WHEN** a disk check observes unchanged contents before an external edit and returns after a save has reported the conflict
+- **THEN** the older result SHALL leave the newer conflict and local history intact
+- **AND** cancelling and undoing back to the saved text SHALL still allow redo after later disk checks
+
 ### Requirement: Folder expansion reveals one level
 
 When a folder is expanded interactively (by clicking it while collapsed), the file tree SHALL reveal only that folder's immediate children — its direct subfolders and the supported Markdown, plain-text, and image files it directly contains. Deeper subfolders SHALL remain collapsed until individually expanded, so each click drills down exactly one further level rather than opening the whole subtree at once. Collapsing a folder SHALL hide its entire subtree. This requirement governs interactive expansion only; the initial workspace-open collapse policy and filename filtering are unaffected.

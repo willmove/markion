@@ -428,7 +428,7 @@ impl MarkionApp {
             .get_mut(index)
             .and_then(|tab| tab.document_tab_mut())
         {
-            state.external_conflict = Some(DiskState::Modified);
+            state.record_save_conflict();
         }
         self.confirming_close = false;
         self.prompt_external_save_conflict(window, cx);
@@ -825,7 +825,7 @@ impl MarkionApp {
             .as_ref()
             .is_err_and(|err| err.kind() == io::ErrorKind::AlreadyExists)
         {
-            self.active_tab_mut().external_conflict = Some(DiskState::Modified);
+            self.active_tab_mut().record_save_conflict();
             self.prompt_external_save_conflict(window, cx);
             return;
         }
