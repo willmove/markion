@@ -20,6 +20,7 @@ pub mod change_set;
 pub mod code_format;
 pub mod code_format_i18n;
 pub use code_format_i18n::{CodeFormatMsg, code_format_t, code_format_tf};
+pub mod delivery;
 mod diagram;
 mod document_memory;
 mod editing;
@@ -1074,6 +1075,9 @@ impl MarkdownDocument {
         remote_images: &HashMap<String, Vec<u8>>,
     ) -> io::Result<ExportOutcome> {
         let path = path.as_ref();
+        if matches!(format, ExportFormat::Docx | ExportFormat::Pdf) {
+            delivery::check_destination(self, path)?;
+        }
         let engine_ok = || ExportOutcome {
             backend: ExportBackend::PandocEngine,
             engine_failure: None,
@@ -1102,7 +1106,7 @@ impl MarkdownDocument {
                     Err(EngineFailureCategory::BinaryMissing)
                 } {
                     Ok(bytes) => {
-                        fs::write(path, bytes)?;
+                        atomic_write(path, bytes)?;
                         Ok(engine_ok())
                     }
                     Err(failure) => {
@@ -1114,7 +1118,7 @@ impl MarkdownDocument {
                         );
                         let bytes = markion_pdf::render(&ir)
                             .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
-                        fs::write(path, bytes)?;
+                        atomic_write(path, bytes)?;
                         // Only the pandoc preference attempted the engine, so
                         // only it reports a real failure category.
                         Ok(builtin(
@@ -1135,7 +1139,7 @@ impl MarkdownDocument {
                     Err(EngineFailureCategory::BinaryMissing)
                 } {
                     Ok(bytes) => {
-                        fs::write(path, bytes)?;
+                        atomic_write(path, bytes)?;
                         Ok(engine_ok())
                     }
                     Err(failure) => {
