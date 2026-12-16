@@ -1,0 +1,3112 @@
+{
+  "phase": "candidate",
+  "version": "0.7.6",
+  "date": "2026-12-16",
+  "timezone": "Asia/Shanghai (app logs UTC)",
+  "head": "030af9347875642bb7309cebac84371dca87a8d9",
+  "workspace_start": "c6d2fbbeed957c8b88eaa809fa623ae25e94efe8",
+  "initial_diff_bytes": 0,
+  "initial_untracked_count": 0,
+  "initial_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "run": "https://github.com/willmove/markion/actions/runs/49703764859",
+  "artifact": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959",
+  "local_root": "~/Downloads/Markion-0.7.6-030af93-Deepin-X11-E51yekqx",
+  "fixture_manifest_sha256": "ed19e977d4f540a1ff60f4f32149985bf6a59bc2edea6f88db46a7708b886ab2",
+  "environment": {
+    "host": "UOS Desktop 25 Professional (snipe) x86_64",
+    "runtime": "Linglong / Deepin 25 crimson, container-init",
+    "kernel": "6.18.57-061857-generic",
+    "session": "DDE / X11 :0, Xorg 21.1.16-1deepin12, KWin X11 4:6.1.38",
+    "wayland": "BLOCKED – XDG_SESSION_TYPE=x11, no WAYLAND_DISPLAY. No compositor verified.",
+    "screen_px": [
+      2560,
+      1440
+    ],
+    "scale": 1.25,
+    "window_px": [
+      1475,
+      950
+    ],
+    "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "gpu": "1002:150e, amdgpu, AMD Radeon Graphics (RADV GFX1150)",
+    "vulkan": "Mesa 24.3.0-1deepin7 (runtime), 24.3.0-1deepin9 (host), loader 1.3.296",
+    "tools": {
+      "dpkg": "1.22.6",
+      "Git": "2.50.1",
+      "Python": "3.12.13 (system), 3.12 (bundled), Pillow 13.0.0",
+      "XTEST": "xdotool 3.20160805.1",
+      "DDE file manager": "6.5.168-1",
+      "Fcitx5": "5.1.12-2deepin12, XIM @server=fcitx",
+      "Sogou": "10.0.10.0-1402.1",
+      "WebKitGTK MiniBrowser": "2.54.0-1~deb13u2deepin3",
+      "Deepin Browser": "7.4.1100.85-1 (blocked, exit 133)",
+      "LibreOfficeDev": "26.8.0.0.alpha0 2c87e51eeaa2b413ff4ae097b2705eea1995d8e5 headless",
+      "OpenSpec": "1.13.0 CI pin / 2.2.0 installed",
+      "bubblewrap": "0.12.0",
+      "Rust": "1.100.1"
+    },
+    "fonts": [
+      "Source Han Sans SC",
+      "Noto Color Emoji"
+    ],
+    "ime_group": [
+      "keyboard-cn",
+      "com.sogou.ime.ng.fcitx5.uos"
+    ],
+    "panel": {
+      "wm_class": "cpis-panel-service",
+      "xid": "0xa600003",
+      "window": [
+        780,
+        1212,
+        557,
+        88
+      ],
+      "markion": [
+        88,
+        28,
+        1475,
+        950
+      ],
+      "source_and_visual": "nihao, 你好 first candidate, panel outside editor; attribution unresolved"
+    },
+    "offline": "Private network namespaces with loopback only. X11 and session services shared. No system network or driver change.",
+    "host_install": "0.7.4 unchanged",
+    "daily_check": "host executable, config.toml and session.toml SHA-256 unchanged; path/size/mtime inventory of daily config and cache unchanged"
+  },
+  "packages": {
+    "arch": {
+      "file": "markion-0.7.6-1-x86_64.pkg.tar.zst",
+      "bytes": 35158179,
+      "sha256": "966cc3d795f4b8eb28f46b1707cc87c670db289ce632d1e7d6f42226e6d340d1",
+      "payload": {
+        "usr/bin/markion": "708b02529eaed5cb48dc30392687209b42616be23236f88ea96ee9708c94047f",
+        "usr/lib/markion/markion": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472"
+      },
+      "version_arch": [
+        "0.7.6-1",
+        "x86_64"
+      ]
+    },
+    "deb": {
+      "file": "markion_0.7.6_amd64.deb",
+      "bytes": 37292666,
+      "sha256": "3876ab4d589462b45eb17520d414f79a98101fd0a0fbd6c0717588e13345cf39",
+      "executable_sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "version": "0.7.6"
+    },
+    "image": {
+      "file": "markion_0.7.6_x86_64.AppImage",
+      "bytes": 58201280,
+      "sha256": "78089f2e3e1f4983be97eff52e1e24346711f6f39d99d2880c17f634eee09dab",
+      "executable_sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+      "version": "0.7.6"
+    },
+    "rpm": {
+      "file": "markion_0.7.6_x86_64.rpm",
+      "bytes": 37122591,
+      "sha256": "d0b5e462917ea95634e8cf433465681f60ce6c7e020c494c76072834613cc1db",
+      "payload": {
+        "usr/bin/markion": "12ddfa6841f42cbafa32c0ec554b4f3bb01f887fb870f22286437fb448315e7f"
+      },
+      "version_arch": {
+        "1000": "markion",
+        "1001": "0.7.6",
+        "1002": "1",
+        "1022": "x86_64"
+      }
+    },
+    "zip": {
+      "file": "markion-linux-x86_64.zip",
+      "sha256": "20efd48a4679a44c9ccbe5a1f39a0cd459248a21c61d0ddfffe01759749af071",
+      "bytes": 167022963
+    }
+  },
+  "resources": {
+    "files": 231,
+    "sha256sum_manifest": "f2fbadd58e0b766a739e41795134e1858a56afaa8cf0a2e63dcd65bafda99d55",
+    "manifest_method": "cd assets && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum",
+    "match": [
+      "checkout unchanged from 030af93",
+      "DEB installed",
+      "AppImage FUSE mount",
+      "AppImage extracted",
+      "RPM payload",
+      "pacman payload"
+    ],
+    "examples": {
+      "editions": 8,
+      "per_edition": 18,
+      "extra": [
+        "tours/welcome.md",
+        "images/markion.png"
+      ],
+      "local_md_png_links_checked": 333
+    },
+    "marknice_pins": 29,
+    "desktop": [
+      "Exec=markion %F",
+      "StartupWMClass=markion",
+      "Icon=markion",
+      "MimeType=text/markdown;"
+    ],
+    "dpkg": {
+      "status": "install ok installed",
+      "version": "0.7.6",
+      "scope": "unshare -Ur dpkg --root=$RUN/deb --install <deb>, copied runtime status only. No host registration.",
+      "log_tail": [
+        "(Reading database ... 0 files and directories currently installed.)",
+        "Preparing to unpack .../markion_0.7.6_amd64.deb ...",
+        "Unpacking markion (0.7.6) ...",
+        "Setting up markion (0.7.6) ..."
+      ],
+      "installed_backup_sha256": "3f94c3bfc82b279e17100261b6cff8e2245c0cb7917485cbaeba959d735c23c7",
+      "cleanup": [
+        "deb01/config/markion/config.toml: OK",
+        "deb01/config/markion/session.toml: OK",
+        "X11 中文 note.md: OK"
+      ]
+    }
+  },
+  "processes": {
+    "app-edit": [
+      {
+        "pid": 2359890,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/app-edit/tmp/.mount_markiocnKUfP/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 7641225
+      }
+    ],
+    "app04": [
+      {
+        "pid": 2351256,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/app04/tmp/.mount_markiozCajlm/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 11142115
+      },
+      {
+        "pid": 2351440,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/app04/tmp/.mount_markioxmAVEP/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 9722268
+      }
+    ],
+    "autoVK": [
+      {
+        "pid": 2351524,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/autoVK/tmp/.mount_markioPwJjZP/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44"
+      }
+    ],
+    "case": [
+      {
+        "pid": 2360024,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7253513
+      }
+    ],
+    "d04": [
+      {
+        "pid": 2351734,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6687759
+      }
+    ],
+    "d04-cancel": [
+      {
+        "pid": 2352416,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5966613
+      }
+    ],
+    "d04-overwrite": [
+      {
+        "pid": 2352155,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6147482
+      }
+    ],
+    "d04-reload": [
+      {
+        "pid": 2352022,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 4059389
+      }
+    ],
+    "d04-touch": [
+      {
+        "pid": 2352287,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6467707
+      }
+    ],
+    "d07": [
+      {
+        "pid": 2352570,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5886329
+      }
+    ],
+    "data": [
+      {
+        "pid": 2362964,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5915600
+      }
+    ],
+    "deb01": [
+      {
+        "pid": 2350929,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 21488719
+      },
+      {
+        "pid": 2351087,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 12319019
+      }
+    ],
+    "direct2": [
+      {
+        "pid": 2360373,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6840738
+      }
+    ],
+    "export": [
+      {
+        "pid": 2358223,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5978016
+      }
+    ],
+    "gallery-app": [
+      {
+        "pid": 2360965,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/gallery-app/tmp/.mount_markioCUB6hl/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 5144526
+      }
+    ],
+    "ime": [
+      {
+        "pid": 2357358,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6246104
+      }
+    ],
+    "img-paste": [
+      {
+        "pid": 2362128,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5583706
+      }
+    ],
+    "links-app": [
+      {
+        "pid": 2359556,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/links-app/tmp/.mount_markioEurtFn/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 6827196
+      }
+    ],
+    "links-deb": [
+      {
+        "pid": 2359136,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5242355
+      }
+    ],
+    "long": [
+      {
+        "pid": 2357830,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5815299
+      }
+    ],
+    "miss-10": [
+      {
+        "pid": 2361159,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7601424
+      }
+    ],
+    "miss-20": [
+      {
+        "pid": 2361264,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6299691
+      }
+    ],
+    "miss-30": [
+      {
+        "pid": 2361368,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5942669
+      }
+    ],
+    "miss-60": [
+      {
+        "pid": 2361473,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6868748
+      }
+    ],
+    "missing": [
+      {
+        "pid": 2359440,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 8599545
+      }
+    ],
+    "missing-40ms": [
+      {
+        "pid": 2360855,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7271563
+      }
+    ],
+    "missing-app": [
+      {
+        "pid": 2360483,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/missing-app/tmp/.mount_markio2MsKuL/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 5104192
+      }
+    ],
+    "missing-fast": [
+      {
+        "pid": 2360606,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7332443
+      }
+    ],
+    "missing-fast-app": [
+      {
+        "pid": 2360716,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/missing-fast-app/tmp/.mount_markioFIlJUY/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 6003270
+      }
+    ],
+    "modes": [
+      {
+        "pid": 2362598,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6673934
+      }
+    ],
+    "paste": [
+      {
+        "pid": 2361578,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5252022
+      }
+    ],
+    "perm": [
+      {
+        "pid": 2362357,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5762561
+      }
+    ],
+    "probe": [
+      {
+        "pid": 2352951,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7222875
+      }
+    ],
+    "repro-tree": [
+      {
+        "pid": 2365109,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6833476
+      }
+    ],
+    "restore": [
+      {
+        "pid": 2352732,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 4772869
+      },
+      {
+        "pid": 2352840,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7438586
+      }
+    ],
+    "search": [
+      {
+        "pid": 2362830,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5828704
+      }
+    ],
+    "sel-deb-source-crlf": [
+      {
+        "pid": 2354667,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6578440
+      }
+    ],
+    "sel-deb-source-lf": [
+      {
+        "pid": 2354134,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6277952
+      }
+    ],
+    "sel-deb-source-no-eof": [
+      {
+        "pid": 2354932,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6668694
+      }
+    ],
+    "sel-deb-visual-crlf": [
+      {
+        "pid": 2353586,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6606419
+      }
+    ],
+    "sel-deb-visual-lf": [
+      {
+        "pid": 2353112,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7157866
+      }
+    ],
+    "sel-deb-visual-no-eof": [
+      {
+        "pid": 2353865,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7008953
+      }
+    ],
+    "sel-image-source-crlf": [
+      {
+        "pid": 2356763,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/sel-image-source-crlf/tmp/.mount_markiopGzxkw/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 6811814
+      }
+    ],
+    "sel-image-source-lf": [
+      {
+        "pid": 2356291,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/sel-image-source-lf/tmp/.mount_markioAC6KZH/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 5661569
+      }
+    ],
+    "sel-image-source-no-eof": [
+      {
+        "pid": 2357043,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/sel-image-source-no-eof/tmp/.mount_markio66MlL3/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 5583675
+      }
+    ],
+    "sel-image-visual-crlf": [
+      {
+        "pid": 2355726,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/sel-image-visual-crlf/tmp/.mount_markioaZqRaz/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 7000710
+      }
+    ],
+    "sel-image-visual-lf": [
+      {
+        "pid": 2355227,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/sel-image-visual-lf/tmp/.mount_markioNo1tR3/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 7497425
+      }
+    ],
+    "sel-image-visual-no-eof": [
+      {
+        "pid": 2356009,
+        "xid": "144703489",
+        "format": "image",
+        "exe": "$RUN/sel-image-visual-no-eof/tmp/.mount_markioHXpYM5/usr/bin/markion",
+        "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+        "amdgpu_gfx_ns": 6114784
+      }
+    ],
+    "tab": [
+      {
+        "pid": 2357700,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6266280
+      }
+    ],
+    "tab2": [
+      {
+        "pid": 2358106,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6505887
+      }
+    ],
+    "tree-deb": [
+      {
+        "pid": 2360132,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 7222393
+      }
+    ],
+    "watch": [
+      {
+        "pid": 2362480,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 5720674
+      }
+    ],
+    "word-cover": [
+      {
+        "pid": 2358484,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6732420
+      }
+    ],
+    "word-plain": [
+      {
+        "pid": 2358350,
+        "xid": "144703489",
+        "format": "deb",
+        "exe": "$RUN/deb/usr/bin/markion",
+        "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+        "amdgpu_gfx_ns": 6248807
+      }
+    ]
+  },
+  "launch_logs": {
+    "links-deb": [
+      "2026-12-16T03:34:13.450459Z  INFO Markion starting version=\"0.7.6\" log_dir=Some(\"$RUN/links-deb/cache/markion/logs\")",
+      "2026-12-16T03:34:13.458619Z  INFO x11: compositor present: true, gtk_frame_extents_supported: true",
+      "2026-12-16T03:34:13.460127Z  INFO Using scale factor from Xft.dpi: 1.25",
+      "2026-12-16T03:34:13.529608Z  INFO Selected GPU adapter: \"AMD Radeon Graphics (RADV GFX1150)\" (Vulkan)"
+    ],
+    "links-app": [
+      "2026-12-16T03:35:25.683757Z  INFO Markion starting version=\"0.7.6\" log_dir=Some(\"$RUN/links-app/cache/markion/logs\")",
+      "2026-12-16T03:35:25.791844Z  INFO x11: compositor present: true, gtk_frame_extents_supported: true",
+      "2026-12-16T03:35:25.794262Z  INFO Using scale factor from Xft.dpi: 1.25",
+      "2026-12-16T03:35:25.935096Z  INFO Selected GPU adapter: \"AMD Radeon Graphics (RADV GFX1150)\" (Vulkan)"
+    ]
+  },
+  "vulkan_fallback": {
+    "env": "WGPU_BACKEND=vulkan VK_DRIVER_FILES=$RUN/no-icd.json VK_ICD_FILENAMES=$RUN/no-icd.json",
+    "messages": [
+      "2026-12-16T03:25:51.609900Z  WARN restarting Markion on the bundled software Vulkan driver (Mesa lavapipe) stack=$RUN/autoVK/tmp/.mount_markioPwJjZP/usr/lib/markion-vulkan",
+      "2026-12-16T03:25:51.616241Z  WARN rendering with the bundled software Vulkan driver (Mesa lavapipe); software rendering was selected for this process"
+    ],
+    "maps": [
+      "$RUN/autoVK/tmp/.mount_markioPwJjZP/usr/lib/markion-vulkan/libvulkan.so.1",
+      "$RUN/autoVK/tmp/.mount_markioPwJjZP/usr/lib/markion-vulkan/libvulkan_lvp.so"
+    ]
+  },
+  "isolation": {
+    "profile": "$RUN/<run>/config/markion/{config.toml,session.toml}",
+    "log": "$RUN/<run>/cache/markion/logs/markion.2026-12-16.log",
+    "recovery": "$RUN/restore/cache/markion/recovery/note-1a27ce45910-23e65c-0.md",
+    "recovery_before_kill_sha256": "1a787ee1951be4510c751c63d8b039043f8138f32c42d280ffd84f8cb5d512bd",
+    "appimage_error": [
+      "2026-12-16T03:37:41.318677Z ERROR Failed to connect to session bus: Some(\"org.freedesktop.DBus.Error.NoReply\"): Some(\"Did not receive a reply. Possible causes include: the remote application did not send a reply, the message bus security policy blocked the reply, the reply timeout expired, or the network connection was broken.\")",
+      "2026-12-16T03:37:41.318705Z  WARN Using zenity fallback",
+      "2026-12-16T03:37:41.319367Z ERROR Failed to save file with zenity: No such file or directory (os error 2)"
+    ]
+  },
+  "initial_failure": "thread 'main' (2363088) panicked at src/visual.rs:3302:31:\nend byte index 1019 is out of bounds for string of length 1011\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+  "tree_failure": "thread 'main' (2365109) panicked at src/visual.rs:3302:31:\nend byte index 19 is out of bounds for string of length 11\nstack backtrace:\nnote: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.",
+  "reproductions": {
+    "panic-deb-both": {
+      "pid": 2363670,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "both",
+      "format": "deb",
+      "bytes": 22,
+      "input": "d18d6de7ed671695591885b15723b225e151cfaff050fb7d192b54137ab0df75",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2363670) panicked at src/visual.rs:3302:31:\nend byte index 29 is out of bounds for string of length 22",
+      "stderr_sha256": "a48a93108233765450c3692651fc29432f290ab5c0e8379461dfe2152838fe22",
+      "sample_text": "a[^a]\n\n[^a]: x\n\n```\nx\n"
+    },
+    "panic-deb-close": {
+      "pid": 2364004,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "close",
+      "format": "deb",
+      "bytes": 1015,
+      "input": "a55339a1942fe32369dab4a7e073f9430af9f69c3211eb6b47aa9ddcc91cc7b4",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": null
+    },
+    "panic-deb-def": {
+      "pid": 2363735,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "def",
+      "format": "deb",
+      "bytes": 15,
+      "input": "a211c8aac762a0eee2263186514a3ade647eac1cbdb076355a3993830e664c13",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2363735) panicked at src/visual.rs:3302:31:\nend byte index 22 is out of bounds for string of length 15",
+      "stderr_sha256": "5b257c45368c06bb8ffcad0960d34681c6430d6ecd8510e2118bad597d84d73e",
+      "sample_text": "[^a]: x\n\n```\nx\n"
+    },
+    "panic-deb-full": {
+      "pid": 2363230,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "full",
+      "format": "deb",
+      "bytes": 1011,
+      "input": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2363230) panicked at src/visual.rs:3302:31:\nend byte index 1019 is out of bounds for string of length 1011",
+      "stderr_sha256": "37823190af3c6febe85ad4d989a64f3d01f59a480a5deb7027480da86a5dce8f",
+      "sample_text": null
+    },
+    "panic-deb-min-alone": {
+      "pid": 2364799,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "min-alone",
+      "format": "deb",
+      "bytes": 5,
+      "input": "b32bf6e96e13c489652cbff0893f0f41b89ec616ded25ab1eb7d5d28b196aaba",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "```\nx"
+    },
+    "panic-deb-min-closed": {
+      "pid": 2364725,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "min-closed",
+      "format": "deb",
+      "bytes": 16,
+      "input": "2daa056c44790e864718959aa6eaa2339aed6cada2025d206f6cb4db353bea07",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "[^a]:\n```\nx\n```\n"
+    },
+    "panic-deb-min-no-payload": {
+      "pid": 2364947,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "min-no-payload",
+      "format": "deb",
+      "bytes": 10,
+      "input": "45bf0d21ea83f08fff541250a8236998c4034690f1cc8f507dec5f317fc678bb",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "[^a]:\n```\n"
+    },
+    "panic-deb-minimal": {
+      "pid": 2365021,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "minimal",
+      "format": "deb",
+      "bytes": 11,
+      "input": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2365021) panicked at src/visual.rs:3302:31:\nend byte index 19 is out of bounds for string of length 11",
+      "stderr_sha256": "01753a4e85684a969769db4392bd96a614600cd608eccbe5db6866c5b6d0a598",
+      "sample_text": "[^a]:\n```\nx"
+    },
+    "panic-deb-no-footnote": {
+      "pid": 2363516,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "no-footnote",
+      "format": "deb",
+      "bytes": 854,
+      "input": "4dad0052ee96593ee39064597141cb36867de191b6d9c602440373d8f958013b",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": null
+    },
+    "panic-deb-no-html": {
+      "pid": 2363590,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "no-html",
+      "format": "deb",
+      "bytes": 848,
+      "input": "a79fa20d6d20804b1f2fec6c8e112e69784a971a643c4971c4e1452ebdf4facf",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2363590) panicked at src/visual.rs:3302:31:\nend byte index 856 is out of bounds for string of length 848",
+      "stderr_sha256": "d5fb234a17dbf61ec7112338c403303e080f13bd2070a0e2109d761de28fe475",
+      "sample_text": null
+    },
+    "panic-deb-no-tail": {
+      "pid": 2363442,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "no-tail",
+      "format": "deb",
+      "bytes": 973,
+      "input": "97d625a99d5390aa1fa8621238d1477587e361d5646bdeabd58b24eb484da466",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": null
+    },
+    "panic-deb-noid": {
+      "pid": 2364873,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "noid",
+      "format": "deb",
+      "bytes": 10,
+      "input": "6079b719cff19c60597ab3bf5d6edc97b05251130062742d6087cbd493d096ff",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "[^]:\n```\nx"
+    },
+    "panic-deb-reduce-a": {
+      "pid": 2364084,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-a",
+      "format": "deb",
+      "bytes": 14,
+      "input": "e71b9d9b5c52a75e08a2b857eb3b31e3db36dbc2ee27ae05e72167a9eef9d66a",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2364084) panicked at src/visual.rs:3302:31:\nend byte index 22 is out of bounds for string of length 14",
+      "stderr_sha256": "a2969c72eec3df750752a2e4501a084e930807a9d6f35326e53b6a3348729e0c",
+      "sample_text": "[^a]: x\n\n```\nx"
+    },
+    "panic-deb-reduce-b": {
+      "pid": 2364149,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-b",
+      "format": "deb",
+      "bytes": 12,
+      "input": "500a1a4f8d8abeef08ae5f597f7d20e9ff4f900a34daea880308f2c6a8b6fc43",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2364149) panicked at src/visual.rs:3302:31:\nend byte index 20 is out of bounds for string of length 12",
+      "stderr_sha256": "f35aa2f9db6d3822248190da4877c0bb15e62c1a2f37c5d537c6993416666cef",
+      "sample_text": "[^a]:x\n```\nx"
+    },
+    "panic-deb-reduce-c": {
+      "pid": 2364215,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-c",
+      "format": "deb",
+      "bytes": 11,
+      "input": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2364215) panicked at src/visual.rs:3302:31:\nend byte index 19 is out of bounds for string of length 11",
+      "stderr_sha256": "fc4b0facdcf6f260ffaf4bc210c8b27e9698727ed9f7808c8891b7aabceab094",
+      "sample_text": "[^a]:\n```\nx"
+    },
+    "panic-deb-reduce-d": {
+      "pid": 2364280,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-d",
+      "format": "deb",
+      "bytes": 11,
+      "input": "6bd7456d36fa59428bbbb7eff73cbe4e557472d5f9f687ddb8614bf304ba73d5",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "[^a]:x\n\n```"
+    },
+    "panic-deb-reduce-e": {
+      "pid": 2364357,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-e",
+      "format": "deb",
+      "bytes": 13,
+      "input": "1b406b04afb8f5fffb4bc994cae62ba618258630333b4994e5061b8dafc1ea2f",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "[^a]: x\n\n```\n"
+    },
+    "panic-deb-reduce-f": {
+      "pid": 2364431,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-f",
+      "format": "deb",
+      "bytes": 19,
+      "input": "f53e3c4f6c35a16656f580b0e85910034844aa2b73c8fff51d4ca2cfb6eb48b7",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "[^a]: x\n\n```\nx\n```\n"
+    },
+    "panic-deb-reduce-g": {
+      "pid": 2364505,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-g",
+      "format": "deb",
+      "bytes": 11,
+      "input": "4192422cfec162b1373a5d81ac02ea288231044a38cf66b7235888256249de79",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "[^a]: x\n\nx\n"
+    },
+    "panic-deb-reduce-h": {
+      "pid": 2364579,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "reduce-h",
+      "format": "deb",
+      "bytes": 15,
+      "input": "a211c8aac762a0eee2263186514a3ade647eac1cbdb076355a3993830e664c13",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2364579) panicked at src/visual.rs:3302:31:\nend byte index 22 is out of bounds for string of length 15",
+      "stderr_sha256": "e5be899a3d3f11d7eee1f132939bf075968f4ef61e75dcf0ad43908b15bcd77c",
+      "sample_text": "[^a]: x\n\n```\nx\n"
+    },
+    "panic-deb-ref": {
+      "pid": 2363800,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "ref",
+      "format": "deb",
+      "bytes": 13,
+      "input": "718e2d62a0aaa3815c53a45f2575d4e0f8299c9a58b3031a26da22eec2a1c77c",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "a[^a]\n\n```\nx\n"
+    },
+    "panic-deb-ref-suffix": {
+      "pid": 2363939,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "ref-suffix",
+      "format": "deb",
+      "bytes": 140,
+      "input": "3304826f977fa0200c32a7540e0e468433ba41f7c85d81417c756a25f8b84eb1",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2363939) panicked at src/visual.rs:3302:31:\nend byte index 148 is out of bounds for string of length 140",
+      "stderr_sha256": "26996b04f40d3cb81681271be2eef40ae0516fb2c99cd31b9b433607653dd04c",
+      "sample_text": "a[^qa]\n\n[^qa]: 脚注内容，包含中文。\n\n---\n\n最后一段，未闭合围栏位于下一行。\n\n```text\nunclosed fence payload 中文\n"
+    },
+    "panic-deb-suffix": {
+      "pid": 2363874,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "suffix",
+      "format": "deb",
+      "bytes": 132,
+      "input": "6febb3c2ef388ee65440ee7b85fa4d94f3fc537bfd0b7f52148d50694395cd17",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2363874) panicked at src/visual.rs:3302:31:\nend byte index 140 is out of bounds for string of length 132",
+      "stderr_sha256": "59a48ee68652942fd60ec9c4e0e70c0f400b6319e3e4eebbff6e840113c33994",
+      "sample_text": "[^qa]: 脚注内容，包含中文。\n\n---\n\n最后一段，未闭合围栏位于下一行。\n\n```text\nunclosed fence payload 中文\n"
+    },
+    "panic-deb-tail": {
+      "pid": 2363365,
+      "program": "$RUN/deb/usr/bin/markion",
+      "sha256": "015b591dd778e83ca0106207db1575182930524d56f33494683d8af6ef298472",
+      "sample": "tail",
+      "format": "deb",
+      "bytes": 38,
+      "input": "311b6881f22c4872282d096116be1b0bc8eb63cc70ac96fa0a6cd5db5eb6928e",
+      "unchanged": true,
+      "exit": 0,
+      "window_closed_by_qa": true,
+      "panic": null,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sample_text": "```text\nunclosed fence payload 中文\n"
+    },
+    "panic-image-full": {
+      "pid": 2363298,
+      "program": "$RUN/panic-image-full/tmp/.mount_markioNhU5rM/usr/bin/markion",
+      "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+      "sample": "full",
+      "format": "image",
+      "bytes": 1011,
+      "input": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2363298) panicked at src/visual.rs:3302:31:\nend byte index 1019 is out of bounds for string of length 1011",
+      "stderr_sha256": "fa4346ebe536238c9ed09485e4db2bff414e5c068cd789dfbd8da523c927dac4",
+      "sample_text": null
+    },
+    "panic-image-minimal": {
+      "pid": 2364658,
+      "program": "$RUN/panic-image-minimal/tmp/.mount_markioASrMct/usr/bin/markion",
+      "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+      "sample": "minimal",
+      "format": "image",
+      "bytes": 11,
+      "input": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2364658) panicked at src/visual.rs:3302:31:\nend byte index 19 is out of bounds for string of length 11",
+      "stderr_sha256": "2418bca4c2820c36d64ef59f11a191fa2125daca83c4a9da099241dd78b68d69",
+      "sample_text": "[^a]:\n```\nx"
+    }
+  },
+  "selection": {
+    "sel-deb-source-crlf": {
+      "bytes": 321,
+      "baseline": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "replacement": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "selection_crop": [
+        8,
+        145,
+        71,
+        187
+      ],
+      "selected_pixels": {
+        "inside": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "other": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "same": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d"
+      }
+    },
+    "sel-deb-source-lf": {
+      "bytes": 310,
+      "baseline": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "replacement": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "selection_crop": [
+        8,
+        145,
+        71,
+        187
+      ],
+      "selected_pixels": {
+        "drag": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "inside": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "jitter": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "keys": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "other": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "same": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "shift": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "triple": "000d2f1459de362ac7756ee6ccb9d076b1c0ef05cc422aaf8e8e68c217725215"
+      }
+    },
+    "sel-deb-source-no-eof": {
+      "bytes": 309,
+      "baseline": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "replacement": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "selection_crop": [
+        8,
+        145,
+        71,
+        187
+      ],
+      "selected_pixels": {
+        "inside": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "other": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "same": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d"
+      }
+    },
+    "sel-deb-visual-crlf": {
+      "bytes": 321,
+      "baseline": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "replacement": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "selection_crop": [
+        184,
+        177,
+        247,
+        213
+      ],
+      "selected_pixels": {
+        "inside": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "other": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "same": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84"
+      }
+    },
+    "sel-deb-visual-lf": {
+      "bytes": 310,
+      "baseline": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "replacement": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "selection_crop": [
+        184,
+        177,
+        247,
+        213
+      ],
+      "selected_pixels": {
+        "drag": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "inside": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "jitter": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "keys": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "other": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "same": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "shift": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "triple": "f4df3373d9d8ef4fb261b2f9dcc6b72f8bb7b396f560617211f5bf0fe3215831"
+      }
+    },
+    "sel-deb-visual-no-eof": {
+      "bytes": 309,
+      "baseline": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "replacement": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "selection_crop": [
+        184,
+        177,
+        247,
+        213
+      ],
+      "selected_pixels": {
+        "inside": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "other": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "same": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84"
+      }
+    },
+    "sel-image-source-crlf": {
+      "bytes": 321,
+      "baseline": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "replacement": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "selection_crop": [
+        8,
+        145,
+        71,
+        187
+      ],
+      "selected_pixels": {
+        "inside": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "other": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "same": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d"
+      }
+    },
+    "sel-image-source-lf": {
+      "bytes": 310,
+      "baseline": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "replacement": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "selection_crop": [
+        8,
+        145,
+        71,
+        187
+      ],
+      "selected_pixels": {
+        "drag": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "inside": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "jitter": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "keys": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "other": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "same": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "shift": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "triple": "000d2f1459de362ac7756ee6ccb9d076b1c0ef05cc422aaf8e8e68c217725215"
+      }
+    },
+    "sel-image-source-no-eof": {
+      "bytes": 309,
+      "baseline": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "replacement": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "selection_crop": [
+        8,
+        145,
+        71,
+        187
+      ],
+      "selected_pixels": {
+        "inside": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "other": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d",
+        "same": "11387e62a9488ad429c0d266e579df63a8593ceaabdc3a9392acd7847353007d"
+      }
+    },
+    "sel-image-visual-crlf": {
+      "bytes": 321,
+      "baseline": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "replacement": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "selection_crop": [
+        184,
+        177,
+        247,
+        213
+      ],
+      "selected_pixels": {
+        "inside": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "other": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "same": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84"
+      }
+    },
+    "sel-image-visual-lf": {
+      "bytes": 310,
+      "baseline": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "replacement": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "selection_crop": [
+        184,
+        177,
+        247,
+        213
+      ],
+      "selected_pixels": {
+        "drag": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "inside": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "jitter": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "keys": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "other": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "same": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "shift": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "triple": "f4df3373d9d8ef4fb261b2f9dcc6b72f8bb7b396f560617211f5bf0fe3215831"
+      }
+    },
+    "sel-image-visual-no-eof": {
+      "bytes": 309,
+      "baseline": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "replacement": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "selection_crop": [
+        184,
+        177,
+        247,
+        213
+      ],
+      "selected_pixels": {
+        "inside": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "other": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84",
+        "same": "af61092dd1ca65abbe95996e162d4c6c493bb8aeb5b143ac6ef1c63e998cbd84"
+      }
+    }
+  },
+  "byte_checks": {
+    "d04/ev/copy.raw": {
+      "bytes": 12,
+      "sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "expected_sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "equal": true
+    },
+    "d04/ev/no-autosave.raw": {
+      "bytes": 9,
+      "sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "expected_sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "equal": true
+    },
+    "d04/ev/orig-after-copy.raw": {
+      "bytes": 13,
+      "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "expected_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "equal": true
+    },
+    "d04/ev/original.raw": {
+      "bytes": 13,
+      "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "expected_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "equal": true
+    },
+    "d04-cancel/ev/cancel.raw": {
+      "bytes": 13,
+      "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "expected_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "equal": true
+    },
+    "d04-cancel/ev/escape.raw": {
+      "bytes": 13,
+      "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "expected_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "equal": true
+    },
+    "d04-overwrite/ev/overwrite.raw": {
+      "bytes": 12,
+      "sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "expected_sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "equal": true
+    },
+    "d04-reload/ev/reload.raw": {
+      "bytes": 13,
+      "sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "expected_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+      "equal": true
+    },
+    "d04-touch/ev/touch.raw": {
+      "bytes": 12,
+      "sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "expected_sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "equal": true
+    },
+    "d07/ev/undo-close.raw": {
+      "bytes": 9,
+      "sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "expected_sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "equal": true
+    },
+    "data/ev/saved.raw": {
+      "bytes": 40,
+      "sha256": "06fdd69ca173c8d996cea4ecb6357f0e31d94a0657bdb6a1da221ed2f622be49",
+      "expected_sha256": "06fdd69ca173c8d996cea4ecb6357f0e31d94a0657bdb6a1da221ed2f622be49",
+      "equal": true
+    },
+    "data/ev/undo.raw": {
+      "bytes": 39,
+      "sha256": "7da95f5a0b4a2507163fc91b94957c067f50a0a181bea964e546db98888d2b5b",
+      "expected_sha256": "7da95f5a0b4a2507163fc91b94957c067f50a0a181bea964e546db98888d2b5b",
+      "equal": true
+    },
+    "ime/ev/cancel.raw": {
+      "bytes": 6,
+      "sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "expected_sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "equal": true
+    },
+    "ime/ev/commit.raw": {
+      "bytes": 6,
+      "sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "expected_sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "equal": true
+    },
+    "ime/ev/redo.raw": {
+      "bytes": 6,
+      "sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "expected_sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "equal": true
+    },
+    "ime/ev/source-cancel.raw": {
+      "bytes": 6,
+      "sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "expected_sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "equal": true
+    },
+    "ime/ev/source-commit.raw": {
+      "bytes": 12,
+      "sha256": "6bd3255eeefac7a295f7bc81e7b288c36dc479e1a590cce3309104295ec17c33",
+      "expected_sha256": "6bd3255eeefac7a295f7bc81e7b288c36dc479e1a590cce3309104295ec17c33",
+      "equal": true
+    },
+    "ime/ev/source-undo.raw": {
+      "bytes": 6,
+      "sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "expected_sha256": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+      "equal": true
+    },
+    "ime/ev/undo.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "equal": true
+    },
+    "img-paste/ev/img.raw": {
+      "bytes": 64,
+      "sha256": "dbfe880156a0dfc37f78a706949ff404afafe95944aee8baee65e3d443e8b0d0"
+    },
+    "img-paste/ev/undo.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "equal": true
+    },
+    "links-app/ev/after-return.raw": {
+      "bytes": 3560,
+      "sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "expected_sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "equal": true
+    },
+    "links-app/ev/edit-template.raw": {
+      "bytes": 1126,
+      "sha256": "f902dc4c035e25e844d81b7945a50caddb6e730804eee434bca345c088e56645",
+      "expected_sha256": "89620169afbc01551234ad9b8dcf6fb37084cf6ce2350d39c2b98cf57ce301c7",
+      "equal": false
+    },
+    "links-app/ev/edit-undo.raw": {
+      "bytes": 1123,
+      "sha256": "0f0c2eee01ee913de38c716d5241e1575204b2f8a7772156a181a23667e9c134",
+      "expected_sha256": "0f0c2eee01ee913de38c716d5241e1575204b2f8a7772156a181a23667e9c134",
+      "equal": true
+    },
+    "links-app/ev/on-disk.raw": {
+      "bytes": 3560,
+      "sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "expected_sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "equal": true
+    },
+    "links-app/ev/prefix.raw": {
+      "bytes": 1126,
+      "sha256": "f902dc4c035e25e844d81b7945a50caddb6e730804eee434bca345c088e56645",
+      "expected_sha256": "f902dc4c035e25e844d81b7945a50caddb6e730804eee434bca345c088e56645",
+      "equal": true
+    },
+    "links-app/ev/save.raw": {
+      "bytes": 3563,
+      "sha256": "2147bc88bee912db6d3913cae74062da1061e7f6aafcfa0dce54e64f99bedbc2",
+      "expected_sha256": "2147bc88bee912db6d3913cae74062da1061e7f6aafcfa0dce54e64f99bedbc2",
+      "equal": true
+    },
+    "links-app/ev/undo.raw": {
+      "bytes": 3560,
+      "sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "expected_sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "equal": true
+    },
+    "links-deb/ev/dirty-save.raw": {
+      "bytes": 3563,
+      "sha256": "2147bc88bee912db6d3913cae74062da1061e7f6aafcfa0dce54e64f99bedbc2",
+      "expected_sha256": "2147bc88bee912db6d3913cae74062da1061e7f6aafcfa0dce54e64f99bedbc2",
+      "equal": true
+    },
+    "links-deb/ev/dirty-undo.raw": {
+      "bytes": 3560,
+      "sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "expected_sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "equal": true
+    },
+    "links-deb/ev/still-clean-disk.raw": {
+      "bytes": 3560,
+      "sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "expected_sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "equal": true
+    },
+    "links-deb/ev/untouched.raw": {
+      "bytes": 3560,
+      "sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "expected_sha256": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+      "equal": true
+    },
+    "long/ev/long.raw": {
+      "bytes": 26717,
+      "sha256": "6e002a2c03e0f004022aec5d8293661895348507e45ca2598bb9e21c0ae154ca",
+      "expected_sha256": "6e002a2c03e0f004022aec5d8293661895348507e45ca2598bb9e21c0ae154ca",
+      "equal": true
+    },
+    "modes/ev/bold-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "modes/ev/bold.raw": {
+      "bytes": 314,
+      "sha256": "6e30d2a528d30ebe2f819cb9abcf904607f63934087a31123384e6283452f91e",
+      "expected_sha256": "6e30d2a528d30ebe2f819cb9abcf904607f63934087a31123384e6283452f91e",
+      "equal": true
+    },
+    "modes/ev/italic-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "modes/ev/italic.raw": {
+      "bytes": 312,
+      "sha256": "9a3b24520e9af0a03172cece82ccdf3f4546843fb84fff467225a5e443e69144",
+      "expected_sha256": "9a3b24520e9af0a03172cece82ccdf3f4546843fb84fff467225a5e443e69144",
+      "equal": true
+    },
+    "modes/ev/unchanged.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "paste/ev/html-undo.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "equal": true
+    },
+    "paste/ev/html.raw": {
+      "bytes": 190,
+      "sha256": "dadb947e44f16665b209c998f433bc1986bd04fba3a567a11b06e6eefa6537ed"
+    },
+    "paste/ev/plain-undo.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "equal": true
+    },
+    "paste/ev/plain.raw": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "perm/ev/protected.raw": {
+      "bytes": 9,
+      "sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "expected_sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "equal": true
+    },
+    "perm/ev/retry.raw": {
+      "bytes": 12,
+      "sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "expected_sha256": "64afc652ad48a0571fb7c17b62347ecb33147c00e3d75a9b6e9fe852f46d668b",
+      "equal": true
+    },
+    "probe/ev/save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "probe/ev/undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "repro-tree/ev/a-unchanged.raw": {
+      "bytes": 14,
+      "sha256": "8bd47a5b31d2e70aa754e0de58152e9460d419208598d2baa111a4ac337f560d",
+      "expected_sha256": "8bd47a5b31d2e70aa754e0de58152e9460d419208598d2baa111a4ac337f560d",
+      "equal": true
+    },
+    "repro-tree/ev/b-unchanged.raw": {
+      "bytes": 11,
+      "sha256": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+      "expected_sha256": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+      "equal": true
+    },
+    "restore/ev/before.raw": {
+      "bytes": 9,
+      "sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "expected_sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "equal": true
+    },
+    "restore/ev/on-restore.raw": {
+      "bytes": 9,
+      "sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "expected_sha256": "b993cd12a9e257dc68a7d33ce4f88447a2f560db66587138cec7d5957b0e3c72",
+      "equal": true
+    },
+    "restore/ev/saved.raw": {
+      "bytes": 25,
+      "sha256": "581390f4b18c1252f412aadaf209162433644f0e658645c43d51fa87dca8c673",
+      "expected_sha256": "581390f4b18c1252f412aadaf209162433644f0e658645c43d51fa87dca8c673",
+      "equal": true
+    },
+    "search/ev/no-edit.raw": {
+      "bytes": 136,
+      "sha256": "171771238df7e824fa01cfbe39b80680523595053dfe70dfa8c59b92274b9ef3",
+      "expected_sha256": "171771238df7e824fa01cfbe39b80680523595053dfe70dfa8c59b92274b9ef3",
+      "equal": true
+    },
+    "sel-deb-source-crlf/ev/inside-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-deb-source-crlf/ev/inside-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-deb-source-crlf/ev/other-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-deb-source-crlf/ev/other-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-deb-source-crlf/ev/same-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-deb-source-crlf/ev/same-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/inside-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/inside-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/jitter-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/jitter-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/keys-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/keys-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/keys-undo1.raw": {
+      "bytes": 306,
+      "sha256": "19d4676ea35f74a113d1f7b1ef9d062487825c071280cf74c3d56ffe23f0f1b7"
+    },
+    "sel-deb-source-lf/ev/other-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/other-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/same-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-source-lf/ev/same-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-source-no-eof/ev/inside-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-deb-source-no-eof/ev/inside-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-deb-source-no-eof/ev/other-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-deb-source-no-eof/ev/other-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-deb-source-no-eof/ev/same-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-deb-source-no-eof/ev/same-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-deb-visual-crlf/ev/inside-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-deb-visual-crlf/ev/inside-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-deb-visual-crlf/ev/other-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-deb-visual-crlf/ev/other-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-deb-visual-crlf/ev/same-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-deb-visual-crlf/ev/same-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/inside-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/inside-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/jitter-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/jitter-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/keys-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/keys-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/keys-undo1.raw": {
+      "bytes": 306,
+      "sha256": "19d4676ea35f74a113d1f7b1ef9d062487825c071280cf74c3d56ffe23f0f1b7"
+    },
+    "sel-deb-visual-lf/ev/other-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/other-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/same-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-deb-visual-lf/ev/same-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-deb-visual-no-eof/ev/inside-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-deb-visual-no-eof/ev/inside-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-deb-visual-no-eof/ev/other-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-deb-visual-no-eof/ev/other-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-deb-visual-no-eof/ev/same-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-deb-visual-no-eof/ev/same-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-image-source-crlf/ev/inside-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-image-source-crlf/ev/inside-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-image-source-crlf/ev/other-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-image-source-crlf/ev/other-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-image-source-crlf/ev/same-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-image-source-crlf/ev/same-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/inside-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/inside-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/jitter-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/jitter-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/keys-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/keys-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/keys-undo1.raw": {
+      "bytes": 306,
+      "sha256": "19d4676ea35f74a113d1f7b1ef9d062487825c071280cf74c3d56ffe23f0f1b7"
+    },
+    "sel-image-source-lf/ev/other-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/other-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/same-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-source-lf/ev/same-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-source-no-eof/ev/inside-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-image-source-no-eof/ev/inside-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-image-source-no-eof/ev/other-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-image-source-no-eof/ev/other-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-image-source-no-eof/ev/same-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-image-source-no-eof/ev/same-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-image-visual-crlf/ev/inside-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-image-visual-crlf/ev/inside-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-image-visual-crlf/ev/other-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-image-visual-crlf/ev/other-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-image-visual-crlf/ev/same-save.raw": {
+      "bytes": 321,
+      "sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "expected_sha256": "64bdfaae74c965c921b7162e4a9b9d4253eb65a08ff64067c9466f5aa4aed921",
+      "equal": true
+    },
+    "sel-image-visual-crlf/ev/same-undo.raw": {
+      "bytes": 321,
+      "sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "expected_sha256": "94d804087832f76fbdba13a598b4ddde87fe1799dc6fe7c9c66b04a98f57d536",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/inside-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/inside-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/jitter-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/jitter-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/keys-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/keys-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/keys-undo1.raw": {
+      "bytes": 306,
+      "sha256": "19d4676ea35f74a113d1f7b1ef9d062487825c071280cf74c3d56ffe23f0f1b7"
+    },
+    "sel-image-visual-lf/ev/other-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/other-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/same-save.raw": {
+      "bytes": 310,
+      "sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "equal": true
+    },
+    "sel-image-visual-lf/ev/same-undo.raw": {
+      "bytes": 310,
+      "sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "equal": true
+    },
+    "sel-image-visual-no-eof/ev/inside-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-image-visual-no-eof/ev/inside-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-image-visual-no-eof/ev/other-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-image-visual-no-eof/ev/other-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "sel-image-visual-no-eof/ev/same-save.raw": {
+      "bytes": 309,
+      "sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "expected_sha256": "345ceb223bac693f23d8029a9204917ed391942e52cf3af678845a6d420364c7",
+      "equal": true
+    },
+    "sel-image-visual-no-eof/ev/same-undo.raw": {
+      "bytes": 309,
+      "sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "expected_sha256": "d68861ddbe2d8535a38387ca3c09513d4c0e0e534c10a1bc5474428a4a34bd96",
+      "equal": true
+    },
+    "tab/ev/row.raw": {
+      "bytes": 56,
+      "sha256": "70eb12ebbbc74e818cebcaea8d4946e358b0b4d59888b8ccd609de575c7a6170",
+      "expected_sha256": "56359e147680af414893a99c1f2662dc5ee1da1e9212ea032f4c2493d8ccb79a",
+      "equal": false
+    },
+    "tab/ev/undo.raw": {
+      "bytes": 34,
+      "sha256": "8b6f5e750456519b9b39312cd25aaab731fe94a598648a6851c705214be9ed3c",
+      "expected_sha256": "8b6f5e750456519b9b39312cd25aaab731fe94a598648a6851c705214be9ed3c",
+      "equal": true
+    },
+    "tab2/ev/normalized.raw": {
+      "bytes": 56,
+      "sha256": "70eb12ebbbc74e818cebcaea8d4946e358b0b4d59888b8ccd609de575c7a6170",
+      "expected_sha256": "70eb12ebbbc74e818cebcaea8d4946e358b0b4d59888b8ccd609de575c7a6170",
+      "equal": true
+    },
+    "tab2/ev/undo.raw": {
+      "bytes": 34,
+      "sha256": "8b6f5e750456519b9b39312cd25aaab731fe94a598648a6851c705214be9ed3c",
+      "expected_sha256": "8b6f5e750456519b9b39312cd25aaab731fe94a598648a6851c705214be9ed3c",
+      "equal": true
+    },
+    "watch/ev/external-update.raw": {
+      "bytes": 18,
+      "sha256": "12c19f63909365f82218f8c9faf4a9e5f91c64688b3bec3d206d9187a446cedf",
+      "expected_sha256": "12c19f63909365f82218f8c9faf4a9e5f91c64688b3bec3d206d9187a446cedf",
+      "equal": true
+    },
+    "word-cover/ev/final-source.raw": {
+      "bytes": 376,
+      "sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df",
+      "expected_sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df",
+      "equal": true
+    },
+    "word-cover/ev/source.raw": {
+      "bytes": 376,
+      "sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df",
+      "expected_sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df",
+      "equal": true
+    },
+    "word-plain/ev/source.raw": {
+      "bytes": 376,
+      "sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df",
+      "expected_sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df",
+      "equal": true
+    }
+  },
+  "sessions": {
+    "app-edit/ev/edited.toml": {
+      "active_file": "App 中文 空格/README.md",
+      "open_files": [
+        "App 中文 空格/10-daily-note.md",
+        "App 中文 空格/README.md"
+      ]
+    },
+    "case/ev/sibling.toml": {
+      "active_file": "大小写/Case/README.md",
+      "open_files": [
+        "大小写/Case/10-daily-note.md",
+        "大小写/Case/README.md"
+      ]
+    },
+    "d04/ev/copied.toml": {
+      "active_file": "d04/docs/copy.md",
+      "open_files": [
+        "d04/docs/copy.md"
+      ]
+    },
+    "direct2/ev/first.toml": {
+      "active_file": "DEB 中文 空格/README.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md",
+        "DEB 中文 空格/README.md"
+      ]
+    },
+    "gallery-app/ev/draft-index.toml": {
+      "active_file": "App 中文 空格/10-daily-note.md",
+      "open_files": [
+        "App 中文 空格/10-daily-note.md"
+      ]
+    },
+    "links-app/ev/dirty.toml": {
+      "active_file": "App 中文 空格/README.md",
+      "open_files": [
+        "App 中文 空格/10-daily-note.md",
+        "App 中文 空格/README.md"
+      ]
+    },
+    "links-app/ev/edit-now.toml": {
+      "active_file": "App 中文 空格/10-daily-note.md",
+      "open_files": [
+        "App 中文 空格/10-daily-note.md",
+        "App 中文 空格/README.md"
+      ]
+    },
+    "links-app/ev/first.toml": {
+      "active_file": "App 中文 空格/README.md",
+      "open_files": [
+        "App 中文 空格/10-daily-note.md",
+        "App 中文 空格/README.md"
+      ]
+    },
+    "links-app/ev/from-tree.toml": {
+      "active_file": "App 中文 空格/README.md",
+      "open_files": [
+        "App 中文 空格/10-daily-note.md",
+        "App 中文 空格/README.md"
+      ]
+    },
+    "links-app/ev/tree-note.toml": {
+      "active_file": "App 中文 空格/10-daily-note.md",
+      "open_files": [
+        "App 中文 空格/10-daily-note.md",
+        "App 中文 空格/README.md"
+      ]
+    },
+    "links-deb/ev/direct.toml": {
+      "active_file": "DEB 中文 空格/10-daily-note.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md"
+      ]
+    },
+    "links-deb/ev/guide.toml": {
+      "active_file": "DEB 中文 空格/05-images-links-export.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md",
+        "DEB 中文 空格/README.md",
+        "DEB 中文 空格/05-images-links-export.md"
+      ]
+    },
+    "links-deb/ev/laters.toml": {
+      "active_file": "DEB 中文 空格/10-daily-note.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md"
+      ]
+    },
+    "links-deb/ev/read.toml": {
+      "active_file": "DEB 中文 空格/10-daily-note.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md"
+      ]
+    },
+    "links-deb/ev/return.toml": {
+      "active_file": "DEB 中文 空格/10-daily-note.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md",
+        "DEB 中文 空格/README.md"
+      ]
+    },
+    "links-deb/ev/return2.toml": {
+      "active_file": "DEB 中文 空格/README.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md",
+        "DEB 中文 空格/README.md"
+      ]
+    },
+    "links-deb/ev/second.toml": {
+      "active_file": "DEB 中文 空格/README.md",
+      "open_files": [
+        "DEB 中文 空格/10-daily-note.md",
+        "DEB 中文 空格/README.md"
+      ]
+    },
+    "long/ev/at-scroll.toml": {
+      "active_file": "long/docs/Long.md",
+      "open_files": [
+        "long/docs/Long.md",
+        "long/docs/B.md"
+      ]
+    },
+    "long/ev/tabs.toml": {
+      "active_file": "long/docs/B.md",
+      "open_files": [
+        "long/docs/Long.md",
+        "long/docs/B.md"
+      ]
+    },
+    "miss-10/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "miss-20/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "miss-30/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "miss-60/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "missing/ev/after.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "missing-40ms/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "missing-app/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "missing-fast/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "missing-fast-app/ev/first.toml": {
+      "active_file": "Missing 索引/10-daily-note.md",
+      "open_files": [
+        "Missing 索引/10-daily-note.md"
+      ]
+    },
+    "tree-deb/ev/draft-index.toml": {
+      "active_file": "DEB 中文 空格/README.md",
+      "open_files": [
+        "DEB 中文 空格/01-getting-started.md",
+        "DEB 中文 空格/10-daily-note.md",
+        "DEB 中文 空格/README.md"
+      ]
+    },
+    "tree-deb/ev/tree-index.toml": {
+      "active_file": "DEB 中文 空格/README.md",
+      "open_files": [
+        "DEB 中文 空格/01-getting-started.md",
+        "DEB 中文 空格/10-daily-note.md",
+        "DEB 中文 空格/README.md"
+      ]
+    }
+  },
+  "reading": {
+    "crop_xyxy": [
+      180,
+      89,
+      1080,
+      862
+    ],
+    "rgb_sha256": {
+      "back1": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back10": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back2": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back3": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back4": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back5": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back6": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back7": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back8": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "back9": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e",
+      "scrolled": "9d1ff6a0fd292ce15250105f9ca910c5bed0cb2921490cee2fedd82690f82b7e"
+    },
+    "round_trips": 10,
+    "top": "SCROLL-091"
+  },
+  "docx": [
+    {
+      "file": "word-cover.docx",
+      "sha256": "013ce4c77e55cc51af73c165a92b7aba82c33eae3efa5735386ae7b16e220130",
+      "title": "YAML 标题 076",
+      "paras": [
+        "YAML 标题 076",
+        "QA Author",
+        "目录",
+        "第一节 · 正文–",
+        "第二节 · 顺序–",
+        "第一节 · 正文",
+        "先引用乙，普通上标 x2。再次引用乙。",
+        "第二节 · 顺序",
+        "再引用甲。正文结束 END-076。",
+        "项目",
+        "数量",
+        "测试",
+        "42",
+        "公式 。"
+      ],
+      "refs": [
+        "1",
+        "1",
+        "2"
+      ],
+      "notes": {
+        "-1": "",
+        "0": "",
+        "1": "乙 Beta-076。",
+        "2": "甲 Alpha-076。"
+      },
+      "superscripts": [
+        "",
+        "2",
+        "",
+        ""
+      ],
+      "field": [
+        " TOC \\o \"1-2\" \\h \\z \\u "
+      ],
+      "relationship": true,
+      "type": true
+    },
+    {
+      "file": "word-plain.docx",
+      "sha256": "71c6bd34f8d385f0abe9da8cdb095bec39c62a9f2e1b8b08381a058fadaa0a61",
+      "title": "YAML 标题 076",
+      "paras": [
+        "目录",
+        "第一节 · 正文–",
+        "第二节 · 顺序–",
+        "第一节 · 正文",
+        "先引用乙，普通上标 x2。再次引用乙。",
+        "第二节 · 顺序",
+        "再引用甲。正文结束 END-076。",
+        "项目",
+        "数量",
+        "测试",
+        "42",
+        "公式 。"
+      ],
+      "refs": [
+        "1",
+        "1",
+        "2"
+      ],
+      "notes": {
+        "-1": "",
+        "0": "",
+        "1": "乙 Beta-076。",
+        "2": "甲 Alpha-076。"
+      },
+      "superscripts": [
+        "",
+        "2",
+        "",
+        ""
+      ],
+      "field": [
+        " TOC \\o \"1-2\" \\h \\z \\u "
+      ],
+      "relationship": true,
+      "type": true
+    }
+  ],
+  "writer_visible": {
+    "cover_pages": 3,
+    "plain_pages": 2,
+    "both": "1, 2, 3. 1 乙 Beta-076。 2 甲 Alpha-076。 3 empty",
+    "method": "LibreOfficeDev headless writer_pdf_Export, Poppler raster + text, visual page inspection. No field refresh."
+  },
+  "exports": {
+    "export/docs/Report-076.md": {
+      "bytes": 376,
+      "sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df"
+    },
+    "export/docs/plain.html": {
+      "bytes": 4699,
+      "sha256": "5019045f310587c7d46f686e7fd671883e869506ceb1ef8b07fd056fed5d7a04"
+    },
+    "export/docs/qa.jpg": {
+      "bytes": 85661,
+      "sha256": "1f1d22f35297dc415e7f14541bc2d9bc6006d3a8a6fadeb2898c7d872ee97b41"
+    },
+    "export/docs/qa.pdf": {
+      "bytes": 32127,
+      "sha256": "2e6b830ac5caaee9a33353b1ade817461e660506db71f91c841c8ccbe701a408"
+    },
+    "export/docs/qa.png": {
+      "bytes": 81088,
+      "sha256": "c67b91670599af87f868b528bea5798ec5172679f5711d4c50743ba4169559c9"
+    },
+    "export/docs/qa.tex": {
+      "bytes": 820,
+      "sha256": "9ae69012d115a6049b013ac991b161087559a822eb4480357ef6d19dfdfbf42b"
+    },
+    "export/docs/styled.html": {
+      "bytes": 5827,
+      "sha256": "ee175ca99646c4922a94e1fcc33a23327f145e90c0bc2c631854303b252ec6c0"
+    },
+    "export/docs/word-cover.docx": {
+      "bytes": 8722,
+      "sha256": "013ce4c77e55cc51af73c165a92b7aba82c33eae3efa5735386ae7b16e220130"
+    },
+    "export/docs/word-plain.docx": {
+      "bytes": 8628,
+      "sha256": "71c6bd34f8d385f0abe9da8cdb095bec39c62a9f2e1b8b08381a058fadaa0a61"
+    },
+    "rendered/detail.png": {
+      "bytes": 34254,
+      "sha256": "72d655f7d81f3cabf1057bef71a3eacf2613db5054027ea1ced64dda1b31b055"
+    },
+    "rendered/native-1.png": {
+      "bytes": 4397,
+      "sha256": "9e722146ea09ddcd60a7b74fc481779d17e5d34602673ca362b5dce864f5b1be"
+    },
+    "rendered/native-2.png": {
+      "bytes": 11773,
+      "sha256": "cda108c3533faca9431d34576fbb33bba3175315cb46ee14a272e3e11878a4d2"
+    },
+    "rendered/word-cover-1.png": {
+      "bytes": 5413,
+      "sha256": "66490190a97b0a21db67c34a457efe425b3e0b81334e83dfe3810f0d79038e61"
+    },
+    "rendered/word-cover-2.png": {
+      "bytes": 4405,
+      "sha256": "0f876a028db4355576cc100a06d55f8e8ef3ea34b2b37d038112dee80a21585a"
+    },
+    "rendered/word-cover-3.png": {
+      "bytes": 11137,
+      "sha256": "431384aceedb63a0f6eca0fe3950156d5c84fd8046276f6828a6b46d9baf0f97"
+    },
+    "rendered/word-cover.pdf": {
+      "bytes": 86813,
+      "sha256": "f9ca8ea73510adde8656501ad325096f9150c7ea1e2c83948948a2428a2f7c64"
+    },
+    "rendered/word-cover.txt": {
+      "bytes": 689,
+      "sha256": "233eb3fe6b030c030a87ac90fb999d88077e1ccba440396ad84abc2ed2053fc7"
+    },
+    "rendered/word-plain-1.png": {
+      "bytes": 4405,
+      "sha256": "0f876a028db4355576cc100a06d55f8e8ef3ea34b2b37d038112dee80a21585a"
+    },
+    "rendered/word-plain-2.png": {
+      "bytes": 11137,
+      "sha256": "431384aceedb63a0f6eca0fe3950156d5c84fd8046276f6828a6b46d9baf0f97"
+    },
+    "rendered/word-plain.pdf": {
+      "bytes": 78115,
+      "sha256": "480180e86eeb6e5c24d60604faebbc13a1ed10a838119e8fc34bf66799b7df9c"
+    },
+    "rendered/word-plain.txt": {
+      "bytes": 658,
+      "sha256": "de28d73f43ed46ba7d7c48db57d0be2719d50e5caa63b713d44900f81e38f488"
+    },
+    "img-paste/docs/note.assets/pasted-image-1-9134de8809642fcc.png": {
+      "bytes": 830,
+      "sha256": "8f0007b4df1c28c7538024ff7991cd7b1d186ab7c2597021384e2e60a07cfae0"
+    }
+  },
+  "checks": {
+    "prepare.py check": "Checked 62 cases, blank result rows, and 14 documentation pages; no native tests run",
+    "fmt": "cargo fmt --all -- --check exit 0",
+    "clippy_offline": "error: no matching package named `gpui_platform` found",
+    "openspec_1.13.0": "130 passed, 0 failed",
+    "openspec_2.2.0": "29 passed, 101 failed. Existing warnings and rich-image-snapshot-export CHANGED section error.",
+    "doctor": "OpenSpec root ok"
+  },
+  "counts": {
+    "rows": 374,
+    "result": {
+      "PASS": 167,
+      "NOT_RUN": 162,
+      "FAIL": 13,
+      "BLOCKED": 32
+    },
+    "pass_by_method": {
+      "OS_INPUT": 132,
+      "CLI_CHECK": 35
+    },
+    "groups": {
+      "PARTIAL": 21,
+      "NOT_RUN": 33,
+      "FAIL": 4,
+      "BLOCKED": 4
+    },
+    "defect_rows": {
+      "LNX-076-03": 1,
+      "LNX-076-01": 6,
+      "LNX-076-02": 2,
+      "LNX-076-04": 4
+    }
+  },
+  "local_sha256": {
+    "graphics/stderr": "dfbb4eca136655fbb4c67c61b7e7e46896d67170219974f4308bed5c3061139c",
+    "repro-tree/stderr": "694f5b47918592fc3a7cfb383c6d5f6051c8a3236c07c72fc13011bac9ee3ea1",
+    "zoom.png": "cdbd6db6e0ba85fae2ee7bd5e762dc776944a84de110396413b27db0abcf903f",
+    "lo.png": "0c19cd2dfb19b56189292bf0adf25f8494d7c830cf518cf93c4c40b530c611d6",
+    "native.png": "ae0df0d76bfb3c8e32d5fb278aec2b481d1bd5750e914854686ad978589d0f4f",
+    "app-edit/ev/edited.png": "1f8e5d0cb137ac992185a463a0d07b71a04045795f9eb31033d627a1cb14fa8b",
+    "app-edit/ev/read-edited.png": "2b2a78d8c7b861382f660ceb006104da73c63c5e6cf348597cb3c0307c44d7e8",
+    "app04/ev/image-start.png": "de00903b3d92750e5b78c196064ddc37b4b7d5bacc3e1d505dc74ce62bf3acc4",
+    "app04/ev/outline.png": "4e27544a3c15946dd85a83aee7859cd4005664eb4ec59a3b4824a9955dc64bb9",
+    "app04/ev/reopen.png": "5b2eb5f44cbbca3a003bf6fecf20fb2910e20f3fd49437a2ff06fbcb908a90f8",
+    "autoVK/ev/fallback.png": "fdb06a6bb5cc6814620568db478fdabe4947918ace28938eca173d73692cde83",
+    "case/ev/case-result.png": "1d86024da0c39828c0853cfce9e265ba82887f68f9e50c146d4fae8b637ad13b",
+    "case/ev/sibling.png": "7758e2b5ca65c831f7edc6eb9d32a91a67a4fe99027adefe77e5625a01abf9ec",
+    "d04/ev/choose-copy.md.png": "e6f279bbf67d2541f1a4aaf90b3fe73fb83d56fe4f841da3a11754820f4e8e6e",
+    "d04/ev/conflict.png": "06589252b9483a698d52a2e929eead323c077b658fab5e10d66e02538715167e",
+    "d04/ev/copied.png": "20b932d3efb940b7f25c782e3102234a352df46a6ec5b0abaac82a62aebe109f",
+    "d04/ev/default-cancel.png": "39adb03b9a7d5425c23895bbe19ccd29e57c6c06886880251f59ce73f624d079",
+    "d04/ev/dirty.png": "660b0584aeb7d16f60fb2ba0f9bbf5c3c8f44ff9e90d5e11be1dbeac37ac79f2",
+    "d04/ev/picker-redo.png": "0f735861c2cdc4e435050d52d424b27c5c93d013da82d4cc9e478134c07c8874",
+    "d04/ev/picker-undo.png": "2444f4bcb8dcbe087c09036747054dfe3b1ae28ebb776ed16c63cbb7f6b03e66",
+    "d04/ev/picker.png": "d94e7e8d7dcffd7576e9c102870b3f48d5f112f954aba2712b9178aacf204420",
+    "d04/ev/redo.png": "99a0dc1922af625fb138c013a9e0d46e31129f3595f5a215f98597df4c0f0274",
+    "d04/ev/undo.png": "e7249a9e18d3ad68f5f7eab9aae13bc14e0d09ce88cc6592d80a5954ea51c14a",
+    "d04-cancel/ev/cancel-click.png": "43655013b193f351faaefd6166518f742344e6f55e40b37e41f09084e2a19d0c",
+    "d04-cancel/ev/cancel.png": "2d8735127a8f4ee858bf1f5caef4761ae30038daca30fbbb9f19d3a8e6cba362",
+    "d04-cancel/ev/prompt.png": "eeeb5fcf0c6deb02a7b7e2856b08a45e96c7cf9dfe24adff5eee361b14aa9e78",
+    "d04-cancel/ev/result.png": "ec731704d23e1b52ca3eea182564193b0de0e26021e4cd7375a585d79d47141b",
+    "d04-overwrite/ev/prompt.png": "803db34b87735777ae1a2a138f689e4fdee58cabc3836825a5fd5f016f071073",
+    "d04-overwrite/ev/result.png": "0c110cd210945ab2c070c1573cc73727d01511665f63fd78a13fd57a948e7e72",
+    "d04-reload/ev/prompt.png": "c8c0cf72ad711821beea7c3a4e42a33d542b9b6eca7a378f2d9c8de69ce3f0ec",
+    "d04-reload/ev/result.png": "27e33ebe632de6648fb81d8df8b3989700028ca2e4eb921d6ac8fd461a128534",
+    "d07/ev/cancel.png": "bf2fb09b4ab7407ac598f272a2c2832cb92053a9cc5e5b21d1f837390d0f89b5",
+    "d07/ev/dirty-close.png": "aaa926ea8cf247617e479033662a1686a23b1810da665f7d12f640ee19ded0bf",
+    "d07/ev/dirty.png": "48f613c1b7c591f20e9a92e34eaf2a128e93601cd6af82c0dbb3454d28b59947",
+    "d07/ev/state.png": "978f1e2786016d77b4eb46643042480852d00fe5433e961d99dc91b4ad309e5b",
+    "data/ev/json.png": "a176245c61f50deb60db30c3c3010cbc98e4ab5e5a14db1b402d46307aca3dd2",
+    "deb01/ev/outline.png": "5319196662c2a66e14c413b909efa5f3c8ee7ede8168f6a33675eb5e253a56e1",
+    "deb01/ev/reopen.png": "d0ef31aa248a3548fcf50c25c4321339e97f711610f615361152a695ba7d845c",
+    "deb01/ev/start.png": "81c12e36f80b956688b6506fb025a1f2757a09838548fe704a1eab6cf38c9f50",
+    "direct2/ev/before.png": "e320477515f9eb4fcda6e034ea2a577bf74340c580c2542f8b2e4c297a54b674",
+    "direct2/ev/first.png": "3579799801cf0029fdcb3216742aebb47b5e216d3287e5b8835038444f65db79",
+    "direct2/ev/settled.png": "d9a4f527f13f1398cb09b4bdeeb61ac9b446f5ec549befc076baa730b62b1d2d",
+    "export/ev/cancel-docx.png": "ef2e257c8c5d18645ce995f9bd4d83985c93c61f7f5d0924815b5b5d3dfb8de5",
+    "export/ev/word-picker.png": "4bfb97a99d4c07a4136a69718b1cb6b39a79c47de1dfa8959f553c02337f9a17",
+    "gallery-app/ev/draft-index.png": "027edd8999d440bcaaca8eb8a2949515cc67e6b18bcefd4157988ad154fd0be1",
+    "gallery-app/ev/draft.png": "0be039847a695f06f4d79013ffa7e876a7b6498f5762e1b49b2eb62e6502bfe0",
+    "gallery-app/ev/gallery-title.png": "19c008668cd565c13d0e0fd6e50e375762e558855336e93db1d82403d8b65542",
+    "gallery-app/ev/gallery.png": "7db17b972b9924b4b6834c50d79250649ca64ea95e7f3710fd86eb76de1d84c5",
+    "gallery-app/ev/save-status.png": "76567a6ff5127c0a964aed28c85c9a1e276d8449f6e4c46056b1f4e2383cda6b",
+    "ime/ev/commit.png": "cdde2c2436df0d647019ff9447630bc2bfe4a4bf3411b9e37af6e42061a3c91e",
+    "ime/ev/compose.png": "ee69efc5f241e1e5198ec1105829ba3f92d1b3cc9c0d458dd6001dfad67336ce",
+    "ime/ev/delayed.png": "7c1614d57c557882d5ab3c7c041baecf21d46b04122022c935512abac1d7a079",
+    "ime/ev/nihao.png": "cfa17b506653c5b7c072874d54e5f4fa607db80648202b931eca811e1a9477e7",
+    "ime/ev/panel.png": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+    "ime/ev/second.png": "d0261f1b42ef65a674f8cffb6f635c3e26f2faabd4d8bf7e10960927fdf6a4b4",
+    "ime/ev/source-compact.png": "309873cdf3f7e854343c6d8536cb3fb9d9bb5bf20e98b921dec226529f296da8",
+    "ime/ev/third.png": "05ffdd35808ca85e6a3a5e25d170c17d5d13dd914f52279f2f4eef7170bac5fc",
+    "img-paste/ev/inserted.png": "aa474768eee34a6481963334734396406ae1ed6466396181b5906cf1c2880bde",
+    "links-app/ev/dirty.png": "06cd2eb036284a7a2d3f62079604bad75a1510950db5ae230df1113d0508710c",
+    "links-app/ev/edit-now.png": "5ca18993c5533aefade46ec0ca36515e65a75b74b1866ee2a67ef74a5aa02791",
+    "links-app/ev/filetree.png": "7b2739ed298b538184b1a0f7986bbf29f2dacf439c36d65d04c5ce21f0f1b398",
+    "links-app/ev/first.png": "15ab36162d1660d14b4642850413f4f41944dbe2b92a6a17d09959a4c05c349f",
+    "links-app/ev/from-tree.png": "b90723d9f2e1c10da8cef0855d769824213ee184b1002bf95cbe9f3f16a4a09b",
+    "links-app/ev/index.png": "09ee22db0a0957a8cb6d43f80aa876462a0eacf82cb5161067b73ee7c35cbbe1",
+    "links-app/ev/read.png": "ab68ba38b5871b692067e854e7fd6ca75280e7a249ec4072fbc10f4873e9235d",
+    "links-app/ev/tree-note.png": "c95bb8cce171c0b17f9520abaa9a73475d71955d4322334bba53b43fe7646bdc",
+    "links-app/ev/tree.png": "32941bccea4e39e8c2446ac10e9e722d2cf301a79bccd5a8c094e2552329f8ee",
+    "links-deb/ev/direct-hover.png": "f394d6c06fb4573f9984767f5ebe9ff8a6d1593a7d137d85c0fdb0b1399410de",
+    "links-deb/ev/direct.png": "4334306b7eb9641dd86be225e7997cb1fe25d0108d551b7cac3860bc10e1f0a2",
+    "links-deb/ev/dirty-again.png": "55b2302eec1951ab7dbf7a5fa1f37776e77fa6506599c2d6e94ab7d31b1b064b",
+    "links-deb/ev/dirty-index.png": "afc5631e6329ec026169361d8e27d087a76d317ee0ef557a519dd0ddd183697c",
+    "links-deb/ev/first-late.png": "179b928f2026975ef3d496565d0eb55c12ea57f2291cb1efa9d059de38279568",
+    "links-deb/ev/guide-list.png": "24392c04f282aa6b957d402e443a10c98096c5391f3c7b50b3890279375a82b7",
+    "links-deb/ev/guide.png": "a01b7e553582b0e3356425ea0e9664b7daa93e25b994a9405041ef1473cd9df2",
+    "links-deb/ev/index.png": "4dc20a8c05889fd223d324c7d7b01f913d2c25813d9201538805d399eb16a13a",
+    "links-deb/ev/read.png": "9d17c92da0408e48f0062dede5166516c0bebca1e6385d5e8ef10ac81f332117",
+    "links-deb/ev/return-hover.png": "958d44b51ed3e310024ade183b97f05b8117e39cc239dbf5ff18616dc1f94b7d",
+    "links-deb/ev/return.png": "637184b6c8df0c2bd2f996f85964f60a7ba0d17ab113b51469884765866091d0",
+    "links-deb/ev/second-hover.png": "b6400641ea5e40447f0d19a525ea2c5835af52b9d82c23baccc0375e9db5fbef",
+    "links-deb/ev/second-upper.png": "8dea19b0f4326d2c989172ddb7894a0d7df806135cc5c903d24b711a5c74e759",
+    "links-deb/ev/second.png": "e3fb42c437cf7c6539a12e81218ab3f134977a8da57cbca6481bc61c2f2be856",
+    "links-deb/ev/unsaved.png": "24aa88c2676c45361b7a67c505086a2c0593f5dedf5f397596023f3ee3af35b5",
+    "long/ev/back1.png": "edabb3a992be135cfebb653295ee78c9505d1ba257c42ff935f557f27377dcb3",
+    "long/ev/back10.png": "6b60540fd376a7bb03c5158e10b0c72ffa484908ee178006f82c2984678328a7",
+    "long/ev/back2.png": "b0b037414fa2459a1f65d3cacf68707b5bb7edd0f930789d803ffa5bea0ff2b2",
+    "long/ev/back3.png": "edabb3a992be135cfebb653295ee78c9505d1ba257c42ff935f557f27377dcb3",
+    "long/ev/back4.png": "b0b037414fa2459a1f65d3cacf68707b5bb7edd0f930789d803ffa5bea0ff2b2",
+    "long/ev/back5.png": "edabb3a992be135cfebb653295ee78c9505d1ba257c42ff935f557f27377dcb3",
+    "long/ev/back6.png": "40adccb140824e7c2d86ecff8d0af7ac129645329e994b0bda21591f70cfa060",
+    "long/ev/back7.png": "edabb3a992be135cfebb653295ee78c9505d1ba257c42ff935f557f27377dcb3",
+    "long/ev/back8.png": "d29a610c12a8334fdc6fdb556fcba01715c109f8033167231d928bf2cd3a1324",
+    "long/ev/back9.png": "edabb3a992be135cfebb653295ee78c9505d1ba257c42ff935f557f27377dcb3",
+    "long/ev/scrolled.png": "4c1bc6ae9271fafa0725d0e9056c661cca9e8dc2ce90d21aef499c97f65b222f",
+    "long/ev/tabs.png": "121eb45c66898b47387897eb4ae25aaed4df87c82e056c3260fe15894daad2eb",
+    "miss-10/ev/first.png": "d2c1755880bae34a345b7ccb2f17f81eb44b71990e3645cf6a19f1af89fb8501",
+    "miss-20/ev/first.png": "3e3f8d1369af0990b3939d7ea20560f59520a539fb498bf18b3ac58f2930d633",
+    "miss-30/ev/first.png": "5cd2ee8bf484fcf252c67f1cb310f0de04b26956c9bc890c0457d17832340128",
+    "miss-60/ev/first.png": "3e3f8d1369af0990b3939d7ea20560f59520a539fb498bf18b3ac58f2930d633",
+    "missing/ev/0-hover.png": "8e46f59d62ec7031f4136d2e493918426348b13670c4a69301cdd64ec3a531b8",
+    "missing/ev/1-first.png": "8d87d3b5a728bfa2e00f01eaa9b80817bdef1f82af95c729718f016cf584ff7f",
+    "missing-40ms/ev/before.png": "aca42958ecab2a3fe7e44975dae0be3d3fe57819d85991268369c1d264e6126b",
+    "missing-40ms/ev/first.png": "823039f6fdc45f5b0d3e82e621b8481537a11663157226c765e18a4d34811577",
+    "missing-40ms/ev/settled.png": "22d44ce0145a4009ac47c3e23d1c51c1c739c049972d8a3564714f051ddad1d7",
+    "missing-app/ev/before.png": "b21760912ba5b4deeab475663da989ef7ebe2e5c426e2bf6657d1232431b3820",
+    "missing-app/ev/first.png": "b73130c22b48868f7c736a79e7f8f74b3cb087486ecf7f0b0ed525f02c59a418",
+    "missing-app/ev/settled.png": "73f6588a39dde3aa048b63f8916a21e0dacd18a429f74c79e677e8e43f3ff762",
+    "missing-fast/ev/before.png": "42dc5a7f0e82632197eed2d3130e3cb09e4c8600e03276696917e44c4b531eb7",
+    "missing-fast/ev/first.png": "c9a38731127aaab8541e0e0508dd6f0609a02142fc90d173cc29c2fdf5c7ab16",
+    "missing-fast/ev/settled.png": "aca42958ecab2a3fe7e44975dae0be3d3fe57819d85991268369c1d264e6126b",
+    "missing-fast-app/ev/before.png": "42dc5a7f0e82632197eed2d3130e3cb09e4c8600e03276696917e44c4b531eb7",
+    "missing-fast-app/ev/first.png": "2f6c6250be7762c1d33d2d2d0540585140a70a7bae9a23ba67da7329088b86fa",
+    "missing-fast-app/ev/settled.png": "aca42958ecab2a3fe7e44975dae0be3d3fe57819d85991268369c1d264e6126b",
+    "modes/ev/bold.png": "7edabf6f80549eb3f56f758f537f1d81cdacc05dd846e4ce9aec7e6e490a8c4d",
+    "modes/ev/italic.png": "595dd76376a23fcd47cdf95dfa59c195c142922a6bd414082fe6a6537bf961d1",
+    "modes/ev/read.png": "ad4efa15a1af88340d7be7d6d7d7d65e5e672548bace57aed3009ae20174d5f6",
+    "modes/ev/readonly.png": "0ea1d517aed07af9924a7ae27d59fcc6ab571e2b9f752a94bf565fbdfdff9f90",
+    "modes/ev/source.png": "177a2baa1a7222706024d91de81986e8dc6d11e030858c0ab4118073654f8b4f",
+    "modes/ev/split.png": "25b234503ba03b35fc68e856c078dd61f81cb9bfb7ba439843240da03a105bc8",
+    "modes/ev/visual.png": "f770aa520efad63edcebf61f27e6de6179b16795a857bc0c52f23d8b0a30b92c",
+    "panic-deb-close/ev/open.png": "92bdf6cb85cb9d4e503c70001df2a36b3b5cfb6b2a09dff7c32b8fe07785af8c",
+    "panic-deb-min-alone/ev/open.png": "d18a9d7f99a3f5008a35aec2c47ebf41f9563241dc6d8b4ce2dcfacad59e4b4a",
+    "panic-deb-min-closed/ev/open.png": "7dc0bdd44a0b8f92a2e84811061f5c53904c54f0202a19ba26b638338ab687f6",
+    "panic-deb-min-no-payload/ev/open.png": "47ae8782b40975d675a31bd958f82f099172f388f9cb4765103b09c219f683de",
+    "panic-deb-no-footnote/ev/open.png": "7a31b2cb17405352a0eb6c059cbf09e69c37f20e04b6764b52f605a7a61c9978",
+    "panic-deb-no-tail/ev/open.png": "22eba8c5b487e3ff95a4719491533b85393657c9568a9c65fbc2928054a613de",
+    "panic-deb-noid/ev/open.png": "dc1813177ed531365a26c96b1e95a021c76b5bf36924551a27a6a972190a3e3f",
+    "panic-deb-reduce-d/ev/open.png": "64fb084e3335021cbd40e3197ed60fcf291f6cbd6f92ad58a7195c40016ae302",
+    "panic-deb-reduce-e/ev/open.png": "72faa2db4a32c4fdd1b698865e94415b8778f04081becee9610192130696b0c8",
+    "panic-deb-reduce-f/ev/open.png": "48d1f8d6943696640e217283827908368895262195bd8f367d544af3312ea545",
+    "panic-deb-reduce-g/ev/open.png": "79946faddfafa4f2685346090ec1346129d99d02ee55aeb7060094029d314b41",
+    "panic-deb-ref/ev/open.png": "9ee8cc90ec817c799de70daf5aee2b07368431ee19332893adb69ed8fc57c9a1",
+    "panic-deb-tail/ev/open.png": "d9fcf8516a6958e11cc286b509285479884bccd2d0242e0d4e5a0170be3587da",
+    "paste/ev/empty.png": "1a899694bb17c687997af27e32bbce4b98a7d32551e30f897f99314a50968c02",
+    "paste/ev/html-pasted.png": "031a3e799cfacff38b11be1e724ea2c1894bff2acfb509b2aac0a80760609cef",
+    "paste/ev/plain.png": "c211f1a80f1edd08105c76710c321fe69a24c62f790fcaa9c1c5088b2ce6b804",
+    "perm/ev/denied.png": "da73c39a1fd6e4fe01a0306574eb357efc613e3ee1e670edc70793efea896349",
+    "probe/ev/selection.png": "02d900b5cb5a0036d0f8552082b564c875a71e67dbef6c0faa45bf202c5ccfbb",
+    "probe/ev/source.png": "2b46af68814955dc5724a7c047bcce8ab9f387ce6076185a18d0f6208d56a7d2",
+    "repro-tree/ev/before.png": "75999cb8d5c9d390faf20ddd98ab8fc51636d82c25986b14fc2e3258e0ffd440",
+    "restore/ev/before.png": "915458efd3c3194625b9039cba26e4306219ff96c96b6aa99b599950e010119b",
+    "restore/ev/offer.png": "d0d769ab00332db859cfbb2eae77f1a09ccd3dee8a0b9cce4cf9ce3251ae19c6",
+    "restore/ev/restored.png": "e796c818baec30f43a218f6db7df399d13bd9db2ae7f920932a5fa57e04f6962",
+    "search/ev/next.png": "c7cbda14893a16df1b244cdb4330312c659fa68cf480982e92ed733976439e4a",
+    "search/ev/previous.png": "5b2181ba0ee707f8e38ef1aa1ecda26b546bf05f157f09123f6fde7e8be4405f",
+    "search/ev/search.png": "9f3df2fe0ce85bc6a48354b1796eaa7c4616393daf641d44d6ba8f277ecc0c09",
+    "sel-deb-source-crlf/ev/inside-save.png": "f8a7f721f3684ae230e83c3788da481b5adaed65ceeda24348f6438829610b27",
+    "sel-deb-source-crlf/ev/inside-selection.png": "6af5f8083a786c22c968c9c412bd0968c6bb4088cc294c7c817f7564923dc9ce",
+    "sel-deb-source-crlf/ev/inside-undo.png": "bffded2d20b0151b6897f07633daf05f25aee309bf7490d60a00fe5b7386cb98",
+    "sel-deb-source-crlf/ev/other-save.png": "4d230d1878a180a2614b069faa4599245b5c87aed19ae7e83b13d54a558f0c00",
+    "sel-deb-source-crlf/ev/other-selection.png": "0dbe08f58dad619d0e15d1545550d5b458c2c7324e10ba4d9c60544203fd2d36",
+    "sel-deb-source-crlf/ev/other-undo.png": "bf74fc7074002e602108e1211a5d1a88d5109b39cb5849c4d3560eed3d760b50",
+    "sel-deb-source-crlf/ev/same-save.png": "c6f225bc593fdd87cb402e4c5eff6982ff5629223d09e2cad2ab86e5d4dc38a2",
+    "sel-deb-source-crlf/ev/same-selection.png": "055ba3b122808c0572bc7f7b6b12459f014299ad87dd659b48c306073539b89e",
+    "sel-deb-source-crlf/ev/same-undo.png": "26759feb9fce12a79741ef8c8b4107b80742a1aea2e5a1f6167777429d49dc03",
+    "sel-deb-source-lf/ev/drag-selection.png": "1c3b9e8ad332f173a43fadb3adfa35f85133052b891a8e20ee4d6344d9f0248d",
+    "sel-deb-source-lf/ev/inside-save.png": "824802a93d1edc7acb391167e9b460bedc95add3f262cd6e0dab1bebd9bc2461",
+    "sel-deb-source-lf/ev/inside-selection.png": "a899570a207ad5261d2375fc310521cc90bd5e6df7848cd79d8d8c0f0acad45e",
+    "sel-deb-source-lf/ev/inside-undo.png": "3abf153297741b00602a748769f7690ae18a04276d218643f2bf79df10eace5d",
+    "sel-deb-source-lf/ev/jitter-save.png": "31a15978f9855bee96abf981fdd516e70e3da02a3bb6e4b2f8fb88c92d1831be",
+    "sel-deb-source-lf/ev/jitter-selection.png": "a899570a207ad5261d2375fc310521cc90bd5e6df7848cd79d8d8c0f0acad45e",
+    "sel-deb-source-lf/ev/jitter-undo.png": "a899570a207ad5261d2375fc310521cc90bd5e6df7848cd79d8d8c0f0acad45e",
+    "sel-deb-source-lf/ev/keys-save.png": "d346c6045b5eff3b3ec0c606dafafc519766613e3eed4dcf04775d0823e848c3",
+    "sel-deb-source-lf/ev/keys-selection.png": "3abf153297741b00602a748769f7690ae18a04276d218643f2bf79df10eace5d",
+    "sel-deb-source-lf/ev/keys-undo.png": "3abf153297741b00602a748769f7690ae18a04276d218643f2bf79df10eace5d",
+    "sel-deb-source-lf/ev/keys-undo1.png": "bfe27209bc2b6a6982aefdd9e2d644902321e395219a6beb034b040c151a68cd",
+    "sel-deb-source-lf/ev/other-save.png": "d346c6045b5eff3b3ec0c606dafafc519766613e3eed4dcf04775d0823e848c3",
+    "sel-deb-source-lf/ev/other-selection.png": "c83fe6a46ae920fa5ce177aadd551d519ad120f95f1f829a343fe97c4390c0dc",
+    "sel-deb-source-lf/ev/other-undo.png": "62a04bc808d7c674d312b6a7a1d31042022a5c49ec780ed1e39cf0f0a595c940",
+    "sel-deb-source-lf/ev/same-save.png": "d346c6045b5eff3b3ec0c606dafafc519766613e3eed4dcf04775d0823e848c3",
+    "sel-deb-source-lf/ev/same-selection.png": "2bd3bb54978f2840971f2781ca0f5307a6fe2702763fdc16d9a997d592063e6e",
+    "sel-deb-source-lf/ev/same-undo.png": "f2bacc2e8e099e6f4ac5e7e2bffa0cbeeb151fd318b91580e410dedc76094822",
+    "sel-deb-source-lf/ev/shift-selection.png": "a899570a207ad5261d2375fc310521cc90bd5e6df7848cd79d8d8c0f0acad45e",
+    "sel-deb-source-lf/ev/triple-selection.png": "afd2a3c636c7c8d0529ea5f35d9c4e61faad50c8b87c9ce71b574093227b0e96",
+    "sel-deb-source-no-eof/ev/inside-save.png": "42f229b16b3272f94b0eb2eaeb9bfab740a4b8ca2821cc810a51f0c73a60a3a1",
+    "sel-deb-source-no-eof/ev/inside-selection.png": "409822f602f6c21e56818794fec863e7c4935cc67d0ffd0eb7980e60a87e7975",
+    "sel-deb-source-no-eof/ev/inside-undo.png": "7b12d4e99ed5ffd04d39f5945d691932950a7fbe6117bf14df4581a1a7d79475",
+    "sel-deb-source-no-eof/ev/other-save.png": "046e6e6f8d305ad6ae45d06775f752c48a4ab0eab95bcfafdbf977cb28e16bc7",
+    "sel-deb-source-no-eof/ev/other-selection.png": "922fb9c1622a74168d1a42e076a89888a9e9c7235757b736e923f16354e8a500",
+    "sel-deb-source-no-eof/ev/other-undo.png": "bc8cff3631b25b941001cad81ffdfec4e6506f99769708ead25902b2e400a124",
+    "sel-deb-source-no-eof/ev/same-save.png": "83591feb704d3fe85e671ed6404bf17723c843fc443851a0500b99247a22315f",
+    "sel-deb-source-no-eof/ev/same-selection.png": "e9ee5b6de0d6976163a634f2e52f60a8ff3acf0d51e727fd5a507a71fd5b151f",
+    "sel-deb-source-no-eof/ev/same-undo.png": "789e5b13f04d8b763020561a87f09c0e17b61062fbbb405eec31cf1b833044af",
+    "sel-deb-visual-crlf/ev/inside-save.png": "4fabbcc47e8b0a567bd936c5d61e259e28d3c07deb4d87bbba445599ee05d0d5",
+    "sel-deb-visual-crlf/ev/inside-selection.png": "60de50cbd3075da602a6caed8f641a56760f4f6522eb7a28feb9539aaa4d9573",
+    "sel-deb-visual-crlf/ev/inside-undo.png": "0dfa0d308e2d4f9fcde8c4518b80b611fc7e871d605ff569b0fc0f48ae12f016",
+    "sel-deb-visual-crlf/ev/other-save.png": "ebe2359da3beb4f87d80eb2fd5377bdccdee33ff301a3515345d037bc0c31976",
+    "sel-deb-visual-crlf/ev/other-selection.png": "1658cdd743d1725443f72a6aef42d2e843762d47bfb8cc2d08d27ce4c5abffc1",
+    "sel-deb-visual-crlf/ev/other-undo.png": "7d42e1696b92c85c145c8f937112bb553591b6e864f8ec4f598d575f891d86d2",
+    "sel-deb-visual-crlf/ev/same-save.png": "94d83e568c69ee053f72c59118b4d97a5e16d3e80865421a308c8b26ac0ae9ba",
+    "sel-deb-visual-crlf/ev/same-selection.png": "7648ac0b8aee0e5156ccd775194da85e9b43e3f84743aac123460807780af1aa",
+    "sel-deb-visual-crlf/ev/same-undo.png": "dea53ce26fed420e8fed01e459fe0b2435e446e94824408bf3fcb67d4ef7a41e",
+    "sel-deb-visual-lf/ev/drag-selection.png": "428a021da50172430800cddd47dd5da3674feaf4fd4aec1b97aff6c8d9a6048f",
+    "sel-deb-visual-lf/ev/inside-save.png": "c5fb63b09b5b3066d788790f51e1b2208ec3387deb59f2544495481fe216ee32",
+    "sel-deb-visual-lf/ev/inside-selection.png": "f3736ce6a28c5eb8dbc4af1e10ac4f793f75de9f8072b43d5dc14d1013ef4979",
+    "sel-deb-visual-lf/ev/inside-undo.png": "23f6809163491e0da2a250cb71623610a354d016722ca305d9c5e1131ad917bb",
+    "sel-deb-visual-lf/ev/jitter-save.png": "791277decc59f69e1759b0aad3b78c8c8a845cf730b16120b2aebf772c956b59",
+    "sel-deb-visual-lf/ev/jitter-selection.png": "428a021da50172430800cddd47dd5da3674feaf4fd4aec1b97aff6c8d9a6048f",
+    "sel-deb-visual-lf/ev/jitter-undo.png": "cc7d3f705dacb97b43c47ec9b58b7658b968139d078b93c4d8eb25f9fede0726",
+    "sel-deb-visual-lf/ev/keys-save.png": "c5fb63b09b5b3066d788790f51e1b2208ec3387deb59f2544495481fe216ee32",
+    "sel-deb-visual-lf/ev/keys-selection.png": "d351cdc799b6c131f9c72ecf7c1ab2bd08b234f2bba06b9b8c665c95033f898d",
+    "sel-deb-visual-lf/ev/keys-undo.png": "82b40c1feb51f64f879d049ea44bdca28b8fb83f25e81201efa1291960b64c4a",
+    "sel-deb-visual-lf/ev/keys-undo1.png": "f9179f1e924ae5cdf4d5e75dd06c5b21c54e1995309ff469201eecd5d8c155aa",
+    "sel-deb-visual-lf/ev/other-save.png": "5d21474992ec2ae650051e63c4b17f243d0d9bc34cec2c4b1f402d14017ba1f1",
+    "sel-deb-visual-lf/ev/other-selection.png": "2cb7425fa2bc1060f304b78c76ec181df1eb7519522059927834053159687d16",
+    "sel-deb-visual-lf/ev/other-undo.png": "53e82b2714a01d027efc32711e1d7e2181376ecd8a5982197693034ba04728df",
+    "sel-deb-visual-lf/ev/same-save.png": "fcaa82133300062d8aa8d6842372393ef520c16d9a0a36d23a3a82a041ad560e",
+    "sel-deb-visual-lf/ev/same-selection.png": "877ac5f7dd78b03ecc66db49fcb218c29edd2c6a114a3059293597bf672b5243",
+    "sel-deb-visual-lf/ev/same-undo.png": "f089690ebb2b7f407d0af2efdaa2890943e14989bb0b4bb1b88d88c2d35ff1ff",
+    "sel-deb-visual-lf/ev/shift-selection.png": "428a021da50172430800cddd47dd5da3674feaf4fd4aec1b97aff6c8d9a6048f",
+    "sel-deb-visual-lf/ev/triple-selection.png": "49e6fde16124dd6b791c452a87500fc4ba7384acbbc6bc5e5a799cb5b39858a8",
+    "sel-deb-visual-no-eof/ev/inside-save.png": "a453ea8c5f97a39e5fb2b8383ca322da5ee1f067be85fda8082ee20563bfb515",
+    "sel-deb-visual-no-eof/ev/inside-selection.png": "c478785f97c0a5e1ea11ba1490bd9002bec3ad941fec9d702e6ebb039c66df21",
+    "sel-deb-visual-no-eof/ev/inside-undo.png": "2f6bbc2d749c20d9dfd728df98244304f2befd17273d4ac8b675ec7429a59689",
+    "sel-deb-visual-no-eof/ev/other-save.png": "092ee43359a0031bade1cb59947e23cb7b934cdd980ff28f1ce17717c2b92ce6",
+    "sel-deb-visual-no-eof/ev/other-selection.png": "9d3769e64af2904ca69e7a02071c5a7b65ca885348d76683ae3b6ec87025965a",
+    "sel-deb-visual-no-eof/ev/other-undo.png": "0f14a1abb19927ff28ab930feb6de198d0c83b55ab1024abef8b11aae9558613",
+    "sel-deb-visual-no-eof/ev/same-save.png": "092ee43359a0031bade1cb59947e23cb7b934cdd980ff28f1ce17717c2b92ce6",
+    "sel-deb-visual-no-eof/ev/same-selection.png": "e66874cedad68fa9df7fbf71e52f76fb5aa7f288d1405c52c0b616b7456da6cb",
+    "sel-deb-visual-no-eof/ev/same-undo.png": "a0b52c50ef64835f9dbc3b28ee5ea7a0b6f72f4cbb9c83b47d32366cfe5517ff",
+    "sel-image-source-crlf/ev/inside-save.png": "de9f2adbd1e536a45ee02cb3001f51695ae534fae3a54be53993d1544467ae84",
+    "sel-image-source-crlf/ev/inside-selection.png": "c0de5c1dd08897ff027f578ebc66d3b22418334cd482fa4aa8cb6df80b4d8ef4",
+    "sel-image-source-crlf/ev/inside-undo.png": "3b7c50375833888b022fdf8066de8c8d1d73256ce00ed259205a019cbd856aa5",
+    "sel-image-source-crlf/ev/other-save.png": "5b84bdbad8e5d1162b9f0144b304f56cbac689ad8975c1abb059e1abc9ec7d4f",
+    "sel-image-source-crlf/ev/other-selection.png": "e447f1a4c3caa21015985168201309fb7419a261b5e915f4d83aa63841a78582",
+    "sel-image-source-crlf/ev/other-undo.png": "cbd3c281adb483485264b1b03726342caf29ba9ec94c0d34109a3a93a6a62aba",
+    "sel-image-source-crlf/ev/same-save.png": "78a292da9768740bb1f0ed9d462b08184281d03ec7154353052e78c43116a92a",
+    "sel-image-source-crlf/ev/same-selection.png": "3b7c50375833888b022fdf8066de8c8d1d73256ce00ed259205a019cbd856aa5",
+    "sel-image-source-crlf/ev/same-undo.png": "cbd3c281adb483485264b1b03726342caf29ba9ec94c0d34109a3a93a6a62aba",
+    "sel-image-source-lf/ev/drag-selection.png": "2916f855ea05958c8a47edf57958411a2bee024f0ffdca0116544b8ccba9e088",
+    "sel-image-source-lf/ev/inside-save.png": "5127ac4971fc7833fc5e0ee205b63dee214c46fa65645a9dec5e6f07ea43307a",
+    "sel-image-source-lf/ev/inside-selection.png": "95315cbccd0834b1125fecd93bdc9c8ab20fb927a5543710177b6eb1301513a8",
+    "sel-image-source-lf/ev/inside-undo.png": "9bca604aec0abbea8772a1691b9300ee481d2f099cfe6efe51f9f09c0fee1cbd",
+    "sel-image-source-lf/ev/jitter-save.png": "a29d04d85b306c68a3782767f1666e11820c5c3f03dc929308ecaea3f109be4f",
+    "sel-image-source-lf/ev/jitter-selection.png": "2916f855ea05958c8a47edf57958411a2bee024f0ffdca0116544b8ccba9e088",
+    "sel-image-source-lf/ev/jitter-undo.png": "609431575714695f8b58ca7f7ee1234ac6971df47b0e7df768e7c6a735d49f1f",
+    "sel-image-source-lf/ev/keys-save.png": "cf8a6ddae41077bb6ffdf25db004c6e402a66b976c563c27ca37daf0f9927fb6",
+    "sel-image-source-lf/ev/keys-selection.png": "f23553e2a334e5e5700023ac3e9a1a5f6355bd16e5eb8e4ee5a59bdd8e780206",
+    "sel-image-source-lf/ev/keys-undo.png": "e6d104f3cd5c92329d1566bdcf9aac8f197ffcc85fa4b6e66429900b387002e5",
+    "sel-image-source-lf/ev/keys-undo1.png": "cfebfc0396eabfac2b58d9fd3f8c9fd5ccde7d8cf429aef26a37a15ab0cdd893",
+    "sel-image-source-lf/ev/other-save.png": "cf8a6ddae41077bb6ffdf25db004c6e402a66b976c563c27ca37daf0f9927fb6",
+    "sel-image-source-lf/ev/other-selection.png": "a8f79a72d043df4b81efcbd6b9bf501846c6ca03c4f2b09ae1841d1d919cce18",
+    "sel-image-source-lf/ev/other-undo.png": "fbcf43667a8de69fc9e79038ff8c0eaf9b0c110c0e2088e9a958ba61f5fbb504",
+    "sel-image-source-lf/ev/same-save.png": "cf8a6ddae41077bb6ffdf25db004c6e402a66b976c563c27ca37daf0f9927fb6",
+    "sel-image-source-lf/ev/same-selection.png": "c8b8a771d6e525618ae339c5a7542241fafc4bd90d269312c97431d32486a355",
+    "sel-image-source-lf/ev/same-undo.png": "7822a03fc943882097991d8b3819f05a0894bf2668c256709f3697a0925d7d78",
+    "sel-image-source-lf/ev/shift-selection.png": "2916f855ea05958c8a47edf57958411a2bee024f0ffdca0116544b8ccba9e088",
+    "sel-image-source-lf/ev/triple-selection.png": "178480b6740c866c2bdb100d1e8f024ff1c8e6ecca5941311ac3453c0bbae8f1",
+    "sel-image-source-no-eof/ev/inside-save.png": "11f195f02f523d6216854c88cc927d79881857f01583ea98f1c0ee7c77f0eebd",
+    "sel-image-source-no-eof/ev/inside-selection.png": "e4b4487588d5c2b353f4383d1ec709ccfdfa48da1f2438d3c5919bc78c05a453",
+    "sel-image-source-no-eof/ev/inside-undo.png": "236c40c3ad0c5ed75fbb3756341828589b562e551a38d041f03dec442ffcc263",
+    "sel-image-source-no-eof/ev/other-save.png": "c15488441399f10c3f7554c96daa1d2e3a2cde904aa202f4791258fa3572cce5",
+    "sel-image-source-no-eof/ev/other-selection.png": "ac352b0a0f7c40a998f51346cb884f1a0a796d6ff7a3ed16172155df798a1dba",
+    "sel-image-source-no-eof/ev/other-undo.png": "9e44aad680cc74b18bd560cce67c376d0531e8cb731dd85a25aacb58c403afd9",
+    "sel-image-source-no-eof/ev/same-save.png": "f40b7db4b1e18586c3afa248da47310729e71f80942671b9e9056b8e9d5bf89c",
+    "sel-image-source-no-eof/ev/same-selection.png": "9e44aad680cc74b18bd560cce67c376d0531e8cb731dd85a25aacb58c403afd9",
+    "sel-image-source-no-eof/ev/same-undo.png": "9e44aad680cc74b18bd560cce67c376d0531e8cb731dd85a25aacb58c403afd9",
+    "sel-image-visual-crlf/ev/inside-save.png": "d13ace49e07cee22becbf073cfac1e54e6f7eb402692f9fa6b3a185f77745786",
+    "sel-image-visual-crlf/ev/inside-selection.png": "0c821854a50b951ffff0d9843fb27079cb89d9d1e079cd255d5fb3659431f675",
+    "sel-image-visual-crlf/ev/inside-undo.png": "07fcda9ba5f23d8d45125375fe3f4b2400a7602664ff05d08c513793237ce1f8",
+    "sel-image-visual-crlf/ev/other-save.png": "f57a7d03a1a86a3de4a4c095a71cfa46ff57b61c7242b2476455e10f300f1ab3",
+    "sel-image-visual-crlf/ev/other-selection.png": "89eb391abeb393465c3f1615b2686e57091398f9b8043ec27aa4fb5379fba1c9",
+    "sel-image-visual-crlf/ev/other-undo.png": "971b198158f5c8799f58fed53826eff384678ebc4aef53974394bb6f86f06820",
+    "sel-image-visual-crlf/ev/same-save.png": "b06394b31a201f3fba69a6dd0c889a93c3c373d13bc83454fe5a8504e7215261",
+    "sel-image-visual-crlf/ev/same-selection.png": "636b8c746bcf9aac3baf6f4ceb68d02989ccddaca38d10b23d8f9f4a4428a83f",
+    "sel-image-visual-crlf/ev/same-undo.png": "971b198158f5c8799f58fed53826eff384678ebc4aef53974394bb6f86f06820",
+    "sel-image-visual-lf/ev/drag-selection.png": "866d696f234ca5dfc134c9a6b16c7f5959fa9cf17e00b68658fe4ec55ab9117c",
+    "sel-image-visual-lf/ev/inside-save.png": "118332d5b18f6e5c60e2a44c99189d4b9e3fb432eb52b4f3327d7f0d8b7da341",
+    "sel-image-visual-lf/ev/inside-selection.png": "44e67a87cea08f84ad0ffc0aeb4ff641a294ef2786fb569da9823dc31487ee40",
+    "sel-image-visual-lf/ev/inside-undo.png": "5f9f435a3c7351d2f18930c17dfa60aba40a42933932b25960e118d7ba97ab4c",
+    "sel-image-visual-lf/ev/jitter-save.png": "538fe083961b6a9c5a5c98b9b8c71e12bbb50263f02f8445f6c8b86955680587",
+    "sel-image-visual-lf/ev/jitter-selection.png": "b13b42054e8b204b6663b55152bd2504b43a1266221821b28123bac918657dc2",
+    "sel-image-visual-lf/ev/jitter-undo.png": "5f9f435a3c7351d2f18930c17dfa60aba40a42933932b25960e118d7ba97ab4c",
+    "sel-image-visual-lf/ev/keys-save.png": "d9f8e54cd1bd778c70af5b6998aa7b4983a72f7632b101a63e845a8a920415c1",
+    "sel-image-visual-lf/ev/keys-selection.png": "0b6e1e45d28f81faff2c726b5c3840bdf30c0690f179e43cfbfd92e4e913fdb9",
+    "sel-image-visual-lf/ev/keys-undo.png": "5f9f435a3c7351d2f18930c17dfa60aba40a42933932b25960e118d7ba97ab4c",
+    "sel-image-visual-lf/ev/keys-undo1.png": "092ab3afc6b97076bfc395e5ffb134b0324c9afc585b7f54efab70315b0c0bed",
+    "sel-image-visual-lf/ev/other-save.png": "0de0cb1734f8e81d309873b55ad46196bf7116d8b9f99716c9f3e25a561ef563",
+    "sel-image-visual-lf/ev/other-selection.png": "1f47fa752ec919ad6bb9f7bb0ffc15b1aa55a60cd845f709935245cbe57e8685",
+    "sel-image-visual-lf/ev/other-undo.png": "153ed73095855ca40d8ad8181781c3ae0e760841d95cd688e6c0dcc16bb02ad8",
+    "sel-image-visual-lf/ev/same-save.png": "91afa25d0c9ec5e6a65271a924a487ca91885213225b999bf08323ecc4dd283a",
+    "sel-image-visual-lf/ev/same-selection.png": "d7daf9d504ffd6e1e7a5ae88c529536d10bafb8357f67837ef13899a4936355c",
+    "sel-image-visual-lf/ev/same-undo.png": "bcdeb64d3ad9e22bfb3213a3f00a24ec2c3d1d027794a3a1adcc6190a0fa5e89",
+    "sel-image-visual-lf/ev/shift-selection.png": "b13b42054e8b204b6663b55152bd2504b43a1266221821b28123bac918657dc2",
+    "sel-image-visual-lf/ev/triple-selection.png": "7c186b1408f6f1dcbd4b8b49ff82efe8b41de9a279aab86b60709b55a4b3824c",
+    "sel-image-visual-no-eof/ev/inside-save.png": "1cbd7e88b5d3a1bc3516fcd8bdb2cbd96d99beaef94469f755e526d309d78fe1",
+    "sel-image-visual-no-eof/ev/inside-selection.png": "d3a89937a64cc78e79702b8f8778e1514dc42cedef23cb2a07d0fd78f4b01fa0",
+    "sel-image-visual-no-eof/ev/inside-undo.png": "462546d42fa191646c810c8eb612074a40454ff10246398744d828737934a10a",
+    "sel-image-visual-no-eof/ev/other-save.png": "745f60e1c5a8bf9c573dd3a7a986fbc0977f455f8e67c22257358825eec56be4",
+    "sel-image-visual-no-eof/ev/other-selection.png": "dbbb39c7c1f910a4fee810b7b24f0ac6b091a6bf28a1938138b5686b957ac7ad",
+    "sel-image-visual-no-eof/ev/other-undo.png": "a45bab699e1a06ab02dc621f166beaacca4826d3547c3d717a9716b243e9f04a",
+    "sel-image-visual-no-eof/ev/same-save.png": "8f261acc842405f179518434e92a0d3426b226b3bfbf6bfd959a1ccefd64378f",
+    "sel-image-visual-no-eof/ev/same-selection.png": "1a26a5f4d6f617f54c9da03df12daea972db0b1644c08672a5dd63c9f83bf012",
+    "sel-image-visual-no-eof/ev/same-undo.png": "a45bab699e1a06ab02dc621f166beaacca4826d3547c3d717a9716b243e9f04a",
+    "tab/ev/extra-row.png": "3888dc347c40160f03c03a9cd23733551c2b6cb2e2fdcf9f516aca9153ad2841",
+    "tab/ev/table.png": "2815ab1a2d1807699f5d565919a62af7b33b716a0e46e4b18ce7fcd09ceac75c",
+    "tab2/ev/added.png": "9c9faff59cd4729a5ff36ca7eb6fce3c3327b4aac9bec955762abe4f7c089228",
+    "tree-deb/ev/draft-index.png": "99e3780cd6a2c54665fdf39d8bd716eadba2b3c3ea1b9b74a53fb8d43df1cca7",
+    "tree-deb/ev/draft.png": "292a977edca2c32314023e492ab7136da7d17f5ea59d95a2d58c76d6169df0d6",
+    "tree-deb/ev/gallery-title.png": "d5d6595b9e53dda6cdb6e281d613d6851128adb3ec0d09f645a6037fcebdb4ae",
+    "tree-deb/ev/gallery.png": "250824791fd08dc2773aec8db20904bfef8c0c4590984d7a78f10858ed9ccf27",
+    "tree-deb/ev/help.png": "0a45b16c83a6e4ef213416b92335a2aed8f10220d928e75ca3a846e83ac3b306",
+    "tree-deb/ev/help2.png": "1315c32fe656a6fb523032df096df72c000b1886a4b837e91bbcad048c4e0d38",
+    "tree-deb/ev/menu.png": "49d9ccf6b308b69edd6865bf419392c1c73b312595ad531205761be890739685",
+    "tree-deb/ev/tree-index-verified.png": "4b7844eb548359b2429efb021fd76672636ae5f25339f243e490b8fc7ae4b5b4",
+    "tree-deb/ev/tree-index.png": "7395ff4c763e153fda2861da1f08df85aff1ac89aaad17f731cb61f358bab311",
+    "watch/ev/reload.png": "bea17ba191695b8c08df25fbe887dc9deb31bfca60d8bd439363a407790d05f8",
+    "web/ev/copy.png": "e16cabbfcb1dc478b0117ccf109b41cb7fb596a2207ca6eb4aede05428ca65fe",
+    "web/ev/image-menu.png": "3efe6444fb6f45bd2cbb58e89aa99b799883f6efb9eaf19b02c0260f310f34ae",
+    "web/ev/pdf-end.png": "4ff65c1d14f2ecefa373f4ab6d5ecc64b23d90b2f75735029b65f2e4d7998180",
+    "web/ev/pdf.png": "1b74b943ad4cff8443ca301bc4e64bf1af38fc37cdeb9cabe9aeab8af66851b6",
+    "web/ev/plain.png": "62c3b11bf531fe7054230f3eb22ace9f65160a94fe51a633fc321ceb861eb2c6",
+    "web/ev/source.png": "62f610af12d49cbf4ef6e05f40b7d1757df8d7c9eac55330b38097f5507479be",
+    "web/ev/styled.png": "753529643abb0374e55f27a7be310dcdd27a6e245235064209612dc9b7a305fe",
+    "word-cover/ev/cancel-plain.html.png": "c7b6f4808fb0c1705021ea16661389ab1344e92e330b9856ad305fae16180b3b",
+    "word-cover/ev/cancel-qa.jpg.png": "c705cd3cf9a820aabe7584171a6fe2a7c4308adfb82b0bd98b5f5a6eb1b22bac",
+    "word-cover/ev/cancel-qa.pdf.png": "93bf9084b17ef958b298e61927f883dedc8d941b6c416ea5faadec2ad1ff06ae",
+    "word-cover/ev/cancel-qa.png.png": "52814c54478ae6afc6c696988c381360760c1dea1725ed20112b0f5f0d21d01c",
+    "word-cover/ev/cancel-qa.tex.png": "43b23d37734dcfafff05754697a7156f40a15fe8dee7eed8966ef0b97af6ef7d",
+    "word-cover/ev/cancel-styled.html.png": "43b23d37734dcfafff05754697a7156f40a15fe8dee7eed8966ef0b97af6ef7d",
+    "word-cover/ev/choose-plain.html.png": "725568f2cf92de283bcf8c186fa1548df1a682b40357806a7f0681a33c61e3ad",
+    "word-cover/ev/choose-qa.jpg.png": "760f132c5b63c640ec646c3e4660e378e10a68fb45d9b42885990fa87c2743f8",
+    "word-cover/ev/choose-qa.pdf.png": "28110b35587b01b4fd2958e72799a9d51334af80b7e9d775607c0d1dc28fbce0",
+    "word-cover/ev/choose-qa.png.png": "c7249b9eb525f6867fdfb4a4bf64e6543b108de70af97528aaf4fbac22c9f501",
+    "word-cover/ev/choose-qa.tex.png": "e601b38a67e133c8b5fc920e9ead62811c366bd35db16f65166b8c3484e99c0c",
+    "word-cover/ev/choose-styled.html.png": "ca6c8cedf37b96e8af24d1fefd36e6f357414d58bca10e7315fbf1ec929fef8b",
+    "word-cover/ev/choose-word-cover.docx.png": "da06498c8dc32fa780889bb8fccdde9d031c229e3a51dcae50ac45fae4dce8a6",
+    "word-cover/ev/picker.png": "1e403b91e3a7061a60dbd2821fce3a57213712b8399db749d8481c77d9c2d8a6",
+    "word-cover/ev/saved-plain.html.png": "744923891540db48e83fc2f93eff0685f684a17e0983498b23404e906d7dc218",
+    "word-cover/ev/saved-qa.jpg.png": "e204f5d8731e56e86f0aec3b1d13e52c758ebd49e47e11bb04cea56f2941ea90",
+    "word-cover/ev/saved-qa.pdf.png": "744923891540db48e83fc2f93eff0685f684a17e0983498b23404e906d7dc218",
+    "word-cover/ev/saved-qa.png.png": "29997654d9188474fdabb08f9c5ea4659c5e70f24ff6561196cc41f605252446",
+    "word-cover/ev/saved-qa.tex.png": "54930a956cce02be635eb55bd43f60f8f082c7876f7df236093f4ebce4e30d00",
+    "word-cover/ev/saved-styled.html.png": "51ef56b60f5cd32fd08103ba66031b7e9f5ab78762d7adadd9bd5d96c90622ce",
+    "word-cover/ev/saved.png": "df8288975b3be75ebc868b77f700e939eea445dc4b88dc9c9f4acbd696c280f0",
+    "word-plain/ev/choose-word-plain.docx.png": "8b255558f221aa073453daa84aac51bfbb9342e943a994ec6290e4ab23bb0d98",
+    "word-plain/ev/picker.png": "8bbf4ba679be1efaf6c17ea718a3548bff114ce65c84108e13a97db5399355d8",
+    "word-plain/ev/saved.png": "80733c55855600275db0bbb76b8b2528dafab32c388d9787db062201f4f4e0ce",
+    "app-edit/ev/input.log": "6cf83f958e6a9289ab99b5cf9377a066b2e18a529a60fa6a35e309fb3daa8003",
+    "app04/ev/input.log": "723df3a80d1e621b927d97b4d85ec48105680d6805edc3a4fb96c8402baca863",
+    "autoVK/ev/input.log": "4d6d6f82abe1024e5577b502eb962612751df2a33773297f28452e726b298c0f",
+    "case/ev/input.log": "553e17557abf84972d6b4bdeabbda3dc8ffc9f72b6102adb95ca6944ed9b4758",
+    "d04/ev/input.log": "848b6b176d5d921b0acda2efb6da4ca004dea72f3d2ff89154ca570f1ed717b8",
+    "d04-cancel/ev/input.log": "f11ade8cf6d62cbcc8401e778873c7406765e4943af51312cc05599459a2f2d0",
+    "d04-overwrite/ev/input.log": "e068e1ca279469d7614f2f532c7f68ed009d520925d71a875fe66f7d304d353f",
+    "d04-reload/ev/input.log": "6ae6d19503139844f18880cf133561ab271116a5586fc7a1c423294493497296",
+    "d04-touch/ev/input.log": "e20f6eded43889ea2353cbaceb755d44e3082e944048902d9786f484574f2be7",
+    "d07/ev/input.log": "5650f06644e74d447d1898ad7bda88a042378cf0f1ba1999eb209f712e5edf8f",
+    "data/ev/input.log": "cfd2ff48ad15ae194abc7aa10d80a9c5af91aa5580a704458a9b2c8397495839",
+    "deb01/ev/input.log": "29e4bbc397104d7c97e4e60c65b2b9016ba0280f63dc6a2f6c1fe64c5e9c373d",
+    "direct2/ev/input.log": "2faa6f2d6a6435366a7de8e29733f2477f96c75acf6f51b23f9d4bebc0354209",
+    "export/ev/input.log": "3024959b15eac0c97f98d643a581cbf0694ec651b91ed29380f180f4997f46f1",
+    "gallery-app/ev/input.log": "bc62df6f684157f90b11963fe5de0aedb1dd690f9ee1272c8555061ddadc620d",
+    "ime/ev/input.log": "5fff498d6264601aa782d533c06f09d712a5de0357ab6ecd1a7048773a4c2b23",
+    "img-paste/ev/input.log": "9552002912e943a408218b20b5bd9c89cd3718359162e1b643934d45afc56de2",
+    "links-app/ev/input.log": "741bbff651cafa95793e3715144ab110ce40d8be57207fb674ca709f9121c979",
+    "links-deb/ev/input.log": "231fcb6b7a3873f3e7e22f8373e12abfefaf15cf0b6b9df495b46b1a655462f7",
+    "long/ev/input.log": "a12225d462007c4936f8462084e0a7af1863d017b7c2701f356504ec46effc3d",
+    "miss-10/ev/input.log": "1b9aee12b7335d025598c4bf2377196f6fc8daee1fa9997a1fc2dbeea848b998",
+    "miss-20/ev/input.log": "96de70d18eacd4b49267e586f1f5c823106a6dcb0d4a36347d4ecba93bd125f3",
+    "miss-30/ev/input.log": "ae9f213a5daf5f04b01148ad414bd99cc26c16a9f3cce2547e52359f223396a9",
+    "miss-60/ev/input.log": "f77a1d35d687b29b895f6c158008f5358cb86eeaa0cb3088ccf4efcaeda17e2e",
+    "missing/ev/input.log": "9ad40449d9e32be4028ff787c59e81548e599e2004e7ec9f0a4d3109659a7ea5",
+    "missing-40ms/ev/input.log": "e28515a692f72347dfcd8ac203213bfbc9cbbedb6335d116d4494d714a414672",
+    "missing-app/ev/input.log": "5095754aa5c47287a36b93c346a714aa8177bbf4543b386e41896b748ac9f54c",
+    "missing-fast/ev/input.log": "4e47e9c326d7060a5cbf170c9d0b0b82693c9cf8d5e52487c13f7c39b19721b9",
+    "missing-fast-app/ev/input.log": "0268c0e7a735d142c492e00cf45bb65c8fa38ef9e8c68ef996664e48e867d7bb",
+    "modes/ev/input.log": "349ac7fde0d541aee77871d1dfb37827dd2ac23dadaae0ab4f12122c3f4a873d",
+    "paste/ev/input.log": "a4c08779b467b96118defc654a440a6438ab6ede9cb8346e5350ad1139ef1b76",
+    "perm/ev/input.log": "6ca984bc3368ab0ad73be790c9fafcbc3da069e8076d6f1c791dec40ea142721",
+    "probe/ev/input.log": "618a2c7e5fc0de4aaebeb876950b458a40620d85594088fe10047e254ba39117",
+    "repro-tree/ev/input.log": "ea1a426e83b2cc8b8cf77af00c2e0278fb40963fb4016697eb1dc7ef0282c9d7",
+    "restore/ev/input.log": "87442a7fa777a804bebdee7ea56738176c550392089c1602e5cf6c7e78eb7a90",
+    "search/ev/input.log": "fb426d41a846ec6f9a7f9a6cbc6a92ebf9456f3dc901499cc069a0e1f6e4e89d",
+    "sel-deb-source-crlf/ev/input.log": "0b70dc0ff8b874655eddb697243b59887908a030ac03ae0b517c3425fed40028",
+    "sel-deb-source-lf/ev/input.log": "17e5690f2fc4fbf248c13174795252f6385ca834069d53ed28645d1f24f042bd",
+    "sel-deb-source-no-eof/ev/input.log": "98d0a573da5ab5a9f562ad8260e8100aab8d346c7c851cec995221db68d58436",
+    "sel-deb-visual-crlf/ev/input.log": "0a23beaba7a644731836141a426459bb9dca68e436247bfb9cc7f5eba1448097",
+    "sel-deb-visual-lf/ev/input.log": "72301284b1a95cc40ce8666ceb5a08c3bb4d110d5fce35f48f5cc11ef124cfec",
+    "sel-deb-visual-no-eof/ev/input.log": "e754b184eb4e438d0eadbddaf82e67e213a87d714907fe23c7dea7baa425670d",
+    "sel-image-source-crlf/ev/input.log": "afd7c7d6207fa09dde315ba3779488479840d1cf3ff8251c2ff51a7abb0185ff",
+    "sel-image-source-lf/ev/input.log": "c96d2d21f2fadbd5a2b155ecca481465368402416c9a3b3aba89d6dcdfb6768f",
+    "sel-image-source-no-eof/ev/input.log": "2b6bdd8a72ce317fb6283ddbb5fe97da1bb0845b49a8cf3ba3a7a008b2144701",
+    "sel-image-visual-crlf/ev/input.log": "420ea5308ce33d43161af3cf8fe16f0d1d560c83898d81996b346c006a9bf58c",
+    "sel-image-visual-lf/ev/input.log": "74e5d898ba471567afb491dfe95b93d807d72703e69f91ed2ebe73bebea4a754",
+    "sel-image-visual-no-eof/ev/input.log": "d224b46c6384b8bc41330592128d47dd84783e7bf6f6eb1cceb5503f74f7419b",
+    "tab/ev/input.log": "df4015e21dfeed0d20c8649edd0f648d5195287881f49f78d7e0582284088731",
+    "tab2/ev/input.log": "0c11e2a72199847804dc9d69e16d6f1e6735b780d64ce029c2e8fc44ef8d5d35",
+    "tree-deb/ev/input.log": "40c386aad9a4bb63bf42205dedfd6aa40a17cf1f9ba27659930895eb0c5b545a",
+    "watch/ev/input.log": "69f3961689d8d2abe76fa5eee27a21d9c387622fb49629a78e1f65ecd26ba272",
+    "word-cover/ev/input.log": "1761518719d904cb5047165f03eb7135351f8e624feba6ab4c9947fb8273134f",
+    "word-plain/ev/input.log": "19a55f0ee6a5736a0f447717453ab98785558870d9051a72fa3242867567f4df"
+  }
+}

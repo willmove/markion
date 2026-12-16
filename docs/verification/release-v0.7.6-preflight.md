@@ -2,6 +2,8 @@
 
 ## 当前候选 030af93
 
+**暂停发布。** 2026-12-16，Linux X11 的 DEB 和 AppImage 打开套件原始 `04-rendering.md` 均发生主线程越界崩溃，最小复现仅 11 字节（LNX-076-01，P0）。需修复并重新构建、复验。未批准任何例外。
+
 2026-12-16，Asia/Shanghai。**WIN-076-04、WIN-076-05 已在 Windows 便携版通过专项复验。正式发布仍待完成实机矩阵。** 本轮使用 [030af93](https://github.com/willmove/markion/commit/030af9347875642bb7309cebac84371dca87a8d9) 的 [签名候选构建](https://github.com/willmove/markion/actions/runs/49703764859)。[质量 CI](https://github.com/willmove/markion/actions/runs/49703753753)、四个打包作业、两种 Mac 安装启动检查及 AppImage 无 GPU 启动检查均成功。没有打标签、发布 Release、生成正式更新元数据或上传 OSS。无获批例外。
 
 [Windows 实机报告](release-v0.7.6/030af93/windows.md) · [逐项复验](release-v0.7.6/030af93/results.csv) · [62 组进度](release-v0.7.6/030af93/coverage.csv) · [Windows 证据](release-v0.7.6/030af93/evidence.json) · [10 个包及验证归档的 SHA-256](release-v0.7.6/030af93/candidate-packages.json)
@@ -15,10 +17,26 @@
 | [Windows x64 ZIP 与 NSIS](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16956853288) | Windows 47 条通过、6 条受阻、0 条确认失败，其中包含两包解包比较。旧版 7 条失败均已逐条复验。NSIS 内程序和 231 个资源与 ZIP 一致 | NSIS 需独立账户或可还原 VM，完成安装、升级保留、卸载、离线样例。按进度表补 ZIP 其余适用项，包括实体鼠标和输入法 |
 | [macOS Apple Silicon](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955923572) | macOS 26.7.3 运行器从 DMG 复制应用后出现可见窗口。[M4 实机报告](release-v0.7.6/macos-arm64-retest.md)对应较早的本地修订 | 用本轮 DMG 从浏览器下载，经 Finder 首启，核对 Gatekeeper、安装和应用身份，复测编辑、链接、输入法、剪贴板及其余适用项 |
 | [macOS Intel](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955499969) | macOS 15.8.3 Intel 运行器完成同样的安装和窗口检查 | 真实 Intel Mac 独立验收，分别记录两个架构的设备、安装、交互和结果 |
-| [Linux x86_64](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959) | DEB、RPM、AppImage 和 pacman 包已核对，CI 完成 Arch 安装检查和 AppImage 无 GPU、无系统 Vulkan 驱动启动 | X11、Wayland 分开记录。按适用发行版检查四格式安装、Arch/Omarchy、Vulkan 回退、输入法、窗口、剪贴板、保存冲突和本轮修复 |
+| [Linux x86_64](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959) | 四包哈希及 231 项资源已核对。UOS X11 实测独立根 DEB 与挂载 AppImage，均复现 P0。CI 的 Arch 安装和 AppImage 无 GPU 启动另计 | 先修复崩溃，再补下表所列宿主安装、其他发行版、Wayland 与交互矩阵 |
 | 跨平台与互操作 | 测试套件和历史证据可供复现。当前候选仍需各平台至少一轮完整适用 P0/P1 | 逐包完成 P01/P02。补 [MarkNice 浏览器矩阵](../marknice-workspace-release-evidence.md)、微信、Word 和 Writer、实际 PDF、[DOCX 来源](../docx-import-compatibility.md)、Git、AI、主题缩放与性能等。旧构建和 CI 不代填人工结果 |
 
-### 复验结论
+### Linux 实机进展 · UOS 25 / X11
+
+[Linux 报告与最小复现](release-v0.7.6/030af93/linux-uos-x11.md) · [逐变体结果](release-v0.7.6/030af93/linux-uos-x11-results.csv) · [62 组缺口](release-v0.7.6/030af93/linux-uos-x11-coverage.csv) · [进程、比较和证据](release-v0.7.6/030af93/linux-uos-x11-evidence.json)
+
+374 条记录中 **167 通过、13 失败、32 受阻、162 未执行**。失败含 4 个问题的不同尝试。62 组中 21 组部分覆盖、4 组有失败、4 组受阻且无通过、33 组未执行。未按整组放行。以下结论仅适用于 030af93。
+
+| 范围 | 当前证据 | 未完成或失败 |
+| --- | --- | --- |
+| X11 / Wayland | 玲珑 Deepin 25 运行时连接宿主 UOS 25 的真实 DDE、KWin X11 桌面，125% 缩放。已测首个可操作窗口、标题栏与中英混排 | X11 边角拖动、最大化、全屏及多档缩放未完成。无真实 Wayland 会话，compositor、首帧、输入和剪贴板受阻 |
+| DEB / AppImage | 独立 dpkg 根安装、运行、卸载及保留文档配置，AppImage 真实 FUSE 只读挂载，分别离线启动、重启及验证样例 | 两包均触发 LNX-076-01。宿主已有 0.7.4，未覆盖。系统级注册、旧版升级和 AppImage 草稿首存选址仍待验 |
+| RPM / pacman | 仅核对版本、程序和资源摘要 | Fedora/RHEL、Arch 和 Omarchy 安装运行均受阻 |
+| Vulkan | 两包选择 AMD RADV GFX1150。AppImage 进程内人为指定无效 ICD 后自动重启一次，加载包内 lavapipe 并可操作 | 未覆盖物理无 GPU、无系统加载器的完整桌面 |
+| E02 / P02 | 两包共 36 个双击组合逐字节保存及一次撤销均通过。模板链接的相对路径、同名文件、未保存索引和内置草稿正确 | LNX-076-04 无延时 XTEST 单击有漏响应。缺失目标在有按压间隔的 7 次首击中均显示错误，需实体鼠标核对 |
+| 保存、恢复与导出 | 冲突四项、两种取消后延时重做、异常退出恢复、阅读位置 10 轮及 DOCX 结构通过所测分支 | LNX-076-02 两种 DOCX 在 LibreOfficeDev 渲染时重复脚注错号，需交互式 Word/Writer 对照 |
+| 输入与其余范围 | Fcitx5 搜狗中文两模式真实组合、提交、取消、撤销可用。WebKitGTK 富文本、表格和图片粘贴已测 | LNX-076-03 候选窗远离光标，归因待查。IBus、韩文与部分剪贴板路径受阻。发现 P0 后停止常规验收，Git、AI、性能及其余分支未完成 |
+
+### Windows 复验结论
 
 - **WIN-076-04** 已在 Visual 的 CRLF、LF、同段和无末尾换行四种情况，以及 Source LF 完成整词替换。五次保存及五次撤销后全文都匹配。系统输入法接管了逐键测试，候选确认后一次撤销已验证。独立按键分组仍待测。
 - **WIN-076-05** 两份样例副本均打开同目录的中文 README，已有未保存编辑和内置英文草稿各自保留。缺失目标时前两次点击未确认响应，随后两次均显示打开失败，其中一次为新进程在首次位置重试。需复核实体鼠标点击一致性。
