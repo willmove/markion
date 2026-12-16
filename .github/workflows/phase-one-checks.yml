@@ -44,6 +44,13 @@ jobs:
             fonts-noto-cjk fonts-liberation xvfb xauth xdotool xclip openbox mesa-vulkan-drivers
       - run: cargo fmt --all --check
       - run: cargo test --workspace --locked --no-fail-fast
+      - name: Repeat startup and workspace regressions
+        run: |
+          for run in 1 2 3; do
+            echo "Regression pass $run"
+            cargo test --locked --bin markion -- app::mutation_tests::startup_open_binds_to_the_occupied_slot_generation \
+              app::application::refresh_tests app::tree_projection::tests app::status_bar::tests
+          done
       - run: cargo build --locked --bin markion
         if: success() || failure()
       - run: cargo run --locked -p wechat-workspace --bin verify-bundle -- assets/marknice-workspace

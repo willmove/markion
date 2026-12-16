@@ -33,7 +33,7 @@ compact_interface = true
 [auto_save]
 enabled = false
 CONFIG
-for n in $(seq -w 1 635); do printf 'initial' >"$sandbox/notes/note-0$n.md"; done
+for n in $(seq -w 1 634); do printf 'initial' >"$sandbox/notes/note-0$n.md"; done
 first="$sandbox/notes/note-0001.md"
 openbox >"$sandbox/wm.log" 2>&1 &
 wm=$!
@@ -68,6 +68,9 @@ for _ in {1..10}; do
 done
 [[ "$copied" == external-reload ]]
 echo 'PASS clean document reload verified through the X11 clipboard'
+# Create the last item after startup. Only a refreshed tree can open it.
+printf 'arrived-after-startup' >"$sandbox/notes/note-0635.md"
+sleep 1
 key ctrl+alt+f
 xdotool type --delay 80 'note-'
 sleep 1
@@ -81,5 +84,5 @@ for offset in 70 78 86 94 62; do
   if [[ $(title) == *note-0635.md* ]]; then break; fi
 done
 [[ $(title) == *note-0635.md* ]]
-echo 'PASS file-tree filter, wheel scroll and open match 635 of 635'
+echo 'PASS external create, file-tree filter, wheel scroll and open match 635 of 635'
 kill -0 "$app"

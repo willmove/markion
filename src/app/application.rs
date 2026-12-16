@@ -1806,7 +1806,13 @@ impl MarkionApp {
                 }
             };
             loop {
-                events.ready.notified().await;
+                // A platform watcher runs on a foreign thread. GPUI's deterministic
+                // scheduler only permits wakes on the test thread. In that case
+                // keep collecting the real events, but drain on the virtual clock
+                // without registering a test waker with the OS callback.
+                if !cx.is_test() {
+                    events.ready.notified().await;
+                }
                 cx.background_executor()
                     .timer(FILE_TREE_WATCH_DEBOUNCE)
                     .await;
