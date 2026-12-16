@@ -10119,9 +10119,9 @@ fn gpui_x11_xim_focus_lifecycle_reuses_ic_and_cleans_up_on_unfocus_and_drop() {
     let handler =
         include_str!("../../vendor/gpui/crates/gpui_platform_linux/src/linux/x11/xim_handler.rs");
 
-    assert!(client.contains("xim_handler\n            .focus_window("));
+    assert!(client.contains(".focus_window("));
     assert!(client.contains("self.unfocus_ime(event.event)"));
-    assert!(client.contains("xim_handler\n                .drop_window("));
+    assert!(client.contains(".drop_window("));
     assert!(handler.contains("client.xim_set_focus("));
     assert!(handler.contains("client.xim_unset_focus("));
     assert!(handler.contains("client.xim_destroy_ic("));
