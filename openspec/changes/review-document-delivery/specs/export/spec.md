@@ -48,5 +48,5 @@ DOCX export options SHALL be configured in the Preferences panel rather than at 
 - **THEN** the Preferences panel presents the previously used options and the next export applies them
 
 #### Scenario: Export goes straight to the save prompt
-- **WHEN** the user triggers a DOCX export
-- **THEN** no per-export options dialog precedes the save-path prompt
+- **WHEN** the user confirms the DOCX delivery review
+- **THEN** the save-path prompt opens without requesting new export settings
