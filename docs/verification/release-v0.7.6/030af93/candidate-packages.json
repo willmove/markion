@@ -1,0 +1,138 @@
+{
+  "version": "0.7.6",
+  "commit": "030af9347875642bb7309cebac84371dca87a8d9",
+  "workflow": "https://github.com/willmove/markion/actions/runs/49703764859",
+  "event": "workflow_dispatch",
+  "ref": "refs/heads/main",
+  "artifacts": {
+    "appimage-smoke-test": {
+      "id": 16956838796,
+      "url": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16956838796",
+      "archive_sha256": "707662f4143c3aa1579baa272baaf8413865d954cb1cdb83516c0868db1cc7cf",
+      "bytes": 19440,
+      "expires_utc": "2026-12-30T03:00:01Z",
+      "files_checked_for_crc": [
+        "app.log",
+        "screenshot.png"
+      ]
+    },
+    "macos-launch-arm64": {
+      "id": 16956808261,
+      "url": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16956808261",
+      "archive_sha256": "4476452d8e5f5503b80d352b13be82bbe1193babed673aafd5e3560e1e6b5287",
+      "bytes": 90145,
+      "expires_utc": "2027-03-16T02:41:59Z",
+      "dmg_sha256": "d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e",
+      "os": "ProductName: macOS ProductVersion: 26.7.3 BuildVersion: 25G342",
+      "visible_window": true
+    },
+    "macos-launch-x86_64": {
+      "id": 16957780567,
+      "url": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957780567",
+      "archive_sha256": "fa9fc1783a06cc370cbbbc1dc23f714a8aa87defa309821405be1d5a86f1b53b",
+      "bytes": 164594,
+      "expires_utc": "2027-03-16T02:41:59Z",
+      "dmg_sha256": "0cc9307999cf8cbd739cbb8922464e1da80008b12a009c91a2d1155ab076dd31",
+      "os": "ProductName: macOS ProductVersion: 15.8.3 BuildVersion: 24H241",
+      "visible_window": true
+    },
+    "markion-linux-x86_64": {
+      "id": 16957241959,
+      "url": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959",
+      "archive_sha256": "20efd48a4679a44c9ccbe5a1f39a0cd459248a21c61d0ddfffe01759749af071",
+      "bytes": 167022963,
+      "expires_utc": "2026-12-30T02:57:43Z",
+      "files": {
+        "markion-0.7.6-1-x86_64.pkg.tar.zst": {
+          "bytes": 35158179,
+          "sha256": "966cc3d795f4b8eb28f46b1707cc87c670db289ce632d1e7d6f42226e6d340d1"
+        },
+        "markion_0.7.6_amd64.deb": {
+          "bytes": 37292666,
+          "sha256": "3876ab4d589462b45eb17520d414f79a98101fd0a0fbd6c0717588e13345cf39"
+        },
+        "markion_0.7.6_x86_64.AppImage": {
+          "bytes": 58201280,
+          "sha256": "78089f2e3e1f4983be97eff52e1e24346711f6f39d99d2880c17f634eee09dab"
+        },
+        "markion_0.7.6_x86_64.rpm": {
+          "bytes": 37122591,
+          "sha256": "d0b5e462917ea95634e8cf433465681f60ce6c7e020c494c76072834613cc1db"
+        }
+      }
+    },
+    "markion-macos-arm64": {
+      "id": 16955923572,
+      "url": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955923572",
+      "archive_sha256": "6462308ef1ca8ec7bc48069ed7f84baa5b0e8e77381054a77545740f43487689",
+      "bytes": 58678184,
+      "expires_utc": "2026-12-30T02:48:11Z",
+      "files": {
+        "Markion_0.7.6_aarch64.app.tar.gz": {
+          "bytes": 29421086,
+          "sha256": "8dc2ef435880070beeb370c2a4950bdb5b3a06f00839ad5fe7ebcd66b1d11312"
+        },
+        "Markion_0.7.6_aarch64.dmg": {
+          "bytes": 29502608,
+          "sha256": "d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e"
+        }
+      },
+      "updater_app": {
+        "plist": {
+          "CFBundleShortVersionString": "0.7.6",
+          "CFBundleVersion": "20261216.024639",
+          "CFBundleExecutable": "markion",
+          "CFBundleIdentifier": "dev.markion.app"
+        },
+        "executable": "Markion.app/Contents/MacOS/markion",
+        "mach_o_cpu_type": "0x100000c",
+        "executable_sha256": "7854343c3cf30d3c31f0d8eccf2861948142dfbc7329e0b8b7029c9971b3abff"
+      }
+    },
+    "markion-macos-x86_64": {
+      "id": 16955499969,
+      "url": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955499969",
+      "archive_sha256": "d7618f3d16585afb7209ba01bc7ddd7526f74483affdeaa44e9e96f1b609c08c",
+      "bytes": 62055653,
+      "expires_utc": "2026-12-30T02:53:00Z",
+      "files": {
+        "Markion_0.7.6_x64.app.tar.gz": {
+          "bytes": 31123757,
+          "sha256": "1f3d8273edc55d279a93a44620ef2ee66a3118c85d18fb9045919e8b14ba49db"
+        },
+        "Markion_0.7.6_x64.dmg": {
+          "bytes": 31168917,
+          "sha256": "0cc9307999cf8cbd739cbb8922464e1da80008b12a009c91a2d1155ab076dd31"
+        }
+      },
+      "updater_app": {
+        "plist": {
+          "CFBundleShortVersionString": "0.7.6",
+          "CFBundleVersion": "20261216.025107",
+          "CFBundleExecutable": "markion",
+          "CFBundleIdentifier": "dev.markion.app"
+        },
+        "executable": "Markion.app/Contents/MacOS/markion",
+        "mach_o_cpu_type": "0x1000007",
+        "executable_sha256": "bce5da64ffc9fd436778f138c2cc838b3cecedb81e20c7e038ecfca68717634a"
+      }
+    },
+    "markion-windows-x86_64": {
+      "id": 16956853288,
+      "url": "https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16956853288",
+      "archive_sha256": "d98f882359f45de8eaa40723e26353f0ebaebe8d39ebe438f3da0372037b326b",
+      "bytes": 57023582,
+      "expires_utc": "2026-12-30T02:56:26Z",
+      "files": {
+        "markion_0.7.6_x64-portable.zip": {
+          "bytes": 33236935,
+          "sha256": "c55408973131fca56f74a6d74301611bc7e597a7e8f6196b46bb20837510041a"
+        },
+        "markion_0.7.6_x64-setup.exe": {
+          "bytes": 23930607,
+          "sha256": "110f3625823ad43b4d652265b4a7cc54e311a7ffc69f58cee7cb6f515fa252e5"
+        }
+      }
+    }
+  }
+}

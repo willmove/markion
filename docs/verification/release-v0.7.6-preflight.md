@@ -1,21 +1,36 @@
 # Markion v0.7.6 发布前实机验收进度
 
-## WIN-076-04 和 WIN-076-05 修复跟踪
+## 当前候选 030af93
 
-2026-12-16，Asia/Shanghai。**暂不具备正式发布条件。** v0.7.6 保持版本号不变。下表对应 [378644a 失败记录](release-v0.7.6/378644a/windows.md)后的修复，原始失败记录保留。候选包实测按构建单独记录。
+2026-12-16，Asia/Shanghai。**WIN-076-04、WIN-076-05 已在 Windows 便携版通过专项复验。正式发布仍待完成实机矩阵。** 本轮使用 [030af93](https://github.com/willmove/markion/commit/030af9347875642bb7309cebac84371dca87a8d9) 的 [签名候选构建](https://github.com/willmove/markion/actions/runs/49703764859)。[质量 CI](https://github.com/willmove/markion/actions/runs/49703753753)、四个打包作业、两种 Mac 安装启动检查及 AppImage 无 GPU 启动检查均成功。没有打标签、发布 Release、生成正式更新元数据或上传 OSS。无获批例外。
 
-修复前，两种模式在双击后收到按住鼠标的移动事件，选区从 0..5 缩到 0..2。已保存文档也未跳到同目录索引。修复后 9 项专项测试通过。最初将五次按键误作一次撤销，按项目语义改为测试一次提交完整替换。工作区测试 2,574 项通过、0 项失败、6 项默认忽略，格式、Clippy、固定资源和 OpenSpec 严格校验通过。
+[Windows 实机报告](release-v0.7.6/030af93/windows.md) · [逐项复验](release-v0.7.6/030af93/results.csv) · [62 组进度](release-v0.7.6/030af93/coverage.csv) · [Windows 证据](release-v0.7.6/030af93/evidence.json) · [10 个包及验证归档的 SHA-256](release-v0.7.6/030af93/candidate-packages.json)
 
-| 问题 | 回归覆盖 | 候选包实机要求 |
+### 本轮下载与打标签前的实机要求
+
+请使用运行 **49703764859** 的产物。后续验收文档提交自动触发的分支打包不包含这次 Mac 签名演练。以下均为同一运行的 GitHub Actions 临时归档，需登录 GitHub，预计北京时间 2026-12-30 10:48 起陆续过期。解压外层 ZIP 后选择对应平台的安装文件。两种 Mac 的 DMG 已通过 Developer ID 签名、公证、装订和分发检查，安装启动作业记录的 DMG 哈希与下载文件一致。更新用的应用归档也已核对版本和架构。
+
+| 下载与环境 | 本轮证据 | 仍待完成 |
 | --- | --- | --- |
-| WIN-076-04 · E02 | Source、Visual 的双击、三击、静止及轻微移动、主动拖选与撤销 | 对 LF、CRLF、无末尾换行样本双击替换，保存、一次撤销并逐字节比对。区分一次提交与逐键键入 |
-| WIN-076-05 · P02 | 已保存文档的相对 Markdown 路径、转义、缺失目标、带未保存编辑的已开标签和标题定位 | 复制整套样例，分别验证直接打开、文件树打开、保存重开和内置草稿。核对同名 README.md 路径、标题和源文件完整性 |
+| [Windows x64 ZIP 与 NSIS](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16956853288) | Windows 47 条通过、6 条受阻、0 条确认失败，其中包含两包解包比较。旧版 7 条失败均已逐条复验。NSIS 内程序和 231 个资源与 ZIP 一致 | NSIS 需独立账户或可还原 VM，完成安装、升级保留、卸载、离线样例。按进度表补 ZIP 其余适用项，包括实体鼠标和输入法 |
+| [macOS Apple Silicon](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955923572) | macOS 26.7.3 运行器从 DMG 复制应用后出现可见窗口。[M4 实机报告](release-v0.7.6/macos-arm64-retest.md)对应较早的本地修订 | 用本轮 DMG 从浏览器下载，经 Finder 首启，核对 Gatekeeper、安装和应用身份，复测编辑、链接、输入法、剪贴板及其余适用项 |
+| [macOS Intel](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955499969) | macOS 15.8.3 Intel 运行器完成同样的安装和窗口检查 | 真实 Intel Mac 独立验收，分别记录两个架构的设备、安装、交互和结果 |
+| [Linux x86_64](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959) | DEB、RPM、AppImage 和 pacman 包已核对，CI 完成 Arch 安装检查和 AppImage 无 GPU、无系统 Vulkan 驱动启动 | X11、Wayland 分开记录。按适用发行版检查四格式安装、Arch/Omarchy、Vulkan 回退、输入法、窗口、剪贴板、保存冲突和本轮修复 |
+| 跨平台与互操作 | 测试套件和历史证据可供复现。当前候选仍需各平台至少一轮完整适用 P0/P1 | 逐包完成 P01/P02。补 [MarkNice 浏览器矩阵](../marknice-workspace-release-evidence.md)、微信、Word 和 Writer、实际 PDF、[DOCX 来源](../docx-import-compatibility.md)、Git、AI、主题缩放与性能等。旧构建和 CI 不代填人工结果 |
 
-[OpenSpec 实施记录](../../openspec/changes/archive/2026-12-16-fix-word-selection-and-relative-links/tasks.md) · [完整实机要求](../testing/README.md) · [发布流程](../release-process.md)
+### 复验结论
 
-### 发布要求跟踪
+- **WIN-076-04** 已在 Visual 的 CRLF、LF、同段和无末尾换行四种情况，以及 Source LF 完成整词替换。五次保存及五次撤销后全文都匹配。系统输入法接管了逐键测试，候选确认后一次撤销已验证。独立按键分组仍待测。
+- **WIN-076-05** 两份样例副本均打开同目录的中文 README，已有未保存编辑和内置英文草稿各自保留。缺失目标时前两次点击未确认响应，随后两次均显示打开失败，其中一次为新进程在首次位置重试。需复核实体鼠标点击一致性。
+- 62 组中本轮 Windows 部分覆盖 9 组，另 53 组未测。保留[上轮失败及原始证据](release-v0.7.6/378644a/windows.md)。[修复和回归测试](../../openspec/changes/archive/2026-12-16-fix-word-selection-and-relative-links/tasks.md)已归档。工作区 2,574 项通过，6 项默认忽略中另跑 5 项通过，缺 XeLaTeX 的 PDF 测试待补。
 
-上轮矩阵列出了 Windows 安装、两种架构 Mac、Linux X11/Wayland、浏览器与查看器等缺口。新候选继续按实际证据更新，先前记录和 CI 不自动填充为本轮通过。最终 P01/P02/P06/P07 依赖标签构建，仍未执行。本次没有获批例外。
+### 供其他系统使用的验收提示词
+
+> 在本机使用 willmove/markion 的 v0.7.6 候选构建 49703764859，提交 030af9347875642bb7309cebac84371dca87a8d9。按 docs/testing/README.md 和对应平台要求在隔离环境验收。先核对包的文件名、SHA-256、系统与架构。重点复验 E02 双击选词、P02 样例副本链接和已有编辑保护，再补其余适用 P0/P1。macOS 按实际架构验证浏览器下载、Finder 首启和签名公证。Linux 分别记录 X11/Wayland 及实际可测的安装格式。将报告写到 docs/verification/release-v0.7.6/030af93/ 下独立的平台文件，说明阻塞与未测项。暂不打标签或发布。
+
+### 仅在正式包生成后执行
+
+最终 P01/P02/P06/P07 均为 **NOT_RUN**。按[平台要求](../testing/cases/platform-release.md)逐包核对候选与正式版的程序、资源和安装表现。用 v0.7.5 在隔离环境实测七条签名升级路径及数据保护。依照[发布流程](../release-process.md)核对 10 个公开包、7 份升级签名、GitHub 和 OSS 各自的更新清单、下载哈希、双语说明及验收记录。
 
 ## 历史候选 378644a
 
