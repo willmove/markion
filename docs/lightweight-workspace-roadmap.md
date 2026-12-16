@@ -121,7 +121,11 @@
 
 已有 [MarkNice 工作区](https://github.com/willmove/markion/blob/c6d2fbbeed957c8b88eaa809fa623ae25e94efe8/docs/marknice-workspace.md)会用内存快照打开本地浏览器，浏览器内的改动仅保留在当前会话，复制微信内容时已有本地图片提示。最有价值的改动是把限制提前到选择发布方式时，并列出具体图片。在支持明确的导回流程前，可保留「复制 MD」与「另存」，避免覆盖编辑器里更新的内容。不要自动上传本地图片。
 
+交付检查沿用已有快捷键。Word 与 PDF 先检查当前稿件并允许返回问题行，成功后可打开或定位成品。MarkNice 在离开编辑器前列出受影响的图片，浏览器标明快照时间、未保存状态和会话边界。
+
 ## 4. 运行负担，先量出用户在等什么
+
+第四阶段补充了[同机分布与原始记录](verification/delivery-performance-phase4/performance.md)。文末状态栏查询会复用已有逻辑行数缓存。首帧、正文绘制和输入回调分开记录，单个函数的提速不能替代端到端测量。
 
 ### 4.1 安装体积和手感要分别记录
 
@@ -162,6 +166,8 @@
 不同机器、不同输入位置、不同文件结构、不同计时终点，任何直接相除得到的倍数都会误导。v0.7.6 的 [P05](https://github.com/willmove/markion/blob/c6d2fbbeed957c8b88eaa809fa623ae25e94efe8/docs/verification/release-v0.7.6/030af93/coverage.csv) 记录了回调回放，仍需补同机连续输入与内存趋势。不能拿历史数值代表当前候选版。
 
 ## 5. 建议的验收方法
+
+[第四阶段验收](verification/delivery-performance-phase4.md)附本机原生、模拟及待测范围，下一轮应继续使用相同夹具。条件变化后单独列出测量组。
 
 选同一台设备、同一缩放比例、同一组真实文档，使用优化构建。冷启动、文件系统已预热的新进程、已运行实例复用分别统计。三款产品可比的任务用同一批外部输入和相同终点，编辑器内部计时仅用于自我对照。记录 P50、P95、最慢样本及输入结果，不把一次最快值作为结论。
 
@@ -204,4 +210,8 @@
 
 ### 第四阶段 · 交付与性能
 
-按[跨主机接续提示词](lightweight-workspace-phase4-handoff.md)核实第三阶段是否已合入，再做 Word 和 PDF 检查、公众号交接与分平台性能验证。Linux 输入法风险仍单列跟踪。
+`feat/delivery-performance-phase4` 从第三阶段 `4294704` 接续，在独立分支集成主干至 `ac27f07`，随后接收 `8abecce` 的发布验证文档。交付验证覆盖同稿 Word、PDF、MarkNice 和只读目标重试。参见[结果、截图与命令](verification/delivery-performance-phase4.md)。本阶段未合入主干或发布。
+
+### 建议的下一阶段 · 跨平台验证与长文性能
+
+按[第五阶段接续提示词](lightweight-workspace-phase5-handoff.md)在 Linux 和 Windows 复用同一组输入。用同机数据决定后续优化范围，单独安排真实读屏、物理输入设备和作者试用。

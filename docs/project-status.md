@@ -1,10 +1,16 @@
 # Project status / 项目进展
 
-Updated / 更新：2026-12-02。This snapshot describes repository implementation and recorded evidence; publication is tracked separately below. 本页区分代码实现、已有证据与发布状态，不以任务勾选数代替验收结果。
+Updated / 更新：2026-12-16。This snapshot describes repository implementation and recorded evidence; publication is tracked separately below. 本页区分代码实现、已有证据与发布状态，不以任务勾选数代替验收结果。
 
 [轻量化与写作体验路线图](lightweight-workspace-roadmap.md) · [第一阶段验证记录](verification/lightweight-workspace-phase1.md) · [第二阶段 macOS 验证记录](verification/comfortable-writing-phase2.md) · [第三阶段导航与恢复验证](verification/efficient-navigation-phase3.md)
 
+[Fourth phase acceptance · 第四阶段交付验收](verification/delivery-performance-phase4.md) · [Native measurements · 原生性能](verification/delivery-performance-phase4/performance.md)
+
+On the phase-four development branch, review Word, PDF and MarkNice snapshots before handoff. The browser distinguishes launch state from session edits. 第四阶段开发分支新增 Word、PDF 和 MarkNice 交付检查，浏览器区分原始快照和临时编辑。本阶段没有发布版本。
+
 ## Release state / 发布状态
+
+- [v0.7.6 public verification · 主干发布核验记录](verification/release-v0.7.6/public-verification.json) · [Release notes · 发行说明](release-notes/release-notes-v0.7.6.md)。第四阶段改动未包含在该版本中。
 
 - v0.7.0 published / 已发布：默认紧凑界面与 macOS 半透明标题栏/面板、空白草稿和活动标签优先的异步会话恢复、Mermaid 适配/放大与缓存稳定性、行内编辑偏好和公式/Unicode 修复、八语言示例及 Linux 图标/CJK 字体改进。Windows 工作区测试 **2,461 passed / 0 failed / 5 ignored**；四个原生打包、AppImage 冒烟、更新签名、两个 macOS 签名/公证流程及 Intel 安装启动通过。arm64 标签冒烟连续三次未分配到 runner，故 Release 由成功的 11 个标签产物手动发布，标签工作流不声明全绿；最终 arm64 DMG 与应用通过本地签名/公证和原生回放。GitHub 11 资产、OSS 14 对象、双清单与全部 SHA-256 已核验；未执行的人工项见 [v0.7.0 preflight](verification/release-v0.7.0-preflight.md)。
 - v0.6.5 published / 已发布：应用内示例与模板浏览画廊、学术 Word 文档格式与公式导入、34 项 GitHub 报告问题修复（#107–#140）、Mermaid/任务框/HTML 可视化渲染与 macOS 块手柄菜单可靠性改进，以及 Arch/Omarchy pacman 启动器 Lavapipe 回退。最终工作区测试 **2,434 passed / 5 ignored / 0 failed**；标签工作流全部作业成功，八包、两签名、双清单与 OSS 哈希完成核验；未执行的原生人工项按 V065-EX-01 一次性例外披露，见 [v0.6.5 preflight](verification/release-v0.6.5-preflight.md)。
