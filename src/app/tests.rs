@@ -20725,11 +20725,12 @@ fn cli_open_intent_disables_session_restore() {
 #[gpui::test]
 fn startup_preference_opens_only_the_effective_target(cx: &mut TestAppContext) {
     let directory = tempfile::tempdir().unwrap();
-    let prior_workspace = directory.path().join("previous");
+    let root = comparable_document_path(directory.path());
+    let prior_workspace = root.join("previous");
     fs::create_dir(&prior_workspace).unwrap();
     let prior_file = prior_workspace.join("previous.md");
     fs::write(&prior_file, "previous session").unwrap();
-    let chosen_workspace = directory.path().join("chosen");
+    let chosen_workspace = root.join("chosen");
     fs::create_dir(&chosen_workspace).unwrap();
     let chosen_file = chosen_workspace.join("daily.txt");
     fs::write(&chosen_file, "configured file").unwrap();
@@ -21427,8 +21428,9 @@ fn workspace_switch_keeps_dirty_tabs_and_restores_clean_snapshot(cx: &mut TestAp
 #[gpui::test]
 fn workspace_switches_preserve_outgoing_and_multiple_restored_tabs(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let north = dir.path().join("north");
-    let south = dir.path().join("south");
+    let root = comparable_document_path(dir.path());
+    let north = root.join("north");
+    let south = root.join("south");
     fs::create_dir_all(&north).unwrap();
     fs::create_dir_all(&south).unwrap();
     let first = north.join("first.md");
@@ -28542,7 +28544,7 @@ fn tab_context_menu_stale_target_cancels_instead_of_closing_the_wrong_tab(cx: &m
 #[gpui::test]
 fn tab_context_rename_reuses_file_pipeline_and_refuses_dirty(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let path = root.join("doc.md");
     fs::write(&path, "# One").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| {
@@ -28611,7 +28613,7 @@ fn tab_context_rename_reuses_file_pipeline_and_refuses_dirty(cx: &mut TestAppCon
 #[gpui::test]
 fn file_tree_rename_unchanged_name_preserves_file_and_open_tab(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let path = root.join("ledger.md");
     fs::write(&path, "# Ledger\n\nBalance: 42").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| {
@@ -28707,7 +28709,7 @@ fn issue_57_background_dirty_tab_refuses_file_tree_rename(cx: &mut TestAppContex
 #[gpui::test]
 fn issue_61_folder_rename_remaps_descendants_and_protects_dirty(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let plans = root.join("Plans");
     let daily = plans.join("daily.md");
     let nested = plans.join("sub/index.md");
@@ -29178,7 +29180,7 @@ fn name_editor_owns_undo_clipboard_and_cut(cx: &mut TestAppContext) {
 #[gpui::test]
 fn name_editor_click_away_commits_and_guards_the_following_mouse_up(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let path = root.join("doc.md");
     fs::write(&path, "# One").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| {
