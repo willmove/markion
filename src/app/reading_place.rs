@@ -111,7 +111,7 @@ impl MarkionApp {
             }
         };
         Some(anchor(
-            self.active_tab().path().unwrap_or(Path::new("")).to_owned(),
+            self.active_tab().focus_identity().unwrap_or_default(),
             tab.document.text(),
             offset,
             inset,
@@ -194,10 +194,11 @@ impl MarkionApp {
         {
             None
         } else {
+            let identity = self.active_tab().focus_identity();
             self.session
                 .reading_positions
                 .iter()
-                .find(|p| Some(p.path.as_path()) == self.active_tab().path())
+                .find(|p| Some(&p.path) == identity.as_ref())
                 .cloned()
         };
         let tab = self.active_tab_mut();
@@ -268,7 +269,7 @@ mod tests {
             app.view_mode = ViewMode::Edit;
             app.session = SessionState::default();
             app.replace_active_tab(MarkdownDocument::open(&file).unwrap(), cx);
-            let path = app.active_tab().path().unwrap().to_owned();
+            let path = app.active_tab().focus_identity().unwrap();
             app.session.remember_position(anchor(path, original, 4, 0.));
             app.restore_reading_once(ViewMode::Edit);
             assert_eq!(app.active_tab().cursor_offset(), 8);
@@ -278,7 +279,8 @@ mod tests {
             app.remember_reading();
             assert_eq!(app.session.reading_positions.len(), 1);
             fs::rename(&file, &moved).unwrap();
-            app.remap_tabs_after_move(&file, &moved, cx);
+            let source = comparable_document_path(dir.path()).join("a.md");
+            app.remap_tabs_after_move(&source, &moved, cx);
             assert_eq!(
                 app.session.reading_positions[0].path,
                 comparable_document_path(&moved)
@@ -312,6 +314,31 @@ mod tests {
             assert!(!app.active_tab().is_dirty());
         });
     }
+    #[gpui::test]
+    fn reading_place_uses_the_same_identity_as_startup_and_tabs(cx: &mut gpui::TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("a.md");
+        fs::create_dir(dir.path().join("child")).unwrap();
+        fs::write(&file, "one\ntwo").unwrap();
+        let alias = dir.path().join("child/../a.md");
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        app.update(cx, |app, cx| {
+            app.view_mode = ViewMode::Edit;
+            app.session = SessionState::default();
+            app.replace_active_tab(MarkdownDocument::open(&alias).unwrap(), cx);
+            app.restore_reading_once(ViewMode::Edit);
+            app.active_tab_mut().selected_range = 4..4;
+            app.remember_reading();
+            let canonical = comparable_document_path(&file);
+            assert_eq!(app.session.reading_positions[0].path, canonical);
+            app.replace_active_tab(MarkdownDocument::open(&canonical).unwrap(), cx);
+            app.restore_reading_once(ViewMode::Edit);
+            assert_eq!(app.active_tab().cursor_offset(), 4);
+            app.remember_reading();
+            assert_eq!(app.session.reading_positions.len(), 1);
+        });
+    }
+
     #[test]
     fn reading_place_is_bounded_and_optional() {
         let mut s = SessionState::default();

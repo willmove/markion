@@ -173,6 +173,14 @@ impl MarkionApp {
             || self.diagram_zoom.is_some()
             || self.slash_commands.is_some()
             || self.emoji_completer.is_some()
+            || self.file_tree_context_menu.is_some()
+            || self.editor_context_menu.is_some()
+            || self.preview_context_menu.is_some()
+            || self.tab_context_menu.is_some()
+            || self.link_editor.is_some()
+            || self.token_editor.is_some()
+            || self.git_ui.center_open
+            || self.git_ui.settings.is_some()
             || self.git_ui.onboarding.is_some()
             || self.git_ui.inspection.is_some()
             || self.git_ui.conflict_surface_open
@@ -245,6 +253,9 @@ impl MarkionApp {
     // projection once per open, sharing invalidation with the Files panel.
     // No filesystem probes, canonicalization or text derivation during filtering.
     fn picker_files(&self) -> Vec<Entry> {
+        // Only resolve open tabs on projection creation. The tree and recents
+        // already carry normalized paths, including macOS /private aliases.
+        let identities: Vec<_> = self.tabs.iter().map(EditorTab::focus_identity).collect();
         let mut seen = HashSet::new();
         let mut rows = Vec::new();
         let root = &self.workspace_root;
@@ -260,7 +271,7 @@ impl MarkionApp {
                 .into_owned()
         };
         for (ix, tab) in self.tabs.iter().enumerate() {
-            let detail = if let Some(path) = tab.path() {
+            let detail = if let Some(path) = identities[ix].as_deref() {
                 seen.insert(path);
                 folder(path)
             } else {
@@ -273,11 +284,17 @@ impl MarkionApp {
             } else {
                 "•"
             };
-            rows.push(Entry::new(
+            let mut row = Entry::new(
                 tab.title(),
                 format!("{badge}  {detail}"),
                 Target::Tab(TabContextTarget::capture(ix, tab)),
-            ));
+            );
+            if let Some(path) = &identities[ix] {
+                row.keywords.push(' ');
+                row.keywords
+                    .push_str(&path.to_string_lossy().replace('\\', "/").to_lowercase());
+            }
+            rows.push(row);
         }
         for root in &self.session.pinned_workspaces {
             rows.push(Entry::new(
@@ -288,11 +305,15 @@ impl MarkionApp {
         }
         for path in &self.session.recent_files {
             if seen.insert(path) {
-                rows.push(Entry::new(
+                let mut row = Entry::new(
                     title_from_path(Some(path)).to_string(),
                     format!("{}  {}", self.tr(Msg::ItemOpenRecent), folder(path)),
                     Target::Recent(path.clone()),
-                ));
+                );
+                row.keywords.push(' ');
+                row.keywords
+                    .push_str(&path.to_string_lossy().replace('\\', "/").to_lowercase());
+                rows.push(row);
             }
         }
         if let Some(tree) = &self.file_tree {
@@ -806,6 +827,41 @@ mod tests {
     }
 
     #[gpui::test]
+    fn quick_open_actual_rebinding_respects_legacy_key_ownership(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        cx.update(|w, cx| {
+            w.activate_window();
+            let focus = app.read(cx).focus_handle.clone();
+            w.focus(&focus, cx);
+        });
+        cx.run_until_parked();
+        cx.update(|w, cx| {
+            let focus = app.read(cx).focus_handle.clone();
+            for (overrides, n) in [
+                (BTreeMap::new(), 1),
+                (BTreeMap::from([("bold".into(), "secondary-p".into())]), 0),
+                (
+                    BTreeMap::from([
+                        ("bold".into(), "secondary-p".into()),
+                        ("quick-open".into(), "secondary-alt-p".into()),
+                    ]),
+                    1,
+                ),
+            ] {
+                cx.clear_key_bindings();
+                bind_app_keys(cx, &overrides);
+                let bound = w.bindings_for_action_in(&QuickOpen, &focus);
+                assert_eq!(bound.len(), n);
+                if let Some(binding) = bound.first() {
+                    let key = binding.keystrokes().first().unwrap();
+                    assert_eq!(key.key(), "p");
+                    assert_eq!(key.modifiers().alt, overrides.contains_key("quick-open"));
+                }
+            }
+        });
+    }
+
+    #[gpui::test]
     fn quick_open_keeps_ime_and_cancel_out_of_document(cx: &mut gpui::TestAppContext) {
         let (app, cx) = cx.add_window_view(|_, cx| {
             let mut app = MarkionApp::new(cx);
@@ -820,6 +876,10 @@ mod tests {
             bind_app_keys(cx, &BTreeMap::new());
             w.activate_window();
             app.update(cx, |app, cx| {
+                app.git_ui.center_open = true;
+                app.quick_open(&QuickOpen, w, cx);
+                assert!(!app.picker.open);
+                app.git_ui.center_open = false;
                 app.active_tab_mut().selected_range = 0..6;
                 app.active_tab_mut().selection_reversed = true;
                 w.focus(&app.focus_handle, cx);

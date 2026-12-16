@@ -1179,7 +1179,12 @@ fn full_rebind_restores_fixed_keys_and_every_registry_action() {
     }
     assert!(bind.contains("registry_binding(cx, \"secondary-shift-delete\", DeleteTreeEntry)"));
     assert_eq!(
-        bind.matches("eff(&menu_shortcuts::").count(),
+        // Quick Open has a default but must remain unbound when a legacy
+        // profile assigns that key to another action. Count both install paths.
+        bind.matches("eff(&menu_shortcuts::").count()
+            + bind
+                .matches("menu_shortcuts::QUICK_OPEN.effective_binding(overrides)")
+                .count(),
         menu_shortcuts::ALL
             .iter()
             .filter(|shortcut| shortcut.binding.is_some())
