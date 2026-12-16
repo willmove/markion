@@ -6430,6 +6430,7 @@ pub(super) fn workspace_switcher_overlay_view(
     anchored().position(anchor).child(workspace_switcher_menu(
         &app.workspace_root,
         &app.session.workspaces,
+        &app.session.pinned_workspaces,
         app.language,
         palette,
         cx,
@@ -6439,6 +6440,7 @@ pub(super) fn workspace_switcher_overlay_view(
 pub(super) fn workspace_switcher_menu(
     current_root: &Path,
     workspaces: &[WorkspaceSnapshot],
+    pins: &[PathBuf],
     language: Language,
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
@@ -6447,6 +6449,8 @@ pub(super) fn workspace_switcher_menu(
     let current = comparable_document_path(current_root);
     let panel = div()
         .id("file-tree-workspace-switcher")
+        .max_h(px(360.))
+        .overflow_y_scroll()
         .min_w(px(200.))
         .max_w(px(320.))
         .occlude()
@@ -6460,24 +6464,93 @@ pub(super) fn workspace_switcher_menu(
         .flex()
         .flex_col();
 
-    let panel = panel.children(workspaces.iter().map(|snapshot| {
-        let is_current = snapshot.root == current;
-        let label = workspace_display_name(&snapshot.root, &fallback);
-        let label = if is_current {
-            format!("✓ {label}")
-        } else {
-            label
-        };
-        let root = snapshot.root.clone();
-        menu_action_button(
-            label,
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, _window, cx| {
-                app.switch_to_workspace(root.clone(), cx);
-            }),
+    let add = !pins.contains(&current);
+    let root = current.clone();
+    let panel = panel
+        .child(
+            menu_action_button(
+                t(language, if add { Msg::QuickPin } else { Msg::QuickUnpin }),
+                Some(if add { "☆" } else { "★" }.into()),
+                palette,
+                cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+                    app.pin_workspace(root.clone(), add, cx)
+                }),
+            )
+            .flex_none(),
         )
-    }));
+        .children(pins.iter().map(|path| {
+            let root = path.clone();
+            let remove = root.clone();
+            div()
+                .flex()
+                .items_center()
+                .w_full()
+                .flex_none()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .px_3()
+                        .py_1()
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(palette.surface_bg))
+                        .on_mouse_up(
+                            MouseButton::Left,
+                            cx.listener(move |app, _, _, cx| {
+                                app.switch_to_workspace(root.clone(), cx)
+                            }),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(12.))
+                                .truncate()
+                                .child(format!("★ {}", workspace_display_name(path, &fallback))),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.))
+                                .text_color(palette.muted)
+                                .truncate()
+                                .child(path.display().to_string()),
+                        ),
+                )
+                .child(
+                    div()
+                        .px_3()
+                        .py_1()
+                        .cursor_pointer()
+                        .text_color(palette.muted)
+                        .hover(move |s| s.bg(palette.surface_bg))
+                        .on_mouse_up(
+                            MouseButton::Left,
+                            cx.listener(move |app, _, _, cx| {
+                                app.pin_workspace(remove.clone(), false, cx)
+                            }),
+                        )
+                        .child("×"),
+                )
+        }))
+        .child(menu_separator(palette));
+    let panel = panel.children(workspaces.iter().filter(|s| !pins.contains(&s.root)).map(
+        |snapshot| {
+            let is_current = snapshot.root == current;
+            let label = workspace_display_name(&snapshot.root, &fallback);
+            let label = if is_current {
+                format!("✓ {label}")
+            } else {
+                label
+            };
+            let root = snapshot.root.clone();
+            menu_action_button(
+                label,
+                None,
+                palette,
+                cx.listener(move |app, _: &MouseUpEvent, _window, cx| {
+                    app.switch_to_workspace(root.clone(), cx);
+                }),
+            )
+        },
+    ));
 
     panel
         .child(menu_separator(palette))

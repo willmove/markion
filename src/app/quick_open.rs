@@ -13,6 +13,9 @@ enum Target {
     Back,
     ToggleReading,
     ClearReading,
+    Workspace(PathBuf),
+    Pin(PathBuf),
+    Unpin(PathBuf),
 }
 
 struct Entry {
@@ -102,6 +105,16 @@ impl Picker {
 }
 
 impl MarkionApp {
+    pub(super) fn pin_workspace(&mut self, root: PathBuf, pinned: bool, cx: &mut Context<Self>) {
+        self.session.pinned_workspaces.retain(|p| p != &root);
+        if pinned {
+            self.session.pinned_workspaces.insert(0, root);
+        }
+        self.close_workspace_switcher();
+        self.persist_session();
+        cx.notify();
+    }
+
     fn collect_commands(&self, menu: Menu, w: &Window, cx: &App, entries: &mut Vec<Entry>) {
         if menu.disabled {
             return;
@@ -199,6 +212,25 @@ impl MarkionApp {
             String::new(),
             Target::ClearReading,
         ));
+        if self.file_tree.is_some()
+            && !self
+                .session
+                .pinned_workspaces
+                .contains(&self.workspace_root)
+        {
+            commands.push(Entry::new(
+                self.tr(Msg::QuickPin).to_string(),
+                self.workspace_root.display().to_string(),
+                Target::Pin(self.workspace_root.clone()),
+            ));
+        }
+        for root in &self.session.pinned_workspaces {
+            commands.push(Entry::new(
+                self.tr(Msg::QuickUnpin).to_string(),
+                root.display().to_string(),
+                Target::Unpin(root.clone()),
+            ));
+        }
         self.picker.commands = commands;
         self.picker.previous = w.focused(cx);
         self.picker.open = true;
@@ -245,6 +277,13 @@ impl MarkionApp {
                 tab.title(),
                 format!("{badge}  {detail}"),
                 Target::Tab(TabContextTarget::capture(ix, tab)),
+            ));
+        }
+        for root in &self.session.pinned_workspaces {
+            rows.push(Entry::new(
+                format!("★ {}", title_from_path(Some(root))),
+                format!("{}  {}", self.tr(Msg::QuickPinned), root.display()),
+                Target::Workspace(root.clone()),
             ));
         }
         for path in &self.session.recent_files {
@@ -418,6 +457,9 @@ impl MarkionApp {
                 }
             }
             Target::Back => self.return_to_place(cx),
+            Target::Workspace(path) => self.switch_to_workspace(path, cx),
+            Target::Pin(path) => self.pin_workspace(path, true, cx),
+            Target::Unpin(path) => self.pin_workspace(path, false, cx),
             Target::ToggleReading => {
                 self.session.reading_disabled = !self.session.reading_disabled;
                 self.persist_session();
@@ -635,6 +677,43 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui::test]
+    fn pins_switch_empty_roots_and_remove_missing_folders_without_losing_drafts(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let dir = tempfile::tempdir().unwrap();
+        let empty = dir.path().join("空目录");
+        fs::create_dir_all(&empty).unwrap();
+        let missing = dir.path().join("missing");
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        app.update(cx, |app, cx| {
+            app.session = SessionState::default();
+            app.active_tab_mut().document.insert(0, "draft");
+            app.pin_workspace(empty.clone(), true, cx);
+            app.pin_workspace(empty.clone(), true, cx);
+            app.pin_workspace(missing.clone(), true, cx);
+            assert_eq!(app.session.pinned_workspaces.len(), 2);
+            assert!(
+                app.picker_files()
+                    .iter()
+                    .any(|r| matches!(&r.target,Target::Workspace(p) if p==&empty))
+            );
+            app.switch_to_workspace(empty.clone(), cx);
+            assert_eq!(
+                comparable_document_path(&app.workspace_root),
+                comparable_document_path(&empty)
+            );
+            app.switch_to_workspace(missing.clone(), cx);
+            app.pin_workspace(missing, false, cx);
+            assert_eq!(app.session.pinned_workspaces, vec![empty]);
+            assert!(
+                app.tabs
+                    .iter()
+                    .any(|t| t.is_dirty() && t.document.text().starts_with("draft"))
+            );
+        });
+    }
 
     #[gpui::test]
     fn mixed_paths_are_indexed_once_and_last_entry_opens(cx: &mut gpui::TestAppContext) {

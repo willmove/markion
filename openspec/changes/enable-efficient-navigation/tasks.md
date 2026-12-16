@@ -13,7 +13,7 @@
 
 - [x] 3.1 Extend session storage with pins and bounded reading anchors. Round-trip legacy and new sessions.
 - [x] 3.2 Capture, restore, clear and disable positions. Test modified, moved and missing files.
-- [ ] 3.3 Pin, switch and remove workspaces. Check missing and empty roots and retained dirty tabs.
+- [x] 3.3 Pin, switch and remove workspaces. Check missing and empty roots and retained dirty tabs.
 
 ## 4. Delivery
 
