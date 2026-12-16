@@ -32,17 +32,17 @@
 
 ## Herunterladen und losschreiben
 
-| Plattform | Downloads für v0.7.5 |
+| Plattform | Downloads für v0.7.6 |
 | --- | --- |
-| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.5/markion-0.7.5-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installationsprogramm](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-setup.exe) · [Portables ZIP](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.6/markion-0.7.6-1-x86_64.pkg.tar.zst) |
 
 [Alle Versionen und Prüfinformationen](https://github.com/willmove/markion/releases)
 
 - **Windows:** Installer ausführen oder ZIP entpacken. Noch keine Authenticode-Signatur; SmartScreen erfordert gegebenenfalls **Weitere Informationen → Trotzdem ausführen**.
 - **macOS:** Öffne die passende DMG für Apple Silicon oder Intel, ziehe Markion in „Programme“ und starte es per Doppelklick. Beide DMGs sind mit Developer ID signiert und von Apple notarisiert. [Erster Start](docs/user-guide.md#install).
-- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.5-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
+- **Linux:** AppImage ausführbar machen (`chmod +x markion*.AppImage`) und starten oder DEB/RPM/pacman installieren. Unter Arch Linux und Omarchy: `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst`. Ohne FUSE: `--appimage-extract-and-run`.
 
 Öffne eine Markdown-Datei oder einen Ordner oder stöbere direkt in der App unter **Hilfe → Beispiele und Vorlagen**. Wenn du den mitgelieferten Ordner direkt auf der Platte öffnest, **kopiere vor dem Bearbeiten den gesamten examples-Ordner einschließlich Bildern**. [Einstieg und Vorlagen](assets/examples/README.md).
 
@@ -95,16 +95,16 @@ Bei einem separaten Lauf mit **1080 System-Tastenereignissen** in einem 1-MiB-Do
 
 ## Aktuelle Änderungen
 
-Highlights der neuesten veröffentlichten Version (**v0.7.5**):
+Highlights der neuesten veröffentlichten Version (**v0.7.6**):
 
 | Highlight | Für deinen Schreiballtag |
 | --- | --- |
-| **Adaptive Seitenleisten** | Die Datei- und Gliederungsleisten geben dem Dokument in schmalen Fenstern mehr Platz. Beim Verbreitern wird die ursprüngliche Anordnung wiederhergestellt. |
-| **Dateien in einem Fenster öffnen** | Markdown-Dateien aus dem Dateimanager öffnen sich standardmäßig als eigene Tabs im laufenden Fenster. Bereits geöffnete Dateien behalten ihren Tab. |
-| **Designs für die Systemdarstellung** | Bei aktivierter Systemdarstellung lassen sich getrennte helle und dunkle Designs wählen. |
-| **Darstellung und Bedienungshilfen** | Markdown-Trennlinien erscheinen auch in Blockzitaten an der richtigen Stelle. GPUI 0.3 macht Ansichtsmodi und Dokument-Tabs über die Bedienungshilfen zugänglich. |
+| **Anpassbare Word-Layouts** | Standard-, Berichts- und Kompakt-Vorlagen bieten Typografie, eigene Deckblätter, Inhaltsverzeichnis und Seitenfelder, Tabellenpaginierung, Office Math sowie Querformat für breite Diagramme. |
+| **Zuverlässigere Exporte** | Integriertes Word sowie MarkNice-Vorschau, HTML, Druck und Word bewahren Metadaten, Fußnoten, Tabellen, Formeln und Diagramme konsistenter. |
+| **Sichereres Bearbeiten und Wiederherstellen** | Korrigiert Konflikt-Wiederholen, Leseposition, relative Links, Mehrfachklick-Auswahl, CRLF-Eingabe, verschachtelten Code und Abstürze bei offenen Codeblöcken. |
+| **Zwischenablage und IME verbessert** | Word-Fettdruck bleibt beim Einfügen erhalten, native Dialoge schützen Hintergrunddokumente, und X11 XIM synchronisiert Fokus, Kandidatenposition und Aufräumen. |
 
-[Versionshinweise v0.7.5](docs/release-notes/release-notes-v0.7.5.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
+[Versionshinweise v0.7.6](docs/release-notes/release-notes-v0.7.6.md) · [Alle Versionen](https://github.com/willmove/markion/releases) · [Projektstand und Prüfungen](docs/project-status.md)
 
 ## Bauen und beitragen
 

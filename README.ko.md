@@ -39,17 +39,17 @@
 
 ## 다운로드하고 바로 시작하세요
 
-| 플랫폼 | v0.7.5 다운로드 |
+| 플랫폼 | v0.7.6 다운로드 |
 | --- | --- |
-| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.5/Markion_0.7.5_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.5/markion_0.7.5_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.5/markion-0.7.5-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.6/markion-0.7.6-1-x86_64.pkg.tar.zst) |
 
 [모든 릴리스와 검증 정보](https://github.com/willmove/markion/releases)
 
 - **Windows:** 설치 프로그램을 실행하거나 ZIP을 풀어 주세요. 아직 Authenticode 서명이 없어 SmartScreen에서 **추가 정보 → 실행**이 필요할 수 있습니다.
 - **macOS:** Mac에 맞는 Apple Silicon 또는 Intel DMG를 열고 Markion을 응용 프로그램 폴더로 옮긴 다음 두 번 클릭하세요. 두 DMG 모두 Developer ID 서명과 Apple 공증을 받았습니다. [첫 실행 안내](docs/user-guide.md#install).
-- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.5-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
+- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
 
 Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **도움말 → 예제 및 템플릿**을 열어 보세요. 디스크의 내장 예제 폴더를 직접 수정할 때는 **이미지를 포함한 examples 폴더 전체를 먼저 복사하세요**. [시작 안내와 템플릿](assets/examples/README.md).
 
@@ -102,16 +102,16 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 ## 최근 업데이트
 
-최신 정식 릴리스(**v0.7.5**)의 주요 변경 사항:
+최신 정식 릴리스(**v0.7.6**)의 주요 변경 사항:
 
 | 주요 내용 | 글쓰기가 더 편해지는 변화 |
 | --- | --- |
-| **공간에 맞춰 조정되는 사이드바** | 창이 좁아지면 파일과 개요 사이드바가 문서 공간을 확보하고, 다시 넓어지면 이전 배치로 돌아갑니다. |
-| **한 창에서 파일 열기** | 파일 관리자에서 Markdown을 열면 기본적으로 실행 중인 창의 개별 탭에서 열립니다. 이미 연 파일은 기존 탭으로 전환됩니다. |
-| **시스템 모양에 따른 테마** | 시스템 모양을 따르는 경우 밝은 테마와 어두운 테마를 각각 선택할 수 있습니다. |
-| **렌더링과 접근성** | 인용 블록 안에서도 Markdown 구분선이 올바른 위치에 표시됩니다. GPUI 0.3은 보기 모드와 문서 탭의 접근성 동작을 제공합니다. |
+| **Word 출판 레이아웃 사용자 지정** | Standard, Report, Compact 프리셋은 서체 조정, 사용자 지정 표지, 목차·페이지 필드, 표 페이지 나누기, Office Math, 넓은 그림의 가로 섹션을 지원합니다. |
+| **더 안정적인 내보내기** | 내장 Word와 MarkNice 미리 보기, HTML, 인쇄, Word 출력에서 메타데이터, 각주, 표, 수식, 그림을 더 일관되게 보존합니다. |
+| **더 안전한 편집과 복구** | 충돌 후 다시 실행, 읽기 위치, 상대 링크, 여러 번 클릭 선택, CRLF 입력, 중첩 코드, 닫히지 않은 펜스 충돌을 수정했습니다. |
+| **클립보드와 IME 개선** | Word 리치 텍스트의 굵은 글씨를 유지하고, 네이티브 패널이 배경 문서를 보호하며, X11 XIM 포커스·후보 위치·정리를 동기화합니다. |
 
-[v0.7.5 릴리스 노트](docs/release-notes/release-notes-v0.7.5.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
+[v0.7.6 릴리스 노트](docs/release-notes/release-notes-v0.7.6.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
 
 ## 빌드와 기여
 
