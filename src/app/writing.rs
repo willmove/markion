@@ -65,6 +65,20 @@ pub(super) fn style_preview(
             head.when_some(app.reading_measure, |row, measure| {
                 row.child(format!("{measure} em"))
                     .child(preference_option_button(
+                        app.tr(Msg::PrefPanelFontChangeAction).into(),
+                        false,
+                        palette,
+                        cx.listener(move |app, _, _, cx| {
+                            app.writing_draft = Some(WritingDraft {
+                                size: app.rendered_font_size,
+                                leading: app.line_spacing,
+                                gap: app.paragraph_spacing,
+                                measure,
+                            });
+                            cx.notify();
+                        }),
+                    ))
+                    .child(preference_option_button(
                         app.tr(Msg::OriginalWidth).into(),
                         false,
                         palette,
@@ -98,6 +112,10 @@ pub(super) fn style_preview(
         app.code_font_size,
         draft.leading,
     );
+    let (first, second) = app
+        .tr(Msg::WritingSample)
+        .split_once('\n')
+        .unwrap_or((app.tr(Msg::WritingSample), ""));
     let sample = div()
         .rounded_md()
         .bg(palette.surface_bg)
@@ -112,16 +130,17 @@ pub(super) fn style_preview(
                 .font_family(app.resolved_font_families.rendered.clone())
                 .text_size(px(metrics.rendered_font_size))
                 .line_height(px(metrics.paragraph_line_height))
-                .child(
-                    div()
-                        .mb(px(metrics.paragraph_spacing))
-                        .child(app.tr(Msg::WritingSample)),
-                )
-                .child(div().child("Markdown · 2026　「山川与湖泊」")),
+                .child(div().mb(px(metrics.paragraph_spacing)).child(first))
+                .child(div().child(second)),
         );
     let mut body = base
         .child(
-            head.child(
+            head.child(div().text_color(palette.muted).child(format!(
+                "{} px × {:.1} px",
+                draft.size as u32 * draft.measure as u32,
+                metrics.paragraph_line_height
+            )))
+            .child(
                 preference_option_button(
                     app.tr(Msg::DialogButtonCancel).into(),
                     false,

@@ -6879,17 +6879,19 @@ pub(super) fn preferences_panel_view(
                 .aria_label(app.tr(Msg::ItemPreferences))
                 .track_focus(&app.preferences_panel_focus)
                 .on_action(cx.listener(|app, _: &Indent, window, cx| {
-                    if app.preferences_panel_focus.is_focused(window) {app.focus_preference_search(window,cx);}
-                    else {window.focus(&app.preferences_panel_focus,cx);cx.notify();}
-                    cx.stop_propagation();
+                    app.preference_tab_key(true, window, cx);
                 }))
                 .on_action(cx.listener(|app, _: &Outdent, window, cx| {
-                    if app.preferences_panel_focus.is_focused(window) {app.step_preference_tab(false,cx);}
-                    else {window.focus(&app.preferences_panel_focus,cx);cx.notify();}
+                    app.preference_tab_key(false, window, cx);
+                }))
+                .on_action(cx.listener(|app, _: &Left, _, cx| {
+                    app.step_preference_tab(false, cx);
                     cx.stop_propagation();
                 }))
-                .on_action(cx.listener(|app, _: &Left, _, cx| {app.step_preference_tab(false,cx); cx.stop_propagation();}))
-                .on_action(cx.listener(|app, _: &Right, _, cx| {app.step_preference_tab(true,cx); cx.stop_propagation();}))
+                .on_action(cx.listener(|app, _: &Right, _, cx| {
+                    app.step_preference_tab(true, cx);
+                    cx.stop_propagation();
+                }))
                 .on_key_down(cx.listener(|app, event: &KeyDownEvent, window, cx| {
                     app.handle_shortcut_capture_key(event, window, cx);
                 }))
@@ -6920,7 +6922,7 @@ pub(super) fn preferences_panel_view(
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(app.tr(Msg::PrefPanelTitle)),
                         )
-                        .child(preference_search::field(app,window,cx))
+                        .child(preference_search::field(app, window, cx))
                         .child(
                             div()
                                 .px_2()
@@ -6938,7 +6940,7 @@ pub(super) fn preferences_panel_view(
                                 ),
                         ),
                 )
-                .when(app.preference_search.is_active(), |panel| panel.child(preference_search::results(app,cx)))
+                .when(app.preference_search.is_active(), |panel| panel.child(preference_search::results(app, cx)))
                 .when(!app.preference_search.is_active(), |panel| panel
                 .child(preferences_tab_strip(app, palette, cx))
                 // Scrollable body.

@@ -5355,7 +5355,9 @@ fn en(msg: Msg) -> &'static str {
         Msg::Measure => "Line width",
         Msg::OriginalWidth => "Standard width",
         Msg::TryStyle => "Try preset",
-        Msg::WritingSample => "At dawn, the city wakes. 傍晚，灯火渐次亮起。",
+        Msg::WritingSample => {
+            "At dawn, the first train crosses the river. 清晨的阳光落在车窗上，对岸的街道渐渐热闹起来。\nMorning notes · 07:30"
+        }
         Msg::Immersive => "Immersive Writing",
         Msg::ExitImmersive => "Exit writing mode",
         Msg::FindPreference => "Search settings",
@@ -6134,7 +6136,9 @@ fn ja(msg: Msg) -> &'static str {
         Msg::Measure => "行幅",
         Msg::OriginalWidth => "標準幅",
         Msg::TryStyle => "試す",
-        Msg::WritingSample => "夜明けに街が目覚める。A quiet morning.",
+        Msg::WritingSample => {
+            "朝の光が窓に差し込み、川を渡る始発電車の音が聞こえる。The city slowly wakes up.\n朝の記録 · 07:30"
+        }
         Msg::Immersive => "執筆に没頭",
         Msg::ExitImmersive => "執筆モードを終了",
         Msg::FindPreference => "設定を検索",
@@ -6933,7 +6937,9 @@ fn fr(msg: Msg) -> &'static str {
         Msg::Measure => "Largeur de ligne",
         Msg::OriginalWidth => "Largeur standard",
         Msg::TryStyle => "Essayer",
-        Msg::WritingSample => "La ville se réveille. 清晨，城市醒来。",
+        Msg::WritingSample => {
+            "La lumière traverse la fenêtre du premier train. 清晨，城市渐渐醒来。\nNotes du matin · 07:30"
+        }
         Msg::Immersive => "Écriture immersive",
         Msg::ExitImmersive => "Quitter le mode immersif",
         Msg::FindPreference => "Rechercher un réglage",
@@ -7722,7 +7728,9 @@ fn de(msg: Msg) -> &'static str {
         Msg::Measure => "Zeilenbreite",
         Msg::OriginalWidth => "Standardbreite",
         Msg::TryStyle => "Ausprobieren",
-        Msg::WritingSample => "Die Stadt erwacht. 清晨，城市醒来。",
+        Msg::WritingSample => {
+            "Der erste Zug fährt über den Fluss. 清晨的阳光落在车窗上，城市渐渐醒来。\nMorgennotizen · 07:30"
+        }
         Msg::Immersive => "Ungestört schreiben",
         Msg::ExitImmersive => "Schreibmodus verlassen",
         Msg::FindPreference => "Einstellungen suchen",
@@ -8501,7 +8509,9 @@ fn es(msg: Msg) -> &'static str {
         Msg::Measure => "Ancho de línea",
         Msg::OriginalWidth => "Ancho estándar",
         Msg::TryStyle => "Probar",
-        Msg::WritingSample => "La ciudad despierta. 清晨，城市醒来。",
+        Msg::WritingSample => {
+            "El primer tren cruza el río al amanecer. 清晨的阳光落在车窗上，城市渐渐醒来。\nNotas de la mañana · 07:30"
+        }
         Msg::Immersive => "Escritura inmersiva",
         Msg::ExitImmersive => "Salir del modo inmersivo",
         Msg::FindPreference => "Buscar ajustes",
@@ -9245,7 +9255,9 @@ fn zh(msg: Msg) -> &'static str {
         Msg::Measure => "行宽",
         Msg::OriginalWidth => "标准行宽",
         Msg::TryStyle => "试用预设",
-        Msg::WritingSample => "清晨，城市渐渐醒来。A quiet morning.",
+        Msg::WritingSample => {
+            "清晨，第一班列车驶过江面。阳光落在车窗上，对岸的街道渐渐热闹起来。The city wakes up.\n晨间笔记 · 07:30"
+        }
         Msg::Immersive => "沉浸写作",
         Msg::ExitImmersive => "退出沉浸写作",
         Msg::FindPreference => "搜索偏好设置",
@@ -9983,7 +9995,9 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::Measure => "行寬",
         Msg::OriginalWidth => "標準行寬",
         Msg::TryStyle => "試用預設",
-        Msg::WritingSample => "清晨，城市漸漸醒來。A quiet morning.",
+        Msg::WritingSample => {
+            "清晨，第一班列車駛過江面。陽光落在車窗上，對岸的街道漸漸熱鬧起來。The city wakes up.\n晨間筆記 · 07:30"
+        }
         Msg::Immersive => "沉浸寫作",
         Msg::ExitImmersive => "退出沉浸寫作",
         Msg::FindPreference => "搜尋偏好設定",

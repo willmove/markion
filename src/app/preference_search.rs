@@ -279,6 +279,27 @@ impl MarkionApp {
         }
     }
 
+    pub(super) fn preference_tab_key(
+        &mut self,
+        forward: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.preference_search.is_active() {
+            self.step_result(forward, cx);
+        } else if self.preferences_panel_focus.is_focused(window) {
+            if forward {
+                self.focus_preference_search(window, cx);
+            } else {
+                self.step_preference_tab(false, cx);
+            }
+        } else {
+            window.focus(&self.preferences_panel_focus, cx);
+            cx.notify();
+        }
+        cx.stop_propagation();
+    }
+
     pub(super) fn step_preference_tab(&mut self, forward: bool, cx: &mut Context<Self>) {
         let index = TABS
             .iter()
@@ -348,7 +369,12 @@ impl MarkionApp {
         {
             let anchor = gpui::ScrollAnchor::for_handle(scroll.clone());
             self.preference_search.target = Some((target, anchor.clone()));
-            w.on_next_frame(move |w, cx| anchor.scroll_to(w, cx));
+            // The target is mounted on the next paint. ScrollAnchor writes its
+            // offset one frame later without invalidating an idle window.
+            w.on_next_frame(move |w, cx| {
+                anchor.scroll_to(w, cx);
+                w.on_next_frame(|w, _| w.refresh());
+            });
         }
     }
 }
@@ -383,7 +409,18 @@ pub(super) fn field(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>) 
                 .text_color(p.muted)
                 .child(app.tr(Msg::FindPreference)),
         )
-        .child(div().min_w_0().flex_1().child(input.clone()))
+        .child(
+            div()
+                .min_w_0()
+                .flex_1()
+                .h(px(36.))
+                .overflow_hidden()
+                .pt(px(8.))
+                .child(input.clone()),
+        )
+        .when(app.preference_search.is_active(), |row| {
+            row.child(div().text_color(p.muted).child("↑ ↓  ↵  Esc"))
+        })
         .capture_action(cx.listener(|app, _: &ai_input::InputDown, _, cx| {
             cx.stop_propagation();
             app.step_result(true, cx);

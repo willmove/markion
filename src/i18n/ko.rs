@@ -627,7 +627,9 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::Measure => "줄 너비",
         Msg::OriginalWidth => "기본 너비",
         Msg::TryStyle => "미리 보기",
-        Msg::WritingSample => "도시가 깨어난다. A quiet morning.",
+        Msg::WritingSample => {
+            "아침 햇살이 차창에 비치고 첫 기차가 강을 건넌다. The city slowly wakes up.\n아침 기록 · 07:30"
+        }
         Msg::Immersive => "몰입 글쓰기",
         Msg::ExitImmersive => "몰입 모드 종료",
         Msg::FindPreference => "설정 검색",
