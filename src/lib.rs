@@ -1903,7 +1903,18 @@ impl MarkdownDocument {
     /// Return the one-based logical line and Unicode-scalar column for a byte
     /// offset, clamping invalid UTF-8 positions to the preceding boundary.
     pub fn line_column_at(&self, offset: usize) -> (usize, usize) {
-        crate::text_util::line_column_at(&self.text, offset)
+        // The status bar asks for this every frame. Edits already maintain a
+        // versioned logical line count, so scan the shorter side near EOF.
+        let offset = clamp_to_char_boundary(&self.text, offset);
+        if offset <= self.text.len() / 2 {
+            return crate::text_util::line_column_at(&self.text, offset);
+        }
+        let remaining = self.text[offset..].bytes().filter(|&b| b == b'\n').count();
+        let column = self.text[self.line_start_at(offset)..offset]
+            .chars()
+            .count()
+            + 1;
+        (self.line_count() - remaining, column)
     }
 
     pub fn line_start_at(&self, byte_index: usize) -> usize {
@@ -12340,6 +12351,29 @@ Intro.
         assert!(doc.cached_basic_stats.borrow().is_none());
         assert!(doc.cached_line_count.get().is_none());
         assert_eq!(doc.line_count(), 2);
+    }
+
+    #[test]
+    fn caret_coordinates_match_a_full_scan_across_edits_and_invalid_offsets() {
+        fn check(doc: &MarkdownDocument) {
+            for offset in (0..=doc.text().len() + 2).rev().chain([usize::MAX]) {
+                assert_eq!(
+                    doc.line_column_at(offset),
+                    crate::text_util::line_column_at(doc.text(), offset),
+                    "at {offset}"
+                );
+            }
+        }
+        let mut doc = MarkdownDocument::from_text("A\r\n中文😀\nB\r\n");
+        check(&doc);
+        doc.replace_range(0..3, "💡\nΔ\n");
+        check(&doc);
+        doc.insert(doc.text().len(), "尾");
+        check(&doc);
+        doc.set_text("x\n\n");
+        check(&doc);
+        doc.set_text("");
+        check(&doc);
     }
 
     #[test]
