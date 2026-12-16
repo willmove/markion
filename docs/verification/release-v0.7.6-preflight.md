@@ -56,7 +56,11 @@
 
 ### LNX-076-05 和 LNX-076-06 · 2026-12-16
 
-两条回归在修复前分别复现引用内列表范围倒序、脚注与代码范围重叠。修复按原文顺序排列引用子块，把脚注正文与独立代码块分开。[OpenSpec 归档和本机验证](../../openspec/changes/archive/2026-12-16-fix-nested-fence-ownership/tasks.md)记录了 17 项聚焦测试和 6 个源码构建 X11 场景，34 次全文比较均一致。原先的 11 字节和 1,011 字节 P0 用例继续通过。新包复验须按本次源码提交单独登记，保留 6ec632d 的失败现场和 030af93 的候选结论。
+**两项 P1 在 5999b50 的 UOS 25 X11 新包上通过复验。** [专项报告](release-v0.7.6/5999b50/linux-uos-x11-lnx-076-05-06.md) · [逐项结果](release-v0.7.6/5999b50/linux-uos-x11-lnx-076-05-06-results.csv) · [包与进程证据](release-v0.7.6/5999b50/linux-uos-x11-lnx-076-05-06-evidence.json) · [OpenSpec 归档](../../openspec/changes/archive/2026-12-16-fix-nested-fence-ownership/tasks.md)
+
+[运行 49725692624 的 Linux 归档](https://github.com/willmove/markion/actions/runs/49725692624/artifacts/16966228931)经 SHA-256 校验。独立根 DEB 12 条、FUSE AppImage 14 条，合计 **26 条通过，失败、受阻、未执行各 0 条**，118 次全文比较全部匹配。引用列表前缀和脚注内的代码均只显示一次。两包通过系统 Vulkan 检查，AppImage 另通过包内软件 Vulkan 复验。11 字节最小样本和原始 `04-rendering.md` 的 P0 回归、恢复及离线样例也通过。
+
+本次仅覆盖上述专项。保留 6ec632d 的失败现场与 030af93 的 62 组统计。LNX-076-02 至 04、真实 Wayland、RPM 与 pacman 的目标发行版安装、其余输入法和跨平台缺口仍待处理。正式发布继续暂停，最终标签产物 P06/P07 保持待执行。
 
 ### Windows 复验结论
 

@@ -1,0 +1,925 @@
+{
+  "version": "0.7.6",
+  "date": "2026-12-16",
+  "timezone": "Asia/Shanghai",
+  "scope": "LNX-076-05 and LNX-076-06 on UOS X11, plus LNX-076-01 regression and P02 smoke tests",
+  "commit": "5999b502b5e915800710d20a70c2b3e8001ab6a3",
+  "run": 49725692624,
+  "artifact": 16966228931,
+  "zip_sha256": "ed63a8837658389aa41f66db801ac0ecb96cc3a36e5cf095ce16003edd380169",
+  "package_sha256": {
+    "markion_0.7.6_amd64.deb": "acb5048327b9e7394181422801c1877ae3969709ff5fda4aeff11afbcd739725",
+    "markion_0.7.6_x86_64.rpm": "572cbb8c9ebe76ecc5f179b132aa4ac9fd49f5dd52da55f1d6d797532f252a92",
+    "markion_0.7.6_x86_64.AppImage": "6dca4314f55ee40dce8d310d9e70beff76dbcde985ae8ae605349a17fe11830e",
+    "markion-0.7.6-1-x86_64.pkg.tar.zst": "147ae63d7e93bdc9c0e0dc97f606944f191a72023a2a2b552a1cc9dd2434d1b7"
+  },
+  "process_sha256": {
+    "deb": "d29b4ee0b2bd675db958b1437da9dd1efc911109bce1388d589c346949cd3c47",
+    "image": "0eb87d7de4d53a5404d3a8e8e715aacef269667508374261c946c48ee8cb484d"
+  },
+  "uninstalled_payload_sha256": {
+    "rpm": {
+      "usr/bin/markion": "871715615134ea2071d94388e169cb2941b4c642c560004d7597f21efe666ed6"
+    },
+    "zst": {
+      "usr/bin/markion": "708b02529eaed5cb48dc30392687209b42616be23236f88ea96ee9708c94047f",
+      "usr/lib/markion/markion": "d29b4ee0b2bd675db958b1437da9dd1efc911109bce1388d589c346949cd3c47"
+    }
+  },
+  "assets": {
+    "files": 231,
+    "sha256sum_manifest": "f2fbadd58e0b766a739e41795134e1858a56afaa8cf0a2e63dcd65bafda99d55",
+    "equal": [
+      "git",
+      "deb",
+      "AppImage",
+      "rpm",
+      "pacman"
+    ]
+  },
+  "environment": {
+    "host": "UOS Desktop 25 Professional (snipe) x86_64",
+    "runtime": "Linglong / Deepin 25 crimson, container-init",
+    "kernel": "6.18.57-061857-generic",
+    "session": "DDE / X11 :0, Xorg 21.1.16-1deepin12, KWin X11 4:6.1.38",
+    "screen_px": [
+      2560,
+      1440
+    ],
+    "window_px": [
+      1475,
+      950
+    ],
+    "scale": 1.25,
+    "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "gpu": "1002:150e, amdgpu, AMD Radeon Graphics (RADV GFX1150)",
+    "vulkan": "Mesa 24.3.0-1deepin7 (runtime), 24.3.0-1deepin9 (host), loader 1.3.296",
+    "input": "XTEST / xdotool 3.20160805.1, Python 3.12, Pillow 13.0.0",
+    "dpkg": "1.22.6, user namespace with --root=$RUN/deb",
+    "appimage": "FUSE in private user, network and mount namespaces",
+    "isolation": "per-run HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME, XDG_STATE_HOME, TMPDIR. Loopback only."
+  },
+  "local_root": "~/Downloads/Markion-0.7.6-LNX-076-05-06-MMKLtqtY",
+  "fixture_manifest_sha256": "ed19e977d4f540a1ff60f4f32149985bf6a59bc2edea6f88db46a7708b886ab2",
+  "fixtures": {
+    "minimal.md": {
+      "bytes": 11,
+      "sha256": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417"
+    },
+    "nested-closed.md": {
+      "bytes": 67,
+      "sha256": "aba21e767435e347f41c5a12cf99e478f7ba85082d5ec41aa2874cdc9607113b"
+    },
+    "nested-tail.md": {
+      "bytes": 86,
+      "sha256": "ccc19ad38b008f1d3d627c48023be4cf0d8c4941f29d3330b5e5633653707536"
+    },
+    "nested.md": {
+      "bytes": 58,
+      "sha256": "6042637aa0af6087a0d3bcb301e4e41763f9285e533100538715cfc38ada3a8b"
+    },
+    "original.md": {
+      "bytes": 1011,
+      "sha256": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063"
+    },
+    "quote-closed.md": {
+      "bytes": 21,
+      "sha256": "9944db49a6cbb15d0d39762b7c91b56434499a565124c4f29a6e472aabee9eaa"
+    },
+    "quote-crlf.md": {
+      "bytes": 23,
+      "sha256": "a49240d94375a8c60a4fef910f1dd07b866907f9ca294139f6ca6d74e0c1f6ea"
+    },
+    "quote-open.md": {
+      "bytes": 13,
+      "sha256": "2563bbc830b0c112dc6a5876bb1714a32da33d6b2eb3f2cd8c9f45db0f82aef8"
+    }
+  },
+  "tests_passed_failed_ignored": {
+    "focused.log": [
+      17,
+      0,
+      0
+    ],
+    "workspace-final.log": [
+      2586,
+      0,
+      5
+    ],
+    "ignored-final.log": [
+      5,
+      0,
+      0
+    ]
+  },
+  "source_probe_passed": {
+    "matrix-final": 1760,
+    "matrix-release": 1760,
+    "disjoint.log": 1760,
+    "roundtrip.log": 2304,
+    "roundtrip-release.log": 2304
+  },
+  "cases": {
+    "deb-direct-minimal": {
+      "processes": [
+        {
+          "pid": 2493112,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f1",
+        "saved": "f2",
+        "undo": "f1"
+      },
+      "screens": [
+        "edited",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "deb-direct-original": {
+      "processes": [
+        {
+          "pid": 2493264,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f3",
+        "saved": "f4",
+        "undo": "f3"
+      },
+      "screens": [
+        "edited",
+        "end",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "deb-examples": {
+      "processes": [
+        {
+          "pid": 2491887,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "index": "f5",
+        "note": "f6"
+      },
+      "screens": [
+        "before",
+        "first"
+      ],
+      "examples": 146
+    },
+    "deb-nested": {
+      "processes": [
+        {
+          "pid": 2488821,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f7",
+        "redo": "f8",
+        "restored": "f7",
+        "saved": "f8",
+        "undo": "f7"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "7c2f98b523933db0ff4c6c1b1fbff01b395325f1a8f2b9d0ce52e0c48ec676b4",
+        "read": "00b189f628bac215312e71e2cd9861e56a1903c8f3be5d1fe597a7148a45eab1",
+        "split": "4df58ec4da0690ce83b8a976d7fd9975e0831a6247a3b7b7982f537f8fea8d55"
+      }
+    },
+    "deb-nested-closed": {
+      "processes": [
+        {
+          "pid": 2489027,
+          "exe": "$RUN/deb/usr/bin/markion"
+        },
+        {
+          "pid": 2489227,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f9",
+        "redo": "f10",
+        "reopened": "f9",
+        "restored": "f9",
+        "saved": "f10",
+        "undo": "f9"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "reopened",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "12abc6b55828adaf016ef1c30a2507cafd062a5f8c25e34ff784f882cecf99e1",
+        "read": "0064f962bcd6fd977e642967305bb02ca7fc94d2f67f09e278455191f8fda651",
+        "split": "47bc93368f4923714a64d539746299c67df389bd1a52ace0416c41fac82505ba"
+      }
+    },
+    "deb-nested-tail": {
+      "processes": [
+        {
+          "pid": 2489531,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "link-undo": "f11",
+        "link": "f12",
+        "open": "f11",
+        "redo": "f13",
+        "restored": "f11",
+        "saved": "f13",
+        "tail-undo": "f11",
+        "tail": "f14",
+        "undo": "f11"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "link",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "tail",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "9b66b8029fabe1c6631a35e23b5220aef5982ccc3c8e16fc772f6698c3a21848",
+        "read": "788b2e3235422bd78d6c1521163e364f31107b8eed43cccc01ccc205f47041de",
+        "split": "d56c9b9bf4d32f7a797caefb74456ad04e8a58f6d3f5518267b4cb5be5bbbcf0"
+      }
+    },
+    "deb-quote-closed": {
+      "processes": [
+        {
+          "pid": 2488521,
+          "exe": "$RUN/deb/usr/bin/markion"
+        },
+        {
+          "pid": 2488724,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f15",
+        "redo": "f16",
+        "reopened": "f15",
+        "restored": "f15",
+        "saved": "f16",
+        "undo": "f15"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "reopened",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "ea88b89a3d126ac1ab5314bd1c9d434ed47362eacc1fbbcea768e9acc0be173b",
+        "read": "e2a8d9c9fc65f9acd9177427802ebee804b3e2ce9d4464378be248c3b353e4ad",
+        "split": "0f281b1de611dc5db94c0ac7ffa8cad00722895853e4939b8868c8d7966b0481"
+      }
+    },
+    "deb-quote-crlf": {
+      "processes": [
+        {
+          "pid": 2489326,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f17",
+        "redo": "f18",
+        "restored": "f17",
+        "saved": "f18",
+        "undo": "f17"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "eab4c6d7a06f42734ce9fff4c8441ca9ff43035509346b9c218eeec2990c9737",
+        "read": "0d72da8b58b6d05a16ac6d0610c34e2e32a604059e68575a8945e8058e688bb2",
+        "split": "753d4313d26c40a913b9a2e8908e6933ca4af690a26c7d841626168815e8088e"
+      }
+    },
+    "deb-quote-open": {
+      "processes": [
+        {
+          "pid": 2488327,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f19",
+        "redo": "f20",
+        "restored": "f19",
+        "saved": "f20",
+        "undo": "f19"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "e1cf634a4e22530cab07a47a9d9a459f586d56f6cb5de9dea8991671b63a7766",
+        "read": "ba5fa5a7d8b0fe3b2393f5408c92a127e48c1a526a70bddbf81665752c5485c2",
+        "split": "0cce08d6d2627ce89683ccf311668fa1d40b7aea78ce72704ecdab2c2387656b"
+      }
+    },
+    "deb-recovery": {
+      "processes": [
+        {
+          "pid": 2493721,
+          "exe": "$RUN/deb/usr/bin/markion"
+        },
+        {
+          "pid": 2493826,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "before-save": "f1",
+        "before": "f1",
+        "restored-save": "f2"
+      },
+      "screens": [
+        "dirty",
+        "offer",
+        "restored"
+      ],
+      "snapshot_sha256": "e9519004b957a924c02b02f019f62f899312f78661cf3f5118afbca096cabff8"
+    },
+    "deb-tree-minimal": {
+      "processes": [
+        {
+          "pid": 2493446,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "opened-b": "f1",
+        "unchanged-a": "f21"
+      },
+      "screens": [
+        "before",
+        "opened"
+      ]
+    },
+    "deb-tree-original": {
+      "processes": [
+        {
+          "pid": 2493563,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "opened-b": "f3",
+        "preserved-a": "f22",
+        "restored-a": "f21",
+        "unchanged-a": "f21"
+      },
+      "screens": [
+        "back",
+        "before",
+        "dirty",
+        "opened"
+      ]
+    },
+    "image-direct-minimal": {
+      "processes": [
+        {
+          "pid": 2493950,
+          "exe": "$RUN/image-direct-minimal/tmp/.mount_markioZa06hc/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f1",
+        "saved": "f2",
+        "undo": "f1"
+      },
+      "screens": [
+        "edited",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "image-direct-original": {
+      "processes": [
+        {
+          "pid": 2494111,
+          "exe": "$RUN/image-direct-original/tmp/.mount_markioSsyuB8/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f3",
+        "saved": "f4",
+        "undo": "f3"
+      },
+      "screens": [
+        "edited",
+        "end",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "image-examples": {
+      "processes": [
+        {
+          "pid": 2492041,
+          "exe": "$RUN/image-examples/tmp/.mount_markioTquj3P/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "index": "f5",
+        "note": "f6"
+      },
+      "screens": [
+        "before",
+        "first"
+      ],
+      "examples": 146
+    },
+    "image-nested": {
+      "processes": [
+        {
+          "pid": 2490302,
+          "exe": "$RUN/image-nested/tmp/.mount_markioyK2qtF/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f7",
+        "redo": "f8",
+        "restored": "f7",
+        "saved": "f8",
+        "undo": "f7"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "6eadf06f20376365d1fc004d7e9c22a9c59a7c646246c7176e8a64f40dadba8c",
+        "read": "b9834a351208def22be23d26733cab63780df56b466d00b284ef78ca49deabf2",
+        "split": "ce2554c43900119fdb1c2dc491ce55efe29b1263cef0b92a6ab5c0434a103434"
+      }
+    },
+    "image-nested-closed": {
+      "processes": [
+        {
+          "pid": 2490497,
+          "exe": "$RUN/image-nested-closed/tmp/.mount_markioQusGaT/usr/bin/markion"
+        },
+        {
+          "pid": 2490707,
+          "exe": "$RUN/image-nested-closed/tmp/.mount_markiook18YK/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f9",
+        "redo": "f10",
+        "reopened": "f9",
+        "restored": "f9",
+        "saved": "f10",
+        "undo": "f9"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "reopened",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "b4835ae346e697d873391c262c131272d1da2ad58ace3cf85042e0878b89ef6f",
+        "read": "5ec0e975ea68a7526ada159de26ed281f6f1bd56c16ad04592935299683e8b42",
+        "split": "7d5d2fd0a88094053923e141997d8892e5424c220d8c8a992ede5bc7639ab367"
+      }
+    },
+    "image-nested-closed-software": {
+      "processes": [
+        {
+          "pid": 2492650,
+          "exe": "$RUN/image-nested-closed-software/tmp/.mount_markio8rcknJ/usr/bin/markion"
+        },
+        {
+          "pid": 2492917,
+          "exe": "$RUN/image-nested-closed-software/tmp/.mount_markiouDAwAB/usr/bin/markion"
+        }
+      ],
+      "gpu": "llvmpipe",
+      "matches": {
+        "open": "f9",
+        "redo": "f10",
+        "reopened": "f9",
+        "restored": "f9",
+        "saved": "f10",
+        "undo": "f9"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "reopened",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "e2f20a412d762b6816bc9055c5a9f41ecc83eb394cb41b76d3e7a24ce4e6a30f",
+        "read": "88392684af9673c3d32d675d88957205ca7728145b8eea7e240f19168978d681",
+        "split": "90ddbf3234adad15a365c22b165fdf6577d44497fa7fa6d8deeabb025bda1d43"
+      }
+    },
+    "image-nested-tail": {
+      "processes": [
+        {
+          "pid": 2491003,
+          "exe": "$RUN/image-nested-tail/tmp/.mount_markio0yYABt/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "link-undo": "f11",
+        "link": "f12",
+        "open": "f11",
+        "redo": "f13",
+        "restored": "f11",
+        "saved": "f13",
+        "tail-undo": "f11",
+        "tail": "f14",
+        "undo": "f11"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "link",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "tail",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "bc09b9af92f8065c47b2f4213dd65405f475f956e2403a5b868b1566e155de42",
+        "read": "f9a8c1eba8d875af47e94db625ec8cc8789d871583a2426ac55c3d4a42bc4b07",
+        "split": "1a7e38613c498299a3ce0bf0421a7e2624200c1ae30de399b82571eb0531c922"
+      }
+    },
+    "image-quote-closed": {
+      "processes": [
+        {
+          "pid": 2490006,
+          "exe": "$RUN/image-quote-closed/tmp/.mount_markioYc32pQ/usr/bin/markion"
+        },
+        {
+          "pid": 2490201,
+          "exe": "$RUN/image-quote-closed/tmp/.mount_markioOVMsVE/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f15",
+        "redo": "f16",
+        "reopened": "f15",
+        "restored": "f15",
+        "saved": "f16",
+        "undo": "f15"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "reopened",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "ae90d5977ba8387ee2d157688125c2b9fcbccfc84128fee392ba6094277bd707",
+        "read": "ceb3b510ec240b5d32321de62b764ccc4389af97c060353e4d72840306b1a2f7",
+        "split": "ca5cc94b3b4409ef2bc4c9efb7a9d24ddba31a26b18c6f25b6db7f9dcd105e89"
+      }
+    },
+    "image-quote-closed-software": {
+      "processes": [
+        {
+          "pid": 2492197,
+          "exe": "$RUN/image-quote-closed-software/tmp/.mount_markioJCPekG/usr/bin/markion"
+        },
+        {
+          "pid": 2492473,
+          "exe": "$RUN/image-quote-closed-software/tmp/.mount_markio8PIxPJ/usr/bin/markion"
+        }
+      ],
+      "gpu": "llvmpipe",
+      "matches": {
+        "open": "f15",
+        "redo": "f16",
+        "reopened": "f15",
+        "restored": "f15",
+        "saved": "f16",
+        "undo": "f15"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "reopened",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "a7a3694459a0ef7e7d24da572c286dfbf8940b644f12e6832c0bac77aa7fd5a2",
+        "read": "fc4e90648806765e54757b754c312cf142c94cc3ffa2cf460b33a980e43d1208",
+        "split": "885d86b3f052b22be72a079997d7dac875be886695c1a8f2182868ee2ee2e67f"
+      }
+    },
+    "image-quote-crlf": {
+      "processes": [
+        {
+          "pid": 2490808,
+          "exe": "$RUN/image-quote-crlf/tmp/.mount_markiorgOawg/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f17",
+        "redo": "f18",
+        "restored": "f17",
+        "saved": "f18",
+        "undo": "f17"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "e483011d63d977d06afdfab5eebfa77169c0ca22f5431d63c1a3146c8b7dc482",
+        "read": "edb4fd29f8636d7494f12ffd56be97f024c8b8aea760672499d0bcfea8d3cd0b",
+        "split": "0e9a4f9c2ab6f14642d1acfa6b1e0fcdaf418022bf483b9fab820ca241648ed0"
+      }
+    },
+    "image-quote-open": {
+      "processes": [
+        {
+          "pid": 2489793,
+          "exe": "$RUN/image-quote-open/tmp/.mount_markiolPQuw5/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f19",
+        "redo": "f20",
+        "restored": "f19",
+        "saved": "f20",
+        "undo": "f19"
+      },
+      "screens": [
+        "back",
+        "edited",
+        "read",
+        "redo",
+        "source",
+        "split",
+        "undo",
+        "visual"
+      ],
+      "display_sha256": {
+        "visual": "4cd4281a3277c87ba5045a1d6f653a56a9135a50590e30faac38c7aa47b86a1b",
+        "read": "01fe634a4227920f58796ccd6a0844af047cac3e1f876e9c22d15fdfe36480a5",
+        "split": "87a10b34aa33eb4e9a6f87e92fefcf2a4a0c641acd7cc1c87ae275ba9c8fff92"
+      }
+    },
+    "image-recovery": {
+      "processes": [
+        {
+          "pid": 2494594,
+          "exe": "$RUN/image-recovery/tmp/.mount_markioWFvtDO/usr/bin/markion"
+        },
+        {
+          "pid": 2494702,
+          "exe": "$RUN/image-recovery/tmp/.mount_markioAH83H8/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "before-save": "f1",
+        "before": "f1",
+        "restored-save": "f2"
+      },
+      "screens": [
+        "dirty",
+        "offer",
+        "restored"
+      ],
+      "snapshot_sha256": "8af0c76de8365a004bd31764d299fd3c355235a5464080d8b548834464e252d5"
+    },
+    "image-tree-minimal": {
+      "processes": [
+        {
+          "pid": 2494299,
+          "exe": "$RUN/image-tree-minimal/tmp/.mount_markionYFsUg/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "opened-b": "f1",
+        "unchanged-a": "f21"
+      },
+      "screens": [
+        "before",
+        "opened"
+      ]
+    },
+    "image-tree-original": {
+      "processes": [
+        {
+          "pid": 2494419,
+          "exe": "$RUN/image-tree-original/tmp/.mount_markioMbYN0P/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "opened-b": "f3",
+        "preserved-a": "f22",
+        "restored-a": "f21",
+        "unchanged-a": "f21"
+      },
+      "screens": [
+        "back",
+        "before",
+        "dirty",
+        "opened"
+      ]
+    }
+  },
+  "processes_checked": 34,
+  "whole_file_comparisons": 118,
+  "matched_sha256": {
+    "f1": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+    "f2": "22647cf36888bb6f152aced28c14a3864fbd015c8625173a5e265199837cf8c5",
+    "f3": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+    "f4": "e265afe24dabd0f99278452645cf13759db4cb606c3f58f8686f248a46315227",
+    "f5": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+    "f6": "0f0c2eee01ee913de38c716d5241e1575204b2f8a7772156a181a23667e9c134",
+    "f7": "6042637aa0af6087a0d3bcb301e4e41763f9285e533100538715cfc38ada3a8b",
+    "f8": "ef3f2977afae12901120ac445d33d6123dd6842630fa34d50a90387067dc1d35",
+    "f9": "aba21e767435e347f41c5a12cf99e478f7ba85082d5ec41aa2874cdc9607113b",
+    "f10": "baa5869a358f67994739d6b4c7a101cb1cdce426c606c9795d6a68799c3052f7",
+    "f11": "ccc19ad38b008f1d3d627c48023be4cf0d8c4941f29d3330b5e5633653707536",
+    "f12": "3f07c167bd7b5f31b0e3a736993c8bc55480022b9f8f80abad940416cc9f70bc",
+    "f13": "85c3d340230995c8768fc757d8cda7f90c2d428149f76d6e46d116a89ec39375",
+    "f14": "9b35fed1f81977f89264167386ea20ffcb25e99b736f9904a05665033e2c358d",
+    "f15": "9944db49a6cbb15d0d39762b7c91b56434499a565124c4f29a6e472aabee9eaa",
+    "f16": "1f0473e1d04f22b6b2077930de160c14aedb12b8c077597aa087aedff0bd2a87",
+    "f17": "a49240d94375a8c60a4fef910f1dd07b866907f9ca294139f6ca6d74e0c1f6ea",
+    "f18": "ced4441572c1e0b9c06b2d2cd0209c18369a12e4307423ae3eb0ac7498ac2500",
+    "f19": "2563bbc830b0c112dc6a5876bb1714a32da33d6b2eb3f2cd8c9f45db0f82aef8",
+    "f20": "a49ac84f28411a634b651ca389027d9882914a26de4df8302e321e5684c6bf3e",
+    "f21": "8bd47a5b31d2e70aa754e0de58152e9460d419208598d2baa111a4ac337f560d",
+    "f22": "91f20ec8d9606aad1b6b3c316d8eadb090428bf8e1641ed1858bb4edb9bec84b"
+  },
+  "file_key": "Each matches key refers to a byte-identical ev/<key>.raw and ev/<key>.expected pair. Screens refer to ev/<name>.png. Paths are relative to $RUN/<case> under local_root.",
+  "local_logs": [
+    "red.log",
+    "focused.log",
+    "workspace-final.log",
+    "ignored-final.log",
+    "bundle.log",
+    "clippy.log",
+    "openspec-after.log",
+    "probe.rs",
+    "disjoint.rs",
+    "roundtrip.rs",
+    "local-run.log",
+    "install.log",
+    "remove.log",
+    "preserve.manifest",
+    "crop-check.json",
+    "preserve.log",
+    "deb-assets-after.log",
+    "software-qa.log",
+    "p0-qa.log",
+    "source-qa.sha256",
+    "source-qa-validation.log"
+  ],
+  "verdicts": {
+    "OS_INPUT": {
+      "PASS": 26,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_RUN": 0
+    }
+  },
+  "display_comparison": {
+    "pairs": 52,
+    "window_crop_xyxy": [
+      175,
+      85,
+      1360,
+      468
+    ],
+    "pixel_differences": 0,
+    "scope": "DEB and AppImage with system Vulkan, six matching nested-fence cases, all common screenshots"
+  },
+  "isolated_deb_removal": {
+    "installed_executable_absent": true,
+    "unchanged_files": 208,
+    "config": 49,
+    "synthetic_documents": 13,
+    "example_copies": 146
+  },
+  "excluded_control": "gl-control/ used an invalid ICD without restricting the backend. The first launch selected OpenGL. This control is excluded from the 26 cases."
+}
