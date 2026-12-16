@@ -1,0 +1,463 @@
+case_id,title,priority,variant,environment_id,artifact_sha256,attempt,method,result,expected,actual,evidence,defect,exception,reason
+D01,新建、保存与另存为,P0,visual/new/reopen,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,中文空格路径、emoji、组合字符、第二段完整,新建后系统保存，关闭并重开，完整 25 字节符合预期,D01/visual/new/reopen,,,
+D01,新建、保存与另存为,P0,visual/save-as/copy,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,另存副本，编辑仅影响副本，一次撤销恢复,副本首部加 076 后 28 字节，撤销回 25 字节，原文保持 25 字节,D01/visual/save-as/copy,,,
+D01,新建、保存与另存为,P0,Source 新建和另存,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,完整 UTF-8 内容符合独立预期；原文件不受副本后续编辑影响；成功保存后路径、标题和 dirty 指示正确。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D01,新建、保存与另存为,P0,CRLF 副本重开,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,完整 UTF-8 内容符合独立预期；原文件不受副本后续编辑影响；成功保存后路径、标题和 dirty 指示正确。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D02,保存取消、覆盖确认与不可写错误,P0,untitled/save/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消后不改路径或丢弃文本,取消后仍可继续保存或重开原件,D02/untitled/save/cancel,,,
+D02,保存取消、覆盖确认与不可写错误,P0,named/save-as/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消后不改路径或丢弃文本,取消后仍可继续保存或重开原件,D02/named/save-as/cancel,,,
+D02,保存取消、覆盖确认与不可写错误,P0,permission/read-only,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,不可写时显示错误，保留 dirty 内容，可重试和撤销,文件 0444 和目录 0555，写权限探针均拒绝。显示 os error 13，磁盘 9 字节，恢复权限后 14→9 字节,D02/permission/read-only,,,
+D02,保存取消、覆盖确认与不可写错误,P0,replace/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,严格按系统覆盖对话框选择写入,取消后已有目标仍为 previous,D02/replace/cancel,,,
+D02,保存取消、覆盖确认与不可写错误,P0,replace/confirm,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,严格按系统覆盖对话框选择写入,只在确认后 Replace076.md 改为 Baseline，Ro.md 不变,D02/replace/confirm,,,
+D02,保存取消、覆盖确认与不可写错误,P0,只读文件与可写父目录单独组合,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,取消不改路径或旧文件；失败保留 dirty 文本和先前路径，有可理解反馈；确认覆盖只写指定目标。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D03,自动保存设置与多标签写入,P0,silent/One,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,1 秒延迟，写回本标签并可撤销,分别加 076，7 字节，撤销后自动写回 4 字节,D03/silent/One,,,
+D03,自动保存设置与多标签写入,P0,silent/Two,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,1 秒延迟，写回本标签并可撤销,分别加 076，7 字节，撤销后自动写回 4 字节,D03/silent/Two,,,
+D03,自动保存设置与多标签写入,P0,off/wait,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,关闭自动保存后等待超过五秒不写盘,仍显示 Modified，撤销后磁盘 9 字节,D03/off/wait,,,
+D03,自动保存设置与多标签写入,P0,UI 开关与延迟设置重启,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,关闭时不自动保存正文；开启时各文件内容与对应标签一致；状态反馈正确，无旧内容回写或跨标签覆盖。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D03,自动保存设置与多标签写入,P0,快速连续改动后的旧回写,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,关闭时不自动保存正文；开启时各文件内容与对应标签一致；状态反馈正确，无旧内容回写或跨标签覆盖。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D04,外部修改、删除与冲突选择,P0,probe/placement,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,在行尾追加 076，取消后另存,首次定位在最后一个 e 前，误选覆盖。仅合成原件被改为 Baselin076e，保留差异后换目录重测,D04/probe/placement,,,首次定位在最后一个 e 前，误选覆盖。仅合成原件被改为 Baselin076e，保留差异后换目录重测
+D04,外部修改、删除与冲突选择,P0,prompt-cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,撤销，等待 5.2 秒，再重做并保存副本，原件与副本分别匹配,取消冲突框。外部原件 13 字节，副本 12 字节，均匹配,D04/prompt-cancel,,,
+D04,外部修改、删除与冲突选择,P0,picker-cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,撤销，等待 5.2 秒，再重做并保存副本，原件与副本分别匹配,取消保存副本选址。外部原件 13 字节，副本 12 字节，均匹配,D04/picker-cancel,,,
+D04,外部修改、删除与冲突选择,P0,unicode/two-edits,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,撤销，等待 5.2 秒，再重做并保存副本，原件与副本分别匹配,两处修改，中文、表情、组合字符，两种取消后局部撤销重做。外部原件 13 字节，副本 53 字节，均匹配,D04/unicode/two-edits,,,
+D04,外部修改、删除与冲突选择,P0,silent-auto/redo,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,撤销，等待 5.2 秒，再重做并保存副本，原件与副本分别匹配,静默保存冲突后有快照，取消副本选址。外部原件 13 字节，副本 12 字节，均匹配,D04/silent-auto/redo,,,
+D04,外部修改、删除与冲突选择,P0,late_unchanged_check_cannot_clear_a_save_conflict,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,GPUI_TEST,PASS,旧检查结果不清除冲突,workspace 复跑通过，未在 GUI 控制回调时序,D04/late_unchanged_check_cannot_clear_a_save_conflict,,,
+D04,外部修改、删除与冲突选择,P0,reload,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,只执行所选分支，不误写其他文件,重载 EXTERNAL-NEW，13 字节,D04/reload,,,
+D04,外部修改、删除与冲突选择,P0,deleted/overwrite,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,只执行所选分支，不误写其他文件,删除后明确选择覆盖，重建 12 字节本地内容,D04/deleted/overwrite,,,
+D04,外部修改、删除与冲突选择,P0,touch,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,只执行所选分支，不误写其他文件,仅改时间，无冲突，写入 12 字节,D04/touch,,,
+D04,外部修改、删除与冲突选择,P0,自动保存逐一重载和覆盖,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,取消冲突或选址后仍能延时重做。保留冲突和外部原件，副本与本地内容一致。只有明确覆盖才替换原件，仅改时间不误报。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D04,外部修改、删除与冲突选择,P0,删除与时间变化的自动分支,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,取消冲突或选址后仍能延时重做。保留冲突和外部原件，副本与本地内容一致。只有明确覆盖才替换原件，仅改时间不误报。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D05,脏文档离开保护,P0,dirty/close-cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,保留两个未保存缓冲区,关闭 A 触发询问，取消后两份磁盘原文均未变，后续两个编辑都可保存,D05/dirty/close-cancel,,,
+D05,脏文档离开保护,P0,named/close/drop,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,仅处理选中的标签,放弃后 B 仍为 5 字节，A 保持 6 字节,D05/named/close/drop,,,
+D05,脏文档离开保护,P0,named/close/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,仅处理选中的标签,保存后 B 为 12 字节，A 保持 6 字节,D05/named/close/save,,,
+D05,脏文档离开保护,P0,named/quit/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,退出取消后编辑仍在,退出出现确认，取消后保存为 13 字节，撤销回 6 字节,D05/named/quit/cancel,,,
+D05,脏文档离开保护,P0,untitled/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,未保存的新文档保留或按选择离开,取消后 SECOND 仍可见,D05/untitled/cancel,,,
+D05,脏文档离开保护,P0,untitled/discard,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,未保存的新文档保留或按选择离开,明确放弃后显示新的空白标签,D05/untitled/discard,,,
+D05,脏文档离开保护,P0,未命名保存与失败后离开,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,未保存内容不被静默替换；取消保持原标签／内容，放弃是显式选择；保存失败不能当作成功离开。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D05,脏文档离开保护,P0,欢迎及图片标签替换,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,未保存内容不被静默替换；取消保持原标签／内容，放弃是显式选择；保存失败不能当作成功离开。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D05,脏文档离开保护,P0,当前标签偏好开关,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,未保存内容不被静默替换；取消保持原标签／内容，放弃是显式选择；保存失败不能当作成功离开。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D06,标签休眠后的历史与选区,P0,visual/switch-10/A,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,切换 10 轮，编辑与历史按标签隔离,两个短标签保留各自 ONLY 标记，保存、一次撤销、重做分别全量匹配,D06/visual/switch-10/A,,,
+D06,标签休眠后的历史与选区,P0,visual/switch-10/B,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,切换 10 轮，编辑与历史按标签隔离,两个短标签保留各自 ONLY 标记，保存、一次撤销、重做分别全量匹配,D06/visual/switch-10/B,,,
+D06,标签休眠后的历史与选区,P0,visual/long/A,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两篇长文各自插入独立标记，滚动，交替十轮，再保存、撤销和重做,全文匹配，字节数 102406→102400→102406,D06/visual/long/A,,,
+D06,标签休眠后的历史与选区,P0,visual/long/B,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两篇长文各自插入独立标记，滚动，交替十轮，再保存、撤销和重做,全文匹配，字节数 307206→307200→307206,D06/visual/long/B,,,
+D06,标签休眠后的历史与选区,P0,src/long/A,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两篇长文各自插入独立标记，滚动，交替十轮，再保存、撤销和重做,全文匹配，字节数 102406→102400→102406,D06/src/long/A,,,
+D06,标签休眠后的历史与选区,P0,src/long/B,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两篇长文各自插入独立标记，滚动，交替十轮，再保存、撤销和重做,全文匹配，字节数 307206→307200→307206,D06/src/long/B,,,
+D06,标签休眠后的历史与选区,P0,split/long/A,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两篇长文各自插入独立标记，滚动，交替十轮，再保存、撤销和重做,全文匹配，字节数 102406→102400→102406,D06/split/long/A,,,
+D06,标签休眠后的历史与选区,P0,split/long/B,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两篇长文各自插入独立标记，滚动，交替十轮，再保存、撤销和重做,全文匹配，字节数 307206→307200→307206,D06/split/long/B,,,
+D06,标签休眠后的历史与选区,P0,两长文与图片混排,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,内容、选区、滚动与各自历史不串标签；缓存休眠不产生编辑；A 的 Undo 不改变 B。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D06,标签休眠后的历史与选区,P0,精确选区与滚动坐标,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,内容、选区、滚动与各自历史不串标签；缓存休眠不产生编辑；A 的 Undo 不改变 B。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D07,强制中断后的文档恢复,P0,named/same-disk,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,实际快照，专用进程中断后单项恢复并保存,98602 中断，98655 恢复。盘上仍 9 字节，恢复为 dirty，保存 25 字节后快照清零,D07/named/same-disk,,,
+D07,强制中断后的文档恢复,P0,ext/recovered-bytes,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,实际快照后中断，另存恢复正文，不静默覆盖原路径，已处理快照清空,外部 EXTERNAL-NEW 原件 13 字节未变，恢复内容 25 字节，实际保存到 Recovered.md.md，完整匹配，快照归零,D07/ext/recovered-bytes,,,
+D07,强制中断后的文档恢复,P0,del/recovered-bytes,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,实际快照后中断，另存恢复正文，不静默覆盖原路径，已处理快照清空,原路径未重建，Recovered.md 25 字节，完整匹配，快照归零,D07/del/recovered-bytes,,,
+D07,强制中断后的文档恢复,P0,new/recovered-bytes,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,实际快照后中断，另存恢复正文，不静默覆盖原路径，已处理快照清空,未命名文档恢复另存 16 字节，完整匹配，快照归零,D07/new/recovered-bytes,,,
+D07,强制中断后的文档恢复,P0,ext/path-probe/result,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,指定名 Recovered.md,定位尚未完成就输入目录，保存为带冒号的文件名。还原额外输入后内容与原件独立核对,D07/ext/path-probe/result,,,定位尚未完成就输入目录，保存为带冒号的文件名。还原额外输入后内容与原件独立核对
+D07,强制中断后的文档恢复,P0,ext/path-probe/verified,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,指定名 Recovered.md,选区未含隐式扩展名，输入带 .md 文件名后实际为 Recovered.md.md。按实际路径另检正文,D07/ext/path-probe/verified,,,选区未含隐式扩展名，输入带 .md 文件名后实际为 Recovered.md.md。按实际路径另检正文
+D07,强制中断后的文档恢复,P0,discard/relaunch,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,仅丢弃明确选中的快照，重启不再询问，原文件保留,复制单个实际快照并选 Discard，重启后快照为零，原正文匹配,D07/discard/relaunch,,,
+D07,强制中断后的文档恢复,P0,未命名恢复后直接退出时的再次确认,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,恢复未保存正文且标为 dirty；不覆盖 EXTERNAL-NEW；原路径上下文清楚；成功保存或显式丢弃后对应旧快照退休。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D08,恢复管理器逐项处理与再次中断,P0,restore-one,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两次中断及坏快照不吞未处理内容,仅还原 A 后 B 与坏项仍在,D08/restore-one,,,
+D08,恢复管理器逐项处理与再次中断,P0,interrupt-again,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两次中断及坏快照不吞未处理内容,恢复后未保存即再次中断，重启能看到 A、B 和坏项,D08/interrupt-again,,,
+D08,恢复管理器逐项处理与再次中断,P0,restore-all,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,两次中断及坏快照不吞未处理内容,可读两项恢复为 22、21 字节，坏项保留，未重复打开相同路径,D08/restore-all,,,
+D08,恢复管理器逐项处理与再次中断,P0,discard/relaunch,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,仅丢弃明确选中的快照，重启不再询问，原文件保留,复制两份实际快照和坏项，选 Discard All，重启后快照为零，原正文匹配,D08/discard/relaunch,,,
+D08,恢复管理器逐项处理与再次中断,P0,单独丢弃坏项后对其他项的保留,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,坏格式项显示不可读且 Restore All 不删除它；未选择项保留；恢复后再次中断仍能找回；已有同路径干净 session 标签不重复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D09,UTF-8、行尾与 EOF 保真,P0,lf/mode-roundtrip,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,切换四模式及 Read 输入尝试后字节不变,Visual、Source、Split、Read、Visual 往返，按 n、删除、查找后保存与基线一致。替换另见 E02,D09/lf/mode-roundtrip,,,
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/mode-roundtrip,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,切换四模式及 Read 输入尝试后字节不变,Visual、Source、Split、Read、Visual 往返，按 n、删除、查找后保存与基线一致。替换另见 E02,D09/crlf/mode-roundtrip,,,
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/mode-roundtrip,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,切换四模式及 Read 输入尝试后字节不变,Visual、Source、Split、Read、Visual 往返，按 n、删除、查找后保存与基线一致。替换另见 E02,D09/no-eof/mode-roundtrip,,,
+D09,UTF-8、行尾与 EOF 保真,P0,lf/src/start,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,文首前插 076，保存和撤销核对整份原文,在 # 前插入，行尾和其他字节未变，撤销后完全还原,D09/lf/src/start,,,
+D09,UTF-8、行尾与 EOF 保真,P0,lf/src/cmd-down,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,验证手势能定位到末行,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行,D09/lf/src/cmd-down,,,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行
+D09,UTF-8、行尾与 EOF 保真,P0,lf/src/last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,在末段末尾插入 076，保持 EOF 形式,鼠标定位，保存和撤销均全量匹配,D09/lf/src/last,,,
+D09,UTF-8、行尾与 EOF 保真,P0,lf/visual/start,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,文首前插 076，保存和撤销核对整份原文,在 # 前插入，行尾和其他字节未变，撤销后完全还原,D09/lf/visual/start,,,
+D09,UTF-8、行尾与 EOF 保真,P0,lf/visual/cmd-down,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,验证手势能定位到末行,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行,D09/lf/visual/cmd-down,,,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行
+D09,UTF-8、行尾与 EOF 保真,P0,lf/visual/initial-position,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,点击到末段,首次按输入后的布局定位，点击落在段间，输入留在文件首。已撤销，重新按实际段落位置操作,D09/lf/visual/initial-position,,,首次按输入后的布局定位，点击落在段间，输入留在文件首。已撤销，重新按实际段落位置操作
+D09,UTF-8、行尾与 EOF 保真,P0,lf/visual/last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,在末段末尾插入 076，保持 EOF 形式,鼠标定位，保存和撤销均全量匹配,D09/lf/visual/last,,,
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/src/start,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,文首前插 076，保存和撤销核对整份原文,在 # 前插入，行尾和其他字节未变，撤销后完全还原,D09/crlf/src/start,,,
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/src/cmd-down,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,验证手势能定位到末行,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行,D09/crlf/src/cmd-down,,,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/src/last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,末段行尾追加 076，保留 CRLF,尾部为 CR 076 LF，一次撤销还原 321 字节,D09/crlf/src/last,MAC-076-09,,输入拆开 CRLF
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/visual/start,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,文首前插 076，保存和撤销核对整份原文,在 # 前插入，行尾和其他字节未变，撤销后完全还原,D09/crlf/visual/start,,,
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/visual/cmd-down,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,验证手势能定位到末行,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行,D09/crlf/visual/cmd-down,,,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/visual/initial-position,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,点击到末段,首次按输入后的布局定位，点击落在段间，输入留在文件首。已撤销，重新按实际段落位置操作,D09/crlf/visual/initial-position,,,首次按输入后的布局定位，点击落在段间，输入留在文件首。已撤销，重新按实际段落位置操作
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/visual/last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,在末段末尾插入 076，保持 EOF 形式,鼠标定位，保存和撤销均全量匹配,D09/crlf/visual/last,,,
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/src/start,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,文首前插 076，保存和撤销核对整份原文,在 # 前插入，行尾和其他字节未变，撤销后完全还原,D09/no-eof/src/start,,,
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/src/cmd-down,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,验证手势能定位到末行,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行,D09/no-eof/src/cmd-down,,,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/src/last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,在末段末尾插入 076，保持 EOF 形式,鼠标定位，保存和撤销均全量匹配,D09/no-eof/src/last,,,
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/visual/start,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,文首前插 076，保存和撤销核对整份原文,在 # 前插入，行尾和其他字节未变，撤销后完全还原,D09/no-eof/visual/start,,,
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/visual/cmd-down,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,验证手势能定位到末行,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行,D09/no-eof/visual/cmd-down,,,本次 ⌘↓ 未定位到文末，内容插入开头。撤销匹配，改用指针点末行
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/visual/initial-position,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,点击到末段,首次按输入后的布局定位，点击落在段间，输入留在文件首。已撤销，重新按实际段落位置操作,D09/no-eof/visual/initial-position,,,首次按输入后的布局定位，点击落在段间，输入留在文件首。已撤销，重新按实际段落位置操作
+D09,UTF-8、行尾与 EOF 保真,P0,no-eof/visual/last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,在末段末尾插入 076，保持 EOF 形式,鼠标定位，保存和撤销均全量匹配,D09/no-eof/visual/last,,,
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/src/minimal-last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,点击首行右侧空白后插入 076，位置在 A 和 CR 之间,实际在 CR 和 LF 之间写入 076，撤销恢复 6 字节,D09/crlf/src/minimal-last,MAC-076-09,,输入拆开 CRLF
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/src/minimal-key,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,点击首行右侧空白后插入 x，位置在 A 和 CR 之间,实际在 CR 和 LF 之间写入 x，撤销恢复 6 字节,D09/crlf/src/minimal-key,MAC-076-09,,输入拆开 CRLF
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/visual/minimal-last,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,点击首行右侧空白后插入 076，位置在 A 和 CR 之间,实际在 CR 和 LF 之间写入 076，撤销恢复 6 字节,D09/crlf/visual/minimal-last,MAC-076-09,,输入拆开 CRLF
+D09,UTF-8、行尾与 EOF 保真,P0,crlf/visual/minimal-key,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,点击首行右侧空白后插入 x，位置在 A 和 CR 之间,实际在 CR 和 LF 之间写入 x，撤销恢复 6 字节,D09/crlf/visual/minimal-key,MAC-076-09,,输入拆开 CRLF
+D10,纯文本与数据文件,P1,txt/edit,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,尝试模式切换，编辑后可撤销,系统打开，尝试 ⌘R、⌘E、⌘/，前缀 076，保存和撤销后全文分别匹配,D10/txt/edit,,,
+D10,纯文本与数据文件,P1,json/edit,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,尝试模式切换，编辑后可撤销,系统打开，尝试 ⌘R、⌘E、⌘/，前缀 076，保存和撤销后全文分别匹配,D10/json/edit,,,
+D10,纯文本与数据文件,P1,yaml/edit,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,尝试模式切换，编辑后可撤销,系统打开，尝试 ⌘R、⌘E、⌘/，前缀 076，保存和撤销后全文分别匹配,D10/yaml/edit,,,
+D10,纯文本与数据文件,P1,toml/edit,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,尝试模式切换，编辑后可撤销,系统打开，尝试 ⌘R、⌘E、⌘/，前缀 076，保存和撤销后全文分别匹配,D10/toml/edit,,,
+D10,纯文本与数据文件,P1,重启会话,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D10,纯文本与数据文件,P1,系统拖入,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+D10,纯文本与数据文件,P1,无效 JSON,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E01,四模式往返与只读边界,P0,read/scroll/input,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,切换标签保留段号与垂直位置,500 段长文返回后首个可见段仍为 0232，完整 25892 字节不变,E01/read/scroll/input,,,
+E01,四模式往返与只读边界,P0,read/scroll/table,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,切换标签保留段号与垂直位置,500 段长文返回后首个可见段仍为 0361，完整 25892 字节不变,E01/read/scroll/table,,,
+E01,四模式往返与只读边界,P0,同步滚动开关,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,切换不改源码，历史和选区保留。阅读模式只读，跨标签两次返回均保留位置。分栏同步滚动定位正确。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E01,四模式往返与只读边界,P0,每模式重启和只读写入入口,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,切换不改源码，历史和选区保留。阅读模式只读，跨标签两次返回均保留位置。分栏同步滚动定位正确。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E02,键鼠选择与导航,P1,visual-lf/heading,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从标题切入，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-lf/heading,,,
+E02,键鼠选择与导航,P1,visual-lf/same,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在段内，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-lf/same,,,
+E02,键鼠选择与导航,P1,visual-lf/preclick,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,同位置单击后再双击，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-lf/preclick,,,
+E02,键鼠选择与导航,P1,visual-lf/jitter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,双击按住后移动 1×1 点，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-lf/jitter,,,
+E02,键鼠选择与导航,P1,visual-lf/keys,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,逐键按 Shift 加字母，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。第一次撤销只剩 H，第二次恢复基线,E02/visual-lf/keys,,,
+E02,键鼠选择与导航,P1,visual-crlf/heading,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从标题切入，双击 hello，写入 HELLO，比较完整文件与撤销结果,321 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-crlf/heading,,,
+E02,键鼠选择与导航,P1,visual-crlf/same,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在段内，双击 hello，写入 HELLO，比较完整文件与撤销结果,321 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-crlf/same,,,
+E02,键鼠选择与导航,P1,visual-crlf/preclick,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,同位置单击后再双击，双击 hello，写入 HELLO，比较完整文件与撤销结果,321 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-crlf/preclick,,,
+E02,键鼠选择与导航,P1,visual-no-eof/heading,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从标题切入，双击 hello，写入 HELLO，比较完整文件与撤销结果,309 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-no-eof/heading,,,
+E02,键鼠选择与导航,P1,visual-no-eof/same,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在段内，双击 hello，写入 HELLO，比较完整文件与撤销结果,309 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-no-eof/same,,,
+E02,键鼠选择与导航,P1,visual-no-eof/preclick,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,同位置单击后再双击，双击 hello，写入 HELLO，比较完整文件与撤销结果,309 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/visual-no-eof/preclick,,,
+E02,键鼠选择与导航,P1,visual/triple,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,三击选中 hello world second paragraph,E02/visual/triple,,,
+E02,键鼠选择与导航,P1,visual/drag,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,双击后向右拖 86 点，选区扩展到第二个空格之后,E02/visual/drag,,,
+E02,键鼠选择与导航,P1,visual/reverse,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,单击反向拖选，选区覆盖部分 hello 和 world,E02/visual/reverse,,,
+E02,键鼠选择与导航,P1,visual/shift,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,单击后 Shift 点击扩选,E02/visual/shift,,,
+E02,键鼠选择与导航,P1,visual/opt,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,Option+左，再 Option+Shift+右，替换和撤销均匹配,E02/visual/opt,,,
+E02,键鼠选择与导航,P1,src-lf/heading,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从标题切入，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-lf/heading,,,
+E02,键鼠选择与导航,P1,src-lf/same,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在段内，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-lf/same,,,
+E02,键鼠选择与导航,P1,src-lf/preclick,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,同位置单击后再双击，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-lf/preclick,,,
+E02,键鼠选择与导航,P1,src-lf/jitter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,双击按住后移动 1×1 点，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-lf/jitter,,,
+E02,键鼠选择与导航,P1,src-lf/keys,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,逐键按 Shift 加字母，双击 hello，写入 HELLO，比较完整文件与撤销结果,310 字节，完整替换匹配。第一次撤销只剩 H，第二次恢复基线,E02/src-lf/keys,,,
+E02,键鼠选择与导航,P1,src-crlf/heading,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从标题切入，双击 hello，写入 HELLO，比较完整文件与撤销结果,321 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-crlf/heading,,,
+E02,键鼠选择与导航,P1,src-crlf/same,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在段内，双击 hello，写入 HELLO，比较完整文件与撤销结果,321 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-crlf/same,,,
+E02,键鼠选择与导航,P1,src-crlf/preclick,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,同位置单击后再双击，双击 hello，写入 HELLO，比较完整文件与撤销结果,321 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-crlf/preclick,,,
+E02,键鼠选择与导航,P1,src-no-eof/heading,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从标题切入，双击 hello，写入 HELLO，比较完整文件与撤销结果,309 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-no-eof/heading,,,
+E02,键鼠选择与导航,P1,src-no-eof/same,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在段内，双击 hello，写入 HELLO，比较完整文件与撤销结果,309 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-no-eof/same,,,
+E02,键鼠选择与导航,P1,src-no-eof/preclick,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,同位置单击后再双击，双击 hello，写入 HELLO，比较完整文件与撤销结果,309 字节，完整替换匹配。一次提交、一次撤销恢复基线,E02/src-no-eof/preclick,,,
+E02,键鼠选择与导航,P1,src/triple,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,三击选中 hello world second paragraph,E02/src/triple,,,
+E02,键鼠选择与导航,P1,src/drag,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,双击后向右拖 86 点，选区扩展到第二个空格之后,E02/src/drag,,,
+E02,键鼠选择与导航,P1,src/reverse,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,单击反向拖选，选区覆盖部分 hello 和 world,E02/src/reverse,,,
+E02,键鼠选择与导航,P1,src/shift,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,单击后 Shift 点击扩选,E02/src/shift,,,
+E02,键鼠选择与导航,P1,src/opt,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,指针或词键选择符合操作范围,Option+左，再 Option+Shift+右，替换和撤销均匹配,E02/src/opt,,,
+E02,键鼠选择与导航,P1,physical,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,HUMAN,BLOCKED,双击后替换整词无残留，段落和整篇范围准确，无隐藏语法边界误删，光标与选择可见，撤销恢复原文。,系统事件具备点击次数和移动信息，无法代替实体鼠标人工复核,,,,系统事件具备点击次数和移动信息，无法代替实体鼠标人工复核
+E02,键鼠选择与导航,P1,窄窗口折行与跨行选择,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,双击后替换整词无残留，段落和整篇范围准确，无隐藏语法边界误删，光标与选择可见，撤销恢复原文。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E03,自动配对与即时输入规则,P1,visual/auto-pair,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Shift+9 成对插入，退格移除,显示成对括号，退格后保存 6 字节不变,E03/visual/auto-pair,,,
+E03,自动配对与即时输入规则,P1,src/auto-pair,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Shift+9 成对插入，退格移除,显示成对括号，退格后保存 6 字节不变,E03/src/auto-pair,,,
+E03,自动配对与即时输入规则,P1,关闭配对,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,列表前缀不被配对破坏；普通 URL 按当前规则转换；受限字段和组合输入不误转换；每次语义动作可撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E03,自动配对与即时输入规则,P1,包裹选区及其他即时规则,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,列表前缀不被配对破坏；普通 URL 按当前规则转换；受限字段和组合输入不误转换；每次语义动作可撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E04,空结构与连续 Enter／Backspace,P0,bullet/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,行尾回车续写正确前缀，一次撤销恢复,分别校验续行标记及完整文件，撤销后匹配原文,E04/bullet/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,ordered/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,行尾回车续写正确前缀，一次撤销恢复,分别校验续行标记及完整文件，撤销后匹配原文,E04/ordered/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,task/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,行尾回车续写正确前缀，一次撤销恢复,分别校验续行标记及完整文件，撤销后匹配原文,E04/task/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,quote/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,行尾回车续写正确前缀，一次撤销恢复,分别校验续行标记及完整文件，撤销后匹配原文,E04/quote/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,bullet/crlf/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/bullet/crlf/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,bullet/eof/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/bullet/eof/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,ordered/crlf/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/ordered/crlf/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,ordered/eof/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/ordered/eof/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,task/crlf/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/task/crlf/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,task/eof/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/task/eof/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,quote/crlf/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/quote/crlf/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,quote/eof/enter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,列表或引用行末 Enter 保留原行尾形式并续写标记,换行和前缀逐字节匹配，撤销后完整还原,E04/quote/eof/enter,,,
+E04,空结构与连续 Enter／Backspace,P0,空结构退格和退出,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,光标与新增空行可见；合法缩进保留完整子树；退出列表不吞后续块；引用拆分保持顺序；独立动作一次撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E04,空结构与连续 Enter／Backspace,P0,空标题,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,光标与新增空行可见；合法缩进保留完整子树；退出列表不吞后续块；引用拆分保持顺序；独立动作一次撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E05,真实 IME 组合、停顿与撤销,P0,visual/TIS-probe,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,候选可见再提交,切换接口报告拼音，实际未出现候选，落盘为 nihao 加空格。恢复基线，改用系统 Ctrl+Space 重测,E05/visual/TIS-probe,,,切换接口报告拼音，实际未出现候选，落盘为 nihao 加空格。恢复基线，改用系统 Ctrl+Space 重测
+E05,真实 IME 组合、停顿与撤销,P0,vis/nihao,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,真实系统拼音，候选等待至少 4 秒，空格提交，撤销,首选你好，保存和撤销均匹配,E05/vis/nihao,,,
+E05,真实 IME 组合、停顿与撤销,P0,vis/redo-esc,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,重做后再撤销，输入 ni 后 Esc,重做匹配，上屏前取消无残留,E05/vis/redo-esc,,,
+E05,真实 IME 组合、停顿与撤销,P0,src/nihao,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,真实系统拼音，候选等待至少 4 秒，空格提交，撤销,首选你好，保存和撤销均匹配,E05/src/nihao,,,
+E05,真实 IME 组合、停顿与撤销,P0,src/redo-esc,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,重做后再撤销，输入 ni 后 Esc,重做匹配，上屏前取消无残留,E05/src/redo-esc,,,
+E05,真实 IME 组合、停顿与撤销,P0,Table/nihao,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,真实系统拼音，候选等待至少 4 秒，空格提交，撤销,首选你好，保存和撤销均匹配,E05/Table/nihao,,,
+E05,真实 IME 组合、停顿与撤销,P0,Code/nihao,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,真实系统拼音，候选等待至少 4 秒，空格提交，撤销,首选你好，保存和撤销均匹配,E05/Code/nihao,,,
+E05,真实 IME 组合、停顿与撤销,P0,Code/digit/redo,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,系统拼音停留四秒，数字 1 提交，撤销重做均完整,输入你好，数字提交、撤销、重做、再次撤销均全量匹配,E05/Code/digit/redo,,,
+E05,真实 IME 组合、停顿与撤销,P0,Code/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,组合中按 Esc 取消,ni 候选消失后保存，完整字节匹配,E05/Code/cancel,,,
+E05,真实 IME 组合、停顿与撤销,P0,Table/digit/redo,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,系统拼音停留四秒，数字 1 提交，撤销重做均完整,输入你好，数字提交、撤销、重做、再次撤销均全量匹配,E05/Table/digit/redo,,,
+E05,真实 IME 组合、停顿与撤销,P0,Table/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,组合中按 Esc 取消,ni 候选消失后保存，完整字节匹配,E05/Table/cancel,,,
+E05,真实 IME 组合、停顿与撤销,P0,跨模式切焦与组合边界,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,候选窗随光标；提交为完整中文，一次 Undo 恢复组合前文本而非拼音；取消不残留；无 UTF-8 崩溃或跳屏。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E06,真实剪贴板与富文本粘贴,P0,Safari/public.html,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,保留粗斜体、链接、列表、表格及代码,浏览器全选复制，粘贴后检查语义与源码，撤销回空文件,E06/Safari/public.html,,,
+E06,真实剪贴板与富文本粘贴,P0,Word/visual,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,Word 中的粗体 bold 转为 **bold**,表格和文字保留，粗体丢失。全文 75 字节，预期 79，一次撤销恢复空文件,E06/Word/visual,MAC-076-05,,public.html 含 b 标签及 mso-bidi-font-weight:normal
+E06,真实剪贴板与富文本粘贴,P0,Word/src,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,Word 中的粗体 bold 转为 **bold**,表格和文字保留，粗体丢失。全文 75 字节，预期 79，一次撤销恢复空文件,E06/Word/src,MAC-076-05,,public.html 含 b 标签及 mso-bidi-font-weight:normal
+E06,真实剪贴板与富文本粘贴,P0,Excel/table,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,按粘贴方式保留数据，整次可撤销,A1:B3 粘贴为完整 Markdown 表格 52 字节，一次撤销回空文件,E06/Excel/table,,,
+E06,真实剪贴板与富文本粘贴,P0,Excel/plain,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,按粘贴方式保留数据，整次可撤销,⌘⌥V 保留 TSV 与 CRLF，一次撤销回空文件,E06/Excel/plain,,,
+E06,真实剪贴板与富文本粘贴,P0,无 HTML 外部纯文本,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,纯文本原样，富文本转换到受支持 Markdown；只作用选区／光标；外部接收的文本／HTML 正确，整次粘贴可撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E06,真实剪贴板与富文本粘贴,P0,局部剪切及向外复制,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,纯文本原样，富文本转换到受支持 Markdown；只作用选区／光标；外部接收的文本／HTML 正确，整次粘贴可撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E07,多块、列表子树与重排分隔,P0,visual/shift-cut,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,按块选择两段，剪切后保留标题与子树,Shift 扩选，剪切后全量匹配 459 字节，撤销后 563 字节,E07/visual/shift-cut,,,
+E07,多块、列表子树与重排分隔,P0,子树重排及反向拖动,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,子项和嵌套代码完整跟随；独立段落／引用不合并；无自／后代落点破坏；鼠标、键盘和菜单语义一致。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E07,多块、列表子树与重排分隔,P0,CRLF 和无尾换行,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,子项和嵌套代码完整跟随；独立段落／引用不合并；无自／后代落点破坏；鼠标、键盘和菜单语义一致。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E08,选区格式与捕获目标,P0,visual/bold,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,加粗选词只改目标，一次撤销恢复,hello 加粗后 314 字节，撤销恢复 310 字节,E08/visual/bold,,,
+E08,选区格式与捕获目标,P0,src/bold,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,加粗选词只改目标，一次撤销恢复,hello 加粗后 314 字节，撤销恢复 310 字节,E08/src/bold,,,
+E08,选区格式与捕获目标,P0,跨块格式,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改变精确范围；链接取消不编辑；旧目标失效，不能改其他块／标签；跨单元格不猜测格式化范围。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E08,选区格式与捕获目标,P0,右键块与原选区不同,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改变精确范围；链接取消不编辑；旧目标失效，不能改其他块／标签；跨单元格不猜测格式化范围。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E09,斜杠面板及开关,P1,visual/h2,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,空行输入 /h2 并确认,落盘 ## 加空格，Undo 回到 /h2，再撤销回空白,E09/visual/h2,,,
+E09,斜杠面板及开关,P1,Source 和空白前缀,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,命令只替换合法查询；不误触 URL；取消不执行命令；禁用后字面输入保留，emoji／块菜单不被禁用。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E09,斜杠面板及开关,P1,设置开关及窄窗暗色,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,命令只替换合法查询；不误触 URL；取消不执行命令；禁用后字面输入保留，emoji／块菜单不被禁用。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E10,emoji 补全完整可达,P1,visual/sm,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,键盘选择 emoji 并可撤销,输入 :sm，回车保存 :smile:，两次撤销依次恢复查询和空文档,E10/visual/sm,,,
+E10,emoji 补全完整可达,P1,Source 底部导航,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,候选立即显示且末项可达；面板贴近光标、不被裁切；插入正确 shortcode／显示 glyph，源文本可完整恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E10,emoji 补全完整可达,P1,暗色窄窗完整候选,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,候选立即显示且末项可达；面板贴近光标、不被裁切；插入正确 shortcode／显示 glyph，源文本可完整恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E11,紧凑菜单、空段落插入与提示块,P0,paragraph/context,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,段落右键出现紧凑菜单,可见段落、H1–H5、格式与 Insert,E11/paragraph/context,,,
+E11,紧凑菜单、空段落插入与提示块,P0,键盘及手柄菜单,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,转换与插入不混淆；精确使用点击空行，不跳到整个空白区末尾；邻块不改；新提示块光标进入正文；H6 不出现在此菜单。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E11,紧凑菜单、空段落插入与提示块,P0,五种提示块插入,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,转换与插入不混淆；精确使用点击空行，不跳到整个空白区末尾；邻块不改；新提示块光标进入正文；H6 不出现在此菜单。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E11,紧凑菜单、空段落插入与提示块,P0,跨选区及 CRLF,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,转换与插入不混淆；精确使用点击空行，不跳到整个空白区末尾；邻块不改；新提示块光标进入正文；H6 不出现在此菜单。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E12,菜单生命周期、子菜单与焦点,P0,paragraph/esc,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Esc 关闭浮层,右键菜单消失,E12/paragraph/esc,,,
+E12,菜单生命周期、子菜单与焦点,P0,二级菜单焦点转场,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,飞出菜单可达且不越界；外部点击和文档转场关闭旧菜单，无崩溃；字段输入不触发正文快捷键；取消无正文更改。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E12,菜单生命周期、子菜单与焦点,P0,最小窗口明暗组合,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,飞出菜单可达且不越界；外部点击和文档转场关闭旧菜单，无崩溃；字段输入不触发正文快捷键；取消无正文更改。,,,,,本轮未执行此分支，需在阻断项处理后补测
+E13,查找替换与过期搜索,P0,search,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,搜索结果符合 06-search 预期,不区分大小写 6 处，磁盘未变,E13/search,,,
+E13,查找替换与过期搜索,P0,case,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,搜索结果符合 06-search 预期,开启区分大小写 4 处，磁盘未变,E13/case,,,
+E13,查找替换与过期搜索,P0,next,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,搜索结果符合 06-search 预期,下一项从 2/4 到 3/4，磁盘未变,E13/next,,,
+E13,查找替换与过期搜索,P0,link,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,搜索结果符合 06-search 预期,Read 可见 link-label 1 处，磁盘未变,E13/link,,,
+E13,查找替换与过期搜索,P0,hidden,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,搜索结果符合 06-search 预期,隐藏目标无匹配，磁盘未变,E13/hidden,,,
+E13,查找替换与过期搜索,P0,invalid,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,反馈及范围正确，磁盘写入仅限确认的编辑,左方括号未闭合，错误文本可见，能改为有效表达式,E13/invalid,,,
+E13,查找替换与过期搜索,P0,visual/capture,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,反馈及范围正确，磁盘写入仅限确认的编辑,针对此前两个数字引用捕获，全文为 126 字节，撤销恢复 136,E13/visual/capture,,,
+E13,查找替换与过期搜索,P0,visual/one,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,反馈及范围正确，磁盘写入仅限确认的编辑,当前 needle-1 替换为 QA1，保留 needle-2，撤销恢复,E13/visual/one,,,
+E13,查找替换与过期搜索,P0,read/replace,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,反馈及范围正确，磁盘写入仅限确认的编辑,只读模式提示无法替换，回到编辑后全文未变,E13/read/replace,,,
+E13,查找替换与过期搜索,P0,dense,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,反馈及范围正确，磁盘写入仅限确认的编辑,单行 10000 处匹配，70025 字节不变,E13/dense,,,
+E13,查找替换与过期搜索,P0,src/capture-all,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,用 QA$1 替换 needle-([12]) 的全部匹配，其余不变,结果 QA1 和 QA2，126 字节，撤销恢复 136 字节,E13/src/capture-all,,,
+E13,查找替换与过期搜索,P0,split/capture-all,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,用 QA$1 替换 needle-([12]) 的全部匹配，其余不变,结果 QA1 和 QA2，126 字节，撤销恢复 136 字节,E13/split/capture-all,,,
+E13,查找替换与过期搜索,P0,visual/capture-all,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,用 QA$1 替换 needle-([12]) 的全部匹配，其余不变,结果 QA1 和 QA2，126 字节，撤销恢复 136 字节,E13/visual/capture-all,,,
+E13,查找替换与过期搜索,P0,stale/status/dense,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,切至新文档后状态栏和面板与当前文档一致,密集单行切回 Search 后仍显示 Match 1 of 10000，文件未变,E13/stale/status/dense,MAC-076-10,,状态栏过期，未见错误写入
+E13,查找替换与过期搜索,P0,stale/status/mixed,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,切至新文档后状态栏和面板与当前文档一致,1024 KiB 搜索立即切回也显示旧的 10000 计数，文件未变,E13/stale/status/mixed,MAC-076-10,,状态栏过期，未见错误写入
+E13,查找替换与过期搜索,P0,stale/status/minimal,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,切至新文档后状态栏和面板与当前文档一致,3 处切至零处，等待 2.2 秒后面板 No matches，底部 3 matches，重新查找才一致，文件未变,E13/stale/status/minimal,MAC-076-10,,状态栏过期，未见错误写入
+E13,查找替换与过期搜索,P0,编辑期间的过期替换防护,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,匹配范围／数量正确；非法正则有反馈不崩溃；Read 只查可见 label，不改源，回编辑后替换状态可恢复；旧查询结果不落到新文档。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R01,表格光标、空格与列导航,P1,two-tables/empty,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,空行上下导航并定位第二表,点击第一表空行，上下移动，再点第二表，文件 613 字节未变,R01/two-tables/empty,,,
+R01,表格光标、空格与列导航,P1,不齐行与折行,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,光标可见，上下保持逻辑列、不停在 Markdown delimiter；空单元格点击不插入文本，跨表格不串归属。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R01,表格光标、空格与列导航,P1,Source 行尾,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,光标可见，上下保持逻辑列、不停在 Markdown delimiter；空单元格点击不插入文本，跨表格不串归属。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R02,表格换行、遍历与末格加行,P0,visual/last-tab,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,末格 Tab 新增空行，历史独立,34 字节双列表变为 56 字节，原行保留，撤销完整恢复,R02/visual/last-tab,,,
+R02,表格换行、遍历与末格加行,P0,中文及表情选区换行,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,Shift+Enter 为单元格内硬换行，不拆成新表；普通 Enter／Tab 导航正常；末格只加一行；每次编辑可一次撤销，周边字节不变。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R02,表格换行、遍历与末格加行,P0,表头与代码内 br,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,Shift+Enter 为单元格内硬换行，不拆成新表；普通 Enter／Tab 导航正常；末格只加一行；每次编辑可一次撤销，周边字节不变。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R03,矩形、行列选择与矩阵剪贴板,P0,Excel/A1-B3,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,外部矩阵填入单元格，可完整撤销,从左上格粘贴 3×2，A/B、中文、QA076 可见，撤销恢复 34 字节,R03/Excel/A1-B3,,,
+R03,矩形、行列选择与矩阵剪贴板,P0,反向矩形及整行列,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改变选区内单元格；矩阵方向和内容正确；清空保留结构；清空／Undo 视口稳定，矩阵粘贴作为一次编辑撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R03,矩形、行列选择与矩阵剪贴板,P0,不齐与空列,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改变选区内单元格；矩阵方向和内容正确；清空保留结构；清空／Undo 视口稳定，矩阵粘贴作为一次编辑撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R03,矩形、行列选择与矩阵剪贴板,P0,第二表格软件,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改变选区内单元格；矩阵方向和内容正确；清空保留结构；清空／Undo 视口稳定，矩阵粘贴作为一次编辑撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R04,完整行列工具与列宽,P0,row/cross-table-menu,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在第二表，右键第一表,显示第一表操作，检查行列子菜单和禁用项,R04/row/cross-table-menu,,,
+R04,完整行列工具与列宽,P0,col/cross-table-menu,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,光标在第二表，右键第一表,显示第一表操作，检查行列子菜单和禁用项,R04/col/cross-table-menu,,,
+R04,完整行列工具与列宽,P0,row/above,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,5 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/row/above,,,
+R04,完整行列工具与列宽,P0,row/below,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,5 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/row/below,,,
+R04,完整行列工具与列宽,P0,row/up,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/row/up,,,
+R04,完整行列工具与列宽,P0,row/down,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/row/down,,,
+R04,完整行列工具与列宽,P0,row/duplicate,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,5 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/row/duplicate,,,
+R04,完整行列工具与列宽,P0,row/clear,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/row/clear,,,
+R04,完整行列工具与列宽,P0,row/delete,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,3 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/row/delete,,,
+R04,完整行列工具与列宽,P0,col/left,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，4 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/left,,,
+R04,完整行列工具与列宽,P0,col/right,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，4 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/right,,,
+R04,完整行列工具与列宽,P0,col/moveleft,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/moveleft,,,
+R04,完整行列工具与列宽,P0,col/moveright,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/moveright,,,
+R04,完整行列工具与列宽,P0,col/alignleft,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/alignleft,,,
+R04,完整行列工具与列宽,P0,col/center,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/center,,,
+R04,完整行列工具与列宽,P0,col/alignright,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/alignright,,,
+R04,完整行列工具与列宽,P0,col/duplicate,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，4 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/duplicate,,,
+R04,完整行列工具与列宽,P0,col/clear,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，3 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/clear,,,
+R04,完整行列工具与列宽,P0,col/delete,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,对中间 e 执行一项操作，核对整个矩阵、对齐与一次撤销,4 行含表头，2 列，内容与对齐完全匹配，撤销恢复 76 字节,R04/col/delete,,,
+R04,完整行列工具与列宽,P0,表头及首末边界,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,操作右键目标；另一个表和周边源字节保持；禁用项不执行；持久列宽／对齐重开保持，结构动作一次撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R04,完整行列工具与列宽,P0,拖宽和持久化,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,操作右键目标；另一个表和周边源字节保持；禁用项不执行；持久列宽／对齐重开保持，结构动作一次撤销。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R05,代码正文、语言与折叠,P1,rust/edit,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,围栏中编辑，保留边界,foo 末尾加 076，保存 19 字节，撤销 16 字节,R05/rust/edit,,,
+R05,代码正文、语言与折叠,P1,unclosed/alone,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,独立未闭合围栏可打开,仅含 text 围栏和 x，启动可见代码块,R05/unclosed/alone,,,
+R05,代码正文、语言与折叠,P1,缩进、语言与折叠,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,保留围栏、缩进和正文；未闭合围栏仍可编辑；折叠不改源，进入正文会展开；Copy 位置和背景受栏宽约束。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R05,代码正文、语言与折叠,P1,行号、折行和主题交叉,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,保留围栏、缩进和正文；未闭合围栏仍可编辑；折叠不改源，进入正文会展开；Copy 位置和背景受栏宽约束。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R06,公式与异步图表,P1,closed/read,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,公式和 Mermaid 结果可见,闭合围栏对照显示分式与流程图,R06/closed/read,,,
+R06,公式与异步图表,P1,错误及过期渲染,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,Ready/Pending/Error 均可理解且不丢源；定界符保留；旧任务不把旧图贴到新文档；错误不冻结 UI。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R06,公式与异步图表,P1,重复源与组合输入,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,Ready/Pending/Error 均可理解且不丢源；定界符保留；旧任务不把旧图贴到新文档；错误不冻结 UI。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R06,公式与异步图表,P1,四模式对照,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,Ready/Pending/Error 均可理解且不丢源；定界符保留；旧任务不把旧图贴到新文档；错误不冻结 UI。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R07,前言、TOC、脚注、锚点和 HTML,P0,fixture/open,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,FAIL,原样打开文档，异常结构保留为可编辑源码,现有窗口系统打开，1019 > 1011，主线程 panic 并退出,R07/fixture/open,MAC-076-06,,发生原生进程崩溃，严重程度上调至 P0
+R07,前言、TOC、脚注、锚点和 HTML,P0,fixture/clean-profile,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,FAIL,原样打开文档，异常结构保留为可编辑源码,全新目录单文件启动，1019 > 1011，主线程 panic 并退出,R07/fixture/clean-profile,MAC-076-06,,发生原生进程崩溃，严重程度上调至 P0
+R07,前言、TOC、脚注、锚点和 HTML,P0,minimal/ref-unclosed,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,FAIL,原样打开文档，异常结构保留为可编辑源码,独立 18 字节样本，26 > 18，主线程 panic 并退出,R07/minimal/ref-unclosed,MAC-076-06,,发生原生进程崩溃，严重程度上调至 P0
+R07,前言、TOC、脚注、锚点和 HTML,P1,control/closed,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,闭合围栏对照可打开,只在独立副本末尾补结束围栏，Read 显示目录、HTML 与脚注，1015 字节不变,R07/control/closed,,,
+R07,前言、TOC、脚注、锚点和 HTML,P1,四模式与锚点错配,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,纯显示／跳转不改源；标题定位准确；脚注预览有来源；已支持实体/HTML 显示正确，未知或畸形保守保留；不把 GFM pipe table 当合并表格。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R07,前言、TOC、脚注、锚点和 HTML,P1,畸形 YAML 及稳定行内开关,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,纯显示／跳转不改源；标题定位准确；脚注预览有来源；已支持实体/HTML 显示正确，未知或畸形保守保留；不把 GFM pipe table 当合并表格。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R08,图片对象、属性与源保真,P0,images/read,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,可滚动查看本地重复图片与失效提示,棋盘多次可见，有不可用提示，2797201 字节未变,R08/images/read,,,
+R08,图片对象、属性与源保真,P0,属性编辑和畸形多行,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改目标 occurrence；属性取消不写源；引用不能误改所有引用；失效资源有反馈不冻结；当前图片对象不因 hover/选中暴露大段隐藏源码。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R08,图片对象、属性与源保真,P0,引用及 HTML 图片,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改目标 occurrence；属性取消不写源；引用不能误改所有引用；失效资源有反馈不冻结；当前图片对象不因 hover/选中暴露大段隐藏源码。,,,,,本轮未执行此分支，需在阻断项处理后补测
+R08,图片对象、属性与源保真,P0,明暗对照,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,只改目标 occurrence；属性取消不写源；引用不能误改所有引用；失效资源有反馈不冻结；当前图片对象不因 hover/选中暴露大段隐藏源码。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W01,文件树层级、筛选与隐藏,P1,tree/default,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,默认排除隐藏项，可展开和滚动,deep、empty、large 可见，隐藏路径和排除目录未列，滚动至 09x,W01/tree/default,,,
+W01,文件树层级、筛选与隐藏,P1,显示隐藏项开关,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,逐级展开且空目录可见；滚动条／滚轮可达；清空筛选恢复；hidden 偏好即时生效，始终排除噪声目录仍隐藏；大树不冻结。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W01,文件树层级、筛选与隐藏,P1,侧栏宽度及重启,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,逐级展开且空目录可见；滚动条／滚轮可达；清空筛选恢复；hidden 偏好即时生效，始终排除噪声目录仍隐藏；大树不冻结。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W02,文件创建、改名、移动、复制和删除,P0,file/duplicate,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从树中复制文件，原件与副本相同,A - copy.md 与 A.md 均为 6 字节,W02/file/duplicate,,,
+W02,文件创建、改名、移动、复制和删除,P0,中文路径创建改名移动删除,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,操作仅在目标；同名不覆盖；取消不删；完整复制且使用可用名称，Duplicate 复制磁盘内容而非未保存缓冲区；打开标签与路径按操作一致，dirty 内容不静默丢失。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W02,文件创建、改名、移动、复制和删除,P0,目录操作及权限失败,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,操作仅在目标；同名不覆盖；取消不删；完整复制且使用可用名称，Duplicate 复制磁盘内容而非未保存缓冲区；打开标签与路径按操作一致，dirty 内容不静默丢失。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W02,文件创建、改名、移动、复制和删除,P0,隐藏侧栏改名,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,操作仅在目标；同名不覆盖；取消不删；完整复制且使用可用名称，Duplicate 复制磁盘内容而非未保存缓冲区；打开标签与路径按操作一致，dirty 内容不静默丢失。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W03,外部文件变化与旧监听,P0,watch/create,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,外部操作后文件树自动反映,依次创建 QA076.md，重命名为 测试 076.md，删除，窗口自动更新,W03/watch/create,,,
+W03,外部文件变化与旧监听,P0,watch/rename,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,外部操作后文件树自动反映,依次创建 QA076.md，重命名为 测试 076.md，删除，窗口自动更新,W03/watch/rename,,,
+W03,外部文件变化与旧监听,P0,watch/delete,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,外部操作后文件树自动反映,依次创建 QA076.md，重命名为 测试 076.md，删除，窗口自动更新,W03/watch/delete,,,
+W03,外部文件变化与旧监听,P0,旧根监听失效,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,树正确更新且不重置无关展开/滚动；dirty 缓冲区保留；远程删除的原文可恢复且自动保存不悄悄重建旧路径；旧监听不污染新根。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W03,外部文件变化与旧监听,P0,隐藏路径及拉取删除改名,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,树正确更新且不重置无关展开/滚动；dirty 缓冲区保留；远程删除的原文可恢复且自动保存不悄悄重建旧路径；旧监听不污染新根。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W04,打开入口与当前标签偏好,P1,external/md,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,系统打开和再次打开已有路径,open -a 使用独立安装，定位已有标签，未重复打开,W04/external/md,,,
+W04,打开入口与当前标签偏好,P1,open-panel/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,普通打开框取消不改文档,⌘O 后系统面板取消，正文仍为已保存状态,W04/open-panel/cancel,,,
+W04,打开入口与当前标签偏好,P1,欢迎、dirty 和图片替换,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,安全复用当前标签或开新标签符合偏好；脏文档保留；重复路径聚焦唯一已有标签；数据/图片类型正确，失败有反馈。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W04,打开入口与当前标签偏好,P1,当前标签偏好及显式新标签,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,安全复用当前标签或开新标签符合偏好；脏文档保留；重复路径聚焦唯一已有标签；数据/图片类型正确，失败有反馈。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W05,标签溢出与长名称,P1,20-cjk/keyboard,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,20 个长文件名可同时打开，切换到溢出标签,系统多文件打开 000 至 019，Ctrl+Tab 回首标签,W05/20-cjk/keyboard,,,
+W05,标签溢出与长名称,P1,trackpad,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,HUMAN,BLOCKED,所有标签可达；激活项自动露出；关闭和 dirty 标记不被截掉；新建按钮固定；去掉溢出后滚动位置合法。,无独立触控板手势证据,,,,无独立触控板手势证据
+W05,标签溢出与长名称,P1,最小窗口及放大,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,所有标签可达；激活项自动露出；关闭和 dirty 标记不被截掉；新建按钮固定；去掉溢出后滚动位置合法。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W05,标签溢出与长名称,P1,长标题未保存和鼠标溢出导航,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,所有标签可达；激活项自动露出；关闭和 dirty 标记不被截掉；新建按钮固定；去掉溢出后滚动位置合法。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W06,只读图片标签,P1,system/png,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,先确认图片标签获得焦点,直接请求打开 PNG 时仍为未命名标签，未确认图片进入，后改用树测试,W06/system/png,,,直接请求打开 PNG 时仍为未命名标签，未确认图片进入，后改用树测试
+W06,只读图片标签,P1,tree/png,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,只读，不接受编辑,树中打开 checker.png，可见棋盘，输入、加粗、删除无变化，339 字节匹配,W06/tree/png,,,
+W06,只读图片标签,P1,JPEG 与 SVG,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,图片适配显示、无编辑 dirty；不可用命令禁用或安全无效；旧菜单不渲染错误类型；其他标签内容和模式正常。,,,,,本轮未执行此分支，需在阻断项处理后补测
+W06,只读图片标签,P1,损坏图片及长路径,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,图片适配显示、无编辑 dirty；不可用命令禁用或安全无效；旧菜单不渲染错误类型；其他标签内容和模式正常。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X01,内置导出逐格式检查,P1,builtin/docx/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消不产生目标,同一文档先取消导出，目标不存在,X01/builtin/docx/cancel,,,
+X01,内置导出逐格式检查,P1,builtin/docx/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,生成相应格式，不改 Markdown,Word 正文、表格、图形与脚注，输入 591 字节不变,X01/builtin/docx/save,,,
+X01,内置导出逐格式检查,P1,builtin/pdf/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消不产生目标,同一文档先取消导出，目标不存在,X01/builtin/pdf/cancel,,,
+X01,内置导出逐格式检查,P1,builtin/pdf/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,生成相应格式，不改 Markdown,内置 PDF 一页，Preview 显示中文和列表，pdftotext 可见脚注，图表为源码，输入 591 字节不变,X01/builtin/pdf/save,,,
+X01,内置导出逐格式检查,P1,builtin/html/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消不产生目标,同一文档先取消导出，目标不存在,X01/builtin/html/cancel,,,
+X01,内置导出逐格式检查,P1,builtin/html/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,生成相应格式，不改 Markdown,Safari 可见棋盘、表格、公式和图表，输入 591 字节不变,X01/builtin/html/save,,,
+X01,内置导出逐格式检查,P1,builtin/plain/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消不产生目标,同一文档先取消导出，目标不存在,X01/builtin/plain/cancel,,,
+X01,内置导出逐格式检查,P1,builtin/plain/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,生成相应格式，不改 Markdown,Safari 可见无样式正文、棋盘与图表，输入 591 字节不变,X01/builtin/plain/save,,,
+X01,内置导出逐格式检查,P1,builtin/latex/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消不产生目标,同一文档先取消导出，目标不存在,X01/builtin/latex/cancel,,,
+X01,内置导出逐格式检查,P1,builtin/latex/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,生成相应格式，不改 Markdown,写出 LaTeX 源，未编译，输入 591 字节不变,X01/builtin/latex/save,,,
+X01,内置导出逐格式检查,P1,builtin/png/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消不产生目标,同一文档先取消导出，目标不存在,X01/builtin/png/cancel,,,
+X01,内置导出逐格式检查,P1,builtin/png/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,生成相应格式，不改 Markdown,Preview 显示 1191×1684 快照，图表为源码，输入 591 字节不变,X01/builtin/png/save,,,
+X01,内置导出逐格式检查,P1,builtin/jpeg/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消不产生目标,同一文档先取消导出，目标不存在,X01/builtin/jpeg/cancel,,,
+X01,内置导出逐格式检查,P1,builtin/jpeg/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,生成相应格式，不改 Markdown,Preview 显示 1191×1684 快照，图表为源码，输入 591 字节不变,X01/builtin/jpeg/save,,,
+X01,内置导出逐格式检查,P1,docx/Two/xml,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,属性、正文、目录、关系、类型和脚注配对,双脚注验收、春季记录、秋季记录，编号 1 东、2 西，所有 XML 可解析，ZIP CRC 正确,X01/docx/Two/xml,,,
+X01,内置导出逐格式检查,P1,docx/Two/Word,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,用副本更新整个目录并检查页底,双脚注验收、春季记录、秋季记录，编号 1 东、2 西，关闭后副本与原导出一致,X01/docx/Two/Word,,,
+X01,内置导出逐格式检查,P1,docx/Standard/xml,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,属性、正文、目录、关系、类型和脚注配对,导出 QA、列表与结构，无 YAML 正文，页底导出脚注，所有 XML 可解析，ZIP CRC 正确,X01/docx/Standard/xml,,,
+X01,内置导出逐格式检查,P1,docx/Standard/Word,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,用副本更新整个目录并检查页底,导出 QA、列表与结构，无 YAML 正文，页底导出脚注，关闭后副本与原导出一致,X01/docx/Standard/Word,,,
+X01,内置导出逐格式检查,P1,docx/Report/xml,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,属性、正文、目录、关系、类型和脚注配对,封面和页眉保留 Export QA 中文，正文从导出 QA 开始，所有 XML 可解析，ZIP CRC 正确,X01/docx/Report/xml,,,
+X01,内置导出逐格式检查,P1,docx/Report/Word,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,用副本更新整个目录并检查页底,封面和页眉保留 Export QA 中文，正文从导出 QA 开始，关闭后副本与原导出一致,X01/docx/Report/Word,,,
+X01,内置导出逐格式检查,P1,docx/Two/WPS,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,第二查看器核对脚注,WPS 页底 1 东、2 西，尾字完整,X01/docx/Two/WPS,,,
+X01,内置导出逐格式检查,P1,纸张方向、字体和页边距,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,按受支持语义逐格式打开，取消不落半成品，原文不变。DOCX 标题与目录无额外 YAML，脚注引用与注释一致。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X01,内置导出逐格式检查,P1,多页长文和图片策略,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,按受支持语义逐格式打开，取消不落半成品，原文不变。DOCX 标题与目录无额外 YAML，脚注引用与注释一致。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X02,Pandoc 与工具失败,P1,pandoc/docx,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,BLOCKED,实际执行工具且产物正确；错误/回退行为有反馈，不伪报成功；不损原文；内置和外部引擎结果各自标注。,缺 Pandoc,,,,缺 Pandoc
+X02,Pandoc 与工具失败,P1,fallback/docx,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,工具缺失时内置后端可生成文件,合成配置选 Pandoc，界面报告内置写入，源未改,X02/fallback/docx,,,
+X02,Pandoc 与工具失败,P1,pandoc/pdf,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,BLOCKED,实际执行工具且产物正确；错误/回退行为有反馈，不伪报成功；不损原文；内置和外部引擎结果各自标注。,缺 Pandoc 和 XeLaTeX,,,,缺 Pandoc 和 XeLaTeX
+X02,Pandoc 与工具失败,P1,fallback/pdf,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,工具缺失时内置后端可生成文件,合成配置选 Pandoc，界面报告内置写入，源未改,X02/fallback/pdf,,,
+X02,Pandoc 与工具失败,P1,缺字体与非法工具配置,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,实际执行工具且产物正确；错误/回退行为有反馈，不伪报成功；不损原文；内置和外部引擎结果各自标注。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X03,真实 Office 来源导入资格,P1,synthetic/draft,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,如实报告段、表并打开为草稿,2 段 1 表，保留 bold 和中文，标题带未保存标记，另存 imported.md,X03/synthetic/draft,,,
+X03,真实 Office 来源导入资格,P1,corpus/Word,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,没有本次准用的真实生产者资格语料，只使用合成文档,,,,没有本次准用的真实生产者资格语料，只使用合成文档
+X03,真实 Office 来源导入资格,P1,corpus/WPS,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,没有本次准用的真实生产者资格语料，只使用合成文档,,,,没有本次准用的真实生产者资格语料，只使用合成文档
+X03,真实 Office 来源导入资格,P1,corpus/LibreOffice,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,没有本次准用的真实生产者资格语料，只使用合成文档,,,,没有本次准用的真实生产者资格语料，只使用合成文档
+X03,真实 Office 来源导入资格,P1,双导出回导,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X03,真实 Office 来源导入资格,P1,多图及近上限,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X04,导入取消、目标与资源发布,P0,report/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,按所选动作处理导入草稿,取消转换报告未发布导入草稿,X04/report/cancel,,,
+X04,导入取消、目标与资源发布,P0,draft/save-cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,按所选动作处理导入草稿,取消保存选址后草稿保留,X04/draft/save-cancel,,,
+X04,导入取消、目标与资源发布,P0,draft/save,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,按所选动作处理导入草稿,另存到独立位置，970 字节源 DOCX 未变,X04/draft/save,,,
+X04,导入取消、目标与资源发布,P0,go-to-folder/paste/report,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,系统选取器接收 ⌘V，背后 Markdown 不变,取消报告后路径出现在 Markdown,X04/go-to-folder/paste/report,MAC-076-07,,粘贴越过导入面板修改后台文档
+X04,导入取消、目标与资源发布,P0,go-to-folder/paste/picker,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,系统选取器接收 ⌘V，背后 Markdown 不变,再次全程等待，取消选取后文档仍变脏,X04/go-to-folder/paste/picker,MAC-076-07,,粘贴越过导入面板修改后台文档
+X04,导入取消、目标与资源发布,P0,go-to-folder/paste/autosave,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,系统选取器接收 ⌘V，背后 Markdown 不变,9 字节变成 14 字节，取消无法阻止写回，撤销恢复,X04/go-to-folder/paste/autosave,MAC-076-07,,粘贴越过导入面板修改后台文档
+X04,导入取消、目标与资源发布,P0,坏 ZIP 和损失报告,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,源 DOCX/原标签不变；不覆盖已有目标；资源完整后才出现 Markdown；取消不遗留可误认成功的半文档；无需外部 converter。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X04,导入取消、目标与资源发布,P0,资源发布取消及保存完成边界,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,源 DOCX/原标签不变；不覆盖已有目标；资源完整后才出现 Markdown；取消不遗留可误认成功的半文档；无需外部 converter。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X05,MarkNice 正常流程和查看器,P1,Safari/launch,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从候选启动本地工作区，能复制原文,主题选择后 Copy MD 与 591 字节原文匹配，宿主文件未变,X05/Safari/launch,,,
+X05,MarkNice 正常流程和查看器,P1,web-docx/Word,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,浏览器 Word 导出保留正文和脚注,实际打开文档，页底可见导出脚注，ZIP 有 footnotes.xml,X05/web-docx/Word,,,
+X05,MarkNice 正常流程和查看器,P1,web-docx/WPS,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,浏览器 Word 导出保留正文和脚注,实际打开文档，页底可见导出脚注，ZIP 有 footnotes.xml,X05/web-docx/WPS,,,
+X05,MarkNice 正常流程和查看器,P1,Safari/HTML,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,保留脚注全文，元数据不混入正文,下载 HTML 在 Safari 打开。仅剩 ^one，脚注正文缺失，页面含 title 和 author,X05/Safari/HTML,MAC-076-08,,浏览器预览及衍生输出内容缺失
+X05,MarkNice 正常流程和查看器,P1,Safari/PDF,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,FAIL,保留脚注全文，元数据不混入正文,实际打印保存两页 PDF，Preview 打开并提取文字。仅剩 ^one，脚注正文缺失，页面含 title 和 author,X05/Safari/PDF,MAC-076-08,,浏览器预览及衍生输出内容缺失
+X05,MarkNice 正常流程和查看器,P1,WeChat/receive,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,仅允许合成材料，未接入独立微信编辑器测试环境,,,,仅允许合成材料，未接入独立微信编辑器测试环境
+X05,MarkNice 正常流程和查看器,P1,Writer,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,HUMAN,BLOCKED,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,未安装 LibreOffice Writer,,,,未安装 LibreOffice Writer
+X05,MarkNice 正常流程和查看器,P1,主题全量与其他浏览器,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X05,MarkNice 正常流程和查看器,P1,微信复制内容复核,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X06,MarkNice 权限、会话与资源失败,P1,print/cancel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,取消后回到原会话,再次打开打印，Esc 后仍在 MarkNice,X06/print/cancel,,,
+X06,MarkNice 权限、会话与资源失败,P1,会话失效及权限撤销,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,错误/限制明确；不泄露工作区外路径；大图有可见回退；纯本地 runtime 不依赖 CDN；远程图片不被承诺离线；原文完整。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X06,MarkNice 权限、会话与资源失败,P1,分格式资源失败,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,错误/限制明确；不泄露工作区外路径；大图有可见回退；纯本地 runtime 不依赖 CDN；远程图片不被承诺离线；原文完整。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X07,图片资源策略、路径与取消,P0,Preview/paste-image,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,系统图片粘贴至已命名文件，恢复原文,public.png 落为相对路径 128×128 PNG，撤销恢复 31 字节,X07/Preview/paste-image,,,
+X07,图片资源策略、路径与取消,P0,文件与本地下载,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,策略只在显式插入/操作触发；开/渲染/保存不自动传输；取消不遗留资源；相对URL可移植；失效传输不写错新目标，恢复入口可找回。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X07,图片资源策略、路径与取消,P0,重复引用、取消及回退,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,策略只在显式插入/操作触发；开/渲染/保存不自动传输；取消不遗留资源；相对URL可移植；失效传输不写错新目标，恢复入口可找回。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X08,外部上传与失败恢复,P0,command/success,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,只替换选定图片，结果可撤销重做,本地脚本返回回环 URL，PNG 匹配，Markdown 55→31→55→31,X08/command/success,,,
+X08,外部上传与失败恢复,P0,command/fail,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,非零退出、多 URL 或超时不写入错误链接,显示失败，完整文件仍为 31 字节,X08/command/fail,,,
+X08,外部上传与失败恢复,P0,command/multi,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,非零退出、多 URL 或超时不写入错误链接,显示失败，完整文件仍为 31 字节,X08/command/multi,,,
+X08,外部上传与失败恢复,P0,command/slow,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,非零退出、多 URL 或超时不写入错误链接,显示失败，完整文件仍为 31 字节,X08/command/slow,,,
+X08,外部上传与失败恢复,P0,PicGo/real,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,仅接受一个合法HTTP(S) URL；失败/过期不写错源；恢复保留可恢复信息；Undo/Redo 不重复传输；Windows 无多余控制台。,无专用服务，本轮仅本地上传 stub,,,,无专用服务，本轮仅本地上传 stub
+X08,外部上传与失败恢复,P0,HTTP 及 Core 本地替身,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,仅接受一个合法HTTP(S) URL；失败/过期不写错源；恢复保留可恢复信息；Undo/Redo 不重复传输；Windows 无多余控制台。,,,,,本轮未执行此分支，需在阻断项处理后补测
+X08,外部上传与失败恢复,P0,中断和失败恢复,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,仅接受一个合法HTTP(S) URL；失败/过期不写错源；恢复保留可恢复信息；Undo/Redo 不重复传输；Windows 无多余控制台。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G01,同步配置与本地 remote,P1,existing-origin,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,仅采用独立 fixture 仓库,窗口接入 local，origin 指向本地 remote.git，初次同步完成,G01/existing-origin,,,
+G01,同步配置与本地 remote,P1,普通、空及混合目录,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,默认路线和提示符合实际目录；取消不改仓库；不把日常仓库或真实账号带入测试；已有安全 origin 可用。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G01,同步配置与本地 remote,P1,取消设置及缺 Git,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,默认路线和提示符合实际目录；取消不改仓库；不把日常仓库或真实账号带入测试；已有安全 origin 可用。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G02,双端同步与暂存区所有权,P0,sync/local,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,双端同步目标正确,本机保存 LOCAL，经同步由 peer 拉取，32 字节匹配,G02/sync/local,,,
+G02,双端同步与暂存区所有权,P0,sync/remote,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,双端同步目标正确,peer 提交 other.md 后 UI 同步，本地 34 字节匹配,G02/sync/remote,,,
+G02,双端同步与暂存区所有权,P0,双端不同文件,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,双方预期修改完整；无关已暂存内容按受支持同步路径被安全保护/拒绝，不悄悄混入提交；同步状态与实际 ahead/behind 一致。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G02,双端同步与暂存区所有权,P0,暂存区归属和自动保存并发,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,双方预期修改完整；无关已暂存内容按受支持同步路径被安全保护/拒绝，不悄悄混入提交；同步状态与实际 ahead/behind 一致。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G03,冲突、远程删除和重命名,P0,both-modify/choose-local,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,明确审阅两侧，同步所选本机内容,同一行形成 UU，界面显示双方，选择本机后本地和 peer 一致,G03/both-modify/choose-local,,,
+G03,冲突、远程删除和重命名,P0,修改删除及重命名,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,冲突明确且双方内容可恢复；合并/取消不丢工作；干净重命名可准确映射，远程删除不被自动保存复活；dirty 不静默覆盖。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G03,冲突、远程删除和重命名,P0,选择对端、其他解决与 dirty 标签,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,冲突明确且双方内容可恢复；合并/取消不丢工作；干净重命名可准确映射，远程删除不被自动保存复活；dirty 不静默覆盖。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G04,中断与陈旧 checkpoint,P0,journal/restart-continue,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,冲突中断后恢复并可继续,确认日志后中断 6134，8607 可重开审阅，确认后 peer 快进到 18cc6da，工作树干净,G04/journal/restart-continue,,,
+G04,中断与陈旧 checkpoint,P0,取消和外部变更,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,不会重复生成内容快照/提交；未解决工作保留；外部新内容不被覆盖；已完成 checkpoint 不永久锁住编辑；未知投递状态需要核对不盲重放。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G04,中断与陈旧 checkpoint,P0,操作中断与投递未知,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,不会重复生成内容快照/提交；未解决工作保留；外部新内容不被覆盖；已完成 checkpoint 不永久锁住编辑；未知投递状态需要核对不盲重放。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G05,局部版本、历史比较与恢复,P0,file/history/restore,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,比较不写盘，历史作为未保存编辑恢复,从历史查看 QA baseline，恢复后 dirty，盘上仍为 31 字节，一次撤销恢复,G05/file/history/restore,,,
+G05,局部版本、历史比较与恢复,P0,dirty 比较与重命名删除历史,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,提交只含审阅路径并保留暂存区所有权；比较不改文件；恢复为当前文档未保存编辑且可撤销，不直接改其他文件或执行 checkout。,,,,,本轮未执行此分支，需在阻断项处理后补测
+G05,局部版本、历史比较与恢复,P0,分页和切库失效,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,提交只含审阅路径并保留暂存区所有权；比较不改文件；恢复为当前文档未保存编辑且可撤销，不直接改其他文件或执行 checkout。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A01,无密钥配置与工具能力,P1,loopback/chat/tools,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,自定义空 key 服务可验证，重启不恢复授权,QA076 的 mock-agent 通过文本和工具测试，重启无旧对话,A01/loopback/chat/tools,,,
+A01,无密钥配置与工具能力,P1,服务不可用和仅文本,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,测试不附带笔记；草稿保存/启用顺序清楚，能力随配置失效/重验；持久配置保留，session-only 对话和授权不自动恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A01,无密钥配置与工具能力,P1,取消草稿及本地服务,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,测试不附带笔记；草稿保存/启用顺序清楚，能力随配置失效/重验；持久配置保留，session-only 对话和授权不自动恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A02,输入隔离、流式与停止,P0,pinyin/multiline,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,输入只到会话，提交后收到结果,拼音你好、Shift+Enter、QA076，收到本地 mock 回复,A02/pinyin/multiline,,,
+A02,输入隔离、流式与停止,P0,slow/stop,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,停止后不显示完成,流式响应停止，显示 Stopped 与 Retry,A02/slow/stop,,,
+A02,输入隔离、流式与停止,P0,长消息窄面板,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,输入/快捷键留在 composer，不改文档；组合 Enter 不误发；停止保留不完整结果且不可 Apply；关闭面板不谎报任务已停止。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A02,输入隔离、流式与停止,P0,会话草稿及重试,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,输入/快捷键留在 composer，不改文档；组合 Enter 不误发；停止保留不完整结果且不可 Apply；关闭面板不谎报任务已停止。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A03,显式上下文、预算与来源,P0,selection/remove,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,仅显示所选 Alpha，移除后不附带,附加 a.md 的 0..5，移除后附件条消失,A03/selection/remove,,,
+A03,显式上下文、预算与来源,P0,文档和文件附件,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,仅显式上下文进入请求；使用dirty缓冲区；超限阻止当前请求、不静默截断；来源只对应真实附件/读取，不能把模型编造路径当验证链接。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A03,显式上下文、预算与来源,P0,中文预算及来源变化,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,仅显式上下文进入请求；使用dirty缓冲区；超限阻止当前请求、不静默截断；来源只对应真实附件/读取，不能把模型编造路径当验证链接。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A04,写作审阅与失效目标,P0,visual/polish/replace,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,审核前不改源，仅替换捕获的 Alpha，一次撤销,12 个预设入口可见，Polish 生成后审核，应用 143 字节，撤销恢复 38 字节,A04/visual/polish/replace,,,
+A04,写作审阅与失效目标,P0,其余预设和必填项,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,审阅前无源改动；只应用捕获目标，inactive不转投当前标签；已改或关闭目标拒绝；独立一次Undo恢复；Read无法映射选区只分析。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A04,写作审阅与失效目标,P0,失效目标及只读保护,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,审阅前无源改动；只应用捕获目标，inactive不转投当前标签；已改或关闭目标拒绝；独立一次Undo恢复；Read无法映射选区只分析。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A05,授权、文件提案与恢复,P0,authorize/read,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,遵守授权与审阅边界，恢复内容无损,仅授权 ai，synthesize 来源显示 a 和 b,A05/authorize/read,,,
+A05,授权、文件提案与恢复,P0,propose,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,遵守授权与审阅边界，恢复内容无损,organize 提案审批前两文件不变,A05/propose,,,
+A05,授权、文件提案与恢复,P0,apply,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,遵守授权与审阅边界，恢复内容无损,确认后创建 organized 并移动 a，38 字节不变,A05/apply,,,
+A05,授权、文件提案与恢复,P0,restore,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,遵守授权与审阅边界，恢复内容无损,通过 Restore file actions 恢复，a、b 均匹配,A05/restore,,,
+A05,授权、文件提案与恢复,P0,撤销授权与 dirty 移动,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,未批准不写盘；依赖检查正确；Apply只改审阅范围；恢复不覆盖新内容；完成项不重放；恢复记录独立于对话、AI开关，授权不随历史恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+A05,授权、文件提案与恢复,P0,重名、部分失败与中断,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,未批准不写盘；依赖检查正确；Apply只改审阅范围；恢复不覆盖新内容；完成项不重放；恢复记录独立于对话、AI开关，授权不随历史恢复。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P01,逐包安装、启动与用户数据保留,P0,safari/download,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从指定 GitHub 运行下载 arm64 归档,Safari 允许下载，自动展开，第二次在展开前读取 ZIP。系统首启提示标明 Safari 来源,P01/safari/download,,,
+P01,逐包安装、启动与用户数据保留,P0,archive/identity,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,ZIP、DMG、更新包及可执行文件匹配指定清单,Safari ZIP 与 gh 所得逐字节相同，CRC、大小、摘要和 arm64 Mach-O 均匹配,P01/archive/identity,,,
+P01,逐包安装、启动与用户数据保留,P0,dmg/notarized,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,DMG 与 app 通过签名、装订及系统评估,hdiutil、codesign、stapler、spctl 均通过，Gatekeeper 已启用,P01/dmg/notarized,,,
+P01,逐包安装、启动与用户数据保留,P0,finder/copy,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,从只读挂载复制到独立 Applications,Finder 复制成功，quarantine 保留。未覆盖日用 v0.7.4,P01/finder/copy,,,
+P01,逐包安装、启动与用户数据保留,P0,resources,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,挂载、安装、更新包资源一致,233 个 Resources 文件完全相同，231 个 assets 文件逐个匹配检出内容,P01/resources,,,
+P01,逐包安装、启动与用户数据保留,P0,launchservices/quarantine,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,通过系统检查，确认后显示候选窗口,通过 open -n 和进程专用环境触发系统首启提示，点击打开后 PID 76961 显示编辑器,P01/launchservices/quarantine,,,
+P01,逐包安装、启动与用户数据保留,P0,executable,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,实际运行路径、版本、架构与摘要可追溯,观察的进程运行独立安装目录内 0.7.6 arm64 主程序，摘要匹配更新归档,P01/executable,,,
+P01,逐包安装、启动与用户数据保留,P0,outline/restart,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,隔离配置持久化，重开测试文档,打开大纲，退出后 PID 97049 恢复大纲和 01-editing.md,P01/outline/restart,,,
+P01,逐包安装、启动与用户数据保留,P0,system/open-with,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,指定候选应用接收系统打开 Markdown 请求,open -a 完整应用路径打开 01-editing.md，默认处理程序仍为 Xcode,P01/system/open-with,,,
+P01,逐包安装、启动与用户数据保留,P0,association/plist,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,Markdown 编辑器声明正确,md、markdown、mdown，Editor，Alternate,P01/association/plist,,,
+P01,逐包安装、启动与用户数据保留,P0,finder/double-click-first-launch,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装,,,,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装
+P01,逐包安装、启动与用户数据保留,P0,association/change-default,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装,,,,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装
+P01,逐包安装、启动与用户数据保留,P0,upgrade/overwrite-0.7.5,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装,,,,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装
+P01,逐包安装、启动与用户数据保留,P0,uninstall/retain-user-data,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装,,,,无专用登录账户或可还原 VM，Finder 直启无法注入隔离环境，未改默认关联或日用安装
+P01,逐包安装、启动与用户数据保留,P0,intel,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,本机仅为原生 arm64，Intel 需另一台机器独立记录,,,,本机仅为原生 arm64，Intel 需另一台机器独立记录
+P01,逐包安装、启动与用户数据保留,P0,多文件默认关联与首次安装路径,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P02,离线样例库与安装资源,P1,direct,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Read 点击模板目录，在应用内打开同目录 README.md，标题 Markion 样例与模板,直接打开后定位副本 README，会话路径正确,P02/direct,,,
+P02,离线样例库与安装资源,P1,tree,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Read 点击模板目录，在应用内打开同目录 README.md，标题 Markion 样例与模板,通过文件树打开后定位副本 README，会话路径正确,P02/tree,,,
+P02,离线样例库与安装资源,P1,same-name,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Read 点击模板目录，在应用内打开同目录 README.md，标题 Markion 样例与模板,不同根目录同名文件，定位中文空格路径目标，会话路径正确,P02/same-name,,,
+P02,离线样例库与安装资源,P1,edited/direct,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Read 点击模板目录，在应用内打开同目录 README.md，标题 Markion 样例与模板,改动保存后重开再点击，目标正确，会话路径正确,P02/edited/direct,,,
+P02,离线样例库与安装资源,P1,edited/tree,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Read 点击模板目录，在应用内打开同目录 README.md，标题 Markion 样例与模板,修改后在新会话通过树打开，目标正确，会话路径正确,P02/edited/tree,,,
+P02,离线样例库与安装资源,P1,builtin-to-disk,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Read 点击模板目录，在应用内打开同目录 README.md，标题 Markion 样例与模板,从内置草稿切回副本后仍定位中文索引，会话路径正确,P02/builtin-to-disk,,,
+P02,离线样例库与安装资源,P1,dirty/index,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,再次进入复用唯一 README 标签及编辑,前缀 076 保留，磁盘原文 3560 字节，保存 3563，撤销 3560,P02/dirty/index,,,
+P02,离线样例库与安装资源,P1,image/return,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,可见相对图片，返回原索引,05-images-links-export.md 显示 logo，返回原有 README,P02/image/return,,,
+P02,离线样例库与安装资源,P1,unicode-space/edit,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,中文空格路径编辑保真，保存重开,完整文件 1123→1126→1123→1126 字节，持久化前缀 076,P02/unicode-space/edit,,,
+P02,离线样例库与安装资源,P1,missing/first-click,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,独立进程首次点击可见错误，保留当前文件，不新建目标,PID 10992 第一次点击显示 Open failed: No such file or directory (os error 2)，源文件不变，无 README,P02/missing/first-click,,,
+P02,离线样例库与安装资源,P1,absent/first-click,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,独立进程首次点击可见错误，保留当前文件，不新建目标,PID 11040 第一次点击显示 Open failed: No such file or directory (os error 2)，源文件不变，无 README,P02/absent/first-click,,,
+P02,离线样例库与安装资源,P1,builtin/draft,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,内置模板链接进内置索引，保存需选址,英文 Daily note → Markion Examples and Templates，返回草稿首次保存出现系统选址，取消,P02/builtin/draft,,,
+P02,离线样例库与安装资源,P1,inventory,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,整目录副本使用安装资源，安装原件最终不变,两套完整副本各 146 文件，仅中文目录的已保存日记有预期 076 差异。两套缺失对照无根索引,P02/inventory,,,
+P02,离线样例库与安装资源,P1,offline/read-only,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,无独立断网环境和只读安装账户，未改系统网络或签名包权限,,,,无独立断网环境和只读安装账户，未改系统网络或签名包权限
+P02,离线样例库与安装资源,P1,languages/contents,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,每种语言有一份索引、五篇指南和十二个模板,8 套各 18 个非空 Markdown，安装文件与仓库哈希一致,P02/languages/contents,,,
+P02,离线样例库与安装资源,P1,全图库逐项及损坏资源回退,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P03,偏好、语言、主题与真实缩放,P1,language/hans,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/hans,,,
+P03,偏好、语言、主题与真实缩放,P1,language/hant,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/hant,,,
+P03,偏好、语言、主题与真实缩放,P1,language/de,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/de,,,
+P03,偏好、语言、主题与真实缩放,P1,language/es,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/es,,,
+P03,偏好、语言、主题与真实缩放,P1,language/fr,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/fr,,,
+P03,偏好、语言、主题与真实缩放,P1,language/ja,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/ja,,,
+P03,偏好、语言、主题与真实缩放,P1,language/ko,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/ko,,,
+P03,偏好、语言、主题与真实缩放,P1,language/en,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,语言切换立即生效,界面切换并写入配置,P03/language/en,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Paper,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Paper 已显示,P03/theme/Paper,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Ink,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Ink 已显示,P03/theme/Ink,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Solar,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Solar 已显示,P03/theme/Solar,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Forest,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Forest 已显示,P03/theme/Forest,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Rose,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Rose 已显示,P03/theme/Rose,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Graphite,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Graphite 已显示,P03/theme/Graphite,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/GitHub Light,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,GitHub Light 已显示,P03/theme/GitHub Light,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/GitHub Dark,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,GitHub Dark 已显示,P03/theme/GitHub Dark,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Solarized Light,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Solarized Light 已显示,P03/theme/Solarized Light,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Solarized Dark,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Solarized Dark 已显示,P03/theme/Solarized Dark,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/One Light,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,One Light 已显示,P03/theme/One Light,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/One Dark,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,One Dark 已显示,P03/theme/One Dark,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Tokyo Night,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Tokyo Night 已显示,P03/theme/Tokyo Night,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Tokyo Night Light,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Tokyo Night Light 已显示,P03/theme/Tokyo Night Light,,,
+P03,偏好、语言、主题与真实缩放,P1,theme/Typewriter,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,能切换并呈现相应主题,Typewriter 已显示,P03/theme/Typewriter,,,
+P03,偏好、语言、主题与真实缩放,P1,Ink/relaunch,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,退出重开保留暗色,Ink 重启保留，表格原文 613 字节不变,P03/Ink/relaunch,,,
+P03,偏好、语言、主题与真实缩放,P1,other-scales,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,设置即时并正确持久化；重置有明确范围，不删除文档/恢复记录；无截断到无法操作，快捷键反馈正确；不改变源。,当前两屏均 1920×1080 普通密度，缺少隔离的其他真实缩放档位,,,,当前两屏均 1920×1080 普通密度，缺少隔离的其他真实缩放档位
+P03,偏好、语言、主题与真实缩放,P1,长语言与主题交叉下最小窗口浮层,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,设置即时并正确持久化；重置有明确范围，不删除文档/恢复记录；无截断到无法操作，快捷键反馈正确；不改变源。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P04,窗口边角、首帧与输入可见性,P1,fullscreen,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,系统窗口操作可用且状态可恢复,点击绿钮全屏，1920×1080，顶部控件可见，退出回到 1180×760,P04/fullscreen,,,
+P04,窗口边角、首帧与输入可见性,P1,resize,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,系统窗口操作可用且状态可恢复,右下拖放至 911×619，表格仍可见,P04/resize,,,
+P04,窗口边角、首帧与输入可见性,P1,minimize,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,系统窗口操作可用且状态可恢复,最小化后 AXMinimized 为 1，系统再打开恢复同一文件,P04/minimize,,,
+P04,窗口边角、首帧与输入可见性,P1,Retina,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,无真实 Retina 显示设备,,,,无真实 Retina 显示设备
+P04,窗口边角、首帧与输入可见性,P1,打字机模式与首帧光标,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P04,窗口边角、首帧与输入可见性,P1,最大化及多屏切换,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P05,真实连续输入与内存观察,P1,mixed/100KiB,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Source 输入前缀、保存、撤销，滚动查找后核对全文,QA076 和撤销分别全量匹配，查找 hello 后内容仍匹配,P05/mixed/100KiB,,,
+P05,真实连续输入与内存观察,P1,mixed/300KiB,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Source 输入前缀、保存、撤销，滚动查找后核对全文,QA076 和撤销分别全量匹配，查找 hello 后内容仍匹配,P05/mixed/300KiB,,,
+P05,真实连续输入与内存观察,P1,mixed/600KiB,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Source 输入前缀、保存、撤销，滚动查找后核对全文,QA076 和撤销分别全量匹配，查找 hello 后内容仍匹配,P05/mixed/600KiB,,,
+P05,真实连续输入与内存观察,P1,mixed/1024KiB,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,Source 输入前缀、保存、撤销，滚动查找后核对全文,QA076 和撤销分别全量匹配，查找 hello 后内容仍匹配,P05/mixed/1024KiB,,,
+P05,真实连续输入与内存观察,P1,typing/100,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,104 字节完全匹配,P05/typing/100,,,
+P05,真实连续输入与内存观察,P1,typing/200,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,204 字节完全匹配,P05/typing/200,,,
+P05,真实连续输入与内存观察,P1,typing/300,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,304 字节完全匹配,P05/typing/300,,,
+P05,真实连续输入与内存观察,P1,typing/400,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,404 字节完全匹配,P05/typing/400,,,
+P05,真实连续输入与内存观察,P1,typing/500,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,504 字节完全匹配,P05/typing/500,,,
+P05,真实连续输入与内存观察,P1,typing/600,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,604 字节完全匹配,P05/typing/600,,,
+P05,真实连续输入与内存观察,P1,typing/700,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,704 字节完全匹配,P05/typing/700,,,
+P05,真实连续输入与内存观察,P1,typing/800,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,804 字节完全匹配,P05/typing/800,,,
+P05,真实连续输入与内存观察,P1,typing/900,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,904 字节完全匹配,P05/typing/900,,,
+P05,真实连续输入与内存观察,P1,typing/1000,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,每 100 个独立键事件后保存全文检查,1004 字节完全匹配,P05/typing/1000,,,
+P05,真实连续输入与内存观察,P1,typing/undo-redo,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,PASS,1000 键后核对历史分组,一次撤销回到 End 和换行 4 字节，重做 1004 字节,P05/typing/undo-redo,,,
+P05,真实连续输入与内存观察,P1,rss,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,CLI_CHECK,PASS,记录累计打开和关闭后的常驻内存,空闲 109456，四档后 903408，关闭后 722608 KiB。仅为采样,P05/rss,,,
+P05,真实连续输入与内存观察,P1,same-device/previous,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,OS_INPUT,BLOCKED,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,无独立可比的上一稳定版本测试安装，未启动日用安装,,,,无独立可比的上一稳定版本测试安装，未启动日用安装
+P05,真实连续输入与内存观察,P1,密集单行、全局引用和图多连续键入,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P05,真实连续输入与内存观察,P1,长时输入及泄漏跟踪,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,,本轮未执行此分支，需在阻断项处理后补测
+P06,真实上一版本升级与失败回退,P0,最终签名包从 v0.7.5 升级、失败与回退,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,等待正式标签构建，用户明确暂缓
+P07,最终标签包与公开元数据,P0,最终标签公开包、元数据和线上验收,M4-DMG,d8d88fa43bf5cfc87205d1b42440d2130ea06d26c95e27847eec361ef10d9c3e,1,,NOT_RUN,核对 10 个包、7 份更新签名及 update.json，保留候选与最终包的对应关系。必需项未通过且无授权例外时不可报告完成。,,,,,等待正式标签构建，用户明确暂缓

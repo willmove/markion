@@ -4,9 +4,19 @@
 
 **暂停发布。** 2026-12-16，030af93 的 Linux DEB 和 AppImage 打开套件原始 `04-rendering.md` 均发生主线程越界崩溃，最小复现仅 11 字节（LNX-076-01，P0）。[6ec632d 修复构建的 Linux X11 专项复验](release-v0.7.6/6ec632d/linux-uos-x11-lnx-076-01.md)已通过该项。其他平台和完整实机矩阵仍待完成。未批准任何例外。
 
-2026-12-16，Asia/Shanghai。**WIN-076-04、WIN-076-05 已在 Windows 便携版通过专项复验。正式发布仍待完成实机矩阵。** 本轮使用 [030af93](https://github.com/willmove/markion/commit/030af9347875642bb7309cebac84371dca87a8d9) 的 [签名候选构建](https://github.com/willmove/markion/actions/runs/49703764859)。[质量 CI](https://github.com/willmove/markion/actions/runs/49703753753)、四个打包作业、两种 Mac 安装启动检查及 AppImage 无 GPU 启动检查均成功。没有打标签、发布 Release、生成正式更新元数据或上传 OSS。无获批例外。
+2026-12-16，Asia/Shanghai。**WIN-076-04、WIN-076-05 已在 Windows 便携版通过专项复验。macOS arm64 本轮有四项 P0 和两项 P1，暂停发布。** 本轮使用 [030af93](https://github.com/willmove/markion/commit/030af9347875642bb7309cebac84371dca87a8d9) 的 [签名候选构建](https://github.com/willmove/markion/actions/runs/49703764859)。[质量 CI](https://github.com/willmove/markion/actions/runs/49703753753)、四个打包作业、两种 Mac 安装启动检查及 AppImage 无 GPU 启动检查均成功。没有打标签、发布 Release、生成正式更新元数据或上传 OSS。无获批例外。
 
 [Windows 实机报告](release-v0.7.6/030af93/windows.md) · [逐项复验](release-v0.7.6/030af93/results.csv) · [62 组进度](release-v0.7.6/030af93/coverage.csv) · [Windows 证据](release-v0.7.6/030af93/evidence.json) · [10 个包及验证归档的 SHA-256](release-v0.7.6/030af93/candidate-packages.json)
+
+### macOS arm64 本轮实机结论
+
+[Apple M4 实机报告](release-v0.7.6/030af93/macos-arm64.md) · [逐项结果](release-v0.7.6/030af93/macos-arm64-results.csv) · [62 组范围及缺口](release-v0.7.6/030af93/macos-arm64-coverage.csv) · [安装、进程、字节比较及崩溃证据](release-v0.7.6/030af93/macos-arm64-evidence.json)
+
+- 2026-12-16，macOS 27.2.1，运行 49703764859 的签名 arm64 DMG。Safari 下载、Finder 复制、隔离 LaunchServices 首启、Gatekeeper、签名、公证、装订及实际程序哈希通过。Finder 直接双击首启仍待独立账户复核。
+- WIN-076-04 的 18 个双击替换组合及撤销均匹配。WIN-076-05 的同目录索引、未保存编辑和两个缺失目标首次点击均符合预期。MAC-076-01 至 04 的冲突重做、阅读位置、Word 标题和脚注顺序在指定路径通过。
+- 294 条通过、18 条失败、33 条受阻、117 条未执行，含最终标签 P06/P07。62 组中 6 组有失败、54 组部分覆盖、2 组未执行。失败按复现路径计数，归为六项新缺陷。
+- **P0 阻断**涉及 Word 富文本丢粗体（MAC-076-05）、打开引用定义与未闭合围栏文档崩溃（MAC-076-06）、Word 导入面板粘贴误写后台正文并可自动保存（MAC-076-07）、行尾输入拆开 CRLF（MAC-076-09）。**P1** 涉及 MarkNice 的 HTML/PDF 脚注和元数据（MAC-076-08）、切换文档后查找状态栏仍显示旧计数（MAC-076-10）。
+- 普通发布准备已暂停。另走 OpenSpec 修复并复测，补全候选实机矩阵、真实 Intel Mac、独立安装升级、真实缩放、输入设备及互操作环境。未批准任何例外，最终标签产物相关 P06/P07 保持待执行。
 
 ### 本轮下载与打标签前的实机要求
 
@@ -15,7 +25,7 @@
 | 下载与环境 | 本轮证据 | 仍待完成 |
 | --- | --- | --- |
 | [Windows x64 ZIP 与 NSIS](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16956853288) | Windows 47 条通过、6 条受阻、0 条确认失败，其中包含两包解包比较。旧版 7 条失败均已逐条复验。NSIS 内程序和 231 个资源与 ZIP 一致 | NSIS 需独立账户或可还原 VM，完成安装、升级保留、卸载、离线样例。按进度表补 ZIP 其余适用项，包括实体鼠标和输入法 |
-| [macOS Apple Silicon](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955923572) | macOS 26.7.3 运行器从 DMG 复制应用后出现可见窗口。[M4 实机报告](release-v0.7.6/macos-arm64-retest.md)对应较早的本地修订 | 用本轮 DMG 从浏览器下载，经 Finder 首启，核对 Gatekeeper、安装和应用身份，复测编辑、链接、输入法、剪贴板及其余适用项 |
+| [macOS Apple Silicon](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955923572) | macOS 26.7.3 运行器从 DMG 复制应用后出现可见窗口。[本轮 M4 实机](release-v0.7.6/030af93/macos-arm64.md)已核包并发现阻断问题。保留[早期本地修订](release-v0.7.6/macos-arm64-retest.md) | 修复复测后按覆盖表补齐。独立环境复核 Finder 双击首启、默认关联、覆盖安装和卸载、离线样例，另补 Retina、实体输入及互操作 |
 | [macOS Intel](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955499969) | macOS 15.8.3 Intel 运行器完成同样的安装和窗口检查 | 真实 Intel Mac 独立验收，分别记录两个架构的设备、安装、交互和结果 |
 | [Linux x86_64](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959) | 四包哈希及 231 项资源已核对。UOS X11 实测独立根 DEB 与挂载 AppImage，均复现 P0。CI 的 Arch 安装和 AppImage 无 GPU 启动另计 | 修复构建复验见下文。仍需补宿主安装、其他发行版、Wayland 与交互矩阵 |
 | 跨平台与互操作 | 测试套件和历史证据可供复现。当前候选仍需各平台至少一轮完整适用 P0/P1 | 逐包完成 P01/P02。补 [MarkNice 浏览器矩阵](../marknice-workspace-release-evidence.md)、微信、Word 和 Writer、实际 PDF、[DOCX 来源](../docx-import-compatibility.md)、Git、AI、主题缩放与性能等。旧构建和 CI 不代填人工结果 |
