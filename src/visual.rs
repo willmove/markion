@@ -2485,9 +2485,8 @@ fn inline_runs(
     // Reference-style links resolve against document-scoped definitions that
     // live outside this block's slice. Appending them after a blank line lets
     // pulldown-cmark resolve the references without shifting any in-block
-    // event offset: consumed definitions emit no events, and the loop below
-    // stops at the first event past the block slice (e.g. from a malformed
-    // line the parser could not consume as a definition).
+    // event offset. The loop below excludes the synthetic suffix, including
+    // events that start in the authored block but consume part of the suffix.
     let owned_parse_input;
     let parse_input = if reference_definitions.is_empty() {
         source
@@ -2528,13 +2527,23 @@ fn inline_runs(
     let mut image_open: Option<(String, Option<String>, Range<usize>, String)> = None;
     let mut saw_closed_paragraph = false;
 
-    for (event, relative_range) in coalesced_offset_events(
+    for (mut event, mut relative_range) in coalesced_offset_events(
         parse_input,
         visual_markdown_options(),
         punctuation_adjacent_bold,
     ) {
         if relative_range.start >= source.len() {
             break;
+        }
+        // Container tags can span the separator. An unclosed fence can also
+        // coalesce its literal payload and the appended definitions into one
+        // text event. Bound both the range and the text before mapping either
+        // to the document, preserving resolved references earlier in the block.
+        if relative_range.end > source.len() {
+            relative_range.end = source.len();
+            if matches!(event, Event::Text(_)) {
+                event = Event::Text(source[relative_range.clone()].into());
+            }
         }
         let event_range =
             block_range.start + relative_range.start..block_range.start + relative_range.end;
@@ -7806,6 +7815,93 @@ mod tests {
             panic!("malformed fence payload editor");
         };
         assert_eq!(&source[payload.source_range], "code\n``` not-a-close\n");
+    }
+
+    fn assert_unclosed_payload(source: &str, expected: &str) -> Vec<crate::VisualBlock> {
+        let blocks = MarkdownDocument::from_text(source).visual_blocks();
+        let block = blocks
+            .iter()
+            .rfind(|block| matches!(block.kind, VisualBlockKind::CodeBlock { .. }))
+            .expect("final code block");
+        let Some(VisualBlockEditor::Code {
+            payload,
+            closing_fence,
+            ..
+        }) = &block.editor
+        else {
+            panic!("missing code editor");
+        };
+        assert_eq!(block.source_range.end, source.len());
+        assert_eq!(*closing_fence, source.len()..source.len());
+        assert_eq!(payload.source_range.end, source.len());
+        assert_eq!(&source[payload.source_range.clone()], expected);
+        let mut visible = String::new();
+        for run in &block.editable_runs {
+            assert!(payload.source_range.start <= run.source_range.start);
+            assert!(run.source_range.end <= payload.source_range.end);
+            assert_eq!(&source[run.source_range.clone()], run.visible_text.as_str());
+            visible.push_str(&run.visible_text);
+        }
+        assert_eq!(visible, expected);
+        blocks
+    }
+
+    #[test]
+    fn unclosed_fence_after_empty_footnote_lnx_076_01() {
+        let source = "[^a]:\n```\nx";
+        assert_eq!(source.len(), 11);
+        assert_unclosed_payload(source, "x");
+    }
+
+    #[test]
+    fn unclosed_fence_in_rendering_fixture_lnx_076_01() {
+        let source =
+            include_str!("../docs/testing/fixtures/sources/04-rendering.md").replace("\r\n", "\n");
+        let blocks = assert_unclosed_payload(&source, "unclosed fence payload 中文\n");
+        assert!(blocks.iter().flat_map(|block| &block.editable_runs).any(|run| {
+            matches!(&run.navigation, Some(VisualNavigationTarget::Footnote { label }) if label == "qa")
+        }));
+    }
+
+    #[test]
+    fn unclosed_fence_after_link_definition_keeps_prose_navigation() {
+        let source = "[go][ref]\r\n\r\n[ref]: https://example.org\r\n\r\n~~~text\r\n[go][ref]中文";
+        let blocks = assert_unclosed_payload(source, "[go][ref]中文");
+        assert!(blocks[0].editable_runs.iter().any(|run| {
+            matches!(&run.navigation, Some(VisualNavigationTarget::Url(url)) if url == "https://example.org")
+        }));
+    }
+
+    #[test]
+    fn unclosed_fence_in_math_keeps_only_authored_text() {
+        let source = "[^a]:\n```math\nx";
+        let blocks = MarkdownDocument::from_text(source).visual_blocks();
+        let math = blocks
+            .iter()
+            .find(|block| matches!(block.kind, VisualBlockKind::MathBlock { .. }))
+            .unwrap();
+        assert_eq!(math.editable_runs.len(), 1);
+        assert_eq!(math.editable_runs[0].visible_text, "x");
+        assert_eq!(
+            math.editable_runs[0].source_range,
+            source.len() - 1..source.len()
+        );
+    }
+
+    #[test]
+    fn unclosed_fence_inside_footnote_preserves_earlier_link_in_same_block() {
+        let source = "[ref]: https://example.org\n\n[^b]: [go][ref]\n\n    ```\n    x";
+        let blocks = MarkdownDocument::from_text(source).visual_blocks();
+        let note = blocks
+            .iter()
+            .find(|block| matches!(block.kind, VisualBlockKind::FootnoteDefinition { .. }))
+            .unwrap();
+        assert!(note.editable_runs.iter().any(|run| {
+            matches!(&run.navigation, Some(VisualNavigationTarget::Url(url)) if url == "https://example.org")
+        }));
+        let last = note.editable_runs.last().unwrap();
+        assert_eq!(last.visible_text, "x");
+        assert_eq!(last.source_range, source.len() - 1..source.len());
     }
 
     #[test]
