@@ -16,6 +16,10 @@ pub fn build_publishing_snapshot(
     document: &MarkdownDocument,
     language: impl Into<String>,
 ) -> PublishingSnapshot {
+    let captured_at_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64;
     let references = document.publishing_image_references();
     let mut resources = Vec::new();
     let mut unresolved_local_images = Vec::new();
@@ -47,6 +51,8 @@ pub fn build_publishing_snapshot(
     }
 
     PublishingSnapshot {
+        captured_at_ms,
+        includes_unsaved: document.path().is_none() || document.is_dirty(),
         markdown: Arc::from(document.text()),
         punctuation_adjacent_bold: document.punctuation_adjacent_bold(),
         display_name: document
@@ -143,6 +149,23 @@ mod tests {
         assert!(snapshot.resources.is_empty());
         assert_eq!(snapshot.unresolved_local_images, ["note.assets/a.png"]);
         assert_eq!(snapshot.display_name, "Untitled");
+    }
+
+    #[test]
+    fn handoff_keeps_the_snapshot_and_revision_provenance() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("source.md");
+        std::fs::write(&path, "saved").unwrap();
+        let mut doc = MarkdownDocument::open(&path).unwrap();
+        let clean = build_publishing_snapshot(&doc, "en");
+        assert!(!clean.includes_unsaved);
+        doc.insert(0, "dirty ");
+        let draft = build_publishing_snapshot(&doc, "zh-hans");
+        doc.insert(0, "later ");
+        assert_eq!(draft.markdown.as_ref(), "dirty saved");
+        assert!(draft.includes_unsaved && draft.captured_at_ms > 0);
+        assert_eq!(clean.markdown.as_ref(), "saved");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "saved");
     }
 
     #[test]

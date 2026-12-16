@@ -85,6 +85,8 @@ impl Default for SessionLimits {
 
 #[derive(Debug, Clone)]
 pub struct PublishingSnapshot {
+    pub captured_at_ms: u64,
+    pub includes_unsaved: bool,
     pub markdown: Arc<str>,
     pub punctuation_adjacent_bold: bool,
     pub display_name: String,
@@ -101,6 +103,8 @@ pub struct ResourceMetadata {
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct DocumentPayload {
+    pub captured_at_ms: u64,
+    pub includes_unsaved: bool,
     pub markdown: Arc<str>,
     pub punctuation_adjacent_bold: bool,
     pub display_name: String,
@@ -250,6 +254,8 @@ impl SessionStore {
 impl PublishingSnapshot {
     pub(crate) fn payload(&self) -> DocumentPayload {
         DocumentPayload {
+            captured_at_ms: self.captured_at_ms,
+            includes_unsaved: self.includes_unsaved,
             markdown: Arc::clone(&self.markdown),
             punctuation_adjacent_bold: self.punctuation_adjacent_bold,
             display_name: self.display_name.clone(),
@@ -302,6 +308,11 @@ mod tests {
             display_name: "note.md".into(),
             language: "en-US".into(),
             resources: Vec::new(),
+            captured_at_ms: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as u64,
+            includes_unsaved: true,
             unresolved_local_images: Vec::new(),
         }
     }
