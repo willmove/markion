@@ -2,6 +2,8 @@
 
 Updated / 更新：2026-12-02。This snapshot describes repository implementation and recorded evidence; publication is tracked separately below. 本页区分代码实现、已有证据与发布状态，不以任务勾选数代替验收结果。
 
+[轻量化与写作体验路线图](lightweight-workspace-roadmap.md) · [第一阶段验证记录](verification/lightweight-workspace-phase1.md)
+
 ## Release state / 发布状态
 
 - v0.7.0 published / 已发布：默认紧凑界面与 macOS 半透明标题栏/面板、空白草稿和活动标签优先的异步会话恢复、Mermaid 适配/放大与缓存稳定性、行内编辑偏好和公式/Unicode 修复、八语言示例及 Linux 图标/CJK 字体改进。Windows 工作区测试 **2,461 passed / 0 failed / 5 ignored**；四个原生打包、AppImage 冒烟、更新签名、两个 macOS 签名/公证流程及 Intel 安装启动通过。arm64 标签冒烟连续三次未分配到 runner，故 Release 由成功的 11 个标签产物手动发布，标签工作流不声明全绿；最终 arm64 DMG 与应用通过本地签名/公证和原生回放。GitHub 11 资产、OSS 14 对象、双清单与全部 SHA-256 已核验；未执行的人工项见 [v0.7.0 preflight](verification/release-v0.7.0-preflight.md)。
