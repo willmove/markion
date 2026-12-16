@@ -637,3 +637,11 @@ The built-in writer SHALL apply the selected Standard, Report or Compact layout 
 #### Scenario: Unusable template
 - **WHEN** a selected DOCX has no supported cover artwork
 - **THEN** export reports a cover error and preserves the existing destination
+
+### Requirement: Repeated DOCX footnote cross-references
+The built-in DOCX writer SHALL emit one native reference per referenced footnote definition. Later uses SHALL point to the first mark and supply its superscript number for readers that do not refresh fields.
+
+#### Scenario: A reader numbers the first two uses of the same note
+- **WHEN** a document cites B, B, A in that order, defines A before B and also contains ordinary superscript text
+- **THEN** with or without a cover the visible citations are 1, 1, 2 and the note bodies are B then A
+- **AND** no third native mark, empty note or conversion of ordinary superscripts to notes occurs

@@ -2,6 +2,8 @@
 
 ## 当前候选 030af93
 
+**最新 Linux 专项仍阻断发布。** [8af60ff 的 UOS X11 复验](release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04.md)已通过 LNX-076-02、03 和 04。新增 LNX-076-07（P0）涉及跨进程输入错写风险。旧包和 xterm 对照也能复现，归因待查。
+
 **暂停发布。** 2026-12-16，030af93 的 Linux DEB 和 AppImage 打开套件原始 `04-rendering.md` 均发生主线程越界崩溃，最小复现仅 11 字节（LNX-076-01，P0）。[6ec632d 修复构建的 Linux X11 专项复验](release-v0.7.6/6ec632d/linux-uos-x11-lnx-076-01.md)已通过该项。其他平台和完整实机矩阵仍待完成。未批准任何例外。
 
 2026-12-16，Asia/Shanghai。**WIN-076-04、WIN-076-05 已在 Windows 便携版通过专项复验。macOS arm64 本轮有四项 P0 和两项 P1，暂停发布。** 本轮使用 [030af93](https://github.com/willmove/markion/commit/030af9347875642bb7309cebac84371dca87a8d9) 的 [签名候选构建](https://github.com/willmove/markion/actions/runs/49703764859)。[质量 CI](https://github.com/willmove/markion/actions/runs/49703753753)、四个打包作业、两种 Mac 安装启动检查及 AppImage 无 GPU 启动检查均成功。没有打标签、发布 Release、生成正式更新元数据或上传 OSS。无获批例外。
@@ -64,7 +66,13 @@
 
 ### LNX-076-02、03 和 04 · 2026-12-16
 
-UOS 25 X11 本地构建已复现并修正三项行为。内置 DOCX 的两种版式经 Writer 渲染后均显示乙 1、乙 1、甲 2。Fcitx5 搜狗中文候选窗跟随两种编辑模式的插入点。阅读模式首次无延时单击可打开索引，目标缺失时立即提示错误。下一步核对本次 main 构建的 DEB 与 AppImage，再分别执行实机复验。保留 030af93 的历史失败记录和发布暂停状态。
+[专项报告](release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04.md) · [逐项结果](release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04-results.csv) · [证据和哈希](release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04-evidence.json) · [OpenSpec 归档](../../openspec/changes/archive/2026-12-16-fix-linux-word-ime-and-preview-links/tasks.md)
+
+已核对 [8af60ff 分支构建的 Linux 包](https://github.com/willmove/markion/actions/runs/49732187785/artifacts/16969238454)。三项指定修复的 44 条复验均通过。含额外对照共 54 条，**通过 52、失败 2、受阻 0、未执行 0**。私有根 DEB 25 通过、1 失败，FUSE AppImage 27 通过、1 失败。数字只覆盖本轮专项，保留 030af93 的原始 62 组统计。
+
+- 两包的普通及封面 DOCX 经 Writer 渲染均显示乙 1、乙 1、甲 2，脚注 XML 与可见编号一致。X11 下 Fcitx5 搜狗中文候选窗距插入点 1–2 像素。两包系统 Vulkan、AppImage 包内软件 Vulkan 均已实测。阅读模式首次无延时单击能打开索引，目标缺失时立即报错，未保存索引得到保留。
+- 两项失败均为 LNX-076-07。A 的搜狗拼音尚未提交，激活独立进程 B 并按 Enter、保存，B 写入 `niha` 而非预期换行。两包在 B 先按 Esc 的对照均通过。新发现按错误目标 P0 处理，须另行调查，未批准例外。
+- 真实 Wayland、IBus、韩文、RPM 与 pacman 的原生安装、Microsoft Word 交互刷新及其他平台缺口仍待验。此次未打标签或发布，最终产物 P06/P07 保持待执行。
 
 ### Windows 复验结论
 

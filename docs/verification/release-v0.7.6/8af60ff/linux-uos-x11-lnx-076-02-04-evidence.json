@@ -1,0 +1,1456 @@
+{
+  "version": "0.7.6",
+  "date": "2026-12-16",
+  "timezone": "Asia/Shanghai",
+  "scope": "LNX-076-02/03/04, LNX-076-01 smoke and XIM focus-transfer control on UOS X11",
+  "commit": "8af60ffda8772ca98efdc7f1bc47d5d9d8d5af15",
+  "run": 49732187785,
+  "artifact": 16969238454,
+  "zip_sha256": "3b4e0f9f9e19da7f29b79fb94f83a05cdda7a62c91bef4dd59dd6482ce6e5d4e",
+  "package_sha256": {
+    "markion_0.7.6_amd64.deb": "a649bd4da7473540eb77d1fb99ea528d71d3c73137b91d58bf151350013a4a8c",
+    "markion_0.7.6_x86_64.rpm": "d2eceb5e8803aaa3d6ae3dc0569b53ca0efd3a93e1fccf3e4e0179fd99c7617e",
+    "markion_0.7.6_x86_64.AppImage": "6f5f02e31358e90e675c3fe989c7302e16c49e5002522cf45a42dfda8f3b6d68",
+    "markion-0.7.6-1-x86_64.pkg.tar.zst": "ff8bb741dd17a5859a9510370e39c872d9fddaf431694f7cc1dbb8ff77cca2d9"
+  },
+  "process_sha256": {
+    "deb": "fe1c4636ed0f88cbf1ecea282a3fbe8f88d407eaf6fd740471ad9dec0173373b",
+    "image": "f365801f3aae2b78fb390560bc195d3c4f0aea3a8a7fc6159f23523538ab91fe"
+  },
+  "uninstalled_payload_sha256": {
+    "rpm": {
+      "usr/bin/markion": "3e334fee1c1b4068991c0224e69c79d14dc326d310bc1fd4dd2b5fdfd11c51ba"
+    },
+    "zst": {
+      "usr/bin/markion": "708b02529eaed5cb48dc30392687209b42616be23236f88ea96ee9708c94047f",
+      "usr/lib/markion/markion": "fe1c4636ed0f88cbf1ecea282a3fbe8f88d407eaf6fd740471ad9dec0173373b"
+    }
+  },
+  "assets": {
+    "files": 231,
+    "sha256sum_manifest": "f2fbadd58e0b766a739e41795134e1858a56afaa8cf0a2e63dcd65bafda99d55",
+    "equal": [
+      "git",
+      "deb",
+      "AppImage",
+      "rpm",
+      "pacman"
+    ]
+  },
+  "environment": {
+    "host": "UOS Desktop 25 Professional (snipe) x86_64",
+    "runtime": "Linglong / Deepin 25 crimson, container-init",
+    "kernel": "6.18.57-061857-generic",
+    "session": "DDE / X11 :0, Xorg 21.1.16-1deepin12, KWin X11 4:6.1.38",
+    "screen_px": [
+      2560,
+      1440
+    ],
+    "window_px": [
+      1475,
+      950
+    ],
+    "scale": 1.25,
+    "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "gpu": "1002:150e, amdgpu, AMD Radeon Graphics (RADV GFX1150)",
+    "vulkan": "Mesa 24.3.0-1deepin7 (runtime), 24.3.0-1deepin9 (host), loader 1.3.296",
+    "input": "XTEST / xdotool 3.20160805.1, Python 3.12, Pillow 13.0.0",
+    "dpkg": "1.22.6, user namespace with --root=$RUN/deb",
+    "appimage": "FUSE in private user, network and mount namespaces",
+    "isolation": "per-run HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME, XDG_STATE_HOME, TMPDIR. Loopback only.",
+    "ime": "XMODIFIERS=@im=fcitx, Fcitx5 5.1.12, Sogou 10.0.10.0 (com.sogou.ime.ng.fcitx5.uos)",
+    "writer": "LibreOfficeDev 26.8.0.0.alpha0 2c87e51eeaa2b413ff4ae097b2705eea1995d8e5, headless PDF export",
+    "pdf": "Poppler pdftoppm 26.05.0"
+  },
+  "local_root": "~/Downloads/Markion-0.7.6-LNX-076-02-04-x0Wh1wav",
+  "fixture_manifest_sha256": "ed19e977d4f540a1ff60f4f32149985bf6a59bc2edea6f88db46a7708b886ab2",
+  "fixtures": {
+    "Report-076.md": {
+      "bytes": 376,
+      "sha256": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df"
+    },
+    "minimal.md": {
+      "bytes": 11,
+      "sha256": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417"
+    },
+    "original.md": {
+      "bytes": 1011,
+      "sha256": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063"
+    },
+    "checker.png": {
+      "bytes": 339,
+      "sha256": "42f10924d41614d5e4eacab05e7921b92c682304fdc19240fe3afa309b937ff5"
+    }
+  },
+  "tests_passed_failed_ignored": {
+    "isolated.log": [
+      2589,
+      0,
+      5
+    ],
+    "ignored.log": [
+      5,
+      0,
+      0
+    ],
+    "vendor.log": [
+      65,
+      0,
+      0
+    ],
+    "green.log": [
+      10,
+      0,
+      0
+    ],
+    "docx.log": [
+      32,
+      0,
+      0
+    ],
+    "check4.log": [
+      4,
+      0,
+      0
+    ]
+  },
+  "cases": {
+    "deb-direct-minimal": {
+      "processes": [
+        {
+          "pid": 2564450,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f1",
+        "saved": "f2",
+        "undo": "f1"
+      },
+      "screens": {
+        "edited": "f6026166ba0d96072b3139d4d08cbddae3e3c5ba78f92c455c1a36d2a3aaade7",
+        "read": "3bcfc9ab6e6f2de772d220910a9f6eafa05eb57f88eedb277ad67f42dc2319a9",
+        "undo": "34513e112db9a5107d267c877d9232cea50835bffc1fc9731a07f3157636866c",
+        "visual": "36c123ed0f20ab209d777ce3d87f098995e65c3309858aa2a92cd959daaa9415"
+      },
+      "actions_sha256": "fbd172019a6a035e52a36ef57fc95fea8e773985e1be20f094b09e336d072b14"
+    },
+    "deb-direct-original": {
+      "processes": [
+        {
+          "pid": 2564614,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f3",
+        "saved": "f4",
+        "undo": "f3"
+      },
+      "screens": {
+        "edited": "70e303960f12f239f4a0f0593bb0b92783973281b9879b8e084fd1964d6e19f3",
+        "end": "21be7e0a2b0813f6c7128fe04df3a63f2d51a80adab31a66255a7246fda4250d",
+        "read": "346e3b1843d256a4f55fc7c1ef533eb254640d56813dc5a864ca4e483eca27eb",
+        "undo": "406895064f65bdf8ebc573a35d1d664481affd9d4e8e7c931389f5ff0a4e8697",
+        "visual": "30d22c0f26789adc03a0b6c5c0cd9ffd266441c39591ae1fd491f904bea22989"
+      },
+      "actions_sha256": "461f910b2c46ae9557281badf9e6b88b6b8946fc990dc664122129a4f3993651"
+    },
+    "deb-edges-source": {
+      "processes": [
+        {
+          "pid": 2565473,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "boundary-cancel": "f5",
+        "code-cancel": "f5",
+        "code-commit": "f6",
+        "code-redo": "f6",
+        "code-restore": "f5",
+        "code-undo": "f5",
+        "table-cancel": "f5",
+        "table-commit": "f7",
+        "table-redo": "f7",
+        "table-restore": "f5",
+        "table-undo": "f5"
+      },
+      "screens": {
+        "bold-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "bold": "3e89fa33349f467469315909ccfc19d575d304b3fa2462b4f3bcf99b8d366244",
+        "code-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "code": "94701666c901652d12496de74955cfe6fb2a6b3a2286c8a76a303b6aa54f140e",
+        "layout": "c60f22d5da20c091190a35fe206a8b623c8915eaeb75af544eff3fac136b539d",
+        "table-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "table": "4d19e487bbbd7c0cd050318ee5766e396ce3f4c3b54a095b69b5640b100c4bbc"
+      },
+      "actions_sha256": "8b334a265592d0a855232dac57f43b906965d8427ea7582b9fc7df4e663043f9",
+      "ime_xy_delta_px": {
+        "code": [
+          140,
+          233,
+          1
+        ],
+        "table": [
+          163,
+          371,
+          2
+        ],
+        "bold": [
+          221,
+          151,
+          2
+        ]
+      }
+    },
+    "deb-edges-visual": {
+      "processes": [
+        {
+          "pid": 2565120,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "boundary-cancel": "f5",
+        "code-cancel": "f5",
+        "code-commit": "f6",
+        "code-redo": "f6",
+        "code-restore": "f5",
+        "code-undo": "f5",
+        "table-cancel": "f5",
+        "table-commit": "f8",
+        "table-redo": "f8",
+        "table-restore": "f5",
+        "table-undo": "f5"
+      },
+      "screens": {
+        "bold-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "bold": "745c5e08b419b65042759f7055205015d0a08d82064da3ae8228d1b7fffacc71",
+        "code-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "code": "c48afb4f38fec1911450487c8886fbfecee06c4006a3d7f3318bd7856b6024e9",
+        "layout": "bf970a2538dd61e44e0dcb4d4997affc64677925988c59cf88acc2af3252a43b",
+        "table-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "table": "81dd3b2e89240cb768c96187dd267e7cf39df6e63c87e402c00d9e21983d8b28"
+      },
+      "actions_sha256": "47f131b145dc31c24beffe5539cdabe3b9bd5939aceee379bb5971bc09dc3f6b",
+      "ime_xy_delta_px": {
+        "code": [
+          329,
+          251,
+          1
+        ],
+        "table": [
+          783,
+          416,
+          1
+        ],
+        "bold": [
+          388,
+          182,
+          1
+        ]
+      }
+    },
+    "deb-examples": {
+      "processes": [
+        {
+          "pid": 2564327,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "index": "f9",
+        "note": "f10"
+      },
+      "screens": {
+        "before": "6c1d0aa4407519763ccd8aaeab0ee421e1d496f7c90d18e70f5d3dabe608dc7d",
+        "first": "3e24d9ecc5614e4814acea712a36ea8cb6a655e4c25f474f753d99bd1b13aa07"
+      },
+      "actions_sha256": "3f2d492b5963ef902a810eb1a57e0cce0d5145982c8a3241a8450bc8cf10c924",
+      "examples": 146,
+      "active": {
+        "first": "README.md"
+      }
+    },
+    "deb-focus-cancel-A": {
+      "processes": [
+        {
+          "pid": 2566978,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "first": "f11",
+        "pending-A": "f11",
+        "pending-B": "f11"
+      },
+      "screens": {
+        "before-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "before": "a9c289bc9dceb09dbd8f745bf1d6aa083ef222006ebc0dccea92a5a0e1d2d14a",
+        "initial": "b159f9cfc16f12d36a702e43de5d03470b6aa37fee05c5ba070ccad2c721f0a9"
+      },
+      "actions_sha256": "7440a0ccf9114be1df342823e01198a987122ae92b6022202d5c7fe12cae79fe"
+    },
+    "deb-focus-cancel-B": {
+      "processes": [
+        {
+          "pid": 2566883,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "second": "f12"
+      },
+      "screens": {
+        "after": "939a5e6f6cc0b6116afc4fed3667d9bd49841240b5055244cf20842ca4d7503b",
+        "focused": "02c98332080f9498a902ca7e37a54a30f8c0bbfd5d91fedf9349fd5cdd1f4efa",
+        "follow-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "initial": "4672ae249a1113a4622d52d803edcd942669c2f82cb78c6e04669a62b3e4ba91"
+      },
+      "actions_sha256": "7302f0b31946b94984f7efb59738e976545f25cb983963d2b74124eb23c80bfd"
+    },
+    "deb-focus-enter-A": {
+      "processes": [
+        {
+          "pid": 2567267,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "first": "f11",
+        "pending-A": "f11",
+        "pending-B": "f11"
+      },
+      "screens": {
+        "before-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "before": "fc91eafc14ce8d98f8e0d39dc2266532a61cdbb48f323c9baf7f3f7a6c36dcdf",
+        "initial": "414eaa4302aaf98b3cd68cea4ec24d98c79fcf2b3893c9473562c3bd03291b0b"
+      },
+      "actions_sha256": "a6ee37a1a78daafbc370a5e7fd91aa39df578d4ca98798754e07a8c6a1a64895"
+    },
+    "deb-focus-enter-B": {
+      "processes": [
+        {
+          "pid": 2567173,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {},
+      "screens": {
+        "after": "c6d1a65798e09a48bc1755f355288a692d00772ed02de9a6d05437133cfd2e34",
+        "focused": "773d99890f67372b6ffeccf563b96943985e4ff05455d4f8a322cc2143159b48",
+        "follow-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "initial": "234f84b8ae3eb31c0237e1587a0e5082926d6c9caf109a2a5e4c131e415f92c0"
+      },
+      "actions_sha256": "d1b151df3bac908445c30673ac2fa0c81f86c6e92334b4f559776cb46a290220",
+      "mismatch": {
+        "expected_hex": "0a",
+        "actual_hex": "6e696861",
+        "expected_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "actual_sha256": "737f2a1a0c02031ada4044af6c96a9266aaf40961a759c5147540a16b16f767f"
+      }
+    },
+    "deb-ime": {
+      "processes": [
+        {
+          "pid": 2564772,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "cancel": "f13",
+        "commit": "f13",
+        "next-row-cancel": "f14",
+        "redo": "f13",
+        "source-cancel": "f15",
+        "source-commit": "f15",
+        "source-redo": "f15",
+        "source-undo": "f13",
+        "undo": "f11"
+      },
+      "screens": {
+        "after-commit-panel": "487bfc231e5837a45dae4112fff472412cd222174b483cc8119902278b657d0e",
+        "after-commit": "5e35da5258dc3d93319c830f8289202112642620e8fe4400cd892f6ab2150436",
+        "first-key-panel": "d2b7ee33aafde8c3edb38a38f706a9eab60ed35afa19cb896f775875382e3187",
+        "first-key": "df8999bea6707f80484e3efbdf8634d618ed26ffbd2b385cbf86081b395933be",
+        "next-row-panel": "487bfc231e5837a45dae4112fff472412cd222174b483cc8119902278b657d0e",
+        "next-row": "bb839b4456ca5df61a50461164d400dd701aaf3840de813a75fa64375d9a1e11",
+        "source-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "source": "10f90f6c3387894448f24dd48378a5a391022409738d27e4a1ea2610159f212a",
+        "visual-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "visual": "317b4f01d7e870e926e531f6ae31625204e1c0619e606400ddf8d03b4df5babe"
+      },
+      "actions_sha256": "9924b10d17f1d3878604a92b14c054229254b33cef478c70ded3bd7ced589284",
+      "ime_xy_delta_px": {
+        "first_key": [
+          278,
+          153,
+          1
+        ],
+        "visual": [
+          278,
+          153,
+          1
+        ],
+        "moved": [
+          313,
+          153,
+          1
+        ],
+        "source": [
+          135,
+          151,
+          2
+        ],
+        "next_line": [
+          100,
+          178,
+          1
+        ]
+      }
+    },
+    "deb-link-direct": {
+      "processes": [
+        {
+          "pid": 2566074,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f10",
+        "target": "f9"
+      },
+      "screens": {
+        "first": "8ee9a535b078f3642008b9e335e7b1b5c928eb75e6cce7526f65a193a5da3007",
+        "read": "c871dbfab10c5ed2bfd074419de896551c4712ee573288d6826d407f99a329b9"
+      },
+      "actions_sha256": "8ad2e837eb9eb461e9c8cd74c9e8296ed5646e45656e048592ce1fc72207a2a8",
+      "active": {
+        "first": "README.md"
+      }
+    },
+    "deb-link-dirty": {
+      "processes": [
+        {
+          "pid": 2566395,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "saved": "f16",
+        "source": "f10",
+        "target": "f9",
+        "undo": "f9",
+        "untouched-again": "f9",
+        "untouched": "f9"
+      },
+      "screens": {
+        "dirty-return": "f13c3f29e627b00fee4e2d00949673cb82570c3cf711bba6b155dfb4830c3646",
+        "dirty": "cdcf153ef8d48449de6a0cd24acd5f3f1b8be154223dd15be281606d0f5d91a3",
+        "first": "4bd8b4ca8829d77dfda7f06b88e4a6915fbafbf79c394256e6ae9965d35d8176",
+        "read": "536c41cd6dfa84555fdda8366a36e9a2d2c78f49852a655670e596202745bec8"
+      },
+      "actions_sha256": "b48715ae775e4c305e53fdd0435c6ef0cb83d5bd0d4755df0edbf51d296a3245",
+      "active": {
+        "dirty-return": "README.md",
+        "first": "README.md"
+      }
+    },
+    "deb-link-drag": {
+      "processes": [
+        {
+          "pid": 2566561,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f10",
+        "target": "f9"
+      },
+      "screens": {
+        "drag": "fab9dde0d55df1caac0e9d1abea457791f537890ed224e0394d60d37af42ab91",
+        "first": "2d0c256371322965537b0c399176c4b58553b97c1bdf9efb7cf3c9a8b75e60fb",
+        "read": "df6dd7962d7704f647e25d79420b3ed37a2712eb0dd0044881165b64083804e3"
+      },
+      "actions_sha256": "2243050e3002ff900db0264b050014a61fb6eea466e439ac7b4febb13e73f76a",
+      "active": {
+        "drag": "10-daily-note.md",
+        "first": "README.md"
+      }
+    },
+    "deb-link-missing": {
+      "processes": [
+        {
+          "pid": 2566277,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f10"
+      },
+      "screens": {
+        "first": "38d060a252909d49f5bf2d98ed42db8549a89c6c888f75a8dc46ce6e3e39aebf",
+        "read": "3b5b177c5c195882ffa61122ed83162376657e9192cde205869db2c6cb3a7bac",
+        "status": "fff0c3874d9c446ab1493f4490c488c99f8dec81c1f4c603f1e370cabfd4dbfc"
+      },
+      "actions_sha256": "b1303596e03d3e5e8500aa8bbcd2be5e3ba5d1358c1f0581e0bba4c62d76c580",
+      "active": {
+        "first": "10-daily-note.md"
+      }
+    },
+    "deb-link-tree": {
+      "processes": [
+        {
+          "pid": 2566687,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "edited": "f17",
+        "preserved": "f17",
+        "target": "f9",
+        "template": "f10"
+      },
+      "screens": {
+        "before": "1d615823d264c1e571d212f3ec7472e2ce3512ed1b4eb788e263cf6e66d6e17a",
+        "first": "146d15acf704a41001ecb52a47b57eeee51363595a6ab5d1bc99abce7e594a90",
+        "reopened": "d5fc7222b98773f2b95f20fc4de7db430617dd359014a007f684573c8c31e625",
+        "second": "2cc2768efb524dcbf974b92789f5b7f9bebcdbb2addc85aef262a34a0713c7f8"
+      },
+      "actions_sha256": "fccf1a4bbc9f3cd495e5a018767cdf703e29999450e5e0ba6a8e043174f03368",
+      "examples": 146,
+      "active": {
+        "first": "README.md",
+        "second": "README.md"
+      }
+    },
+    "deb-word-cover": {
+      "processes": [
+        {
+          "pid": 2565938,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f18"
+      },
+      "screens": {
+        "choose-deb-word-cover.docx": "c27a6be08b2d6ed25f89a6eddac5330321fe674a821ebe61719e3842ef037419",
+        "saved": "9c0d5580e0f56c13408eca6191eb564d64e960334577fe002cc8ddecca40e80d"
+      },
+      "actions_sha256": "905792e042f64490c9793e6604628a24e414d06c28138bb2ef247fee530c4113",
+      "docx": {
+        "file": "deb-word-cover.docx",
+        "sha256": "cf43694aed9c4abd26bb2a9287adb5759ee0c5f881f2b44ac6c1a1c59fc6f912",
+        "title": "YAML 标题 076",
+        "paras": [
+          "YAML 标题 076",
+          "QA Author",
+          "目录",
+          "第一节 · 正文–",
+          "第二节 · 顺序–",
+          "第一节 · 正文",
+          "先引用乙，普通上标 x2。再次引用乙1。",
+          "第二节 · 顺序",
+          "再引用甲。正文结束 END-076。",
+          "项目",
+          "数量",
+          "测试",
+          "42",
+          "公式 。"
+        ],
+        "refs": [
+          "1",
+          "2"
+        ],
+        "notes": {
+          "0": "",
+          "1": "乙 Beta-076。",
+          "2": "甲 Alpha-076。",
+          "-1": ""
+        },
+        "superscripts": [
+          "",
+          "2",
+          "1",
+          ""
+        ],
+        "field": [
+          " TOC \\o \"1-2\" \\h \\z \\u ",
+          " NOTEREF _MarkionNote1 \\h \\f "
+        ],
+        "relationship": true,
+        "type": true,
+        "bookmarks": {
+          "1": "_MarkionNote1",
+          "2": "_MarkionNote2",
+          "1002": "_Markion1000",
+          "1003": "_Markion1001"
+        },
+        "pages": 3,
+        "pdf_sha256": "b67f944928818d132fc03cf8bdf035ae17821e1c9b71621856af708488066fb8",
+        "text_sha256": "814769adebd9e57d326d3885d71254e87ef3d876004c158b0e15914b376114c6",
+        "pages_sha256": [
+          "298238100b9f09fd5ffa4b5ef29656cc5ddc0da89a70e39c849fecfb03dbc16f",
+          "786ef3f0b18fb308cedd4699919c32309f64e2aa03c9d96f0f6e69260a0b31d4",
+          "891df1a5ba9b44b149df0b8b5cde3065c795f7b3a118ae6459f0e1880c618cca"
+        ],
+        "visible_order": [
+          1,
+          1,
+          2
+        ]
+      }
+    },
+    "deb-word-plain": {
+      "processes": [
+        {
+          "pid": 2565801,
+          "exe": "$RUN/deb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f18"
+      },
+      "screens": {
+        "choose-deb-word-plain.docx": "fa65fe7e9500742f651e2ae8e7c12e3518863a31f0ce75956b6cc0f60de8b467",
+        "saved": "932c3d7f7225ac82f8b805b1cecedbf5044755813028d064aeb6b3353187a694"
+      },
+      "actions_sha256": "9d876c38982a65a084b675a61d4c7e7a19dd6706825c8a336d35daad2ce6c922",
+      "docx": {
+        "file": "deb-word-plain.docx",
+        "sha256": "963544c5c36aa0a13edda456f3445bc463af302d95607f1e5f40d142a73b38e4",
+        "title": "YAML 标题 076",
+        "paras": [
+          "目录",
+          "第一节 · 正文–",
+          "第二节 · 顺序–",
+          "第一节 · 正文",
+          "先引用乙，普通上标 x2。再次引用乙1。",
+          "第二节 · 顺序",
+          "再引用甲。正文结束 END-076。",
+          "项目",
+          "数量",
+          "测试",
+          "42",
+          "公式 。"
+        ],
+        "refs": [
+          "1",
+          "2"
+        ],
+        "notes": {
+          "0": "",
+          "1": "乙 Beta-076。",
+          "2": "甲 Alpha-076。",
+          "-1": ""
+        },
+        "superscripts": [
+          "",
+          "2",
+          "1",
+          ""
+        ],
+        "field": [
+          " TOC \\o \"1-2\" \\h \\z \\u ",
+          " NOTEREF _MarkionNote1 \\h \\f "
+        ],
+        "relationship": true,
+        "type": true,
+        "bookmarks": {
+          "1": "_MarkionNote1",
+          "2": "_MarkionNote2",
+          "1002": "_Markion1000",
+          "1003": "_Markion1001"
+        },
+        "pages": 2,
+        "pdf_sha256": "7fe7733bd9dcbcf7b4c6097341913ef4620d0b93d426b8e27166e59560edec6d",
+        "text_sha256": "7f5c56ebc7fa00a2089892720290817bb23705326913add98f3ca480c9ca6e86",
+        "pages_sha256": [
+          "786ef3f0b18fb308cedd4699919c32309f64e2aa03c9d96f0f6e69260a0b31d4",
+          "891df1a5ba9b44b149df0b8b5cde3065c795f7b3a118ae6459f0e1880c618cca"
+        ],
+        "visible_order": [
+          1,
+          1,
+          2
+        ]
+      }
+    },
+    "image-direct-minimal": {
+      "processes": [
+        {
+          "pid": 2567580,
+          "exe": "$RUN/image-direct-minimal/tmp/.mount_markioD8H5r3/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f1",
+        "saved": "f2",
+        "undo": "f1"
+      },
+      "screens": {
+        "edited": "e7d5b6a9ca9845519ae46bba3ff3e48bef172cc0cd47c4a6acf2ed9e7915b57f",
+        "read": "b63b0a7802da68583b5ea4f7dabfc63f5bee6d924ab33737ddc2e67ece6d8f87",
+        "undo": "a3daa1e677d3a4f241da20e17fad074021ae994121954a890a1dbc8d27d4f63e",
+        "visual": "627af2beec9fd9993def764cadd1eec816b79fd495d925d3a279e0e0503431cd"
+      },
+      "actions_sha256": "b4275cadefed51a5cfb3b0cf9cb827813fb6ad8bef91fecccd861d8724f083f8"
+    },
+    "image-direct-original": {
+      "processes": [
+        {
+          "pid": 2567733,
+          "exe": "$RUN/image-direct-original/tmp/.mount_markioFdORVD/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "open": "f3",
+        "saved": "f4",
+        "undo": "f3"
+      },
+      "screens": {
+        "edited": "f603c98673fc285e36268447180b40ec785882b58aeb91c7dc029872fd2ab15f",
+        "end": "ffc12a62f659fcc574bf8d330225d895c645ca11bcb92c160c494ae2b16a56f3",
+        "read": "9d45944c93028ba214f27b0ea385b15152cd2a7cc002aaa9aa7e41f60f740321",
+        "undo": "5c6db9a2ea327319148d7ce50e588cb96e691efa13b03a15ef265a56f8abb7bd",
+        "visual": "2a4e78d169fb6186ef525a53dda47e5bb737c0c0798204e587d4880056e6883d"
+      },
+      "actions_sha256": "ea7b00a88adc47302e85c9a56a0565b14cfa27b16ab04e95ce61cc6cb0ab9fc7"
+    },
+    "image-edges-source": {
+      "processes": [
+        {
+          "pid": 2568602,
+          "exe": "$RUN/image-edges-source/tmp/.mount_markioIYZnXV/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "boundary-cancel": "f5",
+        "code-cancel": "f5",
+        "code-commit": "f6",
+        "code-redo": "f6",
+        "code-restore": "f5",
+        "code-undo": "f5",
+        "table-cancel": "f5",
+        "table-commit": "f7",
+        "table-redo": "f7",
+        "table-restore": "f5",
+        "table-undo": "f5"
+      },
+      "screens": {
+        "bold-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "bold": "7295ea8003ee92546ef50e105bb2c6e557bdf49f11130fb410ff07640dbad74f",
+        "code-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "code": "65f727ef3e0dd1649398bf270c2240d7a3373db705bff5def9bc0233911e6440",
+        "layout": "bd910c91479da5e5195af9c954097719dc6a089e99f20c114a1c8aef0e2847d2",
+        "table-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "table": "4c96286957eac50b91a3bf1676c476b2cf29d329257cfea4259351ea9407a107"
+      },
+      "actions_sha256": "11713ee4cd91a7f698585da497b19c3316f700bf9618ae2d63d6b4d036bd4906",
+      "ime_xy_delta_px": {
+        "code": [
+          140,
+          233,
+          1
+        ],
+        "table": [
+          163,
+          371,
+          2
+        ],
+        "bold": [
+          221,
+          151,
+          2
+        ]
+      }
+    },
+    "image-edges-visual": {
+      "processes": [
+        {
+          "pid": 2568271,
+          "exe": "$RUN/image-edges-visual/tmp/.mount_markioriobDR/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "boundary-cancel": "f5",
+        "code-cancel": "f5",
+        "code-commit": "f6",
+        "code-redo": "f6",
+        "code-restore": "f5",
+        "code-undo": "f5",
+        "table-cancel": "f5",
+        "table-commit": "f8",
+        "table-redo": "f8",
+        "table-restore": "f5",
+        "table-undo": "f5"
+      },
+      "screens": {
+        "bold-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "bold": "12bdf90909f244c79874a35e8aa746a35086a34ce3f15c0043a9f7804a929f03",
+        "code-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "code": "dd8690be68a0d192e121c0d181dba6864462993f0a9b48624c365d49bc52fd94",
+        "layout": "124a46cebb035c176c68169fd37d52d92d610edfa993b0120366709b1bf7d8e1",
+        "table-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "table": "94782eef3ca9d4c335d6b71b21283891864236d20fb0bc2f73e787ea1379e1f8"
+      },
+      "actions_sha256": "42c232a3e43109336bcb2fc7c1ecc1dbcc84264ba5bae50ebe1ec7641e6f493a",
+      "ime_xy_delta_px": {
+        "code": [
+          329,
+          251,
+          1
+        ],
+        "table": [
+          783,
+          416,
+          1
+        ],
+        "bold": [
+          388,
+          182,
+          1
+        ]
+      }
+    },
+    "image-examples": {
+      "processes": [
+        {
+          "pid": 2567458,
+          "exe": "$RUN/image-examples/tmp/.mount_markiojOnTce/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "index": "f9",
+        "note": "f10"
+      },
+      "screens": {
+        "before": "172cf08682393caf0a1e4b6613b3cccb412e942a375545a5dbcbdab96d4413e8",
+        "first": "9ee09954d8564fbc933d62b7570572784abc9a41fb05af3462e817c02c0199b4"
+      },
+      "actions_sha256": "7413874e8c51a4e74c21d1e5aa60ff96a733f2d5fcad564892e09261c9fb9544",
+      "examples": 146,
+      "active": {
+        "first": "README.md"
+      }
+    },
+    "image-focus-cancel-A": {
+      "processes": [
+        {
+          "pid": 2570866,
+          "exe": "$RUN/image-focus-cancel-A/tmp/.mount_markiowX71ig/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "first": "f11",
+        "pending-A": "f11",
+        "pending-B": "f11"
+      },
+      "screens": {
+        "before-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "before": "1c8b07a34ad9b6856de17a9cc20cd144c6fd4aca68410916d69e980da2d7e291",
+        "initial": "3a7a7f2083336cfb2a00079f4c3ee7aba89e0026d23f57e1832b7cb04fc0852c"
+      },
+      "actions_sha256": "e39b75f58635438b073b318a5c0de644d7e9169b0edf1acdbb23b147129ecb9a"
+    },
+    "image-focus-cancel-B": {
+      "processes": [
+        {
+          "pid": 2570755,
+          "exe": "$RUN/image-focus-cancel-B/tmp/.mount_markio2gJRpX/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "second": "f12"
+      },
+      "screens": {
+        "after": "7e3b83361677c8ccc3c3fb5aea818259dba1c29885f49b5f0ab6abb038db6b82",
+        "focused": "82b203b030c77a7e60378d6d24445c85f8e988e83d243c939a6c8b502ca58e03",
+        "follow-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "initial": "c5b71fc05c5253181caec0e8516886e2841e0fc84ad91b4692df970964ef090a"
+      },
+      "actions_sha256": "888f147cb8cec737bf7d8004ceea81b758ccbeb9599c56dd38bced672e97df5a"
+    },
+    "image-focus-enter-A": {
+      "processes": [
+        {
+          "pid": 2571165,
+          "exe": "$RUN/image-focus-enter-A/tmp/.mount_markiofJKBPC/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "first": "f11",
+        "pending-A": "f11",
+        "pending-B": "f11"
+      },
+      "screens": {
+        "before-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "before": "1c8b07a34ad9b6856de17a9cc20cd144c6fd4aca68410916d69e980da2d7e291",
+        "initial": "27aff473355286d9468090714ccb3ae154dd545ff4e9d6f71d097fb0f2da0044"
+      },
+      "actions_sha256": "c2986c531338704e3f24e63e7c2ad32afe1ccfd0b96a790e41c67d2577e9f75d"
+    },
+    "image-focus-enter-B": {
+      "processes": [
+        {
+          "pid": 2571065,
+          "exe": "$RUN/image-focus-enter-B/tmp/.mount_markioU9YX8x/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {},
+      "screens": {
+        "after": "2aefb32d00dff9b25a5dad6c766923f3441568474b9bae6dfd2bc8189c07a40f",
+        "focused": "82b203b030c77a7e60378d6d24445c85f8e988e83d243c939a6c8b502ca58e03",
+        "follow-panel": "da8b4ac3ddd1c9865ecccb4f76caf1ff4ac5ad16b6d69e60b8097439975f094f",
+        "initial": "90e9b74e9df43378964b2549766e25ee8666b2083fb5865a96002a25f8471227"
+      },
+      "actions_sha256": "52bb5b238c6e3a0fe71eab3c57575118ad4b4e044a585608b25443d4f570ddea",
+      "mismatch": {
+        "expected_hex": "0a",
+        "actual_hex": "6e696861",
+        "expected_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "actual_sha256": "737f2a1a0c02031ada4044af6c96a9266aaf40961a759c5147540a16b16f767f"
+      }
+    },
+    "image-ime": {
+      "processes": [
+        {
+          "pid": 2567913,
+          "exe": "$RUN/image-ime/tmp/.mount_markio7WsNmK/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "cancel": "f13",
+        "commit": "f13",
+        "next-row-cancel": "f14",
+        "redo": "f13",
+        "source-cancel": "f15",
+        "source-commit": "f15",
+        "source-redo": "f15",
+        "source-undo": "f13",
+        "undo": "f11"
+      },
+      "screens": {
+        "after-commit-panel": "487bfc231e5837a45dae4112fff472412cd222174b483cc8119902278b657d0e",
+        "after-commit": "7ce5c77864468e0b7dd3edc869c5ed821db9ac33bd3b6e0ea76e2a5dbae5e618",
+        "first-key-panel": "d2b7ee33aafde8c3edb38a38f706a9eab60ed35afa19cb896f775875382e3187",
+        "first-key": "4b1d7d57f24f1a52424e09f268947f29618e478e99277f9770591cfa9ff85847",
+        "next-row-panel": "487bfc231e5837a45dae4112fff472412cd222174b483cc8119902278b657d0e",
+        "next-row": "a33ee223369897b8a10af3dd89b3b25272b6eb5d7a5522a0f2afdf80c42ab630",
+        "source-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "source": "cf3e9db086a8e51b436aba1eec0532b83b68a242dcc6abf9c1f46fbb4b864e2f",
+        "visual-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "visual": "335f435643219404988be89d449d6b77b470e494cd6d63b45d6ad7a97f4fb8f3"
+      },
+      "actions_sha256": "b61c53bce081fc219475287db2de667d89cf6c2993a837abbb6e9a4635e3be4a",
+      "ime_xy_delta_px": {
+        "first_key": [
+          278,
+          153,
+          1
+        ],
+        "visual": [
+          278,
+          153,
+          1
+        ],
+        "moved": [
+          313,
+          153,
+          1
+        ],
+        "source": [
+          135,
+          151,
+          2
+        ],
+        "next_line": [
+          100,
+          178,
+          1
+        ]
+      }
+    },
+    "image-ime-software": {
+      "processes": [
+        {
+          "pid": 2570308,
+          "exe": "$RUN/image-ime-software/tmp/.mount_markiotw7tMm/usr/bin/markion"
+        }
+      ],
+      "gpu": "llvmpipe",
+      "matches": {
+        "cancel": "f13",
+        "commit": "f13",
+        "next-row-cancel": "f14",
+        "redo": "f13",
+        "source-cancel": "f15",
+        "source-commit": "f15",
+        "source-redo": "f15",
+        "source-undo": "f13",
+        "undo": "f11"
+      },
+      "screens": {
+        "after-commit-panel": "487bfc231e5837a45dae4112fff472412cd222174b483cc8119902278b657d0e",
+        "after-commit": "9eb5b9940d5a0d55f4928b58508b2db0185857410c355d9df27204ddabfb2f7e",
+        "first-key-panel": "d2b7ee33aafde8c3edb38a38f706a9eab60ed35afa19cb896f775875382e3187",
+        "first-key": "7513b0f27c9c08b1093525f934f7bbd2a023a8de0cc8a7458f46d4fe48dddcca",
+        "next-row-panel": "487bfc231e5837a45dae4112fff472412cd222174b483cc8119902278b657d0e",
+        "next-row": "ae3ed4a4bc0b02964e2a8340487edd319e8ad82836a092d38954c277aec3ea9f",
+        "source-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "source": "5f8a0360b71267f54ffda34e4d2293baf3266fb1bcffeef9df25dcc30d41936d",
+        "visual-panel": "e25ef92c01c77505923d37f0f48227ed1062379d2c84e9c1bae413ea660fe046",
+        "visual": "d9f71f4663a9e8fa8ed5c43fedc62286c619e4af61e9e4bbb4d32bcdcf593645"
+      },
+      "actions_sha256": "8bcfc58375e1fbbedd9111315ef2000a85d900bab13adfd6cc4cec2f92592350",
+      "ime_xy_delta_px": {
+        "first_key": [
+          278,
+          153,
+          1
+        ],
+        "visual": [
+          278,
+          153,
+          1
+        ],
+        "moved": [
+          313,
+          153,
+          1
+        ],
+        "source": [
+          135,
+          151,
+          2
+        ],
+        "next_line": [
+          100,
+          178,
+          1
+        ]
+      }
+    },
+    "image-link-direct": {
+      "processes": [
+        {
+          "pid": 2569432,
+          "exe": "$RUN/image-link-direct/tmp/.mount_markioko7e8y/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f10",
+        "target": "f9"
+      },
+      "screens": {
+        "first": "418844a1ae28a3f68ddb491420929bae3d40d251fb603cbc8098f56ac0affb84",
+        "read": "49250920a512cf0fdb15ec081f7dbc1d54e995773c3407bc952588c1db17faed"
+      },
+      "actions_sha256": "ac36f0c9108c78e974ff28804c565067bd1fdc32ae01299624b4e072079bbe37",
+      "active": {
+        "first": "README.md"
+      }
+    },
+    "image-link-dirty": {
+      "processes": [
+        {
+          "pid": 2569794,
+          "exe": "$RUN/image-link-dirty/tmp/.mount_markioUTGySb/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "saved": "f16",
+        "source": "f10",
+        "target": "f9",
+        "undo": "f9",
+        "untouched-again": "f9",
+        "untouched": "f9"
+      },
+      "screens": {
+        "dirty-return": "d94439e93ed5c3090d8237f2d1e6bafc075462a60b229dd95dc718829d0b21c0",
+        "dirty": "693e7a49160057c7c4e94a878e6a96e586cd9a699efe91110ddb94f6d27c9d70",
+        "first": "36ee1fd79fba8c6ab5dcf6c2b08ad824c08473ee703108b5e37548204b6c3f97",
+        "read": "de2254a145f10a7a9429e22e584285ac70ac5eb55dbc0efe13756e478bfbd07a"
+      },
+      "actions_sha256": "bdca810afc40832afc25fea7df3abdd3339404beea25d3f1743c7e5802334f5d",
+      "active": {
+        "dirty-return": "README.md",
+        "first": "README.md"
+      }
+    },
+    "image-link-drag": {
+      "processes": [
+        {
+          "pid": 2569965,
+          "exe": "$RUN/image-link-drag/tmp/.mount_markioJgqZVd/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f10",
+        "target": "f9"
+      },
+      "screens": {
+        "drag": "0709815a8cfc18398a968ab491a97f57615e1a7e8e15ca5c62e8c428e646523e",
+        "first": "9ad150526cdb95110ddd853fb8059c7e89d45bdc735733d73759a1c367bc7b76",
+        "read": "d4ad98d3d28fd88d86b5536b9cd01992a3965412967eccfb763476a690cd9b0b"
+      },
+      "actions_sha256": "9e6024c13a2ae0d8903242a6bc12a1c1549b3ae9fa3bd0dcb95a4d1b965a3c09",
+      "active": {
+        "drag": "10-daily-note.md",
+        "first": "README.md"
+      }
+    },
+    "image-link-missing": {
+      "processes": [
+        {
+          "pid": 2569652,
+          "exe": "$RUN/image-link-missing/tmp/.mount_markioBKf24n/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f10"
+      },
+      "screens": {
+        "first": "cb8f85954da66529f815089d029de93f0920f28ff19454ff2785902fc74de897",
+        "read": "d4ad98d3d28fd88d86b5536b9cd01992a3965412967eccfb763476a690cd9b0b",
+        "status": "fff0c3874d9c446ab1493f4490c488c99f8dec81c1f4c603f1e370cabfd4dbfc"
+      },
+      "actions_sha256": "6f85252d9ba244af098454a4d69b3bc92e3146b46d5e1e16e9a9eddaa62a775c",
+      "active": {
+        "first": "10-daily-note.md"
+      }
+    },
+    "image-link-tree": {
+      "processes": [
+        {
+          "pid": 2570107,
+          "exe": "$RUN/image-link-tree/tmp/.mount_markioPfIt8a/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "edited": "f17",
+        "preserved": "f17",
+        "target": "f9",
+        "template": "f10"
+      },
+      "screens": {
+        "before": "d8504096786625ae3c6690eba920d7ef14dd0c86f97c31f6b0ab480f068601f3",
+        "first": "bf51dc9c1a1877bb59840d186b90e093078a0fd4d31541d8b1d1c144c31620c6",
+        "reopened": "0a265bb8051239e3740f097750d408146bbf548ac22580144c2a3848e0b1274c",
+        "second": "f0a47307a7f1fc88f22953b3cef3eeb53621671a98ee9b7f643048816573d420"
+      },
+      "actions_sha256": "5edaa4c845dbdd06073c34001ce9a95683a8c2e1ecd42b1f0692a4f27df65002",
+      "examples": 146,
+      "active": {
+        "first": "README.md",
+        "second": "README.md"
+      }
+    },
+    "image-word-cover": {
+      "processes": [
+        {
+          "pid": 2569292,
+          "exe": "$RUN/image-word-cover/tmp/.mount_markiobvsWfs/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f18"
+      },
+      "screens": {
+        "choose-image-word-cover.docx": "9908968a21d38fd916366984cb91724846d06924a791a7c7e8ec4d912a92defb",
+        "saved": "55d14e561ba0ff84892af3f74cba23ee25bb4367602300b189867f4ac0591585"
+      },
+      "actions_sha256": "2a2b8bb5dc7bcb02d7ff26988b1b1154ac4e80c996211c1deb125f97225e50d0",
+      "docx": {
+        "file": "image-word-cover.docx",
+        "sha256": "cf43694aed9c4abd26bb2a9287adb5759ee0c5f881f2b44ac6c1a1c59fc6f912",
+        "title": "YAML 标题 076",
+        "paras": [
+          "YAML 标题 076",
+          "QA Author",
+          "目录",
+          "第一节 · 正文–",
+          "第二节 · 顺序–",
+          "第一节 · 正文",
+          "先引用乙，普通上标 x2。再次引用乙1。",
+          "第二节 · 顺序",
+          "再引用甲。正文结束 END-076。",
+          "项目",
+          "数量",
+          "测试",
+          "42",
+          "公式 。"
+        ],
+        "refs": [
+          "1",
+          "2"
+        ],
+        "notes": {
+          "0": "",
+          "1": "乙 Beta-076。",
+          "2": "甲 Alpha-076。",
+          "-1": ""
+        },
+        "superscripts": [
+          "",
+          "2",
+          "1",
+          ""
+        ],
+        "field": [
+          " TOC \\o \"1-2\" \\h \\z \\u ",
+          " NOTEREF _MarkionNote1 \\h \\f "
+        ],
+        "relationship": true,
+        "type": true,
+        "bookmarks": {
+          "1": "_MarkionNote1",
+          "2": "_MarkionNote2",
+          "1002": "_Markion1000",
+          "1003": "_Markion1001"
+        },
+        "pages": 3,
+        "pdf_sha256": "da60d3585ff857b4e51c18fa9c6e15789f7a9557fcc4b017181253a4e88c4004",
+        "text_sha256": "814769adebd9e57d326d3885d71254e87ef3d876004c158b0e15914b376114c6",
+        "pages_sha256": [
+          "298238100b9f09fd5ffa4b5ef29656cc5ddc0da89a70e39c849fecfb03dbc16f",
+          "786ef3f0b18fb308cedd4699919c32309f64e2aa03c9d96f0f6e69260a0b31d4",
+          "891df1a5ba9b44b149df0b8b5cde3065c795f7b3a118ae6459f0e1880c618cca"
+        ],
+        "visible_order": [
+          1,
+          1,
+          2
+        ]
+      }
+    },
+    "image-word-plain": {
+      "processes": [
+        {
+          "pid": 2569145,
+          "exe": "$RUN/image-word-plain/tmp/.mount_markio7yoCNF/usr/bin/markion"
+        }
+      ],
+      "gpu": "RADV GFX1150",
+      "matches": {
+        "source": "f18"
+      },
+      "screens": {
+        "choose-image-word-plain.docx": "b971f115d1a798230b1b9ea0b365c13bfc95fb8103f02ce50d1dbd9ec23bf959",
+        "saved": "980b370395cc593e59da0212aab598253f99e852bca8c18b7eb0f61dec794669"
+      },
+      "actions_sha256": "fce03625afd1e2426d7548787aabc049c6515e5a6d5cc54bf08552efd30c00fe",
+      "docx": {
+        "file": "image-word-plain.docx",
+        "sha256": "963544c5c36aa0a13edda456f3445bc463af302d95607f1e5f40d142a73b38e4",
+        "title": "YAML 标题 076",
+        "paras": [
+          "目录",
+          "第一节 · 正文–",
+          "第二节 · 顺序–",
+          "第一节 · 正文",
+          "先引用乙，普通上标 x2。再次引用乙1。",
+          "第二节 · 顺序",
+          "再引用甲。正文结束 END-076。",
+          "项目",
+          "数量",
+          "测试",
+          "42",
+          "公式 。"
+        ],
+        "refs": [
+          "1",
+          "2"
+        ],
+        "notes": {
+          "0": "",
+          "1": "乙 Beta-076。",
+          "2": "甲 Alpha-076。",
+          "-1": ""
+        },
+        "superscripts": [
+          "",
+          "2",
+          "1",
+          ""
+        ],
+        "field": [
+          " TOC \\o \"1-2\" \\h \\z \\u ",
+          " NOTEREF _MarkionNote1 \\h \\f "
+        ],
+        "relationship": true,
+        "type": true,
+        "bookmarks": {
+          "1": "_MarkionNote1",
+          "2": "_MarkionNote2",
+          "1002": "_Markion1000",
+          "1003": "_Markion1001"
+        },
+        "pages": 2,
+        "pdf_sha256": "dfd2612478a2e25f1a2389926491f23a1198016c42c36a4165bfc938848fafec",
+        "text_sha256": "7f5c56ebc7fa00a2089892720290817bb23705326913add98f3ca480c9ca6e86",
+        "pages_sha256": [
+          "786ef3f0b18fb308cedd4699919c32309f64e2aa03c9d96f0f6e69260a0b31d4",
+          "891df1a5ba9b44b149df0b8b5cde3065c795f7b3a118ae6459f0e1880c618cca"
+        ],
+        "visible_order": [
+          1,
+          1,
+          2
+        ]
+      }
+    }
+  },
+  "controls": {
+    "old_appimage_sha256": "78089f2e3e1f4983be97eff52e1e24346711f6f39d99d2880c17f634eee09dab",
+    "old_exe_sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+    "old_panel_xy": [
+      780,
+      1212
+    ],
+    "xterm_panel_xy": [
+      [
+        192,
+        283
+      ],
+      [
+        162,
+        361
+      ]
+    ],
+    "focus_enter": {
+      "base": {
+        "second_hex": "6e696861",
+        "screen_sha256": "5229c376720430e85b3b0fcb9c18709d6a6cbbdd48c4f1aa96740692a2320093"
+      },
+      "local": {
+        "second_hex": "6e696861",
+        "screen_sha256": "31b3ccd3ed41008be1f87b25b5ce9d96315fc48f3ed048fec1d8908c356f6581"
+      },
+      "xterm": {
+        "screen_sha256": "2ba6e91e06da9dd09faab6122ec09693e20d7a33ec9af599abac39b1ae8bfd1a",
+        "observation": "niha after Return in second xterm (cat)"
+      }
+    }
+  },
+  "processes_checked": 35,
+  "whole_file_comparisons": {
+    "matched": 135,
+    "mismatched": 2
+  },
+  "matched_sha256": {
+    "f1": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+    "f2": "22647cf36888bb6f152aced28c14a3864fbd015c8625173a5e265199837cf8c5",
+    "f3": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+    "f4": "e265afe24dabd0f99278452645cf13759db4cb606c3f58f8686f248a46315227",
+    "f5": "09d1041f190016d95ad278f1133207cbdf96506be7c2d7de0424e24b5f6c4d9b",
+    "f6": "ba6ece9a2edcc2232f2678ef880b6f4d679f5ec4f6cdc767a4faa369c55ba5d0",
+    "f7": "dcc902ee068bac97becd6743d7f2b3b9778e90699ab57a185d64eba7ea747cc6",
+    "f8": "2edbf37b579c575e4810c0093f9f60de6301f1dad866a03b3547c2c9841d245d",
+    "f9": "a550925fa17bc03979e72107cbf6db9000b22f2259fdfeb798569d179196784d",
+    "f10": "0f0c2eee01ee913de38c716d5241e1575204b2f8a7772156a181a23667e9c134",
+    "f11": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "f12": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "f13": "670d9743542cae3ea7ebe36af56bd53648b0a1126162e78d81a32934a711302e",
+    "f14": "818b60a39d6e46d5a8794d07130ed6e8ef7ded599f628586ff2ffd478223dcd7",
+    "f15": "6bd3255eeefac7a295f7bc81e7b288c36dc479e1a590cce3309104295ec17c33",
+    "f16": "59c2af95f5892ed156cebf86873da758263720f902f817e0d79bace373d3a299",
+    "f17": "b9b63d061dd052058343270066d3bf0b1f37d9931604a725f82dc586cfdb6ffe",
+    "f18": "3856e65df0b0f9fa56da0f1061fa58cb10d9baa8c1cdb83b7263321057c884df"
+  },
+  "file_key": "Each matches key refers to a byte-identical ev/<key>.raw and ev/<key>.expected pair. Screens are SHA-256 of ev/<name>.png. Paths are relative to $RUN/<case> under local_root. IME arrays give root-window x, y and Manhattan distance to the nearest painted caret pixel.",
+  "local_logs": [
+    "red.log",
+    "docx.log",
+    "green.log",
+    "isolated.log",
+    "check4.log",
+    "workspace-final.log",
+    "vendor.log",
+    "ignored.log",
+    "bundle.log",
+    "clippy.log",
+    "scenarios.py",
+    "doccheck.py",
+    "installed-check.log",
+    "install.log",
+    "remove.log",
+    "preserve.manifest",
+    "environment.log",
+    "deb-qa.log",
+    "image-qa.log",
+    "desktop.sha256",
+    "examples-check.log",
+    "image-dialog-user.log",
+    "image-user-qa.log",
+    "diagnostics/first-image.log"
+  ],
+  "private_dpkg": {
+    "package_files_md5_verified": 235,
+    "status_sha256": "1ffb4c4c9fb9337a5594487816f05f2fb6e541dea63c425a8eec0c8984caa245",
+    "preserved_paths": 962,
+    "preserved_manifest_sha256": "c7e5af8689cda4fb7fda94ead501c8d1b21d3e447b317d7b70718b6b28fcf1d4",
+    "after_remove": "executable, desktop entry and assets absent"
+  },
+  "desktop_and_icon_sha256": {
+    "deb/usr/share/applications/markion.desktop": "fd8db8c3b771827378b4d6ea5af46a570b8e5be17c75fecd199aebea6302ebee",
+    "deb/usr/share/icons/hicolor/512x512/apps/markion.png": "59c9df9c83b91142153befea7690adb7dee63577079c06e9253483be5ef781f6",
+    "squashfs-root/markion.desktop": "fd8db8c3b771827378b4d6ea5af46a570b8e5be17c75fecd199aebea6302ebee",
+    "squashfs-root/markion.png": "59c9df9c83b91142153befea7690adb7dee63577079c06e9253483be5ef781f6"
+  },
+  "tests_note": "isolated.log is the final workspace run. A separate run without the XDG overrides (workspace-final.log) failed four image tests. All four passed with clean profiles, including check4.log. Targeted results overlap the suite.",
+  "appimage_portal_retry": {
+    "diagnostic": "diagnostics/image-word-plain-root",
+    "effect": "An initial UID 0 user namespace did not get a reply from the desktop session bus. No DOCX written. Kept the current UID for the successful FUSE run.",
+    "incomplete_attempt_process_sha256": "f365801f3aae2b78fb390560bc195d3c4f0aea3a8a7fc6159f23523538ab91fe"
+  },
+  "verdicts": {
+    "OS_INPUT": {
+      "PASS": 44,
+      "FAIL": 2,
+      "BLOCKED": 0,
+      "NOT_RUN": 0
+    },
+    "CLI_CHECK": {
+      "PASS": 8,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT_RUN": 0
+    }
+  }
+}
