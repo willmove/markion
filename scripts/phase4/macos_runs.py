@@ -76,11 +76,9 @@ enabled = false
     def rows(self):
         if not self.log.exists():
             return []
-        return [
-            (int(t), k, int(v))
-            for t, k, v in csv.reader(self.log.read_text().splitlines())
-            if v.isdecimal()
-        ]
+        # The native writer may be halfway through its final CSV row.
+        complete = self.log.read_text().split("\n")[:-1]
+        return [(int(t), k, int(v)) for t, k, v in csv.reader(complete) if v.isdecimal()]
 
     def event(self, kind, since):
         def read():
@@ -198,6 +196,10 @@ def idle():
             app = Window(args.binary, args.out / f"tabs-{n}-{phase}", tabs)
             processes[phase] = app
             wait_for(lambda: any(k == "render" and v == n for _, k, v in app.rows()))
+            # One tab can still be the launch placeholder. A hidden window
+            # may defer its very first document paint until shown again.
+            size = tabs[-1].stat().st_size
+            wait_for(lambda: any(k == "changed_paint" and v == size for _, k, v in app.rows()))
             app.key("front" if phase == "foreground" else "hide")
         time.sleep(12)
         previous = {key: counters(app) for key, app in processes.items()}
