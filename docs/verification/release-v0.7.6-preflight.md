@@ -2,7 +2,7 @@
 
 ## 当前候选 030af93
 
-**暂停发布。** 2026-12-16，Linux X11 的 DEB 和 AppImage 打开套件原始 `04-rendering.md` 均发生主线程越界崩溃，最小复现仅 11 字节（LNX-076-01，P0）。需修复并重新构建、复验。未批准任何例外。
+**暂停发布。** 2026-12-16，030af93 的 Linux DEB 和 AppImage 打开套件原始 `04-rendering.md` 均发生主线程越界崩溃，最小复现仅 11 字节（LNX-076-01，P0）。[6ec632d 修复构建的 Linux X11 专项复验](release-v0.7.6/6ec632d/linux-uos-x11-lnx-076-01.md)已通过该项。其他平台和完整实机矩阵仍待完成。未批准任何例外。
 
 2026-12-16，Asia/Shanghai。**WIN-076-04、WIN-076-05 已在 Windows 便携版通过专项复验。正式发布仍待完成实机矩阵。** 本轮使用 [030af93](https://github.com/willmove/markion/commit/030af9347875642bb7309cebac84371dca87a8d9) 的 [签名候选构建](https://github.com/willmove/markion/actions/runs/49703764859)。[质量 CI](https://github.com/willmove/markion/actions/runs/49703753753)、四个打包作业、两种 Mac 安装启动检查及 AppImage 无 GPU 启动检查均成功。没有打标签、发布 Release、生成正式更新元数据或上传 OSS。无获批例外。
 
@@ -17,7 +17,7 @@
 | [Windows x64 ZIP 与 NSIS](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16956853288) | Windows 47 条通过、6 条受阻、0 条确认失败，其中包含两包解包比较。旧版 7 条失败均已逐条复验。NSIS 内程序和 231 个资源与 ZIP 一致 | NSIS 需独立账户或可还原 VM，完成安装、升级保留、卸载、离线样例。按进度表补 ZIP 其余适用项，包括实体鼠标和输入法 |
 | [macOS Apple Silicon](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955923572) | macOS 26.7.3 运行器从 DMG 复制应用后出现可见窗口。[M4 实机报告](release-v0.7.6/macos-arm64-retest.md)对应较早的本地修订 | 用本轮 DMG 从浏览器下载，经 Finder 首启，核对 Gatekeeper、安装和应用身份，复测编辑、链接、输入法、剪贴板及其余适用项 |
 | [macOS Intel](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16955499969) | macOS 15.8.3 Intel 运行器完成同样的安装和窗口检查 | 真实 Intel Mac 独立验收，分别记录两个架构的设备、安装、交互和结果 |
-| [Linux x86_64](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959) | 四包哈希及 231 项资源已核对。UOS X11 实测独立根 DEB 与挂载 AppImage，均复现 P0。CI 的 Arch 安装和 AppImage 无 GPU 启动另计 | 先修复崩溃，再补下表所列宿主安装、其他发行版、Wayland 与交互矩阵 |
+| [Linux x86_64](https://github.com/willmove/markion/actions/runs/49703764859/artifacts/16957241959) | 四包哈希及 231 项资源已核对。UOS X11 实测独立根 DEB 与挂载 AppImage，均复现 P0。CI 的 Arch 安装和 AppImage 无 GPU 启动另计 | 修复构建复验见下文。仍需补宿主安装、其他发行版、Wayland 与交互矩阵 |
 | 跨平台与互操作 | 测试套件和历史证据可供复现。当前候选仍需各平台至少一轮完整适用 P0/P1 | 逐包完成 P01/P02。补 [MarkNice 浏览器矩阵](../marknice-workspace-release-evidence.md)、微信、Word 和 Writer、实际 PDF、[DOCX 来源](../docx-import-compatibility.md)、Git、AI、主题缩放与性能等。旧构建和 CI 不代填人工结果 |
 
 ### Linux 实机进展 · UOS 25 / X11
@@ -40,7 +40,9 @@
 
 [OpenSpec 变更与本机证据](../../openspec/changes/archive/2026-12-16-fix-visual-unclosed-fence-definition-overflow/tasks.md)记录了修复前后的对照。Visual Edit 现在把跨入临时定义的文本事件限制在实际源码内。UOS X11 本地构建直接打开及从文件树打开 11 字节样本和原始 `04-rendering.md` 均通过。末尾代码编辑、保存、一次撤销后全文字节比对、跨标签保留未保存编辑和中断恢复均通过。工作区 2,584 项通过，另跑 5 项默认忽略测试也全部通过。
 
-旧候选 030af93 的 P0 失败和发布暂停结论保留。新包需单独核对身份并重跑复现路径，不能据此放行 Linux。扩展检查另发现引用内列表标记与围栏同一行时触发既有调试断言，闭合围栏且无脚注也可复现，单独跟踪。
+[6ec632d 实机报告](release-v0.7.6/6ec632d/linux-uos-x11-lnx-076-01.md) · [逐项结果](release-v0.7.6/6ec632d/linux-uos-x11-lnx-076-01-results.csv) · [包与进程证据](release-v0.7.6/6ec632d/linux-uos-x11-lnx-076-01-evidence.json)
+
+已核对[分支构建的 Linux 归档](https://github.com/willmove/markion/actions/runs/49716267952/artifacts/16961872830)和各进程身份。独立根 DEB 与 FUSE AppImage 的 28 项 P0 检查通过，包括旧包崩溃后由新包恢复会话、AppImage 软件 Vulkan 回退。另有 8 项 P1 显示检查失败，涉及引用列表前缀重复（LNX-076-05）和脚注内代码正文重复（LNX-076-06）。保留 030af93 的原始结论。此次专项未替换签名候选，未执行 P06/P07。
 
 ### Windows 复验结论
 

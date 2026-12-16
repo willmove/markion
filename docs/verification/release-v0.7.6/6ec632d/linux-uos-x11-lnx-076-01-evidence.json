@@ -1,0 +1,683 @@
+{
+  "version": "0.7.6",
+  "date": "2026-12-16",
+  "timezone": "Asia/Shanghai",
+  "scope": "LNX-076-01 Linux x86_64 focused retest, main branch build",
+  "commit": "6ec632d3770d153d5555705dfc8f301d695ba022",
+  "run": 49716267952,
+  "artifact": 16961872830,
+  "zip_sha256": "19719ae89191bf16668916a1db4ec8a1c227a4039410499c239e27043af94acd",
+  "package_sha256": {
+    "markion_0.7.6_amd64.deb": "e154cad9d22ee09eede64bfdecfc4a90195db763bbe5fa1b840025348b91171a",
+    "markion_0.7.6_x86_64.rpm": "b9ca878afb148d66c901b8e62ea60b940fb4422458e3fcd137f379f5395d3b59",
+    "markion_0.7.6_x86_64.AppImage": "d44ac844c3d63327129084c0ad76bd786c1dbc5c59ac8c17dac57af57d838d09",
+    "markion-0.7.6-1-x86_64.pkg.tar.zst": "ee570b0a99359263a078b81f715cbe9ab0aa6e97890f7ce93c0379e51a1eee3c"
+  },
+  "process_sha256": {
+    "deb": "bbdd384e03bed010ffe2fac34a7df354233205e8b5778b26b4e7e35504d8ea57",
+    "image": "42cbfc49fb38dae8fae51e218fcb84e86b0d6fa9368187e8c2e3f439589f693a"
+  },
+  "uninstalled_payload_sha256": {
+    "rpm": {
+      "usr/bin/markion": "49214e231261aadfaf92a5ee6239a3be696950243936bd765e1d9d8ca92ba076"
+    },
+    "zst": {
+      "usr/bin/markion": "708b02529eaed5cb48dc30392687209b42616be23236f88ea96ee9708c94047f",
+      "usr/lib/markion/markion": "bbdd384e03bed010ffe2fac34a7df354233205e8b5778b26b4e7e35504d8ea57"
+    }
+  },
+  "assets": {
+    "files": 231,
+    "sha256sum_manifest": "f2fbadd58e0b766a739e41795134e1858a56afaa8cf0a2e63dcd65bafda99d55",
+    "equal": [
+      "git",
+      "deb",
+      "AppImage",
+      "rpm",
+      "pacman"
+    ]
+  },
+  "environment": {
+    "host": "UOS Desktop 25 Professional (snipe) x86_64",
+    "runtime": "Linglong / Deepin 25 crimson, container-init",
+    "kernel": "6.18.57-061857-generic",
+    "session": "DDE / X11 :0, Xorg 21.1.16-1deepin12, KWin X11 4:6.1.38",
+    "screen_px": [
+      2560,
+      1440
+    ],
+    "window_px": [
+      1475,
+      950
+    ],
+    "scale": 1.25,
+    "cpu": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "gpu": "1002:150e, amdgpu, AMD Radeon Graphics (RADV GFX1150)",
+    "vulkan": "Mesa 24.3.0-1deepin7 (runtime), 24.3.0-1deepin9 (host), loader 1.3.296",
+    "input": "XTEST / xdotool 3.20160805.1, Python 3.12, Pillow 13.0.0",
+    "dpkg": "1.22.6, user namespace with --root=$RUN/deb",
+    "appimage": "FUSE in private user, network and mount namespaces",
+    "isolation": "per-run HOME, XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME, XDG_STATE_HOME, TMPDIR. Loopback only."
+  },
+  "local_root": "~/Downloads/Markion-0.7.6-LNX-076-01-VFK94cFE",
+  "fixture_manifest_sha256": "ed19e977d4f540a1ff60f4f32149985bf6a59bc2edea6f88db46a7708b886ab2",
+  "fixtures": {
+    "minimal.md": {
+      "bytes": 11,
+      "sha256": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417"
+    },
+    "original.md": {
+      "bytes": 1011,
+      "sha256": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063"
+    }
+  },
+  "tests": {
+    "default_passed": 2584,
+    "default_ignored": 5,
+    "explicit_ignored_passed": 5,
+    "focused_passed": 6
+  },
+  "derivation": {
+    "debug_before": {
+      "total": 1760,
+      "passed": 40,
+      "errors": 1720,
+      "locations": {
+        "src/visual.rs:3302:31": 1560,
+        "src/visual.rs:965:9": 160
+      }
+    },
+    "debug_after": {
+      "total": 1760,
+      "passed": 1600,
+      "errors": 160,
+      "locations": {
+        "src/visual.rs:965:9": 160
+      }
+    },
+    "release_before": {
+      "total": 1760,
+      "passed": 200,
+      "errors": 1560,
+      "locations": {
+        "src/visual.rs:3302:31": 1560
+      }
+    },
+    "release_after": {
+      "total": 1760,
+      "passed": 1760,
+      "errors": 0,
+      "locations": {}
+    }
+  },
+  "verdicts": {
+    "PASS": 28,
+    "FAIL": 8
+  },
+  "issue_counts": {
+    "LNX-076-01": 28,
+    "LNX-076-06": 4,
+    "LNX-076-05": 4
+  },
+  "prior_build": {
+    "commit": "030af9347875642bb7309cebac84371dca87a8d9",
+    "appimage_sha256": "78089f2e3e1f4983be97eff52e1e24346711f6f39d99d2880c17f634eee09dab",
+    "nested_closed": {
+      "pid": 2428748,
+      "program": "$RUN/panic-image-footnote-closed/tmp/.mount_markioVMJHwa/usr/bin/markion",
+      "sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+      "sample": "footnote-closed",
+      "format": "image",
+      "bytes": 67,
+      "input": "aba21e767435e347f41c5a12cf99e478f7ba85082d5ec41aa2874cdc9607113b",
+      "unchanged": true,
+      "exit": 101,
+      "window_closed_by_qa": false,
+      "panic": "thread 'main' (2428748) panicked at src/visual.rs:3302:31:\nend byte index 101 is out of bounds for string of length 67"
+    },
+    "original_tree_panic": "thread 'main' (2415457) panicked at src/visual.rs:3302:31:\nend byte index 1019 is out of bounds for string of length 1011",
+    "original_tree_snapshot_sha256": "d13749b54ad3d069bb053560ef41bd0a863265412786ea2e180d1fe04f3f9be2"
+  },
+  "cases": {
+    "deb-closed": {
+      "pids": [
+        2425966
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f1"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-direct-minimal": {
+      "pids": [
+        2424159
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "open": "f2",
+        "saved": "f3",
+        "undo": "f2"
+      },
+      "screens": [
+        "edited",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "deb-direct-original": {
+      "pids": [
+        2424307
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "open": "f4",
+        "saved": "f5",
+        "undo": "f4"
+      },
+      "screens": [
+        "edited",
+        "end",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "deb-footnote": {
+      "pids": [
+        2426336
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f6"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-link": {
+      "pids": [
+        2426452
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f7"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-math": {
+      "pids": [
+        2426568
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f8"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-nested": {
+      "pids": [
+        2426684
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f9"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-nested-closed": {
+      "pids": [
+        2428493
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f10"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-no-definition": {
+      "pids": [
+        2426082
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f11"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-no-payload": {
+      "pids": [
+        2426200
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f12"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-quote-closed": {
+      "pids": [
+        2426929
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f13"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-quote-open": {
+      "pids": [
+        2426800
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "unchanged": "f14"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "deb-recovery": {
+      "pids": [
+        2425088,
+        2425193
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "before": "f2",
+        "before-save": "f2",
+        "restored-save": "f3"
+      },
+      "screens": [
+        "dirty",
+        "offer",
+        "restored"
+      ],
+      "snapshot_sha256": "ed97aced3e00508cd9869f5808f714127842d22b2c53b71eea14767e0774389a"
+    },
+    "deb-tree-minimal": {
+      "pids": [
+        2424799
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "opened-b": "f2",
+        "unchanged-a": "f15"
+      },
+      "screens": [
+        "before",
+        "opened"
+      ]
+    },
+    "deb-tree-original": {
+      "pids": [
+        2424917
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "opened-b": "f4",
+        "preserved-a": "f16",
+        "restored-a": "f15",
+        "unchanged-a": "f15"
+      },
+      "screens": [
+        "back",
+        "before",
+        "dirty",
+        "opened"
+      ]
+    },
+    "image-closed": {
+      "pids": [
+        2427040
+      ],
+      "executable": "$TEST/image-closed/tmp/.mount_markioSfLYLl/usr/bin/markion",
+      "matches": {
+        "unchanged": "f1"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-direct-minimal": {
+      "pids": [
+        2424464
+      ],
+      "executable": "$TEST/image-direct-minimal/tmp/.mount_markioSxKxlw/usr/bin/markion",
+      "matches": {
+        "open": "f2",
+        "saved": "f3",
+        "undo": "f2"
+      },
+      "screens": [
+        "edited",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "image-direct-original": {
+      "pids": [
+        2424615
+      ],
+      "executable": "$TEST/image-direct-original/tmp/.mount_markioC0PC5q/usr/bin/markion",
+      "matches": {
+        "open": "f4",
+        "saved": "f5",
+        "undo": "f4"
+      },
+      "screens": [
+        "edited",
+        "end",
+        "read",
+        "undo",
+        "visual"
+      ]
+    },
+    "image-footnote": {
+      "pids": [
+        2427413
+      ],
+      "executable": "$TEST/image-footnote/tmp/.mount_markio5DRtwA/usr/bin/markion",
+      "matches": {
+        "unchanged": "f6"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-link": {
+      "pids": [
+        2427546
+      ],
+      "executable": "$TEST/image-link/tmp/.mount_markioEzoUdk/usr/bin/markion",
+      "matches": {
+        "unchanged": "f7"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-math": {
+      "pids": [
+        2427665
+      ],
+      "executable": "$TEST/image-math/tmp/.mount_markiofYxFNU/usr/bin/markion",
+      "matches": {
+        "unchanged": "f8"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-nested": {
+      "pids": [
+        2427796
+      ],
+      "executable": "$TEST/image-nested/tmp/.mount_markio5jaRMf/usr/bin/markion",
+      "matches": {
+        "unchanged": "f9"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-nested-closed": {
+      "pids": [
+        2428606
+      ],
+      "executable": "$TEST/image-nested-closed/tmp/.mount_markiovmS5F0/usr/bin/markion",
+      "matches": {
+        "unchanged": "f10"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-no-definition": {
+      "pids": [
+        2427173
+      ],
+      "executable": "$TEST/image-no-definition/tmp/.mount_markio7AEPdh/usr/bin/markion",
+      "matches": {
+        "unchanged": "f11"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-no-payload": {
+      "pids": [
+        2427292
+      ],
+      "executable": "$TEST/image-no-payload/tmp/.mount_markioflrz0M/usr/bin/markion",
+      "matches": {
+        "unchanged": "f12"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-quote-closed": {
+      "pids": [
+        2428045
+      ],
+      "executable": "$TEST/image-quote-closed/tmp/.mount_markiotidy0w/usr/bin/markion",
+      "matches": {
+        "unchanged": "f13"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-quote-open": {
+      "pids": [
+        2427917
+      ],
+      "executable": "$TEST/image-quote-open/tmp/.mount_markioRJwkjT/usr/bin/markion",
+      "matches": {
+        "unchanged": "f14"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-recovery": {
+      "pids": [
+        2425578,
+        2425685
+      ],
+      "executable": "$TEST/image-recovery/tmp/.mount_markio7Vmssy/usr/bin/markion",
+      "matches": {
+        "before": "f2",
+        "before-save": "f2",
+        "restored-save": "f3"
+      },
+      "screens": [
+        "dirty",
+        "offer",
+        "restored"
+      ],
+      "snapshot_sha256": "025e5d5fb3f636044506a747430e5ec3c0741e3a48be12595532ffe245a57405"
+    },
+    "image-software-vulkan": {
+      "pids": [
+        2428164
+      ],
+      "executable": "$TEST/image-software-vulkan/tmp/.mount_markioEVxjwm/usr/bin/markion",
+      "matches": {
+        "unchanged": "f4"
+      },
+      "screens": [
+        "back",
+        "read",
+        "visual"
+      ]
+    },
+    "image-tree-minimal": {
+      "pids": [
+        2425302
+      ],
+      "executable": "$TEST/image-tree-minimal/tmp/.mount_markioEIoeCF/usr/bin/markion",
+      "matches": {
+        "opened-b": "f2",
+        "unchanged-a": "f15"
+      },
+      "screens": [
+        "before",
+        "opened"
+      ]
+    },
+    "image-tree-original": {
+      "pids": [
+        2425424
+      ],
+      "executable": "$TEST/image-tree-original/tmp/.mount_markioYEfhvW/usr/bin/markion",
+      "matches": {
+        "opened-b": "f4",
+        "preserved-a": "f16",
+        "restored-a": "f15",
+        "unchanged-a": "f15"
+      },
+      "screens": [
+        "back",
+        "before",
+        "dirty",
+        "opened"
+      ]
+    },
+    "old/old-crash": {
+      "pids": [
+        2415457,
+        2425836
+      ],
+      "executable": "$TEST/deb/usr/bin/markion",
+      "matches": {
+        "before-save": "f15",
+        "before-save-b": "f4",
+        "fixed-save": "f16",
+        "fixed-unchanged-b": "f4"
+      },
+      "screens": [
+        "dirty",
+        "fixed-offer",
+        "recovered",
+        "saved",
+        "tree"
+      ],
+      "first_executable": "$TEST/old/old-crash/tmp/.mount_markioQeYzYq/usr/bin/markion",
+      "first_sha256": "51e1ed3bcd21a6a498424ac41ad9ae1443477e07dcbf8bd9a38ec11bb22b4e44",
+      "snapshot_sha256": "d13749b54ad3d069bb053560ef41bd0a863265412786ea2e180d1fe04f3f9be2"
+    }
+  },
+  "whole_file_comparisons": 55,
+  "matched_sha256": {
+    "f1": "79b597ad90fb05495a0d9055fb34ad8b1722455361327c7cdcbf9561664210b5",
+    "f2": "2291f0faf82e35e0bf41cb85ce28fbfb8413fd1ac710110f54a0f59946a58417",
+    "f3": "22647cf36888bb6f152aced28c14a3864fbd015c8625173a5e265199837cf8c5",
+    "f4": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+    "f5": "e265afe24dabd0f99278452645cf13759db4cb606c3f58f8686f248a46315227",
+    "f6": "462649f7c687ccbd6a4d9828347771d00255e09219d88223d454844d40042103",
+    "f7": "588792c7857476a56a042b9fb535d6d373c91be46abe0339de76062725d8d861",
+    "f8": "ef1771b042cb19b12d381d59e7cc90e0a9201b1afad67c4a0b266f0f3eec69c3",
+    "f9": "6042637aa0af6087a0d3bcb301e4e41763f9285e533100538715cfc38ada3a8b",
+    "f10": "aba21e767435e347f41c5a12cf99e478f7ba85082d5ec41aa2874cdc9607113b",
+    "f11": "b32bf6e96e13c489652cbff0893f0f41b89ec616ded25ab1eb7d5d28b196aaba",
+    "f12": "45bf0d21ea83f08fff541250a8236998c4034690f1cc8f507dec5f317fc678bb",
+    "f13": "9944db49a6cbb15d0d39762b7c91b56434499a565124c4f29a6e472aabee9eaa",
+    "f14": "2563bbc830b0c112dc6a5876bb1714a32da33d6b2eb3f2cd8c9f45db0f82aef8",
+    "f15": "8bd47a5b31d2e70aa754e0de58152e9460d419208598d2baa111a4ac337f560d",
+    "f16": "91f20ec8d9606aad1b6b3c316d8eadb090428bf8e1641ed1858bb4edb9bec84b"
+  },
+  "file_key": "matches keys name ev/<key>.expected and ev/<key>.raw. Each pair was byte-identical. screens names refer to ev/<name>.png under the same case.",
+  "failed_layout_screens": {
+    "deb-nested/ev/visual.png": "25f219db655a3e901ca9fdfe26bb90f5d3e273a22389d94d7c37a29d5c7934dd",
+    "deb-nested/ev/read.png": "fe43753f40cb9189b414d9bcc1b579c39b3d55617c2b014510600a49735f772e",
+    "deb-nested-closed/ev/visual.png": "cb24110ce57942aafec3afa8495186c9137aa74a7a1d478ced7d670f3b90301d",
+    "deb-nested-closed/ev/read.png": "8c139694b8cde406a66441294972cbc394e04f4739459b49e8098a58c0f17603",
+    "deb-quote-closed/ev/visual.png": "6331c82d6e3303f60fbdca1fa0f6d1bb8cddb1ffbff27b81f02da821f6770cce",
+    "deb-quote-closed/ev/read.png": "01c785d9a7cad0222fcb7320fe19ee12d5947c584f4b39a8b6deeb519f7fa7d5",
+    "deb-quote-open/ev/visual.png": "594c6cd296dc980d5b8cb156a29b256619ff473c029bfb7edb3c075c9e69c82f",
+    "deb-quote-open/ev/read.png": "d428baabac89944aac98ae31d7493fbc72a7554c12d401d074670dac244232fc",
+    "image-nested/ev/visual.png": "ca189e1ebcc859cf0ac9e26c70b9a6dafb626f51edb0dfbd2f5b974fdb057a22",
+    "image-nested/ev/read.png": "c2bed818ffdcb290999cd2722661087eaa78cc89044923f1cb0c591226ae2f05",
+    "image-nested-closed/ev/visual.png": "e7dbc085578e9fdcdbb84dc28dcc17635e1af6160c5b9c993f4d37b2df2bc9c8",
+    "image-nested-closed/ev/read.png": "82399fa8701307df9e9d02c7b1e0185acd36e26ff95716f2f2d9fb518040f2ff",
+    "image-quote-closed/ev/visual.png": "25b377c9f7fce5c96056369db25c008e2e324ced609ea28ca1f350c00814d322",
+    "image-quote-closed/ev/read.png": "93b227de77cc96cab0b11989650ceb33a94581198a9794d07c026f192cfcd7d7",
+    "image-quote-open/ev/visual.png": "e7a20b3b279dc5330b3ecb7ec5104a8cfae3e81ac580954da03e852b36c326cb",
+    "image-quote-open/ev/read.png": "013bf4f2118f33ffaeee2751bcc6c0fdb927757fde4129ddcbdd3e1841e3082c"
+  },
+  "local_logs": [
+    "red.log",
+    "focused.log",
+    "workspace.log",
+    "workspace2.log",
+    "ignored.log",
+    "clippy.log",
+    "bundle.log",
+    "openspec-after.log",
+    "matrix-release",
+    "matrix-release-base",
+    "matrix-final",
+    "matrix-base",
+    "install.log"
+  ]
+}
