@@ -20,6 +20,6 @@
 
 ## 5. Verification
 
-- [ ] 5.1 Check formatting and OpenSpec and run the locked workspace test suite.
-- [ ] 5.2 Run the new native binary in an isolated GUI session and check typing, save, reload and file navigation.
-- [ ] 5.3 Record results, limitations and remaining platform checks.
+- [x] 5.1 Check formatting and OpenSpec and run the locked workspace test suite.
+- [x] 5.2 Run the new native binary in an isolated GUI session and check typing, save, reload and file navigation.
+- [x] 5.3 Record results, limitations and remaining platform checks.

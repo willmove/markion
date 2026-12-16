@@ -290,6 +290,12 @@ Markion SHALL periodically compare every named open tab with its last known on-d
 - **THEN** the older result SHALL leave the newer conflict and local history intact
 - **AND** cancelling and undoing back to the saved text SHALL still allow redo after later disk checks
 
+#### Scenario: Quiet background observation
+- **WHEN** disk checks find no visible change
+- **THEN** the checks SHALL NOT trigger redundant redraws or overwrite newer operation feedback
+- **AND** an inactive window uses slower periodic checks and requests a fresh check on activation
+- **AND** pre-save verification and stale-result rejection remain in force
+
 ### Requirement: Folder expansion reveals one level
 
 When a folder is expanded interactively (by clicking it while collapsed), the file tree SHALL reveal only that folder's immediate children — its direct subfolders and the supported Markdown, plain-text, and image files it directly contains. Deeper subfolders SHALL remain collapsed until individually expanded, so each click drills down exactly one further level rather than opening the whole subtree at once. Collapsing a folder SHALL hide its entire subtree. This requirement governs interactive expansion only; the initial workspace-open collapse policy and filename filtering are unaffected.
@@ -614,9 +620,10 @@ The Files sidebar list SHALL provide a visible, right-side vertical scrollbar wh
 - **AND** the scrollbar thumb, when shown, moves to reflect the new scroll offset
 
 #### Scenario: File tree bounded rendering is unchanged
-- **WHEN** a workspace scan yields more matching entries than the per-frame row cap
-- **THEN** the file tree still renders only that bounded number of rows plus the existing overflow hint
-- **AND** the scrollbar extent tracks those rendered rows rather than forcing a full uncapped tree
+- **WHEN** a folder or query yields more than 300 entries
+- **THEN** scrolling reaches every match, including the last, with bounded per-frame row construction
+- **AND** inline editing, selection, drop targets and horizontal scrolling remain available
+- **AND** unrelated document edits SHALL reuse the unchanged filter and expansion result
 
 ### Requirement: Watched file-tree refreshes SHALL ignore events that cannot change the tree
 While the workspace root is being watched, the editor SHALL refresh the file tree only for change events that can alter the visible tree: creating, deleting, or renaming an entry that the tree could show, events of unknown kind, and watcher signals that events were lost. It SHALL NOT refresh for content-only or metadata-only modifications of existing entries. It SHALL NOT refresh for events whose every affected path lies inside a directory the tree always excludes. While hidden entries are not shown, it SHALL NOT refresh for events whose every affected path is a dot-named entry or lies inside one. Manual Refresh and the periodic fallback refresh used when watching cannot start SHALL be unaffected.
