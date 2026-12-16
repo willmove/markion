@@ -621,6 +621,7 @@ impl MarkionApp {
         for tab in &mut self.tabs {
             if tab.is_document() {
                 tab.preview_is_selecting = false;
+                tab.end_text_selection();
                 tab.clear_visual_caret_affinity();
                 tab.finish_undo_capture();
                 tab.marked_range = None;
@@ -707,7 +708,7 @@ impl MarkionApp {
             head: caret,
         });
         // Preview interaction takes over; stop any in-progress editor drag.
-        tab.is_selecting = false;
+        tab.end_text_selection();
         self.preview_context_menu = None;
         cx.notify();
     }

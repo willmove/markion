@@ -2,15 +2,15 @@ case_id,title,priority,variant,environment_id,artifact_sha256,attempt,method,res
 D01,新建、保存与另存为,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,完整 UTF-8 内容符合独立预期；原文件不受副本后续编辑影响；成功保存后路径、标题和 dirty 指示正确。,,,,,已有文件／未命名；Source／Visual；LF／CRLF。
 D02,保存取消、覆盖确认与不可写错误,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,取消不改路径或旧文件；失败保留 dirty 文本和先前路径，有可理解反馈；确认覆盖只写指定目标。,,,,,保存／另存为；未命名／已命名；只读文件／不可写目录。
 D03,自动保存设置与多标签写入,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,关闭时不自动保存正文；开启时各文件内容与对应标签一致；状态反馈正确，无旧内容回写或跨标签覆盖。,,,,,两个文件；快速连续编辑／等待后编辑；正常／D04 外部冲突。
-D04,外部修改、删除与冲突选择,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,普通保存不静默覆盖 EXTERNAL；Reload 使用磁盘正文，Overwrite 仅在明确选择后写当前文本，Save a Copy 保留外部文件；纯 metadata 改动无假冲突。,,,,,修改／删除／只改时间；手动／自动保存；每个选择独立。
+D04,外部修改、删除与冲突选择,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,取消冲突或选址后仍能延时重做。保留冲突和外部原件，副本与本地内容一致。只有明确覆盖才替换原件，仅改时间不误报。,,,,,修改、删除、仅改时间，手动与自动保存，各操作独立。取消提示及取消选址后延时重做，另记旧检查晚到的 GPUI 测试。
 D05,脏文档离开保护,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,未保存内容不被静默替换；取消保持原标签／内容，放弃是显式选择；保存失败不能当作成功离开。,,,,,命名／未命名；欢迎／普通／图片标签；打开当前标签偏好开／关。
 D06,标签休眠后的历史与选区,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,内容、选区、滚动与各自历史不串标签；缓存休眠不产生编辑；A 的 Undo 不改变 B。,,,,,Visual／Source／Split；两个长文件和一个图片标签混合。
 D07,强制中断后的文档恢复,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,恢复未保存正文且标为 dirty；不覆盖 EXTERNAL-NEW；原路径上下文清楚；成功保存或显式丢弃后对应旧快照退休。,,,,,命名／未命名；磁盘未变／外部变化／路径已删除。
 D08,恢复管理器逐项处理与再次中断,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,坏格式项显示不可读且 Restore All 不删除它；未选择项保留；恢复后再次中断仍能找回；已有同路径干净 session 标签不重复。,,,,,单项／全部；可读／不可读；立即再中断；同路径 session 已恢复。
 D09,UTF-8、行尾与 EOF 保真,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,纯切换不修改源；改动局限于目标字节，LF／CRLF 和无末尾换行保持；中文、emoji、组合字符没有拆坏。,,,,,三种行尾；Source／Visual 修改；文件首／中／末。
 D10,纯文本与数据文件,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,,四种文件；重启 session；系统拖入；无效 JSON 仍可编辑。
-E01,四模式往返与只读边界,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,非编辑切换不改正文；历史和选区保留；Read 不修改源；Split 两栏及同步滚动没有错误定位。,,,,,长文档／短文档；同步滚动开／关；各模式重启恢复。
-E02,键鼠选择与导航,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,选词、段落、整篇范围准确，无隐藏语法边界误删；光标与选择可见；Undo 恢复。,,,,,Source／Visual；正向／反向选区；窄窗口折行；macOS Option 词键。
+E01,四模式往返与只读边界,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,切换不改源码，历史和选区保留。阅读模式只读，跨标签两次返回均保留位置。分栏同步滚动定位正确。,,,,,长短文档、同步滚动开关、各模式重启恢复、阅读长文连续两次切回。
+E02,键鼠选择与导航,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,双击后替换整词无残留，段落和整篇范围准确，无隐藏语法边界误删，光标与选择可见，撤销恢复原文。,,,,,Source／Visual，从其他段切入和同段双击，轻微移动与主动拖选，键盘扩选对照，正向／反向选区，窄窗口折行，macOS Option 词键。
 E03,自动配对与即时输入规则,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,列表前缀不被配对破坏；普通 URL 按当前规则转换；受限字段和组合输入不误转换；每次语义动作可撤销。,,,,,Source／Visual；配对开／关；有／无选区。
 E04,空结构与连续 Enter／Backspace,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,光标与新增空行可见；合法缩进保留完整子树；退出列表不吞后续块；引用拆分保持顺序；独立动作一次撤销。,,,,,无序／有序／任务／引用；空标题；LF／CRLF；EOF。
 E05,真实 IME 组合、停顿与撤销,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,候选窗随光标；提交为完整中文，一次 Undo 恢复组合前文本而非拼音；取消不残留；无 UTF-8 崩溃或跳屏。,,,,,Source／Visual；段落／代码／表格；Windows Pinyin；Linux IBus/Fcitx 中韩文；macOS 系统 IME。
@@ -36,7 +36,7 @@ W03,外部文件变化与旧监听,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,树�
 W04,打开入口与当前标签偏好,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,安全复用当前标签或开新标签符合偏好；脏文档保留；重复路径聚焦唯一已有标签；数据/图片类型正确，失败有反馈。,,,,,欢迎／干净／dirty／图片当前标签；单/多文件；新标签显式入口。
 W05,标签溢出与长名称,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,所有标签可达；激活项自动露出；关闭和 dirty 标记不被截掉；新建按钮固定；去掉溢出后滚动位置合法。,,,,,最小窗口／放大；dirty 长标题；鼠标／触控板（可用时）。
 W06,只读图片标签,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,图片适配显示、无编辑 dirty；不可用命令禁用或安全无效；旧菜单不渲染错误类型；其他标签内容和模式正常。,,,,,PNG／可用 JPEG/SVG 额外样本；损坏图片；长路径。
-X01,内置导出逐格式检查,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,按格式已支持语义检查；文件非空且可打开，无意外缺页/缺字；HTML 静态公式/图表可显示；取消不落半成品，原文不变。,,,,,字体/纸张/方向/页边距；图片策略；长文多页；PNG/JPEG snapshot。
+X01,内置导出逐格式检查,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,按受支持语义逐格式打开，取消不落半成品，原文不变。DOCX 标题与目录无额外 YAML，脚注引用与注释一致。,,,,,字体、纸张、方向、页边距、图片策略、长文多页、PNG/JPEG、DOCX 有无封面、完整目录刷新和脚注逆序定义。
 X02,Pandoc 与工具失败,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,实际执行工具且产物正确；错误/回退行为有反馈，不伪报成功；不损原文；内置和外部引擎结果各自标注。,,,,,工具存在／缺失；合法／缺字体；内置与 Pandoc 分开。
 X03,真实 Office 来源导入资格,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,,,,,三类 producer，Markion/MarkNice 导出再导入另列；小/图多/近限制。
 X04,导入取消、目标与资源发布,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,源 DOCX/原标签不变；不覆盖已有目标；资源完整后才出现 Markdown；取消不遗留可误认成功的半文档；无需外部 converter。,,,,,合成有效／坏 ZIP／真实有损 corpus；每个取消点；保存阶段完成边界单列。
@@ -55,9 +55,9 @@ A03,显式上下文、预算与来源,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,�
 A04,写作审阅与失效目标,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,审阅前无源改动；只应用捕获目标，inactive不转投当前标签；已改或关闭目标拒绝；独立一次Undo恢复；Read无法映射选区只分析。,,,,,全部12写作预设至少可达；翻译语言/语气必填；Source/Visual/Read。
 A05,授权、文件提案与恢复,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,未批准不写盘；依赖检查正确；Apply只改审阅范围；恢复不覆盖新内容；完成项不重放；恢复记录独立于对话、AI开关，授权不随历史恢复。,,,,,无授权/撤销；dirty move Save First；collision/部分失败/中断（无法可靠造出写BLOCKED）。
 P01,逐包安装、启动与用户数据保留,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,,README矩阵每包；Linux兼容发行版；有/无系统Vulkan；macOS arm64和真实Intel。
-P02,离线样例库与安装资源,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,,每包；只读安装目录；AppImage临时挂载；中文复制路径。
+P02,离线样例库与安装资源,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,,每包、只读安装目录、AppImage 临时挂载、内置草稿与整目录副本的相对文档链接及图片、中文复制路径、已打开及缺失的目标。
 P03,偏好、语言、主题与真实缩放,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,设置即时并正确持久化；重置有明确范围，不删除文档/恢复记录；无截断到无法操作，快捷键反馈正确；不改变源。,,,,,明/暗 × 代表长短语言 × 100/150/200%或macOS实际档位；小窗口/重启。
 P04,窗口边角、首帧与输入可见性,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,,Windows/macOS/X11/Wayland；窗口/最大化/fullscreen；typewriter开/关；HiDPI。
 P05,真实连续输入与内存观察,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,,四大小；密集单行/全局引用/图多另列；无编译并行负载；同机旧版对照。
-P06,真实上一版本升级与失败回退,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,默认可后台下载并验证；关闭自动下载时等待用户动作；安装始终需要明确确认且dirty拒绝；稍后保留本会话就绪包；未验证payload不执行；失败现安装仍可用；macOS/DEB/RPM/pacman走正确手动下载，不声称自替换。,,,,,Windows/AppImage成功；每种失败；自动下载开/关；后台到期/手动检查；Later/重开/dirty确认；macOS/DEB/RPM/pacman/不带公钥构建fallback。
-P07,最终标签包与公开元数据,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,程序/资源身份有链路；候选结果不冒充最终包；构建变化重跑相关项；required失败/未验无授权例外不能报告完成；签名及发布门禁保留。,,,,,GitHub/OSS；所有平台包；候选/最终构建映射；缺环境必须披露。
+P06,真实上一版本升级与失败回退,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,Windows NSIS、两种 macOS 架构、Linux AppImage、DEB、RPM、pacman 逐项成功与失败，自动下载开关、稍后重开、未保存保护、授权取消、无公钥回退。
+P07,最终标签包与公开元数据,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,核对 10 个包、7 份更新签名及 update.json，保留候选与最终包的对应关系。必需项未通过且无授权例外时不可报告完成。,,,,,GitHub 和 OSS、最终包安装与核心复测、两种 macOS 公开 DMG 的校验和 Gatekeeper 首启、发布说明与工作流。

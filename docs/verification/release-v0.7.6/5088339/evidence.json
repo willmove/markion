@@ -1,0 +1,168 @@
+{
+  "candidate": "5088339a9bad3ef3f5a11158874e879232351296",
+  "artifact": {
+    "id": 16863835259,
+    "name": "markion-windows-x86_64",
+    "size_in_bytes": 57018410,
+    "digest": "sha256:91a2b73b26cf516720794f2f793e9395e19589300569350ff4d6959a0183f85f"
+  },
+  "windows": {
+    "packages": {
+      "markion_0.7.6_x64-portable.zip": "03bd1a2496c5ff193ca9b5cfd51094d275e287857cbf42a340ca23c542b15713",
+      "markion_0.7.6_x64-setup.exe": "b50f8ed82bd815317a50c9eff0afc07a7e27bdbb785a6b95e67f9d918581a808"
+    },
+    "executable": "f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2",
+    "resource_count": 231,
+    "line_endings_only": 161,
+    "resource_index_sha256": "f2f070f2c17bf4e76596b38c3ea39c847852c08f0fb1f1774f288fae7fab311c"
+  },
+  "fixture_sha256": "f2ea48d67f62b383cdc92dce5772fa379cbb495f0dd93dc050ccae3b303723aa",
+  "workspace": {
+    "passed": 2569,
+    "failed": 0,
+    "ignored": 6,
+    "groups": 54
+  },
+  "log_sha256": {
+    "alpha-fallback.log": "0c2b9c83eab9cf8eeb79f0a39d521dbbcc4ada164defffde0bdde85ae7a9acb5",
+    "alpha-native.log": "fa6df84a9e3b2a5eaeb2f06cd87922311d56eb8c034dc2e2e95baefcc132a891",
+    "check.log": "c2aeadb29e99f75348893473cfdeabb69f6b81f79d90f3d668b170c8ed5029e5",
+    "concrete_http_client_fetches_external_image.log": "ca17d28f47dd671eac7948e70499913b84839371f906ad7a42a6e1844b23ae54",
+    "engine_and_fallback_both_produce_openable_packages.log": "2e05d84e5551cce4c3c9f1bad85008e87551aa5976203a509df72561c5799c73",
+    "harness-build.log": "66838975cdd4682d4fbf29f5266a583d2a167af0df52da6d03245d678677e986",
+    "live_github_latest_release_can_be_checked.log": "3483b2ad7293145b4f505bfabfc8f647f73bb3d3a52c01e507c782f0de3e07e7",
+    "quality.log": "2c030952a7534729a77434f0801707185b28253ce50af144fd2c2cc55ace34ae",
+    "test_docx_export_integration.log": "f48d3e789d5f06219509c0f72f1c6d2798106805a96fb36a5fa2007e1f263e7a"
+  },
+  "marknice_self_test": "PASS (15 themes + formatting + exports + skin + word + pdf)",
+  "runs": {
+    "win01": {
+      "pids": [
+        29868,
+        23168
+      ],
+      "checks": {
+        "copy": {
+          "equal": false,
+          "expected_bytes": 10,
+          "actual_bytes": 11,
+          "expected_sha256": "67fe1bc001c6a0162810b8743358a63f5870f4fd730d95e60cf206d5bb9ce4b3",
+          "actual_sha256": "c7873ea4449cb4bd1a5edc80b19583b6993dd1299d67f07d11e83cbb3d84acc5",
+          "first_difference": 10
+        },
+        "external": {
+          "equal": true,
+          "expected_bytes": 13,
+          "actual_bytes": 13,
+          "expected_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+          "actual_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+          "first_difference": null
+        },
+        "word-input": {
+          "equal": true,
+          "expected_bytes": 623,
+          "actual_bytes": 623,
+          "expected_sha256": "c042a94dc9934dcb3706826b4686259a9d8cc801db9b01f4ece330253bace32b",
+          "actual_sha256": "c042a94dc9934dcb3706826b4686259a9d8cc801db9b01f4ece330253bace32b",
+          "first_difference": null
+        },
+        "word": {
+          "sha256": "b8bf6d41ef445f1251c07f9143ce2337dcb09e1ed517198bb0ea55fdec7fd296",
+          "title": "Export QA 中文",
+          "body": "导出 QA正文 中文😀 é、粗体、斜体、删除线、inline 与 link。列表与结构firstsecondnested 中文[ ] 待办[x] 完成说明提示正文。TermdefinitionNameValue中文42公式 。Code: rustfn export_qa() { println!(\"中文\"); }First then 。",
+          "references": [
+            "1",
+            "2"
+          ],
+          "notes": {
+            "1": "First note.",
+            "2": "导出脚注。"
+          },
+          "formulas": 2,
+          "tables": 1,
+          "drawings": 2
+        }
+      },
+      "screenshots": {
+        "before.jpg": "4c8de40e1bea9f1e8b8fdf68277267c6be36d95c395ad6a821d7f2a69b5de981",
+        "copy-focus.jpg": "bde8aec10e2a09090685c59900ec180c117ada52c5ed762c0583f09d21ada333",
+        "copy-state.jpg": "42f609ec3e8c6e1a4a3b1be94c18f8fc934230e3cf1ab90be5eed4b632efbcd7",
+        "copydialog.jpg": "47bebf953c567fd97d2ef0db22e270dded602b4f78f4b8b5c326970e2945a255",
+        "dirty.jpg": "7b1e377ac2144c6c1e77e9d6809978975f79fa8f4b3f8fc20218083f79eda0b5",
+        "outline-off.jpg": "9720cfd83b64f058a732019d0b5783067f869fc80df6bc87c7e561261b416b83",
+        "picker-42927708.jpg": "e17a0edfef1ee8d0bb809cf7cf7fba95d8cb5de17d96958b21fcdf47e7dc8a1d",
+        "picker-659464.jpg": "7fffb2daba0d2caa5c6b60060d784ecdd11cb814143363fcff0c601deffb0ffa",
+        "redo.jpg": "9d4f2495cb6eb24b01ddb6bd21aa6d3c141bce8d47b63a9f38544c122d106838",
+        "refocus.jpg": "5ea0a4d844b0098543d42c314dc46d88505c252fcbc9f4b81ef6ce7a75ff0472",
+        "start.jpg": "cb73fdc79c9ed4676be021827012b7261dd3d0247fbe24a3ef897dc8807c0461",
+        "undo.jpg": "f3716ee6c9760910a6d54392e6efd1313bc56dd23842b3742e9b1ca7bb8bd6c7",
+        "word-footnotes.jpg": "1ff42db4acf32fe1732cef7dadf0bc307c15918acc8680afc2eb120a5572a6f5",
+        "word-view-end.jpg": "65686201833f51ebfd2939dc6d1db49828471a3a495efbb1654c8ba33ab8b1d8",
+        "word-view-middle.jpg": "cb9a18b1a35c27db98e850d559f227d514522fd354cec5f85365ca3b008799d9",
+        "word-view-start.jpg": "c6809c9a24912d38bc13cf18e51fd14b4108162ffb69b01a093aaecca19697e7"
+      }
+    },
+    "win02": {
+      "pids": [
+        21760,
+        19476
+      ],
+      "checks": {
+        "copy": {
+          "equal": true,
+          "expected_bytes": 10,
+          "actual_bytes": 10,
+          "expected_sha256": "67fe1bc001c6a0162810b8743358a63f5870f4fd730d95e60cf206d5bb9ce4b3",
+          "actual_sha256": "67fe1bc001c6a0162810b8743358a63f5870f4fd730d95e60cf206d5bb9ce4b3",
+          "first_difference": null
+        },
+        "external": {
+          "equal": true,
+          "expected_bytes": 13,
+          "actual_bytes": 13,
+          "expected_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+          "actual_sha256": "93ee2e39242174b82f9d77480842e782ebf0fd9976e06503c42a31eb7ec6551f",
+          "first_difference": null
+        },
+        "table-ime": {
+          "equal": true,
+          "expected_bytes": 39,
+          "actual_bytes": 39,
+          "expected_sha256": "476bd03939cafb9558a455df440a2df3a9e15145b105a482e12a73627631d2f2",
+          "actual_sha256": "476bd03939cafb9558a455df440a2df3a9e15145b105a482e12a73627631d2f2",
+          "first_difference": null
+        },
+        "table-undo": {
+          "equal": true,
+          "expected_bytes": 36,
+          "actual_bytes": 36,
+          "expected_sha256": "4685c45f7b43e8285f6342394ba4d74c471354de5663566f64572a6fa81c8a31",
+          "actual_sha256": "4685c45f7b43e8285f6342394ba4d74c471354de5663566f64572a6fa81c8a31",
+          "first_difference": null
+        }
+      },
+      "screenshots": {
+        "baseline.jpg": "92fa609c6fae6390c79b90fe00bec6274fdeb992813ce28c09a7377b019c660c",
+        "copy-focus.jpg": "100c96aba0b8ee18b2345b62e12c38f5f6852e021efdd162d102e93a80740b58",
+        "ni.jpg": "c2bc43553ab7c102c9bb3873b8b0e4e33e3af57a948594a92c50ef6f88448cc0",
+        "picker-266304.jpg": "d2514373481ceb59c418354856171af500dea99416565966219b2c0fe7525e61",
+        "table-focus.jpg": "739b96c48b62c20550fa55b8370a9cee0863e2fad458a7dea3c7b285d0d246ed",
+        "table.jpg": "75a6d0a16efeb64415de2eecb5e91e1c2b75bac307f7dae27d93d05dc221fc33"
+      }
+    },
+    "replay": {
+      "pid": 3920,
+      "passed": false,
+      "error": "native window did not complete a requested frame within two seconds",
+      "observations": 0,
+      "sha256": "abbc7fa2ef1bc200d3f72d047c4c3e5258cdf71f43a6d0a2f24f9d35f6cf225d"
+    },
+    "visible-replay": {
+      "pid": 14360,
+      "passed": true,
+      "error": null,
+      "observations": 9,
+      "sha256": "bfbfc02f3140be6bfd23ebc898b639efcdb769bf8775d3a222b248d31478a965"
+    }
+  }
+}

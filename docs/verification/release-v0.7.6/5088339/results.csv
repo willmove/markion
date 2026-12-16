@@ -1,0 +1,17 @@
+case_id,title,priority,variant,environment_id,artifact_sha256,attempt,method,result,expected,actual,evidence,defect,exception,reason
+P01,逐包安装、启动与用户数据保留,P0,portable-start,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,PASS,合成文档可见，设置与日志写入隔离目录,打开 Conflict076.md，切换大纲，核对配置和日志,win01/start.jpg + profile,,,
+P02,离线样例库与安装资源,P1,NSIS-vs-ZIP-resources,Windows 11 x64 NSIS + ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,CLI_CHECK,PASS,程序和资源一致,两包程序及 231 个资源逐字节相同,evidence.json/windows,,,
+D04,外部修改、删除与冲突选择,P0,cancel-undo-redo,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,PASS,冲突取消后允许撤销并在文件检查后重做,重做后显示 Baseline7，保存仍有四项选择,win01/copy-focus.jpg,,,
+D04,外部修改、删除与冲突选择,P0,save-copy-original,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,PASS,磁盘原件不改写,外部版本 13 字节相同,win01/external.json,,,
+D04,外部修改、删除与冲突选择,P0,save-copy-local,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,FAIL,本地副本应为 10 字节,11 字节，末尾多一个 LF,win01/copy.json,,,另存窗口属于 rustyfiles，额外回车发给编辑器。新目录中直接点击选择器的保存按钮后复验通过。
+D04,外部修改、删除与冲突选择,P0,cancel-undo-redo,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,2,OS_INPUT,PASS,冲突取消后允许撤销并在文件检查后重做,重做后显示 Baseline7，保存仍有四项选择,win02/copy-focus.jpg,,,
+D04,外部修改、删除与冲突选择,P0,save-copy-original,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,2,OS_INPUT,PASS,磁盘原件不改写,外部版本 13 字节相同,win02/external.json,,,
+D04,外部修改、删除与冲突选择,P0,save-copy-local,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,2,OS_INPUT,PASS,本地副本应为 10 字节,10 字节逐字节相同,win02/copy.json,,,
+E05,真实 IME 组合、停顿与撤销,P0,Visual/table/ni/delayed-commit,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,PASS,中文作为一个字上屏,按 n 和 i 后候选首项为你，停顿超过四秒后空格上屏，保存 39 字节相同,win02/ni.jpg + table-ime.json,,,
+E05,真实 IME 组合、停顿与撤销,P0,Visual/table/ni/one-undo,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,PASS,一次撤销后完整基线相同,保存 36 字节相同,win02/table-undo.json,,,
+X01,内置导出逐格式检查,P1,built-in-docx/export,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,PASS,生成文件并保留输入,导出 Word076.docx，输入 623 字节不变,win01/word-input.json,,,
+X01,内置导出逐格式检查,P1,built-in-docx/OOXML,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,CLI_CHECK,PASS,元数据不进入正文，脚注按引用顺序，保留图表与公式,两条脚注顺序正确，两个公式，两处绘图，一张表,win01/word.json,,,
+X01,内置导出逐格式检查,P1,built-in-docx/Word,Windows 11 x64 / Microsoft Word 16.0.20625.20206,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,OS_INPUT,PASS,Word 打开原生脚注示例，章节和图文正常,共 2 页。首段标题、列表、表格、图片、公式、Mermaid 及页底两条脚注均可见，脚注按首次引用排序。关闭后 DOCX 摘要不变,win01/word-view-*.jpg + word-footnotes.jpg,,,
+X05,MarkNice 正常流程和查看器,P1,packaged-self-test,Windows / ChatGPT in-app browser,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,CLI_CHECK,PASS,浏览器自测通过,内置浏览器中 15 主题、格式、导出、外观、Word、PDF 自测通过,evidence.json/marknice_self_test,,,
+P05,真实连续输入与内存观察,P1,native-replay,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,1,CALLBACK_REPLAY,FAIL,原生窗口完成绘制,隐藏窗口两秒内未完成绘制,replay/native-smoke.json,,,隐藏窗口不提供所需帧，改用可见窗口重跑
+P05,真实连续输入与内存观察,P1,native-replay,Windows 11 x64 ZIP,f0a443aa9333f53841234b6760cda80ee9d03e091855ffd21e0264c327d790e2,2,CALLBACK_REPLAY,PASS,原生窗口完成绘制,可见窗口 9 项观察通过,visible-replay/native-smoke.json,,,

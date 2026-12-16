@@ -1601,12 +1601,12 @@ impl Element for VisualEditableText {
                     app.cancel_token_editor(cx);
                 }
                 if event.modifiers.secondary(cx) && !event.modifiers.shift {
-                    app.active_tab_mut().is_selecting = false;
+                    app.active_tab_mut().end_text_selection();
                     if app.activate_visual_navigation_at(source, cx) {
                         return;
                     }
                 }
-                app.active_tab_mut().is_selecting = true;
+                app.active_tab_mut().begin_text_selection(event);
                 if event.modifiers.shift {
                     app.select_to(source, cx);
                     app.active_tab_mut().set_visual_caret_affinity(affinity);
@@ -1633,7 +1633,7 @@ impl Element for VisualEditableText {
             if phase != DispatchPhase::Bubble
                 || !event.dragging()
                 || !hitbox_for_move.is_hovered(window)
-                || !entity.read(cx).active_tab().is_selecting
+                || !entity.read(cx).active_tab().is_selecting()
             {
                 return;
             }
@@ -1662,8 +1662,10 @@ impl Element for VisualEditableText {
                 return;
             };
             entity.update(cx, |app, cx| {
-                app.select_to(source, cx);
-                app.active_tab_mut().set_visual_caret_affinity(None);
+                if app.active_tab_mut().should_extend_selection(event) {
+                    app.select_to(source, cx);
+                    app.active_tab_mut().set_visual_caret_affinity(None);
+                }
             });
         });
 
@@ -3281,7 +3283,7 @@ fn visual_math_hit_target(
                 app.search_control_focus = None;
                 app.input_marked_len = 0;
                 app.active_tab_mut().clear_preview_selection();
-                app.active_tab_mut().is_selecting = true;
+                app.active_tab_mut().begin_text_selection(event);
                 if event.click_count >= 2 && !event.modifiers.shift {
                     app.move_to_visual_editor_target(source_range.clone(), cx);
                 } else if event.modifiers.shift {
@@ -3295,7 +3297,7 @@ fn visual_math_hit_target(
             }),
         )
         .on_mouse_move(cx.listener(move |app, event: &MouseMoveEvent, _, cx| {
-            if event.dragging() && app.active_tab().is_selecting {
+            if app.active_tab_mut().should_extend_selection(event) {
                 app.select_to(boundary, cx);
             }
         }))
@@ -3338,7 +3340,7 @@ fn visual_table_math_hit_target(
                 app.search_control_focus = None;
                 app.input_marked_len = 0;
                 app.active_tab_mut().clear_preview_selection();
-                app.active_tab_mut().is_selecting = true;
+                app.active_tab_mut().begin_text_selection(event);
                 if app.token_editor.is_some() {
                     app.cancel_token_editor(cx);
                 }
@@ -3350,7 +3352,7 @@ fn visual_table_math_hit_target(
             }),
         )
         .on_mouse_move(cx.listener(move |app, event: &MouseMoveEvent, _, cx| {
-            if event.dragging() && app.active_tab().is_selecting {
+            if app.active_tab_mut().should_extend_selection(event) {
                 app.select_to(boundary, cx);
             }
         }))
@@ -8274,7 +8276,7 @@ pub(super) fn visual_table_view(
                                     app.search_control_focus = None;
                                     app.input_marked_len = 0;
                                     app.active_tab_mut().clear_preview_selection();
-                                    app.active_tab_mut().is_selecting = true;
+                                    app.active_tab_mut().begin_text_selection(event);
                                     if event.modifiers.shift {
                                         app.select_to(insertion, cx);
                                     } else {

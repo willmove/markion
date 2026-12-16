@@ -1,5 +1,7 @@
 # Markion v0.7.6 macOS Apple Silicon 专项复测
 
+> 此处记录本地构建。后续 [Windows 候选包复验](378644a/windows.md)和[跨平台发布进度](../release-v0.7.6-preflight.md)单独跟踪。
+
 2026-12-16，Asia/Shanghai。**首轮发现的 3 个界面问题和 1 个 DOCX 结构问题均在本地构建上通过复测。** [原候选包](https://github.com/willmove/markion/actions/runs/49485293933) 来自 `ec21493`。后续提交 [5088339](https://github.com/willmove/markion/commit/5088339a9bad3ef3f5a11158874e879232351296) 已包含四项直接修复。本次以该提交为基础，补修了后台检查晚于保存冲突返回时仍可能丢失重做的问题。
 
 ## 实机与构建

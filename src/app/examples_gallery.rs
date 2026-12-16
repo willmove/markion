@@ -202,18 +202,7 @@ impl MarkionApp {
             return false;
         }
         match self.open_bundled_example(directory.join(relative), cx) {
-            Ok(()) => {
-                if let Some((_, fragment)) = url.split_once('#')
-                    && let Some(anchor) =
-                        markion::document_heading_fragment(&format!("#{fragment}"))
-                    && let Some(offset) = self
-                        .active_tab()
-                        .document
-                        .heading_offset_for_anchor(&anchor)
-                {
-                    self.navigate_to_outline_heading(offset, cx);
-                }
-            }
+            Ok(()) => self.follow_link_fragment(url, cx),
             Err(error) => {
                 self.status = self.trf(Msg::StatusOpenFailed, &[&error.to_string()]);
                 cx.notify();

@@ -16030,7 +16030,7 @@ fn editor_tab_new_initializes_empty_state() {
     assert!(tab.source_layout_key.is_none());
     assert!(tab.last_bounds.is_none());
     assert_eq!(tab.line_height, px(EDITOR_LINE_HEIGHT));
-    assert!(!tab.is_selecting);
+    assert!(!tab.is_selecting());
     assert!(tab.last_recovery_file.is_none());
     assert_eq!(tab.autosave_generation, 0);
     assert_eq!(tab.sync_scroll_state, SyncScrollState::default());
@@ -18257,6 +18257,50 @@ fn outline_navigation_visual_edit_top_aligns_heading_block(cx: &mut TestAppConte
             heading_offset..heading_offset
         );
     });
+}
+
+#[gpui::test]
+fn saved_markdown_links_resolve_from_the_document_and_preserve_edits(cx: &mut TestAppContext) {
+    let root = tempfile::tempdir().unwrap();
+    let directory = root.path().join("中文 空格");
+    std::fs::create_dir(&directory).unwrap();
+    let source = directory.join("10-daily-note.md");
+    let index = directory.join("README.md");
+    std::fs::write(&source, "[模板目录](README.md)").unwrap();
+    std::fs::write(&index, "# Markion 样例与模板\n\n## Guides\n").unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = root.path().join("config.toml");
+        app.tabs = vec![EditorTab::new(MarkdownDocument::open(&source).unwrap())];
+        app.open_in_current_tab = true;
+        app
+    });
+    app.update(cx, |app, cx| {
+        app.active_tab_mut().document.insert(0, "dirty ");
+        app.activate_document_or_external_link("README.md", cx);
+        assert_eq!(app.active_tab().path(), Some(index.as_path()));
+        assert_eq!(app.tabs.len(), 2);
+        assert!(app.tabs[0].is_dirty());
+        app.active_tab_mut().document.insert(0, "unsaved\n\n");
+        let heading = app.active_tab().document.text().find("## Guides").unwrap();
+        app.switch_active_tab(0, cx);
+        app.activate_document_or_external_link("./README.md#guides", cx);
+        assert_eq!(app.tabs.len(), 2);
+        assert!(app.active_tab().document.text().starts_with("unsaved"));
+        assert_eq!(app.active_tab().selected_range, heading..heading);
+        app.activate_document_or_external_link("missing.md", cx);
+        assert_eq!(app.active_tab().path(), Some(index.as_path()));
+        assert!(app.active_tab().is_dirty());
+        assert_eq!(app.tabs.len(), 2);
+    });
+    assert_eq!(cx.opened_url(), None);
+    app.update(cx, |app, cx| {
+        app.activate_document_or_external_link("https://example.org/README.md", cx);
+    });
+    assert_eq!(
+        cx.opened_url().as_deref(),
+        Some("https://example.org/README.md")
+    );
 }
 
 #[gpui::test]
@@ -28925,7 +28969,7 @@ fn name_editor_open_click_in_editor_pane_leaves_document_untouched(cx: &mut Test
     });
     app.update(cx, |app, _| {
         assert_eq!(app.active_tab().selected_range, 3..3, "caret unmoved");
-        assert!(!app.active_tab().is_selecting, "no drag selection");
+        assert!(!app.active_tab().is_selecting(), "no drag selection");
     });
 }
 
@@ -30890,6 +30934,127 @@ fn visual_edit_double_click_word_selection_changes_only_selection_state(cx: &mut
             "double-click selection must not rebuild the visual block cache"
         );
     });
+}
+
+fn check_double_click_with_mouse_moves(cx: &mut TestAppContext, mode: ViewMode) {
+    let source = "hello world second paragraph\n";
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.view_mode = mode;
+        app
+    });
+    cx.simulate_resize(size(px(760.), px(480.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    let position = if mode == ViewMode::VisualEdit {
+        let row = cx
+            .debug_bounds(test_debug_selector("visual-document-row-0".to_string()))
+            .unwrap();
+        point(row.left() + px(18.), row.center().y)
+    } else {
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let bounds = tab.last_bounds.unwrap();
+            point(
+                bounds.left() + px(18.),
+                bounds.top() + tab.line_height * 0.5,
+            )
+        })
+    };
+    let press = |cx: &mut VisualTestContext, click_count| {
+        cx.simulate_event(MouseDownEvent {
+            position,
+            modifiers: Modifiers::none(),
+            button: MouseButton::Left,
+            click_count,
+            first_mouse: false,
+        });
+    };
+    let motion = |cx: &mut VisualTestContext, dx| {
+        cx.simulate_event(MouseMoveEvent {
+            position: position + point(px(dx), px(0.)),
+            pressed_button: Some(MouseButton::Left),
+            modifiers: Modifiers::none(),
+        });
+    };
+    let release = |cx: &mut VisualTestContext, click_count| {
+        cx.simulate_event(MouseUpEvent {
+            position,
+            modifiers: Modifiers::none(),
+            button: MouseButton::Left,
+            click_count,
+        });
+    };
+    press(cx, 2);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().selected_range, 0..5)
+    });
+    motion(cx, 0.);
+    motion(cx, 1.);
+    release(cx, 2);
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().selected_range, 0..5)
+    });
+    // Commit one replacement. Separate keystrokes after the first would
+    // intentionally start a second semantic undo group.
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            EntityInputHandler::replace_text_in_range(app, None, "HELLO", window, cx);
+        });
+    });
+    app.update(cx, |app, _| {
+        assert_eq!(
+            app.active_tab().document.text(),
+            "HELLO world second paragraph\n"
+        )
+    });
+    cx.dispatch_action(Undo);
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source)
+    });
+
+    press(cx, 3);
+    let block = app.update(cx, |app, _| app.active_tab().selected_range.clone());
+    assert!(block.end > 5);
+    motion(cx, 1.);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().selected_range, block)
+    });
+    release(cx, 3);
+
+    press(cx, 2);
+    motion(cx, 80.);
+    app.update(cx, |app, _| {
+        assert!(app.active_tab().selected_range.end > 5)
+    });
+    motion(cx, 0.);
+    app.update(cx, |app, _| {
+        assert!(app.active_tab().selected_range.end < 5)
+    });
+    release(cx, 2);
+    press(cx, 1);
+    motion(cx, 80.);
+    release(cx, 1);
+    app.update(cx, |app, _| {
+        assert!(!app.active_tab().is_selecting());
+        assert!(app.active_tab().selected_range.end > 5);
+    });
+}
+
+#[gpui::test]
+fn source_double_click_survives_incidental_motion(cx: &mut TestAppContext) {
+    check_double_click_with_mouse_moves(cx, ViewMode::Edit);
+}
+
+#[gpui::test]
+fn visual_double_click_survives_incidental_motion(cx: &mut TestAppContext) {
+    check_double_click_with_mouse_moves(cx, ViewMode::VisualEdit);
 }
 
 #[gpui::test]

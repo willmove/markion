@@ -1,6 +1,12 @@
 # MarkNice workspace release evidence
 
-Last reconciled: 2026-11-13. This restores the evidence entry point referenced by the [release process](release-process.md). A supported package containing a verified bundle does not by itself establish browser, clipboard or Microsoft Word interoperability.
+Last reviewed on 2026-12-16. This restores the evidence entry point referenced by the [release process](release-process.md). A supported package containing a verified bundle does not by itself establish browser, clipboard or Microsoft Word interoperability.
+
+## v0.7.6 candidate status
+
+The [ec21493 Windows retest](verification/release-v0.7.6/retest.md) checked browser Word export with Edge 159.0.4402.55 and Word 16.0.20625.20206. The [378644a Windows retest](verification/release-v0.7.6/378644a/windows.md) ran the packaged workspace self-test through preview-workspace in the ChatGPT in-app browser. The engine version was unavailable. Word and Writer opened a DOCX from the native writer in this run.
+
+The current candidate still needs the default browser workflows below, including a real WeChat paste, browser DOCX checks in both viewers and an actual PDF file. See the [cross-platform release status](verification/release-v0.7.6-preflight.md) for outstanding environments. The table tracks the full browser workflow on the current candidate.
 
 ## Existing evidence
 
@@ -10,12 +16,12 @@ The [workspace guide](marknice-workspace.md) records Windows Copy Markdown and b
 
 | Platform | Browser/version | Required interactions | Recorded result |
 | --- | --- | --- | --- |
-| Windows x86_64 | Default browser; exact version pending | Launch from Markion, themed preview, Copy WeChat, Copy Markdown, HTML/DOCX download, Word import and PDF print | Partial historical Copy Markdown/Word-export evidence; full row pending |
+| Windows x86_64 | Default browser; exact version pending | Launch from Markion, themed preview, Copy WeChat, Copy Markdown, HTML/DOCX download, Word import and PDF print | Earlier Copy Markdown and Word export checks, current self-test only. Full row pending |
 | macOS Apple Silicon | Default browser; exact version pending | Same interactions and comparison with the pinned editor skin | Pending |
 | macOS Intel | Default browser; exact version pending | Same interactions | Pending |
 | Linux X11 | Default browser; exact version pending | Same interactions and clipboard interoperability | Pending |
 | Linux Wayland | Default browser; exact version pending | Same interactions and clipboard interoperability | Pending |
-| Microsoft Word | Version/platform pending | Open generated DOCX; inspect headings, lists, tables, images, formulas and typography | Pending documented viewer/version |
+| Microsoft Word | Version/platform pending | Open generated DOCX; inspect headings, lists, tables, images, formulas and typography | Browser DOCX pending on current candidate |
 | Secondary DOCX viewer | Product/version pending | Best-effort fidelity check; record differences explicitly | Pending |
 
 For each applicable browser, also record clipboard permission denial, cancelled downloads, repeated actions, expired sessions, local-image omission, large-image fallback, offline runtime availability and preservation of the native Markion document. Record the tested app commit/build, operating-system and browser versions, fixture, outcome and evidence path/date. Browser-generated Word/PDF must remain distinct from native/Pandoc export.

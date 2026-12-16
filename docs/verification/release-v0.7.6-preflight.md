@@ -1,6 +1,79 @@
-# Markion v0.7.6 Windows 候选包验收
+# Markion v0.7.6 发布前实机验收进度
 
-> **这是首轮记录，以下下载链接及结论仅适用于 42fb78a。** 三个问题在 ec21493 上已通过 Windows 专项复验。请使用[新候选包、复验记录和其他系统测试提示词](release-v0.7.6/retest.md)。
+## WIN-076-04 和 WIN-076-05 修复跟踪
+
+2026-12-16，Asia/Shanghai。**暂不具备正式发布条件。** v0.7.6 保持版本号不变。下表对应 [378644a 失败记录](release-v0.7.6/378644a/windows.md)后的修复，原始失败记录保留。候选包实测按构建单独记录。
+
+修复前，两种模式在双击后收到按住鼠标的移动事件，选区从 0..5 缩到 0..2。已保存文档也未跳到同目录索引。修复后 9 项专项测试通过。最初将五次按键误作一次撤销，按项目语义改为测试一次提交完整替换。工作区测试 2,574 项通过、0 项失败、6 项默认忽略，格式、Clippy、固定资源和 OpenSpec 严格校验通过。
+
+| 问题 | 回归覆盖 | 候选包实机要求 |
+| --- | --- | --- |
+| WIN-076-04 · E02 | Source、Visual 的双击、三击、静止及轻微移动、主动拖选与撤销 | 对 LF、CRLF、无末尾换行样本双击替换，保存、一次撤销并逐字节比对。区分一次提交与逐键键入 |
+| WIN-076-05 · P02 | 已保存文档的相对 Markdown 路径、转义、缺失目标、带未保存编辑的已开标签和标题定位 | 复制整套样例，分别验证直接打开、文件树打开、保存重开和内置草稿。核对同名 README.md 路径、标题和源文件完整性 |
+
+[OpenSpec 实施记录](../../openspec/changes/archive/2026-12-16-fix-word-selection-and-relative-links/tasks.md) · [完整实机要求](../testing/README.md) · [发布流程](../release-process.md)
+
+### 发布要求跟踪
+
+上轮矩阵列出了 Windows 安装、两种架构 Mac、Linux X11/Wayland、浏览器与查看器等缺口。新候选继续按实际证据更新，先前记录和 CI 不自动填充为本轮通过。最终 P01/P02/P06/P07 依赖标签构建，仍未执行。本次没有获批例外。
+
+## 历史候选 378644a
+
+2026-12-16，Asia/Shanghai。**暂不具备正式发布条件。** 本轮 Windows 便携版复验通过了 macOS 报告中的四项修复路径，另发现两项 P1。Windows 系统输入下，双击选词后替换会残留单词后缀（WIN-076-04，实体鼠标待复核）。复制整套样例后点击「模板目录」打开了无关的 README.md（WIN-076-05，两份副本均复现）。本版没有获批例外，未打标签或正式发布。
+
+[Windows 实机报告](release-v0.7.6/378644a/windows.md) · [62 组进度及缺口](release-v0.7.6/378644a/coverage.csv) · [逐次尝试](release-v0.7.6/378644a/results.csv) · [构建、文件比较与证据](release-v0.7.6/378644a/evidence.json) · [验收要求](../testing/README.md) · [发布流程](../release-process.md)
+
+本地 HEAD、origin/main 与远端 [main](https://github.com/willmove/markion/commit/378644a38e5f63ba485aeb1bb0d1d49f97ed1a82) 一致。[质量 CI](https://github.com/willmove/markion/actions/runs/49693071058) 和 [push 打包](https://github.com/willmove/markion/actions/runs/49693070947) 成功，四个原生构建及 AppImage 无 GPU 启动检查通过。下表链接均为此次运行的临时归档，需登录 GitHub，预计北京时间 12 月 30 日 09:41 起陆续过期。仅在 Windows 下载并核对了本轮对应的归档。
+
+### 打标签前
+
+| 实机要求 | 已有证据 | 未完成项 |
+| --- | --- | --- |
+| [Windows x64 ZIP](https://github.com/willmove/markion/actions/runs/49693070947/artifacts/16952309320) | 378644a 原生窗口。冲突后延时重做、长文阅读位置、Word 标题与脚注通过。另测恢复、系统拼音、Excel、表格编辑、重启、内置样例库和更新设置 | 复核 E02 双击选词和 P02 副本相对链接，解决后复测。按进度表补其余适用 P0/P1，包括保存与恢复分支、Git、AI、缩放、主题、输入及性能 |
+| Windows x64 NSIS（同一归档） | 安装器解包后主程序和 231 个资源与 ZIP 一致 | 缺独立测试账户或可还原 VM。补安装、升级保留、卸载、离线样例及更新保护。两种包的 P01/P02 分别记录 |
+| [macOS Apple Silicon](https://github.com/willmove/markion/actions/runs/49693070947/artifacts/16953185598) | [Apple M4 实机记录](release-v0.7.6/macos-arm64-retest.md)覆盖 5088339 加本次修复。本地临时签名 DMG 上 MAC-076-01 至 04 通过 | 补当前分发包的身份、安装、Finder 首启、输入法、剪贴板和其余适用用例。本地包未公证 |
+| [macOS Intel](https://github.com/willmove/markion/actions/runs/49693070947/artifacts/16952672330) | 本轮有 x64 构建，未见 Intel 实机记录 | 在 Intel Mac 上独立安装和交互验收。两个架构的正式签名、公证及安装启动检查都待正式构建 |
+| [Linux x86_64](https://github.com/willmove/markion/actions/runs/49693070947/artifacts/16952461373) | [前一修订的 Linux 专项记录](../../openspec/changes/archive/2026-12-15-fix-linux-candidate-acceptance/tasks.md)已完成冲突、切标签及 DOCX 复测。本轮有 AppImage Xvfb 启动证据 | 缺 378644a 的 X11、Wayland 桌面记录。分别测 DEB、RPM、Arch/Omarchy pacman、AppImage 的适用安装环境、Vulkan 回退、冲突框、IBus/Fcitx、剪贴板和窗口 |
+| 各平台互操作 | Windows 已测内置 DOCX 的 Word 和 Writer，另有包内 MarkNice 自测 | 补 [MarkNice](../marknice-workspace-release-evidence.md) 默认浏览器、微信接收、浏览器版 Word 双查看器和实际打印 PDF，补 [真实 DOCX 来源](../docx-import-compatibility.md)及其余适用变体 |
+
+本轮 Windows 共记录 93 次尝试，79 次通过、7 次失败（两项问题）、7 次受阻（其中 3 次另有补测）。62 个用例组中 17 组部分覆盖、2 组有失败、1 组只有阻塞记录、42 组本轮无尝试。该统计仅反映这次 Windows 复验。每个平台仍须完整执行一轮适用用例，复用同平台功能结果前先确认程序和资源身份。历史结果单独保留。
+
+### 正式包生成后
+
+以下均为 **NOT_RUN**。签名升级和对外下载核验需要最终产物。标签工作流会自动发布，下面的实机检查用于判断能否报告完成。
+
+1. 按 [P01/P02/P07](../testing/cases/platform-release.md) 逐包记录候选与正式版的程序和资源摘要，实装复测保存、真实输入法、表格及受差异影响的功能。两种 Mac 另核验公开 DMG、Developer ID、公证、装订、安装启动作业哈希和浏览器下载后的 Gatekeeper 首启。
+2. 按 P06 在隔离环境从 v0.7.5 实测七条签名升级路径，覆盖 Windows NSIS、两种架构 macOS 应用、Linux AppImage、DEB、RPM、pacman。核对安装确认、未保存保护、签名失败、授权取消、手动回退、重启及数据保留。
+3. 核对标签工作流、GitHub Release 与 OSS。检查 10 个包、7 份签名、两渠道各自的 `update.json`、镜像清单与哈希、公开下载、双语说明和实机报告链接。分支构建跳过了标签专属流程。
+
+---
+
+以下是各轮原始记录。历史链接、下载、结论和提示词仅对应各自提交。
+
+## 历史候选 5088339
+
+2026-12-15，Asia/Shanghai。与 v0.7.5 对比，版本提交 42fb78a 已将 11 个工作区包、锁文件和打包配置同步到 0.7.6。此后 ec21493 修复了下方三个缺陷，[5088339](https://github.com/willmove/markion/commit/5088339a9bad3ef3f5a11158874e879232351296) 又修复了阅读位置、冲突中的重做、Linux 提示框和内置 Word 导出。[5088339 修复范围](../../openspec/changes/archive/2026-12-15-fix-linux-candidate-acceptance/tasks.md) · [上轮复验](release-v0.7.6/retest.md)
+
+候选源码与 origin/main 一致，检查开始时工作树干净。[质量 CI](https://github.com/willmove/markion/actions/runs/49504813917) 和 [main 打包](https://github.com/willmove/markion/actions/runs/49504813985) 成功。以下结果仅适用于这次候选，尚未打标签。四个原生打包作业和 AppImage 无 GPU 启动检查通过。该分支运行跳过了 macOS 安装启动、标签质量检查、签名更新、GitHub 发布和 OSS 镜像。
+
+### 5088339 当时的检查
+
+- 本地通过 cargo check、cargo metadata、格式、Clippy 和 cargo test --workspace。保留已有警告。54 组共 2,569 项通过，0 项失败，6 项默认忽略。补跑两项 DOCX、两项联网和 Windows 透明度测试均通过，另测了不透明回退。Pandoc PDF 缺 XeLaTeX。严格校验 130 项 OpenSpec、29 个 MarkNice 固定文件、144 篇示例和 62 组测试素材定义均通过。
+- 核对 [Windows 构建归档](https://github.com/willmove/markion/actions/runs/49504813985/artifacts/16863835259) 的 GitHub SHA-256，解包后的 NSIS 与便携版主程序相同，全部 231 个 assets 文件逐字节一致。相对本机源码有 161 个文件仅行尾不同。只运行便携版。用测试服务加载包内 MarkNice 资源，ChatGPT 内置浏览器的 15 主题、格式、导出、外观、Word 及 PDF 自测通过。浏览器未显示引擎版本。
+- 外部改写临时文档后，取消保存冲突，撤销到原始内容，等待后台检查，再重做并选「保存副本」。首轮向编辑器多发送一次回车，副本末尾多一个换行。换新配置和文档，直接在独立文件选择器里点击保存，副本为 Baseline7 加换行，外部原件为 EXTERNAL-NEW 加换行，10 和 13 字节分别完全匹配。两次原件都未被覆盖。
+- 在可视化表格内依次按 n、i，首个候选为「你」。等待超过四秒后按空格上屏，保存后 39 字节与预期相同。一次撤销再保存，完整恢复 36 字节基线。
+- 内置 Word 导出使用修改后的 07-exports.md，特意让脚注定义顺序与首次引用顺序相反。解包检查表明 YAML 标题保留在文档属性中，标题及作者没有进入正文。两条脚注按引用顺序排列，另有一张表、两个公式和两处绘图。Markdown 输入仍为原来的 623 字节。用 Microsoft Word 16.0.20625.20206 实际打开，文档共两页，首屏标题为「导出 QA」，列表、表格、棋盘图、行内公式、分式和 Mermaid 图可见。第二页底部依次显示「First note.」和「导出脚注。」。关闭后 DOCX 摘要未变。
+- 窗口回调回放首次用隐藏窗口，等待绘制超时。换成可见窗口后九项观察通过。两次结果均保留，回放单独统计。
+
+[逐项尝试](release-v0.7.6/5088339/results.csv) · [文件比较、包和证据摘要](release-v0.7.6/5088339/evidence.json)。本地原始目录为 `target/tmp/release-v0.7.6/rc3/`，截图和完整比较在 win01、win02 各自的 evidence 下，程序位于 candidate/portable/Markion。两轮分别使用 profile/roaming/Markion 和 profile/local/Markion，已核对设置及日志写入位置。运行环境为 Windows 11 专业版 x64 26300、Intel Arc 140T 32.0.101.9150、3200 × 2000、168 DPI，computer-use 26.1212.32238、PowerShell 7.7.0、Rust 1.100.1、Python 3.14.7、Pandoc 3.11、OpenSpec 1.13.0。
+
+### 5088339 当时的剩余验收
+
+尚无本版验收例外。缺少独立 Windows 安装账户或可还原虚拟机、两种架构的 Mac 和原生 Linux 桌面。未完成各平台安装和旧版签名升级、Finder 与 Gatekeeper 首启、完整输入法和显示组合、微信接收、浏览器与 Office 查看器互操作、真实 DOCX 来源及其余编辑、恢复、Git 和 AI 交互变体。上述结果只覆盖已列出的检查。[完整矩阵](../testing/README.md) 和最终发布检查仍待完成。
+
+## 首轮候选 42fb78a
+
+> **这是首轮记录，以下下载链接及结论仅适用于 42fb78a。** 三个问题在 ec21493 上已通过 Windows 专项复验。另见 [ec21493 候选包、复验记录和当时的测试提示词](release-v0.7.6/retest.md)。
 
 2026-12-15，Asia/Shanghai。**验收未通过，暂停发布。** 在 Windows 原生保存冲突框中选择「保存副本」会重载磁盘版本，两次独立操作都丢失了测试编辑。没有触碰真实笔记。另有两项 MarkNice 导出问题。无本次豁免，未创建标签、GitHub Release、更新签名或 OSS 镜像。
 
@@ -64,6 +137,6 @@ Codex 用 computer-use 26.1209.41427 发送实际系统输入。Windows 11 Pro x
 
 根据[验收规则](../testing/README.md)，P0 失败后暂停普通发布准备。当前缺少专用 Windows 账户或 VM 快照，NSIS 安装、升级及卸载未执行。未完成全部编辑与恢复分支、特定 Microsoft Pinyin、缩放和主题组合、真实微信接收、第二查看器与真实 DOCX 来源语料、Git 和 AI 完整矩阵。macOS 与 Linux 交互验收待执行。最终包 P01/P02 和 P06/P07 升级与线上验证尚未开始。
 
-## 其他系统复测提示词
+## 首轮其他系统复测提示词（历史）
 
 > 在本机使用对应架构的 Markion v0.7.6 候选包（willmove/markion 的 GitHub Actions 运行 49476588569，提交 42fb78a），在隔离账户和临时合成文档下验收。先记录系统、架构、包文件名和 SHA-256。macOS 用 Finder 完成首次启动，记录签名提示。Linux 记录发行版、X11 或 Wayland、包格式和输入法。检查中文输入与一次撤销、表格粘贴、滚动和切换标签、内置 Word 导出以及临时文件外部冲突的保存副本。冲突测试只用可丢弃的临时笔记，核对本地副本与外部原件。返回每项实测结果、未测原因及失败复现。不得覆盖日用安装、修改仓库、打标签或发布。

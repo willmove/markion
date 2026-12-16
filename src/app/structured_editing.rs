@@ -401,7 +401,7 @@ impl MarkionApp {
         if travel > f64::from(VISUAL_BLOCK_GRIP_DRAG_THRESHOLD) {
             return true;
         }
-        self.active_tab_mut().is_selecting = false;
+        self.active_tab_mut().end_text_selection();
         self.active_tab_mut().cell_drag_anchor = None;
         self.open_visual_block_grip_menu(press.target, position, cx);
         true
@@ -689,7 +689,7 @@ impl MarkionApp {
         }
         tab.finish_undo_capture();
         tab.structured_selection = Some(SelectionState::Cells(selection));
-        tab.is_selecting = false;
+        tab.end_text_selection();
         tab.marked_range = None;
         self.selection_toolbar_suppressed = true;
         cx.notify();

@@ -837,6 +837,14 @@ impl ImageTabState {
     }
 }
 
+/// A multi-click selects a whole range on press. Repaint-induced move
+/// events must not turn it into a drag back to the middle of that range.
+enum TextSelectionGesture {
+    Idle,
+    MultiClick(Point<Pixels>),
+    Extending,
+}
+
 /// Per-document editor state. All cursor/scroll/undo/selection and derived
 /// Markdown cache state remains isolated here and is absent from image tabs.
 pub(super) struct DocumentTabState {
@@ -1006,7 +1014,7 @@ pub(super) struct DocumentTabState {
     /// Actual line height from the last layout pass, reused by hit-testing so
     /// mouse positions line up with the painted text.
     pub(super) line_height: Pixels,
-    pub(super) is_selecting: bool,
+    text_selection: TextSelectionGesture,
     /// The document text as a `SharedString`, cached per document version so
     /// the editor element does not copy the whole document on every frame.
     pub(super) display_text_cache: RefCell<Option<(u64, SharedString)>>,
@@ -1203,6 +1211,39 @@ impl std::ops::DerefMut for WorkspaceTab {
 }
 
 impl DocumentTabState {
+    pub(super) fn begin_text_selection(&mut self, event: &MouseDownEvent) {
+        self.text_selection = if event.click_count >= 2 && !event.modifiers.shift {
+            TextSelectionGesture::MultiClick(event.position)
+        } else {
+            TextSelectionGesture::Extending
+        };
+    }
+
+    pub(super) fn is_selecting(&self) -> bool {
+        !matches!(self.text_selection, TextSelectionGesture::Idle)
+    }
+
+    pub(super) fn should_extend_selection(&mut self, event: &MouseMoveEvent) -> bool {
+        if !event.dragging() || !self.is_selecting() {
+            return false;
+        }
+        if let TextSelectionGesture::MultiClick(origin) = self.text_selection {
+            // Match GPUI's default drag threshold in logical pixels. Once
+            // crossed, dragging back through the press point is deliberate.
+            if (event.position - origin).magnitude() <= 2.0 {
+                return false;
+            }
+            self.text_selection = TextSelectionGesture::Extending;
+        }
+        true
+    }
+
+    pub(super) fn end_text_selection(&mut self) -> bool {
+        let active = self.is_selecting();
+        self.text_selection = TextSelectionGesture::Idle;
+        active
+    }
+
     pub(super) fn record_save_conflict(&mut self) {
         self.external_conflict = Some(DiskState::Modified);
         self.save_conflict_generation = self.save_conflict_generation.wrapping_add(1);
@@ -1380,7 +1421,7 @@ impl DocumentTabState {
             source_layout_key: None,
             last_bounds: None,
             line_height: px(EDITOR_LINE_HEIGHT),
-            is_selecting: false,
+            text_selection: TextSelectionGesture::Idle,
             display_text_cache: RefCell::new(None),
             measured_height_cache: RefCell::new(None),
             data_highlight_cache: RefCell::new(None),

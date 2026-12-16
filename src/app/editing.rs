@@ -5,6 +5,48 @@ use gpui::PathBuilder;
 use super::*;
 use crate::ui::icon::{Icon, icon};
 
+/// Only local, document-relative Markdown destinations belong to the tab
+/// loader. Check the decoded reference before joining it to a saved path.
+fn relative_markdown_link(url: &str) -> Option<PathBuf> {
+    let path = url.split(['?', '#']).next()?;
+    if path.is_empty() || path.contains(':') || path.starts_with(['/', '\\']) {
+        return None;
+    }
+    let relative = markion::resolve_local_reference(Path::new(""), path)?;
+    if relative.has_root()
+        || relative.to_str()?.contains(':')
+        || !markion::is_markdown_path(&relative)
+    {
+        return None;
+    }
+    Some(relative)
+}
+
+#[cfg(test)]
+#[test]
+fn relative_markdown_link_decodes_once_and_ignores_external_destinations() {
+    assert_eq!(
+        relative_markdown_link("guides/Hello%20%2520.MD?view=1#chapter"),
+        Some(PathBuf::from("guides").join("Hello %20.MD"))
+    );
+    assert_eq!(
+        relative_markdown_link("../中文.markdown#目录"),
+        Some(PathBuf::from("../中文.markdown"))
+    );
+    for url in [
+        "#title.md",
+        "https://example.org/a.md",
+        "//host/a.md",
+        "file:///a.md",
+        "C:/a.md",
+        "%2Fabs.md",
+        "C%3A/file.md",
+        "picture.png",
+    ] {
+        assert!(relative_markdown_link(url).is_none(), "{url}");
+    }
+}
+
 fn non_simple_anchor_range(
     text: &str,
     document: &MarkdownDocument,
@@ -518,7 +560,7 @@ impl MarkionApp {
             || self.selection_toolbar_suppressed
             || !matches!(self.view_mode, ViewMode::VisualEdit)
             || tab.is_image()
-            || tab.is_selecting
+            || tab.is_selecting()
             || tab.structured_selection.is_some()
             || tab.marked_range.is_some()
             || self.block_menu.is_some()
@@ -6994,7 +7036,7 @@ impl MarkionApp {
         // Source-editor selection clears any preview selection so Copy routes
         // back to the editor.
         self.active_tab_mut().clear_preview_selection();
-        self.active_tab_mut().is_selecting = true;
+        self.active_tab_mut().begin_text_selection(event);
         let offset = self.index_for_mouse_position(event.position);
         if event.modifiers.shift {
             self.select_to(offset, cx);
@@ -7016,7 +7058,7 @@ impl MarkionApp {
         _window: &mut Window,
         _: &mut Context<Self>,
     ) {
-        self.active_tab_mut().is_selecting = false;
+        self.active_tab_mut().end_text_selection();
     }
 
     pub(super) fn on_mouse_move(
@@ -7025,7 +7067,7 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.active_tab().is_selecting {
+        if self.active_tab_mut().should_extend_selection(event) {
             self.select_to(self.index_for_mouse_position(event.position), cx);
         }
     }
@@ -7811,7 +7853,7 @@ impl MarkionApp {
     }
 
     fn center_caret_after_navigation(&mut self) {
-        if matches!(self.view_mode, ViewMode::VisualEdit) && self.active_tab().is_selecting {
+        if matches!(self.view_mode, ViewMode::VisualEdit) && self.active_tab().is_selecting() {
             // A text drag starts at mouse-down. Keep the row under the pointer
             // on the first press as well as during each selection update.
             self.active_tab_mut().clear_typewriter_recenter();
@@ -7869,7 +7911,8 @@ impl MarkionApp {
         cx.notify();
     }
 
-    /// Opens an external URL or jumps to an in-document heading fragment.
+    /// Resolves in-document anchors, bundled drafts and saved Markdown links
+    /// before delegating other destinations to the system.
     pub(super) fn activate_document_or_external_link(&mut self, url: &str, cx: &mut Context<Self>) {
         if let Some(anchor) = markion::document_heading_fragment(url)
             && let Some(offset) = self
@@ -7883,8 +7926,33 @@ impl MarkionApp {
         if self.open_bundled_example_link(url, cx) {
             return;
         }
+        if let Some(directory) = self.active_tab().path().and_then(Path::parent)
+            && let Some(relative) = relative_markdown_link(url)
+        {
+            let target = directory.join(relative);
+            match self.open_supported_path(target, OpenPathIntent::OpenInNewTab, cx) {
+                Ok(()) => self.follow_link_fragment(url, cx),
+                Err(error) => {
+                    self.status = self.trf(Msg::StatusOpenFailed, &[&error]);
+                    cx.notify();
+                }
+            }
+            return;
+        }
         if !url.trim().is_empty() {
             cx.open_url(url);
+        }
+    }
+
+    pub(super) fn follow_link_fragment(&mut self, url: &str, cx: &mut Context<Self>) {
+        if let Some(start) = url.find('#')
+            && let Some(anchor) = markion::document_heading_fragment(&url[start..])
+            && let Some(offset) = self
+                .active_tab()
+                .document
+                .heading_offset_for_anchor(&anchor)
+        {
+            self.navigate_to_outline_heading(offset, cx);
         }
     }
 
@@ -7988,7 +8056,7 @@ impl MarkionApp {
     pub(super) fn finish_visual_text_selection(&mut self, cx: &mut Context<Self>) {
         let toolbar_enabled = self.selection_toolbar_enabled;
         let tab = self.active_tab_mut();
-        let was_selecting = std::mem::take(&mut tab.is_selecting);
+        let was_selecting = tab.end_text_selection();
         tab.cell_drag_anchor = None;
         if toolbar_enabled && was_selecting && !tab.selected_range.is_empty() {
             cx.notify();
