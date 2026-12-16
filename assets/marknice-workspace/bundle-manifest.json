@@ -43,7 +43,7 @@
   "files": [
     {
       "path": "index.html",
-      "sha256": "a861f2f744f59a76bfa5ec0f4949972565673c00f2f96e6d572d41a09344e0d7"
+      "sha256": "a63dfa674ac40639fc52ee8c7dd788988916aafe9284761ab8310830919bdc1b"
     },
     {
       "path": "LICENSE.html-docx-js.txt",
@@ -71,7 +71,7 @@
     },
     {
       "path": "static/bridge.js",
-      "sha256": "596bb9c8d874bb868a49edeec0c73d5e49ee72a893b68f0e0eeec3588dd7d95b"
+      "sha256": "888c5d5e8c55cdbdecc056a8103fd0fe9081a3e1f1e270971258d4d0a04ebb90"
     },
     {
       "path": "static/compatibility-corpus.json",
@@ -155,7 +155,7 @@
     },
     {
       "path": "static/workspace.css",
-      "sha256": "787773313ca8ee3e61ba9241a654363a14e43e50d74c74b1d5a97f75b5027a4f"
+      "sha256": "24b8e82b312b8571a13cc5e1e740748e3d334534d0cbad2962e41b25108aaa6a"
     }
   ]
 }
