@@ -1,5 +1,14 @@
 # Markion v0.7.6 发布前实机验收进度
 
+## 本次发布例外 V076-EX-01
+
+2026-12-16，维护者明确授权：`授权 v0.7.6 单次发布例外；原因是尽快结束本轮发布，范围为尚未完成的实机矩阵和最终包／升级验证，要求在 Release 和验收记录中披露。但需要使用 main 的最新git提交并重新构建生成及提交CI等。。`
+
+- **原因与范围：** 为结束反复延长的本轮发布，例外覆盖下方仍未完成的实机 P0/P1 矩阵，以及只能在正式产物生成后执行的最终 P01/P02/P06/P07。包括独立 Windows NSIS 安装与升级环境、真实 Intel Mac、完整 macOS 独立账户／缩放／输入组合、Linux Wayland 与 RPM/pacman 目标发行版、其余输入法、完整浏览器／微信／Office／真实 DOCX 来源互操作，以及七条上一版本签名升级路径的成功、失败和未保存文档保护分支。各项仍保持原有 NOT_RUN/BLOCKED 状态，不改写为 PASS。
+- **硬性门禁：** 工作区测试、四个原生打包作业、两种 macOS Developer ID 签名／公证／安装启动、AppImage 无 GPU 启动、七份更新签名、GitHub 发布及 OSS 镜像仍须全部通过。已修复的 P0 不得由本例外替代复验；正式包若发现新的数据损坏、崩溃或错误目标问题，仍须修复后重发。
+- **当前候选：** 最新代码提交 `55ddd17c09b0da0ef9fe1bc7c3c907362c1eca04` 的 [签名候选工作流](https://github.com/willmove/markion/actions/runs/49756207542) 已通过四个原生打包、两种 macOS 公证安装启动及 AppImage 无 GPU 启动。该提交同时修复了 Windows CRLF 检出下的 XIM 源码断言。本地 `cargo check --workspace`、`cargo test --workspace`、MarkNice 29 个固定文件、144 篇示例、62 组素材和 diff 检查通过，11 个工作区包均为 `0.7.6`。最终发布提交在本候选之后仅修改验收记录和发布说明，应用代码及打包资源不变；标签工作流会在最终提交上重新执行全部门禁并生成正式包。
+- **披露：** [双语 Release 说明](../release-notes/release-notes-v0.7.6.md) 链接本记录并明确列出例外。最终公开包、签名、更新清单和镜像结果仍按发布流程登记；未完成的实机及升级验证不得由绿色 CI 代填。
+
 ## 最新进展 · 2026-12-16
 
 **macOS arm64 的 MAC-076-05 至 10 已在 M4 本地修复构建通过专项复验。** [六项复验报告](release-v0.7.6/macos-arm64-05-10.md) · [证据与摘要](release-v0.7.6/macos-arm64-05-10.json) · [OpenSpec 归档](../../openspec/changes/archive/2026-12-16-fix-macos-preflight-regressions/tasks.md)
