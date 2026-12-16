@@ -468,6 +468,7 @@ impl MarkionApp {
             preview_adaptive_width: preferences.preview_adaptive_width,
             reading_measure: preferences.reading_measure,
             writing_draft: None,
+            immersion: None,
             editor_font_size: preferences.editor_font_size,
             rendered_font_size: preferences.rendered_font_size,
             paragraph_spacing: preferences.paragraph_spacing,

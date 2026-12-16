@@ -248,3 +248,232 @@ mod tests {
         }
     }
 }
+
+/// Short-lived window state. Keep the saved layout and tab objects in place.
+pub(super) struct Immersion {
+    document: DocumentInstanceId,
+    version: u64,
+    mode: ViewMode,
+    focus: Option<FocusHandle>,
+    overlay: Option<SidebarPane>,
+    tree_focus: bool,
+    selected: Range<usize>,
+    reversed: bool,
+    structured: Option<markion::selection::SelectionState>,
+    preview_selection: Option<PreviewSelection>,
+    affinity: Option<VisualCaretAffinity>,
+    editor: Point<Pixels>,
+    visual: gpui::ListOffset,
+    preview: gpui::ListOffset,
+}
+
+impl MarkionApp {
+    pub(super) fn toggle_immersion(
+        &mut self,
+        _: &ToggleImmersion,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.dismiss_application_menu();
+        if self.immersion.is_some() {
+            self.exit_immersion(window, cx);
+            return;
+        }
+        if self.preferences_panel_open
+            || (self.has_text_input_focus() && !self.file_tree_query_focused)
+            || self.input_marked_len > 0
+            || self.active_tab().is_image()
+            || self.active_tab().marked_range.is_some()
+        {
+            return;
+        }
+        let tab = self.active_tab();
+        self.immersion = Some(Immersion {
+            document: tab.document.instance_id(),
+            version: tab.document.version(),
+            mode: self.view_mode,
+            focus: window.focused(cx),
+            overlay: self.sidebar_overlay,
+            tree_focus: self.file_tree_query_focused,
+            selected: tab.selected_range.clone(),
+            reversed: tab.selection_reversed,
+            structured: tab.structured_selection.clone(),
+            preview_selection: tab.preview_selection.clone(),
+            affinity: tab.visual_caret_affinity,
+            editor: tab.editor_scroll.offset(),
+            visual: tab.visual_list.logical_scroll_top(),
+            preview: tab.preview_list.logical_scroll_top(),
+        });
+        self.sidebar_overlay = None;
+        self.file_tree_query_focused = false;
+        self.status_details_open = false;
+        window.focus(&self.focus_handle, cx);
+        cx.notify();
+    }
+
+    pub(super) fn exit_immersion(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(saved) = self.immersion.take() else {
+            return;
+        };
+        self.sidebar_overlay = saved.overlay;
+        self.file_tree_query_focused = saved.tree_focus;
+        if self.view_mode == saved.mode
+            && let Some(tab) = self.active_tab_mut().document_tab_mut()
+            && tab.document.instance_id() == saved.document
+            && tab.document.version() == saved.version
+            && tab.marked_range.is_none()
+        {
+            tab.selected_range = saved.selected;
+            tab.selection_reversed = saved.reversed;
+            tab.preview_selection = saved.preview_selection;
+            tab.structured_selection = saved.structured;
+            tab.set_visual_caret_affinity(saved.affinity);
+            tab.clear_visual_navigation_intent();
+            tab.visual_cursor_reveal_pending = false;
+            tab.editor_scroll.set_offset(saved.editor);
+            tab.visual_list.scroll_to(saved.visual);
+            tab.preview_list.scroll_to(saved.preview);
+            tab.sync_scroll_state.reset();
+        }
+        window.focus(saved.focus.as_ref().unwrap_or(&self.focus_handle), cx);
+        cx.notify();
+    }
+}
+
+pub(super) fn exit_row(
+    app: &MarkionApp,
+    drag: Option<Stateful<Div>>,
+    controls: Option<Div>,
+    cx: &mut Context<MarkionApp>,
+) -> Div {
+    let p = app.palette();
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .h(px(30.))
+        .bg(p.app_bg)
+        .pl_2()
+        .child(
+            div()
+                .id("exit-immersion")
+                .role(gpui::Role::Button)
+                .aria_label(app.tr(Msg::ExitImmersive))
+                .debug_selector(|| "exit-immersion".into())
+                .flex()
+                .gap_2()
+                .items_center()
+                .px_2()
+                .py_1()
+                .rounded_md()
+                .text_size(px(12.))
+                .text_color(p.muted)
+                .hover(move |s| s.bg(p.active_bg).text_color(p.active_text))
+                .cursor_pointer()
+                .child(app.tr(Msg::ExitImmersive))
+                .child("Esc")
+                .on_click(cx.listener(|app, _, w, cx| app.exit_immersion(w, cx))),
+        )
+        .when_some(drag, |row, drag| row.child(drag.flex_1()))
+        .when_some(controls, |row, controls| row.child(controls))
+}
+
+#[cfg(test)]
+mod immersion_tests {
+    use super::*;
+
+    #[gpui::test]
+    fn immersion_restores_selection_panels_viewport_and_focus_after_find(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(
+                &"混排 text\n\n".repeat(90),
+            ))];
+            app.sidebar_visible = true;
+            app.outline_position = OutlinePosition::Right;
+            app.outline_visible = true;
+            app.focus_mode = true;
+            app.compact_interface = true;
+            app.view_mode = ViewMode::VisualEdit;
+            app
+        });
+        cx.simulate_resize(size(px(1280.), px(620.)));
+        cx.update(|w, cx| {
+            bind_app_keys(cx, &BTreeMap::new());
+            app.update(cx, |app, cx| {
+                w.focus(&app.focus_handle, cx);
+                app.active_tab_mut().selected_range = 0..6;
+                app.active_tab_mut().selection_reversed = true;
+                app.active_tab().visual_list.scroll_to(gpui::ListOffset {
+                    item_ix: 8,
+                    offset_in_item: px(0.),
+                });
+                cx.notify();
+            });
+        });
+        cx.run_until_parked();
+        let top = app.update(cx, |app, _| {
+            app.active_tab().visual_list.logical_scroll_top()
+        });
+        assert!(top.item_ix > 0);
+        cx.update(|w, cx| app.update(cx, |app, cx| app.toggle_immersion(&ToggleImmersion, w, cx)));
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("exit-immersion").is_some());
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                assert!(app.window_sidebar_layout(w).left.is_none());
+                assert!(app.window_sidebar_layout(w).right.is_none());
+                app.show_find(&ShowFind, w, cx);
+            })
+        });
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert!(!app.search_visible && app.immersion.is_some());
+            app.active_tab_mut().selected_range = 3..3;
+            app.active_tab()
+                .visual_list
+                .scroll_to(gpui::ListOffset::default());
+        });
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        cx.update(|w, cx| {
+            app.update(cx, |app, _| {
+                assert!(app.immersion.is_none());
+                assert!(
+                    app.window_sidebar_layout(w).left.is_some()
+                        && app.window_sidebar_layout(w).right.is_some()
+                );
+                assert_eq!(app.active_tab().visual_list.logical_scroll_top(), top);
+                assert_eq!(app.active_tab().selected_range, 0..6);
+                assert!(app.active_tab().selection_reversed);
+                assert!(app.focus_handle.is_focused(w));
+                assert!(app.focus_mode && !app.typewriter_mode);
+            })
+        });
+    }
+
+    #[gpui::test]
+    fn immersion_defers_to_marked_text_and_preserves_new_work(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                app.toggle_immersion(&ToggleImmersion, w, cx);
+                EntityInputHandler::replace_and_mark_text_in_range(app, None, "ni", None, w, cx);
+                app.clear_file_tree_search(&ClearFileTreeSearch, w, cx);
+                assert!(app.immersion.is_some());
+                EntityInputHandler::replace_text_in_range(app, None, "你", w, cx);
+                app.exit_immersion(w, cx);
+                assert_eq!(app.active_tab().document.text(), "你");
+                assert_eq!(app.cursor_offset(), 3);
+                app.toggle_immersion(&ToggleImmersion, w, cx);
+                app.open_in_new_tab(MarkdownDocument::from_text("other"), cx);
+                app.active_tab_mut().selected_range = 1..4;
+                app.exit_immersion(w, cx);
+                assert_eq!(app.active_tab().selected_range, 1..4);
+            })
+        });
+    }
+}

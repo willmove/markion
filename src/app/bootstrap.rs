@@ -129,6 +129,7 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             ),
             MenuItem::action(t(language, Msg::ItemFiles), ToggleFileTree),
             MenuItem::action(t(language, Msg::ItemOutline), ToggleOutline),
+            MenuItem::action(t(language, Msg::Immersive), ToggleImmersion),
             MenuItem::action(t(language, Msg::ItemFocusMode), ToggleFocusMode),
             MenuItem::action(t(language, Msg::ItemTypewriterMode), ToggleTypewriterMode),
             MenuItem::action(t(language, Msg::ItemCodeLineNumbers), ToggleCodeLineNumbers),

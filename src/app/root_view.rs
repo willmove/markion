@@ -426,6 +426,7 @@ impl Render for MarkionApp {
             .on_action(cx.listener(Self::sync_now))
             .on_action(cx.listener(Self::resolve_git_conflict))
             .on_action(cx.listener(Self::clear_recent_files))
+            .on_action(cx.listener(Self::toggle_immersion))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::toggle_ai_panel))
             .on_action(cx.listener(Self::toggle_file_tree))
@@ -560,7 +561,9 @@ impl Render for MarkionApp {
             })
             .flex()
             .flex_col()
-            .child(if self.compact_interface {
+            .child(if self.immersion.is_some() {
+                writing::exit_row(self,csd_drag,csd_controls,cx)
+            } else if self.compact_interface {
                 self.compact_row(csd_radii, csd_drag, csd_controls, window, cx)
             } else {
                 div().h(px(28.)).child(
@@ -639,7 +642,7 @@ impl Render for MarkionApp {
                             .flex()
                             .flex_col()
                             .when(self.compact_interface, |column| column.bg(palette.app_bg))
-                            .when(!self.compact_interface, |column| {
+                            .when(!self.compact_interface && self.immersion.is_none(), |column| {
                                 column.child(self.tab_bar_view(false, cx))
                             })
                             // A tab-bar Rename reuses the file-tree name
@@ -971,7 +974,7 @@ impl Render for MarkionApp {
                     )
                     .children(git_panel::workspace_entry(self, cx))
                     .when(self.ai_preferences.enabled || self.ai_ui.open || self.ai_ui.running(), |row| row.child(ai_panel::entry_view(self, cx)))
-                    .when(!self.compact_interface, |row| row.child(self.outline_toggle_button(window, cx)))
+                    .when(!self.compact_interface && self.immersion.is_none(), |row| row.child(self.outline_toggle_button(window, cx)))
                     .child(
                         div()
                             .debug_selector(|| "status-bar-context".to_string())
@@ -1126,7 +1129,7 @@ impl Render for MarkionApp {
             .when(self.preferences_panel_open, |root| {
                 root.child(preferences_panel_view(self, window, cx))
             })
-            .when(self.ai_ui.open && !self.preferences_panel_open, |root| {
+            .when(self.ai_ui.open && self.immersion.is_none() && !self.preferences_panel_open, |root| {
                 root.child(ai_panel::panel_view(self, window, cx))
             })
             .when(self.link_editor.is_some(), |root| {
@@ -5962,6 +5965,11 @@ pub(super) fn active_menu_dropdown(
                 toggle_outline,
                 ToggleOutline,
                 menu_shortcuts::TOGGLE_OUTLINE
+            ))
+            .child(action_item!(
+                Msg::Immersive,
+                toggle_immersion,
+                ToggleImmersion
             ))
             .child(action_item!(
                 Msg::ItemFocusMode,

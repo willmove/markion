@@ -158,6 +158,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         let visible = !self.sidebar_open_for_toggle(SidebarPane::Left, window)
             && !self.sidebar_open_for_toggle(SidebarPane::RightOutline, window);
         self.sidebar_visible = visible;
@@ -354,6 +355,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         if self.outline_position == OutlinePosition::Right {
             self.outline_visible = !self.sidebar_open_for_toggle(SidebarPane::RightOutline, window);
             if self.outline_visible {
@@ -398,6 +400,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         if self.outline_position == OutlinePosition::Right {
             self.sidebar_visible = !self.sidebar_open_for_toggle(SidebarPane::Left, window);
             if self.sidebar_visible {
@@ -449,6 +452,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         // The filter box only exists on the Files tab, so make sure the sidebar
         // is visible and showing Files before focusing it.
         self.sidebar_visible = true;
@@ -470,6 +474,33 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.immersion.is_some() {
+            if self.input_marked_len > 0
+                || self
+                    .active_tab()
+                    .document_tab()
+                    .is_some_and(|tab| tab.marked_range.is_some())
+                || self
+                    .focused_search_field()
+                    .is_some_and(|field| field.marked_range.is_some())
+            {
+                return;
+            }
+            if self.token_editor.is_some() {
+                self.cancel_token_editor(cx);
+                return;
+            }
+            if self.link_editor.is_some() {
+                self.cancel_link_editor(cx);
+                return;
+            }
+            if self.editor_context_menu.take().is_some()
+                || self.preview_context_menu.take().is_some()
+            {
+                cx.notify();
+                return;
+            }
+        }
         if self.diagram_zoom.is_some() {
             self.close_diagram_zoom(window, cx);
             return;
@@ -578,6 +609,10 @@ impl MarkionApp {
         }
         if self.status_details_open {
             self.toggle_status_details(cx);
+            return;
+        }
+        if self.immersion.is_some() {
+            self.exit_immersion(window, cx);
             return;
         }
         if self.escape_source_selection(cx) {

@@ -303,6 +303,18 @@ impl MarkionApp {
             .when(self.outline_position == OutlinePosition::Right, |row| {
                 row.child(self.outline_toggle_button(window, cx))
             })
+            .when(self.active_tab().is_document(), |row| {
+                row.child(chrome_button(
+                    "compact-immersion-button",
+                    Icon::Immersive,
+                    self.tr(Msg::Immersive),
+                    false,
+                    palette,
+                    cx.listener(|app, _: &ClickEvent, window, cx| {
+                        app.toggle_immersion(&ToggleImmersion, window, cx);
+                    }),
+                ))
+            })
             .child(chrome_button(
                 "compact-preferences-button",
                 Icon::Settings,

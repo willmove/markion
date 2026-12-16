@@ -1314,6 +1314,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         self.active_menu = None;
         if !self.ai_preferences.enabled {
             self.ai_open_settings(None, window, cx);

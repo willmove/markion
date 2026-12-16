@@ -75,6 +75,7 @@ icon_set! {
     Plus => "plus",
     Menu => "menu",
     PanelLeft => "panel-left",
+    Immersive => "immersive",
     Settings => "settings",
     Send => "arrow-up",
     Stop => "square",
