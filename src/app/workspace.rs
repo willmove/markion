@@ -1098,6 +1098,7 @@ impl MarkionApp {
             }
         }
 
+        self.invalidate_tree_projection();
         match pending.kind {
             PendingNameKind::CreateFile => {
                 let result = self
@@ -1287,6 +1288,7 @@ impl MarkionApp {
                         return;
                     }
                 };
+                app.invalidate_tree_projection();
                 let result = app
                     .file_tree
                     .as_mut()
@@ -1381,6 +1383,7 @@ impl MarkionApp {
                 }
             }
             FileTreeEntryKind::Directory => {
+                self.invalidate_tree_projection();
                 if let Some(tree) = &self.file_tree {
                     toggle_tree_folder(&path, tree, &mut self.collapsed_tree_paths);
                 }
@@ -1442,6 +1445,7 @@ impl MarkionApp {
             }
         }
 
+        self.invalidate_tree_projection();
         let result = self
             .file_tree
             .as_mut()

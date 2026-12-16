@@ -740,6 +740,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::EditSource => "소스 편집",
         Msg::TitleModified => "수정됨",
         Msg::TitleSaved => "저장됨",
+        Msg::StatusSavedLocally => "로컬에 저장됨",
         Msg::TooltipMinimizeWindow => "최소화",
         Msg::TooltipMaximizeWindow => "최대화",
         Msg::TooltipRestoreWindow => "복원",

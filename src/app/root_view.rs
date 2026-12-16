@@ -1,4 +1,5 @@
 use super::compact_chrome::{COMPACT_BAR_HEIGHT, COMPACT_MENU_LEFT};
+use super::tree_projection::{TREE_ROW_HEIGHT, TreeProjection, TreeRow, tree_row_at};
 use super::window_controls;
 use super::*;
 use crate::ui::icon::IconKind;
@@ -231,26 +232,57 @@ impl Render for MarkionApp {
             (None, None)
         };
         let is_dirty = self.active_tab().is_dirty();
-        let save_state = t(
-            self.language,
-            if is_dirty {
-                Msg::TitleModified
-            } else {
-                Msg::TitleSaved
-            },
-        );
+        let viewport = window_controls::content_viewport_size(window);
+        let inline_details = inline_status_details(self.compact_interface, viewport.width);
+        let show_details = !active_is_image && !inline_details && self.status_details_open;
         let status_feedback = if active_is_image {
             self.status.to_string()
         } else {
-            status_bar_feedback(save_state, self.status.as_ref())
+            let save_state = save_state_label(
+                self.language,
+                self.active_tab().path().is_some(),
+                is_dirty,
+                self.active_tab().external_conflict,
+            );
+            let feedback = self.status.as_ref();
+            if feedback == t(self.language, Msg::StatusReady) {
+                save_state
+            } else {
+                status_bar_feedback(&save_state, feedback)
+            }
         };
         let LocalizedStatusBarContext {
             characters: status_characters,
             words: status_words,
             caret: status_caret,
             branch: status_branch,
-        } = self.current_status_bar_context().localized(self.language);
-        let has_status_branch = status_branch.is_some();
+        } = self
+            .status_context_for_display(inline_details || show_details)
+            .localized(self.language);
+        let status_popup = show_details.then(|| {
+            div()
+                .id("status-details")
+                .absolute()
+                .right(px(12.))
+                .bottom(px(32.))
+                .max_w((viewport.width - px(24.)).max(px(1.)))
+                .px_3()
+                .py_2()
+                .rounded_md()
+                .shadow_md()
+                .bg(palette.panel_bg)
+                .border_1()
+                .border_color(palette.border)
+                .text_color(palette.text)
+                .text_size(px(13.))
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(status_words.clone())
+                .children(status_caret.clone())
+                .children(status_branch.clone())
+        });
+        let has_status_branch = inline_details && status_branch.is_some();
         let (editor_width, preview_width) =
             view_mode_pane_widths(view_mode, self.editor_split_ratio);
         let constrain_read_preview =
@@ -289,7 +321,6 @@ impl Render for MarkionApp {
             } else {
                 px(0.)
             };
-        let viewport = window_controls::content_viewport_size(window);
         let docked_ai_width = self.docked_ai_width(viewport.width);
         let workspace_width = viewport.width - docked_ai_width.unwrap_or(px(0.));
         let sidebar_layout = self.sidebar_layout(workspace_width);
@@ -933,8 +964,8 @@ impl Render for MarkionApp {
                             .whitespace_nowrap()
                             .child(status_feedback),
                     )
-                    .child(git_panel::workspace_entry(self, cx))
-                    .child(ai_panel::entry_view(self, cx))
+                    .children(git_panel::workspace_entry(self, cx))
+                    .when(self.ai_preferences.enabled || self.ai_ui.open || self.ai_ui.running(), |row| row.child(ai_panel::entry_view(self, cx)))
                     .when(!self.compact_interface, |row| row.child(self.outline_toggle_button(window, cx)))
                     .child(
                         div()
@@ -944,7 +975,7 @@ impl Render for MarkionApp {
                             .items_center()
                             .gap_2()
                             .whitespace_nowrap()
-                            .when_some(status_branch, |row, branch| {
+                            .when_some(status_branch.filter(|_| inline_details), |row, branch| {
                                 row.child(
                                     div()
                                         .debug_selector(|| "status-bar-branch".to_string())
@@ -955,6 +986,9 @@ impl Render for MarkionApp {
                                 )
                             })
                             .when(!active_is_image, |row| {
+                                if !inline_details {
+                                    return row.child(status_count_button(self, status_characters, cx));
+                                }
                                 row.when(has_status_branch, |row| row.child("|"))
                                     .child(status_characters)
                                     .child("|")
@@ -965,6 +999,7 @@ impl Render for MarkionApp {
                             }),
                     ),
             )
+            .children(status_popup)
             .when_some(
                 compact_menu_viewport.filter(|_| self.active_menu.is_some()),
                 |root, viewport| root.child(compact_menu_categories(self, viewport, cx)),
@@ -3689,21 +3724,18 @@ pub(super) fn pending_name_prompt_view(app: &MarkionApp, cx: &mut Context<Markio
         .child(name_editor_text_view(app, cx))
 }
 
-/// Whether the open inline name editor targets a row that is among the visible
-/// tree `entries`. When false, the editor renders at the top of the panel as a
-/// fallback so it always stays visible.
-fn editor_renders_in_row(app: &MarkionApp, entries: &[FileTreeEntry]) -> bool {
-    let Some(pending) = &app.pending_name_input else {
-        return false;
+/// Locate an inline editor only when a name operation is pending.
+fn tree_editor_target(app: &MarkionApp, projection: &TreeProjection) -> Option<usize> {
+    let pending = app.pending_name_input.as_ref()?;
+    let target = match pending.kind {
+        PendingNameKind::Rename => pending.target.as_ref()?,
+        _ => &pending.parent,
     };
-    match pending.kind {
-        PendingNameKind::Rename => pending.target.as_ref().map_or(false, |target| {
-            entries.iter().any(|entry| entry.path == *target)
-        }),
-        PendingNameKind::CreateFile | PendingNameKind::CreateFolder => {
-            entries.iter().any(|entry| entry.path == pending.parent)
-        }
-    }
+    let tree = app.file_tree.as_ref()?;
+    projection
+        .indices
+        .iter()
+        .position(|&index| tree.entries[index].path == *target)
 }
 
 /// Map a click's x-offset (relative to the text's left edge) to a byte offset
@@ -3882,47 +3914,45 @@ impl Render for FileTreeDragPreview {
     }
 }
 
-/// Build the visible tree rows, interleaving the inline name editor in place of
-/// the renamed row (rename) or directly after the parent folder row (create).
+/// Build only the measured row and the viewport requested by GPUI.
 fn file_tree_rows(
     app: &MarkionApp,
     cx: &mut Context<MarkionApp>,
-    entries: &[FileTreeEntry],
-    active_path: &Option<PathBuf>,
-    selected_path: &Option<PathBuf>,
-    tree_content_width: f32,
+    projection: &TreeProjection,
+    range: Range<usize>,
+    create_after: Option<usize>,
 ) -> Vec<AnyElement> {
+    let Some(tree) = &app.file_tree else {
+        return Vec::new();
+    };
     let palette = app.chrome_item_palette(app.palette());
-    let app_entity = cx.entity();
+    let entity = cx.entity();
+    let active = app.active_tab().path().map(Path::to_path_buf);
     let pending = app.pending_name_input.as_ref();
-    let drag_enabled = pending.is_none();
-    let mut rows: Vec<AnyElement> = Vec::with_capacity(entries.len() + 1);
-
-    for entry in entries {
-        let is_rename_target = pending.map_or(false, |p| {
-            p.kind == PendingNameKind::Rename && p.target.as_deref() == Some(entry.path.as_path())
-        });
-        if is_rename_target {
-            let icon_kind =
-                crate::ui::icon::icon_for(&entry.path, entry.kind == FileTreeEntryKind::Directory);
-            rows.push(
-                name_editor_row_view(app, cx, entry.depth, icon_kind, tree_content_width)
-                    .into_any_element(),
-            );
-            continue;
-        }
-
-        rows.push(
-            file_tree_entry_row(
-                &app_entity,
-                &palette,
-                entry,
-                active_path,
-                selected_path,
-                &app.collapsed_tree_paths,
-                tree_content_width,
-                drag_enabled,
-                app.git_ui
+    let width = projection.width;
+    range
+        .map(|row| {
+            let kind = tree_row_at(row, create_after);
+            let (TreeRow::Entry(index) | TreeRow::CreateAfter(index)) = kind;
+            let entry = &tree.entries[projection.indices[index]];
+            let content = if let TreeRow::CreateAfter(_) = kind {
+                let input = pending.expect("create editor is open");
+                let icon = match input.kind {
+                    PendingNameKind::CreateFolder => IconKind::Folder,
+                    _ => crate::ui::icon::icon_for(&input.parent.join(&input.buffer), false),
+                };
+                name_editor_row_view(app, cx, entry.depth + 1, icon, width).into_any_element()
+            } else if pending.is_some_and(|p| {
+                p.kind == PendingNameKind::Rename && p.target.as_ref() == Some(&entry.path)
+            }) {
+                let icon = crate::ui::icon::icon_for(
+                    &entry.path,
+                    entry.kind == FileTreeEntryKind::Directory,
+                );
+                name_editor_row_view(app, cx, entry.depth, icon, width).into_any_element()
+            } else {
+                let decoration = app
+                    .git_ui
                     .snapshot
                     .as_ref()
                     .filter(|details| details.workspace == app.workspace_root)
@@ -3931,34 +3961,30 @@ fn file_tree_rows(
                             .path
                             .strip_prefix(&details.identity.worktree_root)
                             .ok()
-                            .and_then(|relative| details.decorations.get(relative))
+                            .and_then(|path| details.decorations.get(path))
                     })
-                    .cloned(),
-            )
-            .into_any_element(),
-        );
-
-        // Place the create editor directly after the parent folder row.
-        let create_here = pending.map_or(false, |p| {
-            matches!(
-                p.kind,
-                PendingNameKind::CreateFile | PendingNameKind::CreateFolder
-            ) && entry.path == p.parent
-        });
-        if create_here {
-            let pending = pending.expect("create prompt open");
-            let icon_kind = match pending.kind {
-                PendingNameKind::CreateFolder => IconKind::Folder,
-                _ => crate::ui::icon::icon_for(&pending.parent.join(&pending.buffer), false),
+                    .cloned();
+                file_tree_entry_row(
+                    &entity,
+                    &palette,
+                    entry,
+                    &active,
+                    &app.selected_tree_path,
+                    &app.collapsed_tree_paths,
+                    width,
+                    pending.is_none(),
+                    decoration,
+                )
+                .into_any_element()
             };
-            rows.push(
-                name_editor_row_view(app, cx, entry.depth + 1, icon_kind, tree_content_width)
-                    .into_any_element(),
-            );
-        }
-    }
-
-    rows
+            div()
+                .h(px(TREE_ROW_HEIGHT))
+                .min_w(px(width))
+                .w_full()
+                .child(content)
+                .into_any_element()
+        })
+        .collect()
 }
 
 /// One normal (non-editing) file-tree row: indentation, icon, label, and the
@@ -4140,31 +4166,33 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
 
     // Empty state: until a workspace root is established the tree has no chosen
     // root. Prefer listing recent workspaces when available.
-    if app.file_tree.is_none() {
+    let Some(projection) = app.visible_tree() else {
         return file_tree_empty_state(app, palette, cx);
-    }
+    };
 
     let app_entity = cx.entity();
-    let active_path = app.active_tab().path().map(Path::to_path_buf);
-    let selected_path = app.selected_tree_path.clone();
-    // Cap how many rows the panel builds per frame: this view is rebuilt on
-    // every keystroke, and an uncapped workspace scan can hold thousands of
-    // entries.
-    const MAX_VISIBLE_TREE_ENTRIES: usize = 300;
-    let (entries, total_entries) = app
-        .file_tree
-        .as_ref()
-        .map(|tree| {
-            filtered_visible_file_tree_entries(
-                tree,
-                &app.file_tree_query,
-                &app.collapsed_tree_paths,
-                MAX_VISIBLE_TREE_ENTRIES,
-            )
+    let tree_content_width = projection.width;
+    let editor_target = tree_editor_target(app, &projection);
+    let create_after = editor_target.filter(|_| {
+        app.pending_name_input
+            .as_ref()
+            .is_some_and(|input| input.kind != PendingNameKind::Rename)
+    });
+    let row_count = projection.indices.len() + usize::from(create_after.is_some());
+    // Share the existing handle with wheel scrolling and the custom thumb.
+    let scroll = gpui::UniformListScrollHandle::new();
+    scroll.0.borrow_mut().base_handle = app.file_tree_scroll.clone();
+    let rows_entity = app_entity.clone();
+    let rows = gpui::uniform_list("file-tree-scroll", row_count, move |range, _, cx| {
+        rows_entity.update(cx, |app, cx| {
+            file_tree_rows(app, cx, &projection, range, create_after)
         })
-        .unwrap_or_default();
-    let hidden_entries = total_entries.saturating_sub(entries.len());
-    let tree_content_width = file_tree_content_width(&entries);
+    })
+    .track_scroll(&scroll)
+    .with_horizontal_sizing_behavior(gpui::ListHorizontalSizingBehavior::Unconstrained)
+    .w_full()
+    .min_h_0()
+    .h(px(TREE_ROW_HEIGHT * row_count as f32));
     let background_app_entity = app_entity.clone();
     let header_drop_entity = app_entity.clone();
     let pad_drop_entity = app_entity.clone();
@@ -4296,7 +4324,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
         // it is always visible (rename target filtered out or inside a
         // collapsed folder, or create against the root / a hidden parent).
         .when(
-            app.pending_name_input.is_some() && !editor_renders_in_row(app, &entries),
+            app.pending_name_input.is_some() && editor_target.is_none(),
             |panel| panel.child(name_editor_fallback_row_view(app, cx, tree_content_width)),
         )
         .child(
@@ -4306,12 +4334,10 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                 .min_h_0()
                 .child(
                     div()
-                        .id("file-tree-scroll")
+                        .id("file-tree-body")
                         .size_full()
-                        .overflow_x_scroll()
-                        .overflow_y_scroll()
-                        .scrollbar_width(px(PANE_SCROLLBAR_RESERVED_WIDTH))
-                        .track_scroll(&app.file_tree_scroll)
+                        .flex()
+                        .flex_col()
                         .on_mouse_up(MouseButton::Right, move |event, _, cx| {
                             background_app_entity.update(cx, |app, cx| {
                                 app.show_file_tree_context_menu(
@@ -4321,14 +4347,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                                 );
                             });
                         })
-                        .children(file_tree_rows(
-                            app,
-                            cx,
-                            &entries,
-                            &active_path,
-                            &selected_path,
-                            tree_content_width,
-                        ))
+                        .child(rows)
                         .child(
                             div()
                                 .id("file-tree-workspace-drop-pad")
@@ -4364,20 +4383,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                                         );
                                     });
                                 }),
-                        )
-                        .children((hidden_entries > 0).then(|| {
-                            div()
-                                .mt_1()
-                                .px_2()
-                                .text_size(px(11.))
-                                .text_color(palette.muted)
-                                .child(
-                                    app.trf(
-                                        Msg::FileTreeMoreHidden,
-                                        &[&hidden_entries.to_string()],
-                                    ),
-                                )
-                        })),
+                        ),
                 )
                 .child(pane_scrollbar_view(
                     PaneScrollTarget::FileTree,
@@ -4388,40 +4394,21 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
         )
 }
 
+#[cfg(test)]
 pub(super) fn filtered_visible_file_tree_entries(
     tree: &FileTree,
     query: &str,
     collapsed_paths: &HashSet<PathBuf>,
     limit: usize,
 ) -> (Vec<FileTreeEntry>, usize) {
-    let query = query.trim().to_ascii_lowercase();
-    let mut entries = Vec::new();
-    let mut matched = 0usize;
-    let mut collapsed_depth = None;
-
-    'entries: for entry in &tree.entries {
-        if let Some(depth) = collapsed_depth {
-            if entry.depth > depth {
-                continue 'entries;
-            }
-            collapsed_depth = None;
-        }
-
-        let collapsed = query.is_empty()
-            && entry.kind == FileTreeEntryKind::Directory
-            && collapsed_paths.contains(&entry.path);
-        if file_tree_entry_matches_query(entry, &tree.root, &query) {
-            if matched < limit {
-                entries.push(entry.clone());
-            }
-            matched += 1;
-        }
-        if collapsed {
-            collapsed_depth = Some(entry.depth);
-        }
-    }
-
-    (entries, matched)
+    let projection = TreeProjection::build(tree, query, collapsed_paths);
+    let entries = projection
+        .indices
+        .iter()
+        .take(limit)
+        .map(|&index| tree.entries[index].clone())
+        .collect();
+    (entries, projection.indices.len())
 }
 
 pub(super) fn file_tree_entry_matches_query(
@@ -4440,10 +4427,11 @@ pub(super) fn file_tree_entry_matches_query(
             .unwrap_or(false)
 }
 
+#[cfg(test)]
 pub(super) fn file_tree_content_width(entries: &[FileTreeEntry]) -> f32 {
     entries
         .iter()
-        .map(|entry| entry.depth as f32 * 12. + 34. + estimate_file_tree_text_width(&entry.name))
+        .map(tree_projection::entry_width)
         .fold(1., f32::max)
         + PANE_SCROLLBAR_RESERVED_WIDTH
 }

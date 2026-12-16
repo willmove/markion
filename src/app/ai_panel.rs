@@ -453,7 +453,7 @@ impl AiUi {
         }
         Ok(profile)
     }
-    fn running(&self) -> bool {
+    pub(super) fn running(&self) -> bool {
         self.conversations.iter().any(|c| c.active.is_some())
             || self.probe.is_some()
             || self.batch.is_some()

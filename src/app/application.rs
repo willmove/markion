@@ -4,6 +4,43 @@ use notify::Watcher;
 const FILE_TREE_WATCH_DEBOUNCE: Duration = Duration::from_millis(400);
 const FILE_TREE_POLL_INTERVAL: Duration = Duration::from_secs(2);
 
+fn external_poll_interval(active: bool) -> Duration {
+    Duration::from_secs(if active { 2 } else { 15 })
+}
+
+/// Coalesce independent watcher events without a repeating debounce timer.
+/// Notify retains a permit when an event arrives between a drain and a wait.
+#[derive(Default)]
+struct WorkspaceEvents {
+    ready: tokio::sync::Notify,
+    pending: std::sync::Mutex<PendingRefresh>,
+}
+
+#[derive(Default, Debug, PartialEq, Eq)]
+struct PendingRefresh {
+    tree: bool,
+    git: bool,
+    branch: bool,
+}
+
+impl WorkspaceEvents {
+    fn signal(&self, tree: bool, git: bool, branch: bool) {
+        if !tree && !git && !branch {
+            return;
+        }
+        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        pending.tree |= tree;
+        pending.git |= git;
+        pending.branch |= branch;
+        drop(pending);
+        self.ready.notify_one();
+    }
+
+    fn drain(&self) -> PendingRefresh {
+        std::mem::take(&mut *self.pending.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+
 /// Per-tab snapshot captured on the UI thread for one background round of
 /// external-change detection. `recovery_id` re-locates the tab afterwards
 /// (tab indices shift when other tabs close), and `known` doubles as the
@@ -373,6 +410,7 @@ impl MarkionApp {
             )
             .unwrap_or_default(),
             browser_launcher: Arc::new(publishing::DefaultBrowserLauncher),
+            status_details_open: false,
             git_branch_state: GitBranchState::default(),
             git_operations,
             git_conflict_admission: None,
@@ -480,6 +518,7 @@ impl MarkionApp {
             sidebar_overlay: None,
             file_tree_query: String::new(),
             file_tree_query_focused: false,
+            tree_projection: RefCell::new(None),
             file_tree_scroll: ScrollHandle::new(),
             outline_scroll: ScrollHandle::new(),
             tab_bar_scroll: ScrollHandle::new(),
@@ -547,6 +586,8 @@ impl MarkionApp {
             ai_ui: ai_panel::AiUi::new(&preferences.ai, cx),
             recovery_dir: default_recovery_dir(),
             external_check_in_flight: false,
+            external_poll: None,
+            file_tree_watch: None,
             preview_probe_results: HashMap::new(),
             preview_probes_in_flight: HashSet::new(),
             highlight_cache: RefCell::new(HashMap::new()),
@@ -1400,7 +1441,8 @@ impl MarkionApp {
         &mut self,
         outcomes: Vec<(ExternalCheckRequest, ExternalCheckOutcome)>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> bool {
+        let mut changed = false;
         for (request, outcome) in outcomes {
             if self.ai_ui.locked_paths.contains(&request.path) {
                 continue;
@@ -1425,6 +1467,7 @@ impl MarkionApp {
                     continue;
                 }
             }
+            let previous = self.tabs[index].external_conflict;
             match outcome {
                 ExternalCheckOutcome::Unchanged { refreshed } => {
                     let tab = &mut self.tabs[index];
@@ -1432,6 +1475,14 @@ impl MarkionApp {
                         tab.document.record_disk_identity(identity, false);
                     }
                     tab.external_conflict = None;
+                    if previous.is_some()
+                        && index == self.active_tab
+                        && [P0Msg::ExternalConflict, P0Msg::ExternalMissing]
+                            .into_iter()
+                            .any(|message| self.status.as_ref() == p0_t(self.language, message))
+                    {
+                        self.status = t(self.language, Msg::StatusReady).into();
+                    }
                 }
                 ExternalCheckOutcome::Modified { reload } => match reload {
                     // Recheck eligibility after the background read. Instance and
@@ -1476,6 +1527,7 @@ impl MarkionApp {
                                 continue;
                             }
                         }
+                        changed = true;
                         tab.external_conflict = None;
                         tab.selected_range = 0..0;
                         tab.selection_reversed = false;
@@ -1493,14 +1545,14 @@ impl MarkionApp {
                     }
                     _ => {
                         self.tabs[index].external_conflict = Some(DiskState::Modified);
-                        if index == self.active_tab {
+                        if index == self.active_tab && previous != Some(DiskState::Modified) {
                             self.status = p0_t(self.language, P0Msg::ExternalConflict).into();
                         }
                     }
                 },
                 ExternalCheckOutcome::Missing => {
                     self.tabs[index].external_conflict = Some(DiskState::Missing);
-                    if index == self.active_tab {
+                    if index == self.active_tab && previous != Some(DiskState::Missing) {
                         self.status = p0_t(self.language, P0Msg::ExternalMissing).into();
                     }
                 }
@@ -1508,14 +1560,19 @@ impl MarkionApp {
                     tracing::warn!(error = %err, "external file check failed");
                 }
             }
+            changed |= previous != self.tabs[index].external_conflict;
         }
-        cx.notify();
+        if changed {
+            cx.notify();
+        }
+        changed
     }
 
     pub(super) fn arm_external_file_poll(&mut self, cx: &mut Context<Self>) {
-        cx.spawn(async move |this, cx| {
+        let interval = external_poll_interval(self.git_ui.window_active);
+        self.external_poll = Some(cx.spawn(async move |this, cx| {
             loop {
-                cx.background_executor().timer(Duration::from_secs(2)).await;
+                cx.background_executor().timer(interval).await;
                 if this
                     .update(cx, |app, cx| app.check_external_changes(cx))
                     .is_err()
@@ -1523,8 +1580,7 @@ impl MarkionApp {
                     break;
                 }
             }
-        })
-        .detach();
+        }));
     }
 
     pub(super) fn set_workspace_root(&mut self, root: PathBuf, cx: &mut Context<Self>) {
@@ -1543,6 +1599,7 @@ impl MarkionApp {
 
         if root_changed {
             self.ai_ui.workspace_changed();
+            self.invalidate_tree_projection();
             self.collapsed_tree_paths.clear();
             self.file_tree_needs_initial_collapse = true;
             self.selected_tree_path = None;
@@ -1633,6 +1690,7 @@ impl MarkionApp {
                         &app.workspace_root,
                     );
                 if apply {
+                    app.invalidate_tree_projection();
                     update_file_tree_collapse_state_from_scan(
                         &scanned,
                         &mut app.collapsed_tree_paths,
@@ -1671,21 +1729,20 @@ impl MarkionApp {
     pub(super) fn arm_file_tree_watch(&mut self, cx: &mut Context<Self>) {
         self.file_tree_watch_generation = self.file_tree_watch_generation.saturating_add(1);
         let generation = self.file_tree_watch_generation;
+        // Drop the previous watcher even when it is asleep on a quiet root.
+        self.file_tree_watch.take();
         if self.file_tree.is_none() {
             return;
         }
         let root = self.workspace_root.clone();
         let show_hidden = self.show_hidden_files;
-        cx.spawn(async move |this, cx| {
-            let (tx, rx) = std::sync::mpsc::sync_channel(1);
-            // Git details have their own relevance rules: content edits and
-            // repository state files count, unlike for the file tree.
-            let (git_tx, git_rx) = std::sync::mpsc::sync_channel(1);
+        self.file_tree_watch = Some(cx.spawn(async move |this, cx| {
+            let events = Arc::new(WorkspaceEvents::default());
+            let signal = events.clone();
             let watch_root = root.clone();
             let watched = cx
                 .background_executor()
                 .spawn(async move {
-                    let tx_notify = tx.clone();
                     let event_root = watch_root.clone();
                     let mut watcher = notify::recommended_watcher(
                         move |event: notify::Result<notify::Event>| {
@@ -1693,15 +1750,18 @@ impl MarkionApp {
                             let relevant = event.as_ref().map_or(true, |event| {
                                 file_tree_watch_event_is_relevant(event, &event_root, show_hidden)
                             });
-                            if relevant {
-                                let _ = tx_notify.try_send(());
-                            }
-                            let git_relevant = event.as_ref().map_or(true, |event| {
+                            let git = event.as_ref().map_or(true, |event| {
                                 git_watch_event_is_relevant(event, &event_root)
                             });
-                            if git_relevant {
-                                let _ = git_tx.try_send(());
-                            }
+                            let branch = git
+                                && event.as_ref().map_or(true, |event| {
+                                    event.paths.is_empty()
+                                        || event.flag() == Some(notify::event::Flag::Rescan)
+                                        || event.paths.iter().any(|path| {
+                                            path.ends_with(".git") || path.ends_with(".git/HEAD")
+                                        })
+                                });
+                            signal.signal(relevant, git, branch);
                         },
                     )?;
                     watcher.watch(&watch_root, notify::RecursiveMode::Recursive)?;
@@ -1744,36 +1804,34 @@ impl MarkionApp {
                 }
             };
             loop {
+                events.ready.notified().await;
                 cx.background_executor()
                     .timer(FILE_TREE_WATCH_DEBOUNCE)
                     .await;
-                let still_current = this
-                    .update(cx, |app, _| app.file_tree_watch_generation == generation)
-                    .unwrap_or(false);
-                if !still_current {
-                    break;
-                }
-                let tree_changed = rx.try_recv().is_ok();
-                let git_changed = git_rx.try_recv().is_ok();
-                if !tree_changed && !git_changed {
+                let pending = events.drain();
+                if pending == PendingRefresh::default() {
                     continue;
                 }
-                while rx.try_recv().is_ok() {}
-                while git_rx.try_recv().is_ok() {}
-                let _ = this.update(cx, |app, cx| {
+                let current = this.update(cx, |app, cx| {
                     if app.file_tree_watch_generation != generation {
-                        return;
+                        return false;
                     }
-                    if tree_changed {
+                    if pending.tree {
                         app.refresh_file_tree(cx);
                     }
-                    if git_changed {
+                    if pending.git {
                         app.refresh_git_details(cx);
                     }
+                    if pending.branch && app.git_ui.window_active {
+                        app.refresh_git_branch_context(cx);
+                    }
+                    true
                 });
+                if !current.unwrap_or(false) {
+                    break;
+                }
             }
-        })
-        .detach();
+        }));
     }
 
     pub(super) fn discard_current_recovery_file(&mut self) {
@@ -3553,27 +3611,73 @@ impl MarkionApp {
     }
 
     pub(super) fn file_tree_summary(&self) -> String {
-        let count = self
-            .file_tree
-            .as_ref()
-            .map(|tree| {
-                let (entries, _) = super::root_view::filtered_visible_file_tree_entries(
-                    tree,
-                    &self.file_tree_query,
-                    &self.collapsed_tree_paths,
-                    usize::MAX,
-                );
-                entries
-                    .iter()
-                    .filter(|entry| entry.kind == FileTreeEntryKind::File)
-                    .count()
-            })
-            .unwrap_or(0);
+        let count = self.visible_tree().map_or(0, |view| view.files);
         let msg = if self.file_tree_query.is_empty() {
             Msg::StatusFilesVisible
         } else {
             Msg::StatusFileMatches
         };
         tf(self.language, msg, &[&count.to_string()])
+    }
+}
+
+#[cfg(test)]
+mod refresh_tests {
+    use super::*;
+    use gpui::TestAppContext;
+
+    #[test]
+    fn foreground_cadence_and_independent_watcher_signals() {
+        assert_eq!(external_poll_interval(true), Duration::from_secs(2));
+        assert_eq!(external_poll_interval(false), Duration::from_secs(15));
+        let events = WorkspaceEvents::default();
+        events.signal(false, true, true);
+        events.signal(true, false, false);
+        assert_eq!(
+            events.drain(),
+            PendingRefresh {
+                tree: true,
+                git: true,
+                branch: true
+            }
+        );
+        events.signal(false, false, false);
+        assert_eq!(events.drain(), PendingRefresh::default());
+    }
+
+    #[gpui::test]
+    fn only_new_disk_states_refresh_the_ui(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("observed.md");
+        fs::write(&path, "saved").unwrap();
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::open(&path).unwrap())];
+            app
+        });
+        app.update(cx, |app, cx| {
+            let capture = |app: &MarkionApp| {
+                ExternalCheckRequest::capture(app.active_tab(), &app.git_operations).unwrap()
+            };
+            let unchanged = || ExternalCheckOutcome::Unchanged { refreshed: None };
+            let stale = capture(app);
+            assert!(!app.apply_external_check_outcomes(vec![(capture(app), unchanged())], cx));
+            assert!(app.apply_external_check_outcomes(
+                vec![(capture(app), ExternalCheckOutcome::Missing)],
+                cx
+            ));
+            app.status = "PDF".into();
+            assert!(!app.apply_external_check_outcomes(
+                vec![(capture(app), ExternalCheckOutcome::Missing)],
+                cx
+            ));
+            assert_eq!(app.status.as_ref(), "PDF");
+            app.active_tab_mut().save_conflict_generation += 1;
+            assert!(!app.apply_external_check_outcomes(vec![(stale, unchanged())], cx));
+            assert_eq!(app.active_tab().external_conflict, Some(DiskState::Missing));
+            assert!(app.apply_external_check_outcomes(vec![(capture(app), unchanged())], cx));
+            assert_eq!(app.active_tab().external_conflict, None);
+            assert_eq!(app.status.as_ref(), "PDF");
+        });
     }
 }

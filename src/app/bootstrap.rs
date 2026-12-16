@@ -767,13 +767,13 @@ fn run_application(
                 }
                 app.restore_session_on_startup(&startup_intent, cx);
                 app.check_recovery_on_startup(window, cx);
-                app.arm_external_file_poll(cx);
                 app.arm_ai_local_data(cx);
                 app.arm_file_tree_watch(cx);
                 app.arm_git_branch_poll(cx);
                 app.arm_git_recovery(cx);
                 app.arm_git_background_checks(cx);
                 app.arm_git_details_refresh(window, cx);
+                app.arm_external_file_poll(cx);
                 app.start_native_visual_smoke(window, cx);
                 app.arm_update_checks(window, cx);
                 // File-tree scanning starts when a workspace or document opens.

@@ -1,6 +1,8 @@
 use super::*;
 
-const GIT_BRANCH_REFRESH_INTERVAL: Duration = Duration::from_secs(2);
+// Activation and repository events handle the common case. This also covers
+// worktrees whose HEAD is outside the watched root.
+const GIT_BRANCH_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct StatusBarContext {
@@ -68,12 +70,43 @@ pub(super) fn status_bar_context(
     }
 }
 
+/// A recovery record is not a destination. The disk warning outranks the
+/// dirty bit, including when undo returned the document to its saved text.
+pub(super) fn save_state_label(
+    lang: Language,
+    named: bool,
+    dirty: bool,
+    conflict: Option<DiskState>,
+) -> String {
+    match conflict {
+        Some(DiskState::Modified) => p1_t(lang, P1Msg::RecoveryModified).into(),
+        Some(DiskState::Missing) => p1_t(lang, P1Msg::RecoveryMissing).into(),
+        _ if !named => {
+            let draft = p1_t(lang, P1Msg::RecoveryUntitled);
+            if dirty {
+                format!("{draft} · {}", t(lang, Msg::TitleModified))
+            } else {
+                draft.to_owned()
+            }
+        }
+        _ if dirty => t(lang, Msg::TitleModified).into(),
+        _ => t(lang, Msg::StatusSavedLocally).into(),
+    }
+}
+
+pub(super) fn inline_status_details(compact: bool, width: Pixels) -> bool {
+    !compact && width >= px(1100.)
+}
+
 pub(super) fn window_title(title: &str, is_dirty: bool) -> String {
     let dirty_marker = if is_dirty { " *" } else { "" };
     format!("{MARKION_WINDOW_TITLE} - {title}{dirty_marker}")
 }
 
 pub(super) fn status_bar_feedback(save_state: &str, status: &str) -> String {
+    if status.is_empty() || status == save_state {
+        return save_state.to_owned();
+    }
     format!("{save_state} | {status}")
 }
 
@@ -218,6 +251,20 @@ impl MarkionApp {
         true
     }
 
+    pub(super) fn toggle_status_details(&mut self, cx: &mut Context<Self>) {
+        self.status_details_open = !self.status_details_open;
+        cx.notify();
+    }
+
+    pub(super) fn status_context_for_display(&self, detailed: bool) -> StatusBarContext {
+        if detailed {
+            self.current_status_bar_context()
+        } else {
+            // No prefix scan for the caret and no Git label on the collapsed row.
+            status_bar_context(self.active_tab(), ViewMode::Read, None)
+        }
+    }
+
     pub(super) fn current_status_bar_context(&self) -> StatusBarContext {
         status_bar_context(
             self.active_tab(),
@@ -283,7 +330,11 @@ impl MarkionApp {
                     .timer(GIT_BRANCH_REFRESH_INTERVAL)
                     .await;
                 if this
-                    .update(cx, |app, cx| app.refresh_git_branch_context(cx))
+                    .update(cx, |app, cx| {
+                        if app.git_ui.window_active {
+                            app.refresh_git_branch_context(cx);
+                        }
+                    })
                     .is_err()
                 {
                     break;
@@ -291,5 +342,107 @@ impl MarkionApp {
             }
         })
         .detach();
+    }
+}
+
+pub(super) fn status_count_button(
+    app: &MarkionApp,
+    label: String,
+    cx: &mut Context<MarkionApp>,
+) -> Stateful<Div> {
+    let palette = app.palette();
+    let entity = cx.entity();
+    div()
+        .id("status-count")
+        .debug_selector(|| "status-count".into())
+        .role(gpui::Role::Button)
+        .aria_label(label.clone())
+        .aria_expanded(app.status_details_open)
+        .focusable()
+        .tab_stop(true)
+        .rounded_md()
+        .px_1()
+        .cursor_pointer()
+        .hover(move |style| style.bg(palette.active_bg))
+        .focus(move |style| style.bg(palette.active_bg))
+        .child(label)
+        .child(if app.status_details_open {
+            " ▾"
+        } else {
+            " ▴"
+        })
+        .on_click(cx.listener(|app, _: &ClickEvent, _, cx| {
+            cx.stop_propagation();
+            app.toggle_status_details(cx);
+        }))
+        .on_key_down(cx.listener(|app, event: &KeyDownEvent, window, cx| {
+            match event.keystroke.key.as_str() {
+                "enter" | "space" => app.toggle_status_details(cx),
+                "escape" => {
+                    app.status_details_open = false;
+                    window.focus(&app.focus_handle, cx);
+                    cx.notify();
+                }
+                "tab" if event.keystroke.modifiers.shift => window.focus_prev(cx),
+                "tab" => window.focus_next(cx),
+                _ => return,
+            }
+            cx.stop_propagation();
+        }))
+        .on_a11y_action(gpui::AccessibleAction::Click, move |_, _, cx| {
+            entity.update(cx, |app, cx| app.toggle_status_details(cx));
+        })
+        .on_mouse_down_out(cx.listener(|app, _: &MouseDownEvent, _, cx| {
+            if app.status_details_open {
+                app.status_details_open = false;
+                cx.notify();
+            }
+        }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drafts_are_not_files_and_disk_conflicts_survive_undo() {
+        for lang in [
+            Language::En,
+            Language::ZhHans,
+            Language::ZhHant,
+            Language::Ja,
+            Language::Ko,
+            Language::Fr,
+            Language::De,
+            Language::Es,
+        ] {
+            let saved = save_state_label(lang, true, false, None);
+            assert_eq!(saved, t(lang, Msg::StatusSavedLocally));
+            for dirty in [false, true] {
+                let draft = save_state_label(lang, false, dirty, None);
+                assert!(draft.contains(p1_t(lang, P1Msg::RecoveryUntitled)));
+                assert!(!draft.contains(&saved));
+                for (state, expected) in [
+                    (DiskState::Modified, P1Msg::RecoveryModified),
+                    (DiskState::Missing, P1Msg::RecoveryMissing),
+                ] {
+                    let label = save_state_label(lang, true, dirty, Some(state));
+                    assert_eq!(label, p1_t(lang, expected));
+                    assert!(status_bar_feedback(&label, "PDF").ends_with(" | PDF"));
+                }
+            }
+            assert_eq!(
+                save_state_label(lang, true, true, None),
+                t(lang, Msg::TitleModified)
+            );
+            assert_eq!(status_bar_feedback(&saved, ""), saved);
+        }
+    }
+
+    #[test]
+    fn compact_and_narrow_rows_use_the_character_control() {
+        assert!(!inline_status_details(true, px(1280.)));
+        assert!(!inline_status_details(false, px(800.)));
+        assert!(inline_status_details(false, px(1280.)));
     }
 }

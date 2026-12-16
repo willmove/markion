@@ -3305,6 +3305,7 @@ mod state;
 mod status_bar;
 mod structured_editing;
 mod themed_dialog;
+mod tree_projection;
 mod update;
 mod window_controls;
 mod word_prefs;
@@ -3413,6 +3414,7 @@ struct MarkionApp {
     browser_launcher: Arc<dyn publishing::BrowserLauncher>,
     /// Filesystem-derived Git context is cached separately from documents so
     /// render/input never perform repository I/O and undo snapshots stay pure.
+    status_details_open: bool,
     git_branch_state: GitBranchState,
     /// Repository-wide admission and reload epochs shared by app writes and
     /// local Git mutations.
@@ -3569,6 +3571,7 @@ struct MarkionApp {
     sidebar_overlay: Option<SidebarPane>,
     file_tree_query: String,
     file_tree_query_focused: bool,
+    tree_projection: RefCell<Option<Rc<tree_projection::TreeProjection>>>,
     file_tree_scroll: ScrollHandle,
     outline_scroll: ScrollHandle,
     /// Horizontal scroll position of the document tab strip. Window-
@@ -3694,6 +3697,8 @@ struct MarkionApp {
     /// `check_external_changes` is in flight, further poll ticks are skipped
     /// so a stalled filesystem cannot pile up blocked background tasks.
     external_check_in_flight: bool,
+    external_poll: Option<gpui::Task<()>>,
+    file_tree_watch: Option<gpui::Task<()>>,
     /// Memoized heavy-slot classification for preview-image decode
     /// scheduling. The probe opens the image header on disk, so it runs on
     /// the background executor and the result is cached here; keys are image

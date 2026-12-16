@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: markion-phase-one-${{ github.ref }}
+  group: markion-phase-one-candidate-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   linux:
