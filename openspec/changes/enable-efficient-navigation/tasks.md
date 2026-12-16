@@ -6,8 +6,8 @@
 
 ## 2. File and heading navigation
 
-- [ ] 2.1 Search tabs, recent files and a reusable directory projection. Test mixed names, stale entries and reaching the last of 10,000 files.
-- [ ] 2.2 Jump through the current outline and test stale versions and selection preservation.
+- [x] 2.1 Search tabs, recent files and a reusable directory projection. Test mixed names, stale entries and reaching the last of 10,000 files.
+- [x] 2.2 Jump through the current outline and test stale versions and selection preservation.
 
 ## 3. Reading and workspaces
 

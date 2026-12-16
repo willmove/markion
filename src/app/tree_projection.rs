@@ -62,6 +62,7 @@ impl MarkionApp {
     /// including changes which leave the number of entries unchanged.
     pub(super) fn invalidate_tree_projection(&mut self) {
         self.tree_projection.get_mut().take();
+        self.picker.invalidate_files();
     }
 
     pub(super) fn visible_tree(&self) -> Option<Rc<TreeProjection>> {

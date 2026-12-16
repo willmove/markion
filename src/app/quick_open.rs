@@ -6,6 +6,10 @@ use ai_input::{AiInput, InputDown, InputEnter, InputUp};
 #[derive(Clone)]
 enum Target {
     Action(Rc<dyn gpui::Action>),
+    Tab(TabContextTarget),
+    Recent(PathBuf),
+    File(PathBuf),
+    Heading(usize),
 }
 
 struct Entry {
@@ -34,6 +38,8 @@ pub(super) struct Picker {
     rows: gpui::UniformListScrollHandle,
     query: String,
     commands: Vec<Entry>,
+    files: Option<Vec<Entry>>,
+    headings: Option<((DocumentInstanceId, u64), Vec<Entry>)>,
     matches: Vec<usize>,
     selected: usize,
 }
@@ -57,6 +63,8 @@ impl Picker {
             rows: gpui::UniformListScrollHandle::new(),
             query: String::new(),
             commands: Vec::new(),
+            files: None,
+            headings: None,
             matches: Vec::new(),
             selected: 0,
         }
@@ -66,7 +74,17 @@ impl Picker {
         self.input.read(cx).field.marked_range.is_some()
     }
     fn entries(&self) -> &[Entry] {
-        &self.commands
+        match self.query.trim_start().chars().next() {
+            Some('>' | '＞' | '》') => &self.commands,
+            Some('#' | '＃') => self
+                .headings
+                .as_ref()
+                .map_or(&[], |(_, rows)| rows.as_slice()),
+            _ => self.files.as_deref().unwrap_or_default(),
+        }
+    }
+    pub(super) fn invalidate_files(&mut self) {
+        self.files = None;
     }
     fn entry(&self, index: usize) -> Option<&Entry> {
         self.entries().get(*self.matches.get(index)?)
@@ -155,20 +173,137 @@ impl MarkionApp {
         self.picker.commands = commands;
         self.picker.previous = w.focused(cx);
         self.picker.open = true;
-        self.picker.query = ">".into();
-        self.picker.input.update(cx, |input, cx| input.set(">", cx));
+        self.picker.query.clear();
+        self.picker.input.update(cx, |input, cx| input.set("", cx));
         self.filter_picker();
         w.focus(&self.picker.input.read(cx).focus.clone(), cx);
         cx.notify();
     }
 
+    // The full scanned tree includes collapsed folders. Build its searchable
+    // projection once per open, sharing invalidation with the Files panel.
+    // No filesystem probes, canonicalization or text derivation during filtering.
+    fn picker_files(&self) -> Vec<Entry> {
+        let mut seen = HashSet::new();
+        let mut rows = Vec::new();
+        let root = &self.workspace_root;
+        let folder = |path: &Path| {
+            let parent = path.parent().unwrap_or(path);
+            if parent == root {
+                return "./".to_owned();
+            }
+            parent
+                .strip_prefix(root)
+                .unwrap_or(parent)
+                .to_string_lossy()
+                .into_owned()
+        };
+        for (ix, tab) in self.tabs.iter().enumerate() {
+            let detail = if let Some(path) = tab.path() {
+                seen.insert(path);
+                folder(path)
+            } else {
+                format!("{} {}", self.tr(Msg::ItemNewTab), ix + 1)
+            };
+            let badge = if tab.is_dirty() {
+                "●"
+            } else if ix == self.active_tab {
+                "✓"
+            } else {
+                "•"
+            };
+            rows.push(Entry::new(
+                tab.title(),
+                format!("{badge}  {detail}"),
+                Target::Tab(TabContextTarget::capture(ix, tab)),
+            ));
+        }
+        for path in &self.session.recent_files {
+            if seen.insert(path) {
+                rows.push(Entry::new(
+                    title_from_path(Some(path)).to_string(),
+                    format!("{}  {}", self.tr(Msg::ItemOpenRecent), folder(path)),
+                    Target::Recent(path.clone()),
+                ));
+            }
+        }
+        if let Some(tree) = &self.file_tree {
+            for file in &tree.entries {
+                if file.kind == FileTreeEntryKind::File && seen.insert(&file.path) {
+                    let mut row = Entry::new(
+                        file.name.clone(),
+                        folder(&file.path),
+                        Target::File(file.path.clone()),
+                    );
+                    row.keywords = file
+                        .path
+                        .strip_prefix(root)
+                        .unwrap_or(&file.path)
+                        .to_string_lossy()
+                        .replace('\\', "/")
+                        .to_lowercase();
+                    rows.push(row);
+                }
+            }
+        }
+        rows
+    }
+
+    fn heading_key(&self) -> Option<(DocumentInstanceId, u64)> {
+        self.active_tab()
+            .document_kind()
+            .filter(|kind| !kind.bypasses_markdown_pipeline())
+            .map(|_| self.active_document_target())
+    }
+
+    pub(super) fn refresh_picker_if_needed(&mut self) {
+        if !self.picker.open {
+            return;
+        }
+        let refresh = match self.picker.query.trim_start().chars().next() {
+            Some('>' | '＞' | '》') => false,
+            Some('#' | '＃') => self.picker.headings.as_ref().map(|h| h.0) != self.heading_key(),
+            _ => self.picker.files.is_none(),
+        };
+        if refresh {
+            self.filter_picker();
+        }
+    }
+
     fn filter_picker(&mut self) {
-        let needle = self
-            .picker
-            .query
-            .trim_start()
-            .trim_start_matches('>')
-            .to_lowercase();
+        let query = self.picker.query.trim_start();
+        let needle = if let Some(filter) = query.strip_prefix(['>', '＞', '》']) {
+            filter.to_lowercase()
+        } else if let Some(filter) = query.strip_prefix(['#', '＃']) {
+            let key = self.heading_key();
+            if self.picker.headings.as_ref().map(|h| h.0) != key {
+                self.picker.headings = key.map(|key| {
+                    let mut parents: Vec<(u8, String)> = Vec::new();
+                    let mut rows = Vec::new();
+                    for (i, heading) in self.active_tab().document.outline().into_iter().enumerate()
+                    {
+                        while parents.last().is_some_and(|p| p.0 >= heading.level) {
+                            parents.pop();
+                        }
+                        let parent = parents.last().map_or("", |p| p.1.as_str());
+                        let detail = format!("H{} · {}  {parent}", heading.level, i + 1);
+                        parents.push((heading.level, heading.title.clone()));
+                        rows.push(Entry::new(
+                            heading.title,
+                            detail,
+                            Target::Heading(heading.offset),
+                        ));
+                    }
+                    (key, rows)
+                });
+            }
+            filter.to_lowercase()
+        } else {
+            if self.picker.files.is_none() {
+                self.picker.files = Some(self.picker_files());
+            }
+            query.replace('\\', "/").to_lowercase()
+        };
         let terms: Vec<_> = needle.split_whitespace().collect();
         self.picker.matches = self
             .picker
@@ -193,6 +328,8 @@ impl MarkionApp {
         w.focus(focus, cx);
         self.picker.query.clear();
         self.picker.commands.clear();
+        self.picker.files = None;
+        self.picker.headings = None;
         self.picker.matches.clear();
         self.picker.input.update(cx, |input, cx| input.set("", cx));
         cx.notify();
@@ -216,8 +353,23 @@ impl MarkionApp {
         let Some(choice) = self.picker.entry(index).map(|e| e.target.clone()) else {
             return;
         };
+        if matches!(choice, Target::Heading(_))
+            && self.picker.headings.as_ref().map(|h| h.0) != self.heading_key()
+        {
+            self.filter_picker();
+            cx.notify();
+            return;
+        }
         self.leave_picker(false, w, cx);
         match choice {
+            Target::Tab(target) => {
+                if let Some(index) = self.tabs.iter().position(|tab| target.matches(tab)) {
+                    self.switch_active_tab(index, cx);
+                }
+            }
+            Target::Recent(path) => self.open_recent_path(path, cx),
+            Target::File(path) => self.open_tree_file_confirmed(path, cx),
+            Target::Heading(offset) => self.navigate_to_outline_heading(offset, cx),
             Target::Action(action) => {
                 if w.is_action_available_in(action.as_ref(), &self.focus_handle, cx) {
                     w.dispatch_action(action.boxed_clone(), cx);
@@ -391,7 +543,32 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                         .gap_1()
                         .text_size(px(11.))
                         .text_color(p.muted)
-                        .child(format!("> {}", app.tr(Msg::QuickCommands)))
+                        .children(
+                            [
+                                ("", Msg::ItemFiles),
+                                (">", Msg::QuickCommands),
+                                ("#", Msg::QuickHeadings),
+                            ]
+                            .into_iter()
+                            .map(|(prefix, msg)| {
+                                div()
+                                    .id(("picker-scope", msg as usize))
+                                    .px_2()
+                                    .py_1()
+                                    .rounded_sm()
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(p.active_bg).text_color(p.active_text))
+                                    .on_click(cx.listener(move |app, _, w, cx| {
+                                        if !app.picker.composing(cx) {
+                                            app.picker
+                                                .input
+                                                .update(cx, |input, cx| input.set(prefix, cx));
+                                            w.focus(&app.picker.input.read(cx).focus.clone(), cx);
+                                        }
+                                    }))
+                                    .child(format!("{prefix} {}", app.tr(msg)))
+                            }),
+                        )
                         .child("↑ ↓   ↵   Esc"),
                 ),
         )
@@ -400,6 +577,96 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui::test]
+    fn mixed_paths_are_indexed_once_and_last_entry_opens(cx: &mut gpui::TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_owned();
+        let last = root.join("项目10000/Spec中文.md");
+        fs::create_dir_all(last.parent().unwrap()).unwrap();
+        fs::write(&last, "last").unwrap();
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.workspace_root = root.clone();
+            app.file_tree = Some(FileTree {
+                root: root.clone(),
+                show_hidden: false,
+                show_code_files: false,
+                entries: (1..=10000)
+                    .map(|i| FileTreeEntry {
+                        path: root.join(format!("项目{i}/Spec中文.md")),
+                        name: "Spec中文.md".into(),
+                        depth: 1,
+                        kind: FileTreeEntryKind::File,
+                        file_kind: Some(markion::FileTreeFileKind::Markdown),
+                    })
+                    .collect(),
+            });
+            app.view_mode = ViewMode::Edit;
+            app.session = SessionState::default();
+            app
+        });
+        cx.update(|w, cx| {
+            bind_app_keys(cx, &BTreeMap::new());
+            app.update(cx, |app, cx| {
+                w.focus(&app.focus_handle, cx);
+                app.quick_open(&QuickOpen, w, cx);
+                let ptr = app.picker.files.as_ref().unwrap().as_ptr();
+                for query in ["spec", "Spec中文", "项目10000/spec", "中文"] {
+                    app.picker.query = query.into();
+                    app.filter_picker();
+                    assert_eq!(app.picker.files.as_ref().unwrap().as_ptr(), ptr);
+                }
+                assert_eq!(app.picker.matches.len(), 10000);
+                assert_eq!(app.picker.entry(9999).unwrap().detail, "项目10000");
+                app.picker
+                    .input
+                    .update(cx, |input, cx| input.set("中文", cx));
+            });
+        });
+        cx.run_until_parked();
+        cx.simulate_keystrokes("up");
+        cx.run_until_parked();
+        app.update(cx, |app, _| assert_eq!(app.picker.selected, 9999));
+        cx.simulate_keystrokes("enter");
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert_eq!(app.active_tab().document.text(), "last");
+            assert!(app.picker.files.is_none());
+        });
+    }
+
+    #[gpui::test]
+    fn headings_follow_live_document_and_tree_invalidation(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(
+                "# 一\n\n## 示例 Test",
+            ))];
+            app
+        });
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                app.quick_open(&QuickOpen, w, cx);
+                app.invalidate_tree_projection();
+                assert!(app.picker.entry(0).is_none());
+                app.picker.query = "#示例 test".into();
+                app.filter_picker();
+                assert!(app.picker.entry(0).unwrap().detail.contains('一'));
+                app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(
+                    "# 二\n\n中文\n\n## 示例 Test",
+                ))];
+                app.confirm_picker(0, w, cx);
+                assert!(app.picker.open);
+                assert_eq!(app.cursor_offset(), 0);
+                app.confirm_picker(0, w, cx);
+                assert_eq!(
+                    app.cursor_offset(),
+                    app.active_tab().document.text().find("##").unwrap()
+                );
+            })
+        });
+    }
 
     #[gpui::test]
     fn quick_open_keeps_ime_and_cancel_out_of_document(cx: &mut gpui::TestAppContext) {

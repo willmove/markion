@@ -13,6 +13,7 @@ impl Focusable for MarkionApp {
 impl Render for MarkionApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.finish_diagram_viewport_after_draw(cx);
+        self.refresh_picker_if_needed();
         if self.update_state.installing {
             // Remove editor input/action handlers during the final handoff.
             let palette = self.palette();
