@@ -366,10 +366,35 @@ pub struct SessionState {
     pub open_files: Vec<PathBuf>,
     pub active_file: Option<PathBuf>,
     pub recent_files: Vec<PathBuf>,
+    pub pinned_workspaces: Vec<PathBuf>,
+    pub reading_positions: Vec<ReadingPosition>,
+    pub reading_disabled: bool,
     pub layout: SessionLayout,
 }
 
+/// Session-local anchor. Line and heading fingerprints never contain source text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReadingPosition {
+    pub path: PathBuf,
+    pub offset: usize,
+    pub column: usize,
+    pub fingerprint: String,
+    pub heading: String,
+    pub inset: u32,
+}
+
 impl SessionState {
+    pub const MAX_POSITIONS: usize = 128;
+
+    pub fn remember_position(&mut self, position: ReadingPosition) {
+        if self.reading_disabled {
+            return;
+        }
+        self.reading_positions.retain(|p| p.path != position.path);
+        self.reading_positions.insert(0, position);
+        self.reading_positions.truncate(Self::MAX_POSITIONS);
+    }
+
     /// Copy the current workspace snapshot into the top-level alias fields.
     pub fn sync_aliases_from_current(&mut self) {
         if let Some(current) = self.workspaces.first() {

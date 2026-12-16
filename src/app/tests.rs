@@ -20647,6 +20647,7 @@ fn session_restore_skips_missing_paths_and_untitled_tabs(cx: &mut TestAppContext
         active_file: Some(missing.clone()),
         recent_files: Vec::new(),
         layout: SessionLayout::default(),
+        ..SessionState::default()
     };
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     app.update(cx, |app, cx| {
@@ -20971,6 +20972,7 @@ fn startup_restore_accepts_text_and_images_in_saved_order(cx: &mut TestAppContex
         active_file: None,
         recent_files: Vec::new(),
         layout: SessionLayout::default(),
+        ..SessionState::default()
     };
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     app.update(cx, |app, cx| {
