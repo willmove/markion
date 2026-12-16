@@ -64,7 +64,8 @@ NODE_PATH="$T/web/node_modules" node scripts/phase4/browser.cjs "$PWD/target/deb
 | `cargo test --workspace --locked --no-fail-fast -- --ignored` | 5 通过，另计。两项 DOCX、一项 Pandoc PDF、GitHub 最新发布查询、公开仓库图标请求。图标使用 `MARKION_TEST_REMOTE_IMAGE_URL=https://raw.githubusercontent.com/willmove/markion/ac27f07920f09821d30c12eb72ed310844753d44/assets/markion-logo.svg`。该环境变量缺失的首次全组补测不能用作通过证据 |
 | `cargo clippy --workspace --locked` | 退出 0。仓库仍有既有警告，包括 macOS 上未调用的 Linux 更新辅助函数及清单依赖警告 |
 | `cargo build --locked --bin markion` | 开发构建完成。性能另用同机 release 构建 |
-| OpenSpec | 先读现行规范并分别建立提案，再实现与测试。归档前 `openspec validate --all --strict --no-interactive` 为 133/133 |
+| OpenSpec | 先读现行规范并分别建立提案，再实现与测试。归档前 `openspec validate --all --strict --no-interactive` 为 133/133。三个变更的 11 个任务全部勾选，CLI 归档后复验 130/130，0 失败 |
+| 归档后质量门 | `cargo fmt --all --check`、锁定测试、构建、Clippy、资源清单、`git diff --check` 及相对主干的提交差异检查通过。复测确认 2,627 + 5 项通过。上述数字取自归档提交 `295634a`，之后只补充本文与交接记录 |
 
 ## 限制
 
