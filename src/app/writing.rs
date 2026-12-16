@@ -282,8 +282,8 @@ pub(super) struct Immersion {
     preview_selection: Option<PreviewSelection>,
     affinity: Option<VisualCaretAffinity>,
     editor: Point<Pixels>,
-    visual: gpui::ListOffset,
-    preview: gpui::ListOffset,
+    visual: Option<gpui::ListOffset>,
+    preview: Option<gpui::ListOffset>,
 }
 
 impl MarkionApp {
@@ -306,11 +306,12 @@ impl MarkionApp {
         {
             return;
         }
+        let mode = self.rendered_view_mode();
         let tab = self.active_tab();
         self.immersion = Some(Immersion {
             document: tab.document.instance_id(),
             version: tab.document.version(),
-            mode: self.view_mode,
+            mode,
             focus: window.focused(cx),
             overlay: self.sidebar_overlay,
             tree_focus: self.file_tree_query_focused,
@@ -320,8 +321,13 @@ impl MarkionApp {
             preview_selection: tab.preview_selection.clone(),
             affinity: tab.visual_caret_affinity,
             editor: tab.editor_scroll.offset(),
-            visual: tab.visual_list.logical_scroll_top(),
-            preview: tab.preview_list.logical_scroll_top(),
+            // A zero offset on an empty GPUI list becomes an end anchor
+            // when the first blocks are spliced in. Leave unseen panes alone.
+            visual: (mode == ViewMode::VisualEdit && tab.visual_list.item_count() > 0)
+                .then(|| tab.visual_list.logical_scroll_top()),
+            preview: (matches!(mode, ViewMode::Split | ViewMode::Read)
+                && tab.preview_list.item_count() > 0)
+                .then(|| tab.preview_list.logical_scroll_top()),
         });
         self.sidebar_overlay = None;
         self.file_tree_query_focused = false;
@@ -336,7 +342,7 @@ impl MarkionApp {
         };
         self.sidebar_overlay = saved.overlay;
         self.file_tree_query_focused = saved.tree_focus;
-        if self.view_mode == saved.mode
+        if self.rendered_view_mode() == saved.mode
             && let Some(tab) = self.active_tab_mut().document_tab_mut()
             && tab.document.instance_id() == saved.document
             && tab.document.version() == saved.version
@@ -349,9 +355,15 @@ impl MarkionApp {
             tab.set_visual_caret_affinity(saved.affinity);
             tab.clear_visual_navigation_intent();
             tab.visual_cursor_reveal_pending = false;
-            tab.editor_scroll.set_offset(saved.editor);
-            tab.visual_list.scroll_to(saved.visual);
-            tab.preview_list.scroll_to(saved.preview);
+            if matches!(saved.mode, ViewMode::Edit | ViewMode::Split) {
+                tab.editor_scroll.set_offset(saved.editor);
+            }
+            if let Some(top) = saved.visual {
+                tab.visual_list.scroll_to(top);
+            }
+            if let Some(top) = saved.preview {
+                tab.preview_list.scroll_to(top);
+            }
             tab.sync_scroll_state.reset();
         }
         window.focus(saved.focus.as_ref().unwrap_or(&self.focus_handle), cx);
@@ -471,6 +483,32 @@ mod immersion_tests {
                 assert!(app.focus_handle.is_focused(w));
                 assert!(app.focus_mode && !app.typewriter_mode);
             })
+        });
+    }
+
+    #[gpui::test]
+    fn immersion_leaves_first_split_preview_at_the_heading(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&format!(
+                "# Heading\n\n{}",
+                "混排 text\n\n".repeat(90)
+            )))];
+            app.view_mode = ViewMode::VisualEdit;
+            app
+        });
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                assert_eq!(app.active_tab().preview_list.item_count(), 0);
+                app.toggle_immersion(&ToggleImmersion, w, cx);
+                app.exit_immersion(w, cx);
+                app.set_view_mode(ViewMode::Split, cx);
+                let tab = app.active_tab_mut();
+                let blocks = tab.document.preview_blocks_shared();
+                tab.sync_preview_list(&blocks);
+                assert!(tab.preview_list.item_count() > 1);
+                assert_eq!(tab.preview_list.logical_scroll_top().item_ix, 0);
+            });
         });
     }
 

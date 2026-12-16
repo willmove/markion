@@ -43,3 +43,7 @@ In Read mode and Visual Edit mode, the editor SHALL constrain rendered content t
 #### Scenario: Edit mode remains full pane width
 - **WHEN** the active view mode is Edit
 - **THEN** the source editing surface uses the full pane width regardless of the Preview adaptive width preference
+
+#### Scenario: First preview after immersion
+- **WHEN** a writer enters and exits immersion in Visual Edit before opening Split for the first time
+- **THEN** the preview opens at the same location as a direct switch from Visual Edit

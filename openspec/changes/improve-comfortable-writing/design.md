@@ -21,3 +21,7 @@ Keep existing immediate controls and the four view modes. Offer a separate try-b
 ## Migration Plan
 
 Missing width uses the original 860 px cap. Reset clears the opt-in. Exiting writing mode needs no config migration. Older builds can ignore the additional key.
+
+## Follow-up from the native matrix
+
+At 800 px and 150%, enter and leave immersion in Visual Edit before the first Split. The first preview starts partway down, while a fresh direct switch starts at the heading. Restoring an explicit zero offset to an unmounted empty GPUI list makes its first block insertion shift the anchor. Restore offsets only for surfaces in the captured effective view and keep uninitialized lists untouched.
