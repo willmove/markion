@@ -96,6 +96,18 @@ Ordinary code blocks stay expanded by default. With **Allow code folding in Visu
 | Toggle code line numbers | Ctrl+Shift+4 |
 | Cycle theme | Ctrl+Shift+T |
 
+Use **View → Immersive Writing** or the four-corner button to hide the surrounding panels. Click **Exit writing mode** or press Esc to return. Active composition, dialogs and Find handle Esc first. F7 and F8 keep their separate functions.
+
+## Inside Preferences
+
+| Action | Shortcut |
+|---|---|
+| Focus search from the panel | Tab or Ctrl+F (⌘F on macOS) |
+| Choose the next or previous match | ↓ / ↑ or Tab / Shift+Tab |
+| Open the selected result | Enter |
+| Switch tabs while the panel has focus | ← / → |
+| Clear the search, then close Preferences | Esc |
+
 ## Sidebar — Files panel
 
 | Action | Shortcut |

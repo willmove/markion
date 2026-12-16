@@ -2,7 +2,7 @@
 
 Updated / 更新：2026-12-02。This snapshot describes repository implementation and recorded evidence; publication is tracked separately below. 本页区分代码实现、已有证据与发布状态，不以任务勾选数代替验收结果。
 
-[轻量化与写作体验路线图](lightweight-workspace-roadmap.md) · [第一阶段验证记录](verification/lightweight-workspace-phase1.md)
+[轻量化与写作体验路线图](lightweight-workspace-roadmap.md) · [第一阶段验证记录](verification/lightweight-workspace-phase1.md) · [第二阶段 macOS 验证记录](verification/comfortable-writing-phase2.md)
 
 ## Release state / 发布状态
 

@@ -8,7 +8,7 @@
 
 本报告依据 [Markion 主干 c6d2fbb](https://github.com/willmove/markion/commit/c6d2fbbeed957c8b88eaa809fa623ae25e94efe8)、OpenSpec、候选包清单、仓库验收记录及竞品公开资料。该主干对应 v0.7.6 候选阶段，应用代码与 030af93 相同。公开的 [v0.7.5 发行说明](https://github.com/willmove/markion/releases/tag/v0.7.5) 与候选验收分开看。初次调研环境无法连接原生显示服务，没有新截图、实际用户访谈或同机竞品跑分。下面的提案、成本和验收目标均为建议。
 
-实施以第 6 节为准。前五节记录改造前的现状、备选方案和测量方法。[第一阶段验证记录](verification/lightweight-workspace-phase1.md)单列实际结果。
+实施以第 6 节为准。前五节记录改造前的现状、备选方案和测量方法。各阶段实测见[第一阶段](verification/lightweight-workspace-phase1.md)和[第二阶段](verification/comfortable-writing-phase2.md)。
 
 ## 1. 产品决策与顺序
 
@@ -192,6 +192,12 @@
 
 第一阶段的 [OpenSpec 变更及任务](../openspec/changes/archive/2026-12-16-streamline-workspace-phase-one/proposal.md)已归档。不改变自动保存、恢复和同步策略，保持普通 Markdown、现有四种视图与原快捷键。目录缓存只保留一个当前投影。遇到遗漏行或定位错误时先回退渲染改动并保留复现夹具。若后台节流造成漏检，先恢复检查频率，保存前的磁盘身份校验始终启用。
 
-### 第二阶段执行提示词
+### 第二阶段 · 舒适现代
 
-> 在 willmove/markion 上，先检查第一阶段最新提交和验证记录。如果已合并，从更新后的 main 新开 feat/comfortable-writing-phase2，否则从已验证的 feat/lightweight-workspace-phase1 分支新建。先复核尚未完成的验收，修复阻塞回归。阅读 AGENTS.md、本文及相关 OpenSpec，先完成提案、设计、规范增量与任务清单，通过严格校验后实施第二阶段。优先完善中文与中英混排的正文宽度、行距、字号和即时预览，提供可恢复原布局的沉浸写作入口及明确退出方式，再做偏好搜索、键盘焦点与悬停、禁用反馈。复用现有专注和打字机模式，遵守本地化和缓存约束，不改变原文、保存策略、同步和快捷键语义。补齐单元及 GPUI 回归，运行格式检查、锁定依赖的全工作区测试和 OpenSpec 验证。用新构建的原生窗口验证中英文输入法、选区、撤销、视图切换、深浅色、800/1280 宽和多档缩放，记录平台、样本和未验证项。更新文档与任务状态，提交并推送新分支，给出提交链接、实测证据、剩余风险和第三阶段提示词。不要合并主干或发布版本。
+`feat/comfortable-writing-phase2` 在第一阶段上集成主干至 `80e1a6f`。长文预设支持先试排再应用，旧配置继续使用原宽度。沉浸写作临时隐藏辅助面板，退出可还原原位置。偏好搜索支持八种界面语言和键盘定位。同步处理了系统面板粘贴、CRLF 行尾、查找计数及候选停顿期间的自动写入。详见[本阶段实测、截图与待验证范围](verification/comfortable-writing-phase2.md)。
+
+已归档的 OpenSpec 变更包括[写作体验](../openspec/changes/archive/2026-12-16-improve-comfortable-writing/proposal.md)、[输入与查找](../openspec/changes/archive/2026-12-16-protect-writing-input-and-find/proposal.md)和[组字与自动保存](../openspec/changes/archive/2026-12-16-defer-autosave-during-composition/proposal.md)。仍需在真触控板、Retina 和其他平台复核。[Linux 跨进程预编辑错写](verification/release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04.md)继续单独跟踪。
+
+### 第三阶段执行提示词
+
+使用[可跨主机接续的第三阶段提示词](lightweight-workspace-phase3-handoff.md)。先确认第二阶段分支的实际合入状态，保留当前工作区。第三阶段聚焦跨文档定位、恢复和收藏，导出与性能专项留在第四阶段。

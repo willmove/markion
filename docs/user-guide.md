@@ -112,6 +112,14 @@ Rendered preview supports:
 
 ## Themes, languages, and preferences
 
+**Find a setting.** With Preferences open, press Tab or Ctrl+F (⌘F on macOS). Search for a translated label or a keyword such as `font`. Use ↑/↓ or Tab/Shift+Tab to choose a result and Enter to open its tab or section. Esc clears the query, then closes Preferences. With focus on the panel, ←/→ switch tabs.
+
+**Try a writing layout.** In **Appearance → Long-form writing → Try preset**, adjust the bilingual sample before applying. It starts at 16 px, 100% line spacing (about 27.4 px per line), a 12 px paragraph gap and 44 em (704 px). Cancel, switch tabs or close Preferences to discard the trial. Apply saves all four values and turns off adaptive width. Line spacing also applies to source text. Source font size and interface zoom stay unchanged.
+
+The optional `reading_measure` in `config.toml` accepts 32–60 em. Visual Edit and Read center the column and shrink to fit narrow windows. **Standard width** removes only this override and restores the 860 px cap. Adaptive width takes precedence. Source and Split keep their full pane widths.
+
+**Immersive Writing.** Use the four-corner button beside Preferences or the View menu. The exit button and Esc bring back the panels. Composition, popovers and Find get Esc first. On the same unchanged document and view, Markion restores the selection, scroll position and focus. Editing keeps your new caret. F7 and F8 remain independent. Automatic saving waits for active IME composition to end.
+
 - Fourteen built-in themes: Paper, Ink, Solar, Forest, Rose, Graphite, GitHub Light/Dark, Solarized Light/Dark, One Light/Dark, and Tokyo Night/Light.
 - Turn on **Follow system appearance** in **Preferences → Appearance** to switch automatically between a configurable **Light theme** (default `Paper`) and **Dark theme** (default `Ink`) when your desktop appearance changes. While enabled, pick either slot below the switch and click any matching built-in or custom `.toml` swatch to customize that side without leaving automatic mode. Turning the switch off restores your saved manual theme; using Cycle Theme also returns to manual selection from the active theme. If the desktop supplies no color-scheme preference, Markion uses your configured light theme.
 - Custom themes use `.toml` files in Markion's local themes directory. On first use a `typewriter.toml` sample — including the optional `[fonts]` table (`editor`, `rendered`, `code`) that supplies font families for the Markdown source editor, rendered body text, and code surfaces whenever the user has no explicit preference — is installed there as a starting point. Legacy `.theme` files migrate automatically when first loaded.
@@ -393,6 +401,14 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 - 使用 syntect 和 two-face 扩展语法集高亮围栏代码，对未覆盖语言使用后备词法分析，并可显示行号。
 
 ## 主题、语言与偏好设置
+
+**找设置。** 打开偏好设置，按 Tab 或 Ctrl+F（macOS 用 ⌘F），输入「字号」或 `font` 等关键词。用 ↑/↓ 或 Tab/Shift+Tab 选择结果，Enter 跳转到对应页签、分组或控件。Esc 先清空搜索，再关闭面板。焦点在面板上时，用 ←/→ 切换页签。
+
+**试排长文。** 在**外观 → 中文长文 → 试用预设**中调整中英混排样文。起点为字号 16 px、行距 100%（行高约 27.4 px）、段距 12 px、行宽 44 em（704 px）。取消、切换设置页签或关闭面板会放弃试排。应用会保存这四项并关闭预览自适应宽度。行距也会影响源码，源码字号与界面缩放保持原值。
+
+`config.toml` 中的 `reading_measure` 可选，范围为 32–60 em。可视化编辑和阅读视图居中显示正文，窄窗按可用空间收窄。选择**标准行宽**仅移除自定义行宽，恢复 860 px 上限。开启自适应宽度会优先铺满可用空间。源码和分栏预览始终使用各自窗格的可用宽度。
+
+**沉浸写作。** 点击偏好设置旁的四角按钮，或从视图菜单进入。点「退出沉浸写作」或按 Esc 恢复面板。输入法组字、弹层和查找优先处理 Esc。同一文档和视图未发生编辑时，退出会还原选区、滚动位置和焦点。编辑后保留新光标。F7 段落专注和 F8 打字机滚动仍可单独使用。输入法组字期间，自动保存会等待组字结束。
 
 - 十四款内置主题：Paper、Ink、Solar、Forest、Rose、Graphite、GitHub Light/Dark、Solarized Light/Dark、One Light/Dark 和 Tokyo Night/Light。
 - 在**偏好设置 → 外观**开启**跟随系统外观**后，可分别为**浅色主题**（默认 `Paper`）和**深色主题**（默认 `Ink`）选择任意匹配的内置或自定义 `.toml` 主题，系统切换深浅模式时即时生效。开启状态下，在开关下方切换浅色/深色槽位后点击下方色板即可修改对应主题，而不会退出跟随系统模式。关闭开关会恢复原先保存的手动主题；使用「循环主题」也会从当前生效主题切换并退出跟随系统模式。桌面未提供配色偏好时使用已配置的浅色主题。
