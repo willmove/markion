@@ -6295,7 +6295,8 @@ fn updated_default_shortcuts_and_markdown_reference_are_registered() {
     assert!(
         menu_shortcuts::ALL
             .iter()
-            .all(|shortcut| shortcut.binding != Some("secondary-p"))
+            .filter(|shortcut| shortcut.binding == Some("secondary-p"))
+            .eq([&menu_shortcuts::QUICK_OPEN])
     );
 
     let mut legacy_overrides = BTreeMap::new();

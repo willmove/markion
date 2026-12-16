@@ -623,6 +623,16 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "시작 경로를 사용할 수 없습니다. 환경설정 → 일반에서 선택을 확인하세요."
         }
+        Msg::QuickOpen => "빠른 열기",
+        Msg::QuickCommands => "명령",
+        Msg::QuickHeadings => "제목",
+        Msg::QuickNoMatches => "일치 항목 없음",
+        Msg::QuickPin => "현재 작업 공간 고정",
+        Msg::QuickUnpin => "작업 공간 고정 해제",
+        Msg::QuickPinned => "고정됨",
+        Msg::RememberReading => "읽기 위치 기억",
+        Msg::ForgetReading => "읽기 위치 지우기",
+        Msg::ReturnToPlace => "이전 위치로 돌아가기",
         Msg::LongForm => "긴 글 쓰기",
         Msg::Measure => "줄 너비",
         Msg::OriginalWidth => "기본 너비",

@@ -47,7 +47,11 @@ pub(super) fn install_window_close_guard(
 }
 
 pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: &mut App) {
-    cx.set_menus(vec![
+    cx.set_menus(application_menus(language, heading_menu_max_level));
+}
+
+pub(super) fn application_menus(language: Language, heading_menu_max_level: u8) -> Vec<Menu> {
+    vec![
         Menu::new(t(language, Msg::MenuFile)).items(vec![
             MenuItem::action(t(language, Msg::ItemNew), NewDocument),
             MenuItem::action(t(language, Msg::ItemOpen), OpenDocument),
@@ -114,6 +118,7 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             ),
         ]),
         Menu::new(t(language, Msg::MenuView)).items(vec![
+            MenuItem::action(t(language, Msg::QuickOpen), QuickOpen),
             MenuItem::action(t(language, Msg::ItemToggleView), ToggleViewMode),
             MenuItem::action(
                 t(language, Msg::ItemSourceSplitPreview),
@@ -234,7 +239,7 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             MenuItem::separator(),
             MenuItem::action(t(language, Msg::ItemAboutMarkion), AboutMarkion),
         ]),
-    ]);
+    ]
 }
 
 /// Build one registry/override keybinding through the platform keyboard
@@ -456,6 +461,9 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
         KeyBinding::new("ctrl-shift-alt-m", ReportMemory, None),
     ];
     cx.bind_keys(bindings);
+    if let Some(binding) = menu_shortcuts::QUICK_OPEN.effective_binding(overrides) {
+        cx.bind_keys([registry_binding(cx, binding, QuickOpen)]);
+    }
     // Factory-unbound: install only when the user has assigned an override.
     if let Some(binding) = menu_shortcuts::SHOW_GIT_SYNC.effective_binding(overrides) {
         cx.bind_keys([registry_binding(cx, binding, ShowGitSync)]);

@@ -1,8 +1,8 @@
 ## 1. Commands and keys
 
-- [ ] 1.1 Verify the integrated base with locked regression tests.
-- [ ] 1.2 Add Quick Open to the localized registry and menus. Exercise conflicting defaults, reserved keys and overrides.
-- [ ] 1.3 Implement command mode with independent input and verify keyboard dispatch, composition and cancellation.
+- [x] 1.1 Verify the integrated base with locked regression tests.
+- [x] 1.2 Add Quick Open to the localized registry and menus. Exercise conflicting defaults, reserved keys and overrides.
+- [x] 1.3 Implement command mode with independent input and verify keyboard dispatch, composition and cancellation.
 
 ## 2. File and heading navigation
 

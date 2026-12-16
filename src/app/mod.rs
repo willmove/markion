@@ -216,6 +216,7 @@ actions!(
         ConfirmPendingName,
         CycleTheme,
         ToggleFocusMode,
+        QuickOpen,
         ToggleImmersion,
         ToggleTypewriterMode,
         ToggleCodeLineNumbers,
@@ -389,6 +390,11 @@ impl MenuShortcut {
         }) {
             return Some(binding.as_str());
         }
+        if self.id == menu_shortcuts::QUICK_OPEN.id
+            && shortcuts::quick_key_taken(overrides, ShortcutPlatform::current())
+        {
+            return None;
+        }
         self.binding
     }
 
@@ -405,6 +411,11 @@ impl MenuShortcut {
         }) {
             markion::keystroke::format_keystroke_label(binding, platform)
         } else {
+            if self.id == menu_shortcuts::QUICK_OPEN.id
+                && shortcuts::quick_key_taken(overrides, platform)
+            {
+                return String::new();
+            }
             self.label(platform).to_string()
         }
     }
@@ -478,6 +489,8 @@ mod menu_shortcuts {
     pub const SELECT_ALL: MenuShortcut =
         MenuShortcut::new("select-all", "secondary-a", "Ctrl+A", "Cmd+A");
 
+    pub const QUICK_OPEN: MenuShortcut =
+        MenuShortcut::new("quick-open", "secondary-p", "Ctrl+P", "Cmd+P");
     pub const TOGGLE_VIEW_MODE: MenuShortcut = MenuShortcut::new(
         "toggle-view-mode",
         "secondary-shift-v",
@@ -732,6 +745,7 @@ mod menu_shortcuts {
         PASTE,
         PASTE_PLAIN,
         SELECT_ALL,
+        QUICK_OPEN,
         TOGGLE_VIEW_MODE,
         SOURCE_SPLIT_MODE,
         SET_VISUAL_EDIT_MODE,
@@ -3295,6 +3309,7 @@ mod preview;
 mod preview_image;
 mod process_memory;
 mod publishing;
+mod quick_open;
 mod renderer_fallback;
 mod root_view;
 mod save_dialog;
@@ -3459,6 +3474,7 @@ struct MarkionApp {
     preferences_tab: PreferencesTab,
     preferences_panel_focus: FocusHandle,
     preference_search: preference_search::PreferenceSearch,
+    picker: quick_open::Picker,
     /// Scroll handles for the Preferences panel's scrollable regions, so each
     /// region can show a draggable overlay scrollbar and keep its position.
     preferences_general_scroll: ScrollHandle,

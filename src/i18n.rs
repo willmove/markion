@@ -1963,6 +1963,16 @@ pub enum Msg {
     PrefPanelStartupHint,
     StatusConfiguredStartupUnavailable,
     /// Section header for document typography controls.
+    QuickOpen,
+    QuickCommands,
+    QuickHeadings,
+    QuickNoMatches,
+    QuickPin,
+    QuickUnpin,
+    QuickPinned,
+    RememberReading,
+    ForgetReading,
+    ReturnToPlace,
     LongForm,
     Measure,
     OriginalWidth,
@@ -3477,6 +3487,16 @@ pub fn shortcut_catalog(lang: Language, heading_menu_max_level: u8) -> ShortcutC
             ids: &["toggle-ai-panel"],
             windows_linux: &["Ctrl+Shift+A"],
             macos: &["Cmd+Shift+A"],
+        });
+    catalog
+        .section_mut(ShortcutCategory::View)
+        .unwrap()
+        .actions
+        .push(ShortcutAction {
+            label: t(lang, Msg::QuickOpen),
+            ids: &["quick-open"],
+            windows_linux: &["Ctrl+P"],
+            macos: &["Cmd+P"],
         });
     catalog
 }
@@ -5351,6 +5371,16 @@ fn en(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Startup path unavailable. Check the selection in Preferences → General."
         }
+        Msg::QuickOpen => "Quick Open",
+        Msg::QuickCommands => "Commands",
+        Msg::QuickHeadings => "Headings",
+        Msg::QuickNoMatches => "No matches",
+        Msg::QuickPin => "Pin current workspace",
+        Msg::QuickUnpin => "Unpin workspace",
+        Msg::QuickPinned => "Pinned",
+        Msg::RememberReading => "Remember reading positions",
+        Msg::ForgetReading => "Forget reading positions",
+        Msg::ReturnToPlace => "Go back",
         Msg::LongForm => "Long-form writing",
         Msg::Measure => "Line width",
         Msg::OriginalWidth => "Standard width",
@@ -6132,6 +6162,16 @@ fn ja(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "起動時に開くパスを利用できません。環境設定 → 一般で選択を確認してください。"
         }
+        Msg::QuickOpen => "クイックオープン",
+        Msg::QuickCommands => "コマンド",
+        Msg::QuickHeadings => "見出し",
+        Msg::QuickNoMatches => "一致なし",
+        Msg::QuickPin => "現在のワークスペースを固定",
+        Msg::QuickUnpin => "固定を解除",
+        Msg::QuickPinned => "固定済み",
+        Msg::RememberReading => "読書位置を記憶",
+        Msg::ForgetReading => "読書位置を消去",
+        Msg::ReturnToPlace => "前の位置に戻る",
         Msg::LongForm => "長文執筆",
         Msg::Measure => "行幅",
         Msg::OriginalWidth => "標準幅",
@@ -6933,6 +6973,16 @@ fn fr(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Le chemin de démarrage est indisponible. Vérifiez la sélection dans Préférences → Général."
         }
+        Msg::QuickOpen => "Ouverture rapide",
+        Msg::QuickCommands => "Commandes",
+        Msg::QuickHeadings => "Titres",
+        Msg::QuickNoMatches => "Aucun résultat",
+        Msg::QuickPin => "Épingler l’espace actuel",
+        Msg::QuickUnpin => "Détacher l’espace",
+        Msg::QuickPinned => "Épinglé",
+        Msg::RememberReading => "Mémoriser les positions de lecture",
+        Msg::ForgetReading => "Effacer les positions de lecture",
+        Msg::ReturnToPlace => "Revenir en arrière",
         Msg::LongForm => "Écriture longue",
         Msg::Measure => "Largeur de ligne",
         Msg::OriginalWidth => "Largeur standard",
@@ -7724,6 +7774,16 @@ fn de(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Der Startpfad ist nicht verfügbar. Prüfen Sie die Auswahl unter Einstellungen → Allgemein."
         }
+        Msg::QuickOpen => "Schnell öffnen",
+        Msg::QuickCommands => "Befehle",
+        Msg::QuickHeadings => "Überschriften",
+        Msg::QuickNoMatches => "Keine Treffer",
+        Msg::QuickPin => "Arbeitsbereich anheften",
+        Msg::QuickUnpin => "Anheftung lösen",
+        Msg::QuickPinned => "Angeheftet",
+        Msg::RememberReading => "Lesepositionen merken",
+        Msg::ForgetReading => "Lesepositionen löschen",
+        Msg::ReturnToPlace => "Zurück",
         Msg::LongForm => "Lange Texte",
         Msg::Measure => "Zeilenbreite",
         Msg::OriginalWidth => "Standardbreite",
@@ -8505,6 +8565,16 @@ fn es(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "La ruta de inicio no está disponible. Comprueba la selección en Preferencias → General."
         }
+        Msg::QuickOpen => "Apertura rápida",
+        Msg::QuickCommands => "Comandos",
+        Msg::QuickHeadings => "Títulos",
+        Msg::QuickNoMatches => "Sin coincidencias",
+        Msg::QuickPin => "Fijar el espacio actual",
+        Msg::QuickUnpin => "Desfijar espacio",
+        Msg::QuickPinned => "Fijado",
+        Msg::RememberReading => "Recordar posiciones de lectura",
+        Msg::ForgetReading => "Borrar posiciones de lectura",
+        Msg::ReturnToPlace => "Volver atrás",
         Msg::LongForm => "Escritura extensa",
         Msg::Measure => "Ancho de línea",
         Msg::OriginalWidth => "Ancho estándar",
@@ -9251,6 +9321,16 @@ fn zh(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "启动路径不可用。请在「偏好设置 → 通用」中检查选择。"
         }
+        Msg::QuickOpen => "快速打开",
+        Msg::QuickCommands => "命令",
+        Msg::QuickHeadings => "标题",
+        Msg::QuickNoMatches => "没有匹配项",
+        Msg::QuickPin => "收藏当前工作区",
+        Msg::QuickUnpin => "取消工作区收藏",
+        Msg::QuickPinned => "已收藏",
+        Msg::RememberReading => "记住阅读位置",
+        Msg::ForgetReading => "清除阅读位置",
+        Msg::ReturnToPlace => "返回上一位置",
         Msg::LongForm => "中文长文",
         Msg::Measure => "行宽",
         Msg::OriginalWidth => "标准行宽",
@@ -9991,6 +10071,16 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "啟動路徑無法使用。請在「偏好設定 → 一般」中檢查選擇。"
         }
+        Msg::QuickOpen => "快速開啟",
+        Msg::QuickCommands => "命令",
+        Msg::QuickHeadings => "標題",
+        Msg::QuickNoMatches => "沒有符合項目",
+        Msg::QuickPin => "收藏目前工作區",
+        Msg::QuickUnpin => "取消工作區收藏",
+        Msg::QuickPinned => "已收藏",
+        Msg::RememberReading => "記住閱讀位置",
+        Msg::ForgetReading => "清除閱讀位置",
+        Msg::ReturnToPlace => "返回上一位置",
         Msg::LongForm => "中文長文",
         Msg::Measure => "行寬",
         Msg::OriginalWidth => "標準行寬",
@@ -11339,6 +11429,16 @@ mod tests {
             Msg::PrefPanelStartupFolder,
             Msg::PrefPanelStartupHint,
             Msg::StatusConfiguredStartupUnavailable,
+            Msg::QuickOpen,
+            Msg::QuickCommands,
+            Msg::QuickHeadings,
+            Msg::QuickNoMatches,
+            Msg::QuickPin,
+            Msg::QuickUnpin,
+            Msg::QuickPinned,
+            Msg::RememberReading,
+            Msg::ForgetReading,
+            Msg::ReturnToPlace,
             Msg::LongForm,
             Msg::Measure,
             Msg::OriginalWidth,

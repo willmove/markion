@@ -440,6 +440,7 @@ impl MarkionApp {
             preferences_tab: PreferencesTab::default(),
             preferences_panel_focus: cx.focus_handle(),
             preference_search: preference_search::PreferenceSearch::new(cx),
+            picker: quick_open::Picker::new(cx),
             preferences_general_scroll: ScrollHandle::new(),
             preferences_appearance_scroll: ScrollHandle::new(),
             preferences_images_scroll: ScrollHandle::new(),

@@ -426,6 +426,7 @@ impl Render for MarkionApp {
             .on_action(cx.listener(Self::sync_now))
             .on_action(cx.listener(Self::resolve_git_conflict))
             .on_action(cx.listener(Self::clear_recent_files))
+            .on_action(cx.listener(Self::quick_open))
             .on_action(cx.listener(Self::toggle_immersion))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::toggle_ai_panel))
@@ -1174,6 +1175,7 @@ impl Render for MarkionApp {
                 )
             })
             )
+            .when(self.picker.open, |outer| outer.child(quick_open::overlay(self,window,cx)))
             .into_any_element()
     }
 }
@@ -5877,6 +5879,12 @@ pub(super) fn active_menu_dropdown(
                 menu_shortcuts::SELECT_ALL
             )),
         AppMenu::View if !document_actions_enabled => panel
+            .child(action_item!(
+                Msg::QuickOpen,
+                quick_open,
+                QuickOpen,
+                menu_shortcuts::QUICK_OPEN
+            ))
             .child(menu_action_button(
                 markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
                 Some(
@@ -5910,6 +5918,12 @@ pub(super) fn active_menu_dropdown(
         AppMenu::View => panel
             .role(gpui::Role::Menu)
             .aria_label(t(language, Msg::MenuView))
+            .child(action_item!(
+                Msg::QuickOpen,
+                quick_open,
+                QuickOpen,
+                menu_shortcuts::QUICK_OPEN
+            ))
             .child(menu_action_button(
                 markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
                 Some(

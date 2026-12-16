@@ -15,6 +15,22 @@ const RESERVED_BINDINGS: &[&str] = &[
     "delete",
     "left",
     "ctrl-left",
+    "ctrl-right",
+    "ctrl-shift-left",
+    "ctrl-shift-right",
+    "ctrl-backspace",
+    "ctrl-delete",
+    "secondary-shift-up",
+    "secondary-shift-down",
+    "secondary-shift-z",
+    "shift-enter",
+    "shift-f10",
+    "pageup",
+    "pagedown",
+    "shift-pageup",
+    "shift-pagedown",
+    "shift-home",
+    "shift-end",
     "right",
     "up",
     "down",
@@ -35,6 +51,40 @@ const RESERVED_BINDINGS: &[&str] = &[
     "secondary-shift-delete",
     "ctrl-shift-alt-m",
 ];
+
+const MAC_WORD_KEYS: &[&str] = &[
+    "alt-left",
+    "alt-right",
+    "alt-shift-left",
+    "alt-shift-right",
+    "alt-backspace",
+    "alt-delete",
+];
+
+fn reserved(parts: &KeystrokeParts, platform: ShortcutPlatform) -> Option<&'static str> {
+    let extra = match platform {
+        ShortcutPlatform::MacOS => MAC_WORD_KEYS,
+        ShortcutPlatform::WindowsLinux => &[],
+    };
+    RESERVED_BINDINGS
+        .iter()
+        .chain(extra)
+        .copied()
+        .find(|key| KeystrokeParts::parse(key, platform).as_ref() == Some(parts))
+}
+
+// Older profiles could freely assign Ctrl/Cmd+P. Yield the new default
+// without inventing an override or changing the existing action.
+pub(super) fn quick_key_taken(
+    overrides: &BTreeMap<String, String>,
+    platform: ShortcutPlatform,
+) -> bool {
+    overrides.iter().any(|(id, key)| {
+        id != menu_shortcuts::QUICK_OPEN.id
+            && shortcut_by_id(id).is_some()
+            && bindings_equivalent(key, "secondary-p", platform)
+    })
+}
 
 pub(super) fn shortcut_keystroke_is_valid(binding: &str) -> bool {
     use gpui::OperatingSystem;
@@ -63,11 +113,13 @@ fn bindings_equivalent(left: &str, right: &str, platform: ShortcutPlatform) -> b
 pub(super) fn sanitized_shortcut_overrides(
     overrides: &BTreeMap<String, String>,
 ) -> BTreeMap<String, String> {
-    overrides
+    let platform = ShortcutPlatform::current();
+    let mut clean: BTreeMap<_, _> = overrides
         .iter()
         .filter(|(id, binding)| {
             let known = shortcut_by_id(id).is_some();
-            let parseable = KeystrokeParts::parse(binding, ShortcutPlatform::current()).is_some()
+            let parseable = KeystrokeParts::parse(binding, platform)
+                .is_some_and(|key| key.is_assignable() && reserved(&key, platform).is_none())
                 && shortcut_keystroke_is_valid(binding);
             if !(known && parseable) {
                 tracing::warn!(
@@ -79,7 +131,32 @@ pub(super) fn sanitized_shortcut_overrides(
             known && parseable
         })
         .map(|(id, binding)| (id.clone(), binding.clone()))
-        .collect()
+        .collect();
+    // A rejected override restores a default which can itself be occupied.
+    // Allow deliberate swaps, but never install two actions for one key.
+    loop {
+        let conflict = clean
+            .iter()
+            .find(|(id, key)| {
+                menu_shortcuts::ALL.iter().any(|other| {
+                    if other.id == id.as_str() {
+                        return false;
+                    }
+                    let Some(bound) = other.effective_binding(&clean) else {
+                        return false;
+                    };
+                    bindings_equivalent(key, bound, platform)
+                        && (!clean.contains_key(other.id)
+                            || other.id < id.as_str()
+                            || id.as_str() == menu_shortcuts::QUICK_OPEN.id)
+                })
+            })
+            .map(|(id, _)| id.clone());
+        let Some(id) = conflict else { break };
+        tracing::warn!(action = %id, "ignoring conflicting shortcut override");
+        clean.remove(&id);
+    }
+    clean
 }
 
 /// Serialize a captured key event into a GPUI binding string. Modifier-only
@@ -162,13 +239,10 @@ impl MarkionApp {
         if !shortcut_keystroke_is_valid(binding) {
             return Some(ShortcutCaptureError::NotAssignable);
         }
-        for reserved in RESERVED_BINDINGS {
-            if KeystrokeParts::parse(reserved, platform).is_some_and(|candidate| candidate == parts)
-            {
-                return Some(ShortcutCaptureError::Conflict(format_keystroke_label(
-                    reserved, platform,
-                )));
-            }
+        if let Some(key) = reserved(&parts, platform) {
+            return Some(ShortcutCaptureError::Conflict(format_keystroke_label(
+                key, platform,
+            )));
         }
         if !parts.is_assignable() {
             return Some(ShortcutCaptureError::NotAssignable);
@@ -291,7 +365,9 @@ impl MarkionApp {
             return;
         }
         let platform = ShortcutPlatform::current();
-        let default_binding = shortcut_by_id(action_id).and_then(|shortcut| shortcut.binding);
+        let default_binding = shortcut_by_id(action_id)
+            .filter(|s| s.id != menu_shortcuts::QUICK_OPEN.id)
+            .and_then(|shortcut| shortcut.binding);
         let conflicts = default_binding.map(|default| {
             menu_shortcuts::ALL
                 .iter()
@@ -308,6 +384,7 @@ impl MarkionApp {
         for action in conflicts.unwrap_or_default() {
             self.shortcut_overrides.remove(&action);
         }
+        self.shortcut_overrides = sanitized_shortcut_overrides(&self.shortcut_overrides);
         self.persist_preferences();
         self.rebind_keys(cx);
         self.status = t(self.language, Msg::StatusShortcutReset).into();
@@ -357,6 +434,46 @@ mod tests {
         let clean = sanitized_shortcut_overrides(&overrides);
         assert_eq!(clean.len(), 1);
         assert_eq!(clean.get("bold").map(String::as_str), Some("ctrl-alt-b"));
+    }
+
+    #[test]
+    fn quick_open_yields_to_legacy_bindings_and_filters_fixed_aliases() {
+        for platform in ShortcutPlatform::ALL {
+            let key = if platform == ShortcutPlatform::MacOS {
+                "cmd-p"
+            } else {
+                "ctrl-p"
+            };
+            let old = BTreeMap::from([("bold".into(), key.into())]);
+            assert!(quick_key_taken(&old, platform));
+            assert!(
+                menu_shortcuts::QUICK_OPEN
+                    .effective_label(&old, platform)
+                    .is_empty()
+            );
+            for key in [
+                "secondary-shift-z",
+                "shift-f10",
+                "secondary-shift-up",
+                "ctrl-right",
+            ] {
+                assert!(
+                    reserved(&KeystrokeParts::parse(key, platform).unwrap(), platform).is_some()
+                );
+            }
+            let word = KeystrokeParts::parse("alt-shift-right", platform).unwrap();
+            assert_eq!(
+                reserved(&word, platform).is_some(),
+                platform == ShortcutPlatform::MacOS
+            );
+        }
+        let old = BTreeMap::from([("bold".into(), "secondary-p".into())]);
+        assert_eq!(sanitized_shortcut_overrides(&old), old);
+        assert_eq!(menu_shortcuts::QUICK_OPEN.effective_binding(&old), None);
+        for key in ["secondary-shift-p", "secondary-shift-z", "shift-f10", "p"] {
+            let map = BTreeMap::from([("quick-open".into(), key.into())]);
+            assert!(sanitized_shortcut_overrides(&map).is_empty(), "{key}");
+        }
     }
 
     #[test]
