@@ -197,9 +197,11 @@ Markion exports to:
 
 PDF and DOCX default to the built-in exporters and need no external converter. Select `backend = "pandoc"` in export preferences to use the absorbed Typune/pandoc engine; if it is unavailable or fails, the built-in exporter takes over and the status bar identifies the backend. The built-in PDF engine provides pagination, embedded fonts with CJK fallback, headings, code, tables, images, and rendered math. PNG/JPEG snapshots use that layout engine. Supported Mermaid diagrams render as pictures in Word. Unsupported diagrams retain their source.
 
+Before saving a Word or PDF file, review the current draft, page settings, contents, headings and resources. **Next issue** cycles through possible gaps in the heading hierarchy, image risks and wide or long tables. **Go to source** exits review at the indicated line. Cancel leaves the draft untouched. You can proceed with warnings. Check font substitutions, table breaks, repeated footnotes, diagrams and equations in the output. Only supported Word equations are editable. Retry a failed export to choose a writable destination, or open or reveal a successful result.
+
 ## Word layout
 
-Under **Preferences → Export**, select the built-in backend and choose a layout. The preset sets the initial values. Adjust individual controls afterwards. **Export → DOCX** uses the saved values and opens the save prompt.
+Under **Preferences → Export**, select the built-in backend and choose a layout. The preset sets the initial values. Adjust individual controls afterwards. **Export → DOCX** reviews the draft with these settings before opening the save prompt.
 
 | Preset | Body and spacing | Defaults |
 | --- | --- | --- |
@@ -497,9 +499,11 @@ Markion 可导出为：
 
 PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出偏好中选择 `backend = "pandoc"` 后会调用源自 Typune 的 Pandoc 引擎；不可用或转换失败时回退到内置导出器，状态栏会注明实际后端。内置 PDF 支持分页、嵌入字体与中文回退、标题、代码、表格、图片和公式；PNG/JPEG 快照复用该排版引擎。Word 导出会把支持的 Mermaid 图表渲染成图片，无法渲染时保留源码。
 
+导出 Word 或 PDF 前可核对当前草稿、纸张、目录、标题和资源。用“下一处”查看标题跳级、图片风险和宽表或长表提示。“定位原文”会退出检查并转到对应行。可以取消，也可以带着提示继续。请在成品中复核字体回退、表格跨页、重复脚注、图表与公式。Word 中受支持的公式可编辑。失败后可以重试并另选可写位置，成功后可打开成品或在文件夹中显示。
+
 ## Word 排版
 
-在 **偏好设置 → 导出** 选择内置后端，先选排版预设，再按需微调。重新选择预设会重置排版参数，保留已选封面文件及填写的封面文字。**导出 → DOCX** 会使用保存的设置，直接打开另存对话框。
+在 **偏好设置 → 导出** 选择内置后端，先选排版预设，再按需微调。重新选择预设会重置排版参数，保留已选封面文件及填写的封面文字。**导出 → DOCX** 会按保存的设置先检查稿件，确认后再选择文件名。
 
 | 预设 | 正文与段距 | 默认选项 |
 | --- | --- | --- |
