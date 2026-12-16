@@ -1,0 +1,30 @@
+{
+  "sha256": {
+    "article.md": "5bcd95fc3cf14fe2a79fdf6d080a4b61d4541aae37469289bf025388dd25b9ed",
+    "article.docx": "6253c57c78cdc1be1e71fe61027f938531d428c70bb23a7034d45a13ffa3db31",
+    "article.pdf": "60b43ea5facef1af30f586811684a34ca4aae15782318808feaf86e83d034700"
+  },
+  "word": {
+    "images": [
+      "word/media/image1.png",
+      "word/media/image2.png"
+    ],
+    "rows": 61,
+    "omml": 1,
+    "footnote_references": 1
+  },
+  "pdf": {
+    "pages": 3,
+    "size": "A4",
+    "data_rows": 60,
+    "embedded_fonts": [
+      "QBZAWZ+LibertinusSerif-Regular-Identity-H",
+      "TWHXCD+PingFangSC-Regular-Identity-H",
+      "FDUWHM+Arial-BoldMT",
+      "TQSARI+AppleSDGothicNeo-Bold-Identity-H",
+      "KGEDQR+STSongti-SC-Bold",
+      "FXBSKL+CourierNewPSMT",
+      "NPPFUI+LibertinusSerif-Bold-Identity-H"
+    ]
+  }
+}

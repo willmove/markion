@@ -1,5 +1,7 @@
 # Multi-tab memory retention
 
+See the [phase-four native comparison](verification/delivery-performance-phase4/performance.md) for paired visible and hidden processes and three image and diagram cycles. The macOS physical footprint includes more than private heap allocations. A short plateau cannot establish a leak-free steady state.
+
 Informational baseline for Markion's retained-memory attribution. Absolute
 byte figures vary by platform and allocator; use the site names and relative
 relationships when scoping optimization work. Numbers below were captured with

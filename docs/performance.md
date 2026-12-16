@@ -1,5 +1,7 @@
 # Measured performance · 实测性能
 
+See the [phase-four comparison](verification/delivery-performance-phase4/performance.md) for the integrated and candidate Apple Silicon builds. It separates process launch, first visual paint, file discovery, first edit, mixed-document input, caret coordinates, and process resource counters. Keep earlier samples grouped by host and measurement boundary.
+
 [English overview](../README.md#performance) · [中文概览](../README.zh-CN.md#performance)
 
 These are **recorded November 11, 2026 results**, retained to make Markion's performance claims inspectable. They predate v0.6.0; they are not a fresh benchmark of that release. Lower times are better. KiB/MiB use 1,024-based units, and fixture sizes are approximate because complete Markdown sections are repeated.
