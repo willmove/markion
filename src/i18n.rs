@@ -11,6 +11,7 @@
 
 use crate::model::SidebarTab;
 
+pub mod delivery;
 mod ko;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -3281,6 +3281,7 @@ mod application;
 mod bootstrap;
 mod code_format_prefs;
 mod compact_chrome;
+mod delivery;
 mod diagram;
 mod doc_import;
 mod documents;
