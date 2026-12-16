@@ -65,6 +65,16 @@ The **View → Source/Split Preview** command (`Ctrl+/` on Windows/Linux, `Cmd+/
 
 ## Documents and workspace
 
+### Jump between files and headings
+
+Choose **View → Quick Open** (Cmd+P on macOS, Ctrl+P elsewhere). If an earlier shortcut owns this key, it keeps working. Assign a different key in Preferences. Type part of a file name or its parent path, for example `notes spec`. Open tabs, pins, recent files and the scanned workspace are searched locally. Use `#` to find a heading in this document and `>` to find a command. ↑ from the first result selects the last. Press Enter to open or Esc to keep your selection. Finish or cancel composition first.
+
+After following a relative link or jumping to a heading, search `>Go back` while the original tab is open. **Remember reading positions** is on by default. On leaving a saved document or quitting normally, Markion keeps up to 128 paths with offsets and line and heading fingerprints in the local session. Reopening tries the same content first. A changed paragraph may fall back to a heading or a nearby offset. Use `>Remember reading positions` to toggle it and `>Forget reading positions` to clear saved positions and navigation history. Disable first to prevent new records. Unsaved edits stay under normal recovery and conflict handling.
+
+Choose **Pin current workspace** in the Files workspace switcher, or search `>Pin current workspace`. Open a starred folder from Quick Open. Use × in the switcher or `>Unpin workspace` to remove a favorite even if the folder is gone. Removing a pin leaves files intact.
+
+### Tabs and folders
+
 - Multi-tab editing with per-tab cursor, selection, scroll, undo/redo, preview, outline, and cached derived Markdown state.
 - Opening an already-open Markdown, plain-text, or data/config file focuses its existing tab instead of creating a duplicate.
 - JSON (`.json`), YAML (`.yaml`/`.yml`), and TOML (`.toml`) use a source-only editor with the code font and whole-file syntax highlighting. File-tree, picker, drag-and-drop, startup, recent-file, and session-restore paths accept these documents; Markdown preview and outline do not apply to them.
@@ -354,6 +364,16 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 使用**视图 → 源码/分栏预览**（Windows/Linux 为 `Ctrl+/`，macOS 为 `Cmd+/`）可在两种源码导向布局之间切换；从可视化编辑或阅读模式首次执行时会进入编辑模式。
 
 ## 文档与工作区
+
+### 在文件和标题间跳转
+
+用「视图 → 快速打开」或 ⌘+P（Windows 和 Linux 用 Ctrl+P）打开面板。若自定义按键已占用该组合，原有操作继续生效，可在首选项另行改键。输入文件名或父目录片段，例如 `项目甲 spec`，检索已开标签、收藏、最近文件及已扫描的工作区。输入 `#` 查本篇标题，输入 `>` 查命令。用 ↑ ↓ 选中，第一项按 ↑ 可到最后一项。回车确认，Esc 取消并保留原选区。组字期间先确认或取消候选。
+
+沿相对链接或标题跳转后，保留原标签，在面板中输入 `>返回上一位置` 即可返回。默认记住阅读位置，离开已保存文档或正常退出时，在本地会话中保留最近 128 个文件的路径、偏移和行及标题指纹。再打开时先尝试找回原段，段落变化时可回退到标题或附近位置。用 `>记住阅读位置` 切换开关，用 `>清除阅读位置` 清空记录和返回历史。若希望以后也不记录，请先关闭再清除。未保存的修改仍按原有恢复和冲突流程处理。
+
+在文件栏的工作区菜单中点「收藏当前工作区」，或输入 `>收藏当前工作区`。快速打开中的星标项可切换目录。点击工作区菜单的 × 或输入 `>取消工作区收藏` 即可移除失效路径，磁盘文件会保留。
+
+### 标签和文件夹
 
 - 多标签页编辑，每个标签页分别保存光标、选区、滚动、撤销/重做、预览、大纲和派生 Markdown 缓存状态。
 - 打开已经打开的 Markdown、纯文本或数据文件时，会聚焦已有标签页，而不会创建重复标签。

@@ -2,7 +2,9 @@
 
 ## Purpose
 Provide consistent platform shortcuts, persistent user overrides, live rebinding, and discoverable action labels throughout the editor.
+
 ## Requirements
+
 ### Requirement: Effective bindings resolve from defaults plus overrides
 The editor SHALL maintain a registry of customizable menu-action shortcuts, each with a stable kebab-case action id, a default GPUI keystroke binding, and curated default display labels for Windows/Linux and macOS. The effective binding of an action SHALL be its stored override when present and valid, otherwise the default. The keymap, in-window menu shortcut labels, and the shortcut reference list SHALL all render and dispatch from the same effective binding.
 
@@ -97,3 +99,14 @@ The editor SHALL register a stable `toggle-ai-panel` action using Ctrl+Shift+A o
 #### Scenario: Composer has focus
 - **WHEN** the user invokes editing keys while the AI composer has focus
 - **THEN** only the composer is edited and the active document's text/selection are unchanged
+
+### Requirement: Quick Open honors effective shortcuts
+Quick Open SHALL default to Ctrl+P on Windows/Linux and Cmd+P on macOS and SHALL support capture and live rebinding. An existing valid override occupying that key SHALL retain it. The menu SHALL remain usable with no shortcut. Fixed navigation and redo alias collisions SHALL be rejected with localized feedback.
+
+#### Scenario: Existing profile owns the new key
+- **WHEN** a user has assigned the default Quick Open chord to another action
+- **THEN** the original action keeps its chord and Quick Open is available from View without claiming it
+
+#### Scenario: Fixed movement and action collisions
+- **WHEN** a user attempts to bind Quick Open to the platform word-right, Shift+F10, alternate redo or effective PDF shortcut
+- **THEN** the conflict is identified and both bindings stay unchanged

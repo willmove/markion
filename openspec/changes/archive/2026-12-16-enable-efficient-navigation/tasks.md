@@ -17,5 +17,5 @@
 
 ## 4. Delivery
 
-- [ ] 4.1 Exercise a fresh native build with macOS IME, dark and light layouts, keyboard navigation, large workspace and restart. Record screenshots, hashes and limitations.
-- [ ] 4.2 Run locked workspace tests, formatting, build, whitespace and strict spec checks. Update roadmap, guides and handoff.
+- [x] 4.1 Exercise a fresh native build with macOS IME, dark and light layouts, keyboard navigation, large workspace and restart. Record screenshots, hashes and limitations.
+- [x] 4.2 Run locked workspace tests, formatting, build, whitespace and strict spec checks. Update roadmap, guides and handoff.

@@ -87,6 +87,7 @@ Ordinary code blocks stay expanded by default. With **Allow code folding in Visu
 | Action | Shortcut |
 |---|---|
 | Cycle view mode (Edit → Visual Edit → Split → Read) | Ctrl+Shift+V |
+| Quick Open (files, `>` commands, `#` headings) | Ctrl+P |
 | Toggle Source / Split Preview (enters Source from Visual Edit or Read) | Ctrl+/ |
 | Visual Edit mode (WYSIWYG-first, source-backed) | Ctrl+E |
 | Read mode (preview only) | Ctrl+R |
@@ -97,6 +98,8 @@ Ordinary code blocks stay expanded by default. With **Allow code folding in Visu
 | Cycle theme | Ctrl+Shift+T |
 
 Use **View → Immersive Writing** or the four-corner button to hide the surrounding panels. Click **Exit writing mode** or press Esc to return. Active composition, dialogs and Find handle Esc first. F7 and F8 keep their separate functions.
+
+**Quick Open** uses Cmd+P on macOS. If a saved binding already uses this key, choose **View → Quick Open** and assign a free key in Preferences. Ctrl+Shift+P (Cmd+Shift+P on macOS) still exports PDF. Search by name or path. Use ↑ and ↓ to move, ↑ from the first match to reach the last, Enter to choose and Esc to cancel after finishing or cancelling input composition. Search `>Go back` to return to an earlier reading position in a still-open tab.
 
 ## Inside Preferences
 

@@ -198,6 +198,10 @@
 
 已归档的 OpenSpec 变更包括[写作体验](../openspec/changes/archive/2026-12-16-improve-comfortable-writing/proposal.md)、[输入与查找](../openspec/changes/archive/2026-12-16-protect-writing-input-and-find/proposal.md)和[组字与自动保存](../openspec/changes/archive/2026-12-16-defer-autosave-during-composition/proposal.md)。仍需在真触控板、Retina 和其他平台复核。[Linux 跨进程预编辑错写](verification/release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04.md)继续单独跟踪。
 
-### 第三阶段执行提示词
+### 第三阶段 · 高效流畅
 
-使用[可跨主机接续的第三阶段提示词](lightweight-workspace-phase3-handoff.md)。先确认第二阶段分支的实际合入状态，保留当前工作区。第三阶段聚焦跨文档定位、恢复和收藏，导出与性能专项留在第四阶段。
+`feat/efficient-navigation-phase3` 接续第二阶段 `acac88b`。快速打开共用一个面板，输入路径片段找文件，`#` 查当前标题，`>` 执行菜单命令、返回和管理阅读记录。原有自定义按键优先。收藏与阅读位置保存在本地会话，失效收藏可以移除。详见[第三阶段验证记录](verification/efficient-navigation-phase3.md)与[归档提案](../openspec/changes/archive/2026-12-16-enable-efficient-navigation/proposal.md)。
+
+### 第四阶段 · 交付与性能
+
+按[跨主机接续提示词](lightweight-workspace-phase4-handoff.md)核实第三阶段是否已合入，再做 Word 和 PDF 检查、公众号交接与分平台性能验证。Linux 输入法风险仍单列跟踪。
