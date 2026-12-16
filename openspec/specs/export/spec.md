@@ -329,7 +329,7 @@ The pandoc binary location SHALL be configurable via `[export] pandoc_path` in `
 - **THEN** subsequent engine invocations use that path, the choice persists, and resetting returns to the PATH lookup
 
 ### Requirement: User-facing DOCX export options
-DOCX export options SHALL be configured in the Preferences panel rather than at export time: page size (A4, Letter, Legal), table of contents on either backend (default off in Standard), and image embedding policy (embed local images vs. text fallback, default embed). Triggering a DOCX export SHALL go directly to the save-path prompt and apply the stored options. Both the pandoc engine path and the built-in writer SHALL honor the applicable options. The options SHALL persist across sessions via the `[export.docx]` config section.
+DOCX export options SHALL be configured in the Preferences panel rather than at export time: page size (A4, Letter, Legal), table of contents on either backend (default off in Standard), and image embedding policy (embed local images vs. text fallback, default embed). Triggering a DOCX export SHALL show the delivery review before the save-path prompt and apply the stored options. Both the pandoc engine path and the built-in writer SHALL honor the applicable options. The options SHALL persist across sessions via the `[export.docx]` config section.
 
 #### Scenario: Options reach the engine path
 - **WHEN** the backend preference is `pandoc`, pandoc is available, and the table of contents option is enabled
@@ -352,8 +352,8 @@ DOCX export options SHALL be configured in the Preferences panel rather than at 
 - **THEN** the Preferences panel presents the previously used options and the next export applies them
 
 #### Scenario: Export goes straight to the save prompt
-- **WHEN** the user triggers a DOCX export
-- **THEN** no per-export options dialog precedes the save-path prompt
+- **WHEN** the user confirms the DOCX delivery review
+- **THEN** the save-path prompt opens without requesting new export settings
 
 ### Requirement: Built-in PDF writer pagination and document structure
 The built-in PDF writer SHALL produce a true multi-page document: content is laid out with UAX#14 line breaking (CJK text may break between characters, Latin text at word boundaries), flows across as many pages as needed with no truncation, and respects the configured page size and margins. Headings SHALL generate PDF outline bookmarks matching their hierarchy, and the document metadata (title, author, date from YAML front matter, with the file-stem title fallback) SHALL be written to the PDF document properties. An optional page-number footer SHALL be emitted when enabled (default on).
@@ -645,3 +645,25 @@ The built-in DOCX writer SHALL emit one native reference per referenced footnote
 - **WHEN** a document cites B, B, A in that order, defines A before B and also contains ordinary superscript text
 - **THEN** with or without a cover the visible citations are 1, 1, 2 and the note bodies are B then A
 - **AND** no third native mark, empty note or conversion of ordinary superscripts to notes occurs
+
+### Requirement: Word and PDF delivery review
+An explicit DOCX or PDF action SHALL review a fixed in-memory snapshot before writing. It SHALL show unsaved state, backend, applicable page and contents settings, image risks and structure or layout guidance for headings, formulas, footnotes, diagrams and large tables. Users SHALL be able to inspect reported issues, locate them in matching source, continue or cancel. Review SHALL NOT save a draft or fetch remote images.
+
+#### Scenario: Review a mixed unsaved article
+- **WHEN** a dirty article contains a heading gap and a missing local image
+- **THEN** review identifies those locations and cancellation leaves the article and destination unchanged
+
+#### Scenario: Stale article
+- **WHEN** a reviewed document has changed or another document is active
+- **THEN** locating a finding cannot move the caret in unrelated text or write unreviewed content
+
+### Requirement: Recoverable delivery
+DOCX and PDF export SHALL protect the source, preserve the old destination on write failure, retain conversion and fallback reporting, offer retry, and allow opening or revealing a successful output.
+
+#### Scenario: Retry a failed export
+- **WHEN** a chosen output is not writable
+- **THEN** the failure is visible and another attempt can use a different destination without modifying the source
+
+#### Scenario: Inspect a completed file
+- **WHEN** conversion and file replacement succeed
+- **THEN** the result identifies the output and offers actions for the file and its folder

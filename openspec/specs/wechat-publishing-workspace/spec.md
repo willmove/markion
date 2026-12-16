@@ -262,3 +262,14 @@ Each MarkNice session SHALL capture the active document's punctuation-adjacent b
 - **WHEN** a user launches a session with the preference enabled, switches it off in Markion and launches another session
 - **THEN** the second session follows the standard bundled parser's emphasis rules
 - **AND** the first session retains the enabled rule across edits and theme changes without modifying the desktop document
+
+### Requirement: Visible publishing handoff
+Markion SHALL disclose the snapshot time, inclusion of unsaved content, session-only browser edits and local image copy limitations before opening MarkNice. It SHALL provide native source navigation for affected images and keep the provenance visible in the browser without passing host filesystem paths as metadata.
+
+#### Scenario: Review local images
+- **WHEN** a draft includes managed images and unavailable local references
+- **THEN** the writer can inspect affected images and locate their original occurrences or cancel before launch without uploading them
+
+#### Scenario: Browser diverges from the article
+- **WHEN** the writer changes the browser copy after handoff
+- **THEN** the captured time and unsaved state still describe the launch snapshot and browser changes do not overwrite the document
