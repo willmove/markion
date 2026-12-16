@@ -9,6 +9,12 @@
 - **当前候选：** 最新代码提交 `55ddd17c09b0da0ef9fe1bc7c3c907362c1eca04` 的 [签名候选工作流](https://github.com/willmove/markion/actions/runs/49756207542) 已通过四个原生打包、两种 macOS 公证安装启动及 AppImage 无 GPU 启动。该提交同时修复了 Windows CRLF 检出下的 XIM 源码断言。本地 `cargo check --workspace`、`cargo test --workspace`、MarkNice 29 个固定文件、144 篇示例、62 组素材和 diff 检查通过，11 个工作区包均为 `0.7.6`。最终发布提交在本候选之后仅修改验收记录和发布说明，应用代码及打包资源不变；标签工作流会在最终提交上重新执行全部门禁并生成正式包。
 - **披露：** [双语 Release 说明](../release-notes/release-notes-v0.7.6.md) 链接本记录并明确列出例外。最终公开包、签名、更新清单和镜像结果仍按发布流程登记；未完成的实机及升级验证不得由绿色 CI 代填。
 
+## 正式发布结果 · 2026-12-16
+
+- 最终附注标签 `v0.7.6` 指向 `ac27f07920f09821d30c12eb72ed310844753d44`；[main 打包工作流](https://github.com/willmove/markion/actions/runs/49760481649)成功，[标签工作流](https://github.com/willmove/markion/actions/runs/49760481687)的 11 个作业全部成功，包括标签质量门禁、四个原生构建、两种 macOS 公证安装启动、AppImage 无 GPU 启动、七份更新签名、GitHub 发布和 OSS 镜像。
+- [GitHub Release](https://github.com/willmove/markion/releases/tag/v0.7.6) 为正式稳定版，标题为 `Markion v0.7.6`，采用双语说明并链接完整对比。18 个附件包含全部 10 个包、7 份 `.sig` 和 `update.json`；OSS `markion-releases/latest/` 的 21 个对象均返回 HTTP 200，10 个包的大小及 SHA-256 与 GitHub 一致，两套清单的版本、四个 `platforms`、三个 `system_packages`、各自下载 URL 和七份签名内容均已核对。[公开资产与镜像验证](release-v0.7.6/public-verification.json)
+- **V076-EX-01 中列出的剩余实机矩阵、最终 P01/P02/P06/P07 和七条旧版升级路径仍保持待验，不因上述自动检查或公开发布而改写为通过。** 本段只确认构建、签名、公开资产和镜像闭环。
+
 ## 最新进展 · 2026-12-16
 
 **macOS arm64 的 MAC-076-05 至 10 已在 M4 本地修复构建通过专项复验。** [六项复验报告](release-v0.7.6/macos-arm64-05-10.md) · [证据与摘要](release-v0.7.6/macos-arm64-05-10.json) · [OpenSpec 归档](../../openspec/changes/archive/2026-12-16-fix-macos-preflight-regressions/tasks.md)

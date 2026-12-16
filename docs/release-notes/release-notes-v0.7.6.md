@@ -14,7 +14,7 @@ Markion 0.7.6 adds customizable Word publication layouts and improves editing, i
 
 **Downloads:** Windows x64 (NSIS/ZIP), macOS arm64/x64 (DMG), Linux x86_64 (DEB/RPM/AppImage/pacman `.pkg.tar.zst`); see the attached assets. On Arch/Omarchy, install with `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst`.
 
-**Verification:** Local workspace tests and the signed candidate's native packaging, both notarized macOS installed-app launches, and AppImage startup without a host Vulkan driver passed on `55ddd17`. Final tagged CI, updater signing, GitHub publication, and OSS mirroring remain mandatory gates. Under release-specific exception **V076-EX-01**, the remaining native desktop/interoperability matrix and final-package/previous-version upgrade cases stay pending and are disclosed in the [verification record](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md).
+**Verification:** All 11 tagged workflow jobs passed on `ac27f07`, including workspace tests, four native builds, both notarized macOS installed-app launches, AppImage startup without a host Vulkan driver, seven updater signatures, GitHub publication, and OSS mirroring. All 18 Release assets and 21 OSS objects were verified, including both update manifests and matching signatures. Under release-specific exception **V076-EX-01**, the remaining native desktop/interoperability matrix and final-package/previous-version upgrade cases stay pending and are disclosed in the [verification record](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md).
 
 **Full comparison:** https://github.com/willmove/markion/compare/v0.7.5...v0.7.6
 
@@ -36,6 +36,6 @@ Markion 0.7.6 新增可自定义的 Word 出版排版，并改进各桌面平台
 
 **下载：** Windows x64（NSIS/ZIP）、macOS arm64/x64（DMG）、Linux x86_64（DEB/RPM/AppImage/pacman `.pkg.tar.zst`），见附件。Arch/Omarchy 使用 `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst` 安装。
 
-**验证：** `55ddd17` 的本地工作区测试、签名候选原生打包、两种 macOS 公证安装启动及无宿主 Vulkan 的 AppImage 启动均通过。最终标签 CI、更新签名、GitHub 发布和 OSS 镜像仍是必需门禁。依据本次发布例外 **V076-EX-01**，其余实机／互操作矩阵及正式包／旧版升级用例保持待验，并在[验收记录](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md)中披露。
+**验证：** `ac27f07` 标签工作流的 11 个作业全部通过，包括工作区测试、四个原生构建、两种 macOS 公证安装启动、无宿主 Vulkan 的 AppImage 启动、七份更新签名、GitHub 发布及 OSS 镜像。已核验全部 18 个 Release 附件和 21 个 OSS 对象，包括两套更新清单及一致的签名。依据本次发布例外 **V076-EX-01**，其余实机／互操作矩阵及正式包／旧版升级用例保持待验，并在[验收记录](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md)中披露。
 
 **完整变更对比：** https://github.com/willmove/markion/compare/v0.7.5...v0.7.6
