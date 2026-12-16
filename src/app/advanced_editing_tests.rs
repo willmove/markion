@@ -649,3 +649,63 @@ fn tab_switch_refreshes_visible_find_feedback(cx: &mut TestAppContext) {
         }
     });
 }
+
+#[gpui::test]
+fn candidate_pause_never_autosaves_provisional_text(cx: &mut TestAppContext) {
+    let executor = cx.executor();
+    let dir = tempfile::tempdir().unwrap();
+    for (mode, commit) in [(ViewMode::Edit, true), (ViewMode::VisualEdit, false)] {
+        let path = dir.path().join("draft.md");
+        fs::write(&path, "original").unwrap();
+        let recovery = dir.path().join("recovery");
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.view_mode = mode;
+            app.auto_save_preferences = AutoSavePreferences {
+                enabled: true,
+                silent_save: true,
+                delay_secs: 1,
+            };
+            app.recovery_dir = recovery.clone();
+            app.tabs = vec![EditorTab::new(MarkdownDocument::open(&path).unwrap())];
+            app
+        });
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                EntityInputHandler::replace_and_mark_text_in_range(
+                    app,
+                    None,
+                    "zhong wen",
+                    None,
+                    w,
+                    cx,
+                );
+            })
+        });
+        cx.run_until_parked();
+        for _ in 0..2 {
+            executor.advance_clock(Duration::from_secs(1));
+            cx.run_until_parked();
+            assert_eq!(fs::read_to_string(&path).unwrap(), "original");
+            assert!(app.update(cx, |app, _| app.active_tab().last_recovery_file.is_none()));
+        }
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                EntityInputHandler::replace_text_in_range(
+                    app,
+                    None,
+                    if commit { "中文" } else { "" },
+                    w,
+                    cx,
+                );
+            })
+        });
+        cx.run_until_parked();
+        executor.advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+        assert_eq!(
+            fs::read_to_string(path).unwrap(),
+            if commit { "中文original" } else { "original" }
+        );
+    }
+}

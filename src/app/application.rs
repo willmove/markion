@@ -2180,6 +2180,19 @@ impl MarkionApp {
         if tab.is_image() || tab.autosave_generation != generation || !tab.document.is_dirty() {
             return;
         }
+        // Live preedit temporarily occupies the canonical source. A candidate
+        // pause must not put it into a recovery snapshot or the destination.
+        // Re-arm even for IMEs that finish by unmarking without another edit.
+        if tab
+            .marked_range
+            .as_ref()
+            .is_some_and(|range| !range.is_empty())
+        {
+            if active_index == self.active_tab {
+                self.schedule_autosave(cx);
+            }
+            return;
+        }
         if tab
             .path()
             .is_some_and(|path| self.ai_ui.locked_paths.contains(path))
