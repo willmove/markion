@@ -1,7 +1,11 @@
 use super::*;
 
 impl MarkionApp {
-    pub(super) fn show_find(&mut self, _: &ShowFind, _: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn show_find(&mut self, _: &ShowFind, window: &mut Window, cx: &mut Context<Self>) {
+        if self.preferences_panel_open {
+            self.focus_preference_search(window, cx);
+            return;
+        }
         self.dismiss_visual_block_menu();
         self.search_visible = true;
         self.search_form = SearchPanelForm::Find;
@@ -364,6 +368,8 @@ impl MarkionApp {
         if self.shortcut_capture.take().is_some() {
             self.rebind_keys(cx);
         }
+        self.preference_search.reset(cx);
+        self.preference_tab_changed();
         self.preferences_panel_open = true;
         self.dismiss_visual_block_menu();
         self.file_tree_context_menu = None;
@@ -386,6 +392,7 @@ impl MarkionApp {
             return;
         }
         self.preferences_tab = tab;
+        self.preference_tab_changed();
         self.writing_draft = None;
         // Leaving the Shortcuts tab must not strand a capturing row with the
         // keymap cleared.
@@ -434,6 +441,7 @@ impl MarkionApp {
             self.rebind_keys(cx);
         }
         self.preferences_panel_open = false;
+        self.preference_search.reset(cx);
         self.writing_draft = None;
         window.focus(&self.focus_handle, cx);
         cx.notify();

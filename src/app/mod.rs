@@ -3290,6 +3290,7 @@ mod network;
 mod overlay;
 mod palette_controls;
 mod performance;
+mod preference_search;
 mod preview;
 mod preview_image;
 mod process_memory;
@@ -3457,6 +3458,7 @@ struct MarkionApp {
     /// deliberately not persisted with editor preferences.
     preferences_tab: PreferencesTab,
     preferences_panel_focus: FocusHandle,
+    preference_search: preference_search::PreferenceSearch,
     /// Scroll handles for the Preferences panel's scrollable regions, so each
     /// region can show a draggable overlay scrollbar and keep its position.
     preferences_general_scroll: ScrollHandle,

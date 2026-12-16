@@ -6878,6 +6878,18 @@ pub(super) fn preferences_panel_view(
                 .role(gpui::Role::Dialog)
                 .aria_label(app.tr(Msg::ItemPreferences))
                 .track_focus(&app.preferences_panel_focus)
+                .on_action(cx.listener(|app, _: &Indent, window, cx| {
+                    if app.preferences_panel_focus.is_focused(window) {app.focus_preference_search(window,cx);}
+                    else {window.focus(&app.preferences_panel_focus,cx);cx.notify();}
+                    cx.stop_propagation();
+                }))
+                .on_action(cx.listener(|app, _: &Outdent, window, cx| {
+                    if app.preferences_panel_focus.is_focused(window) {app.step_preference_tab(false,cx);}
+                    else {window.focus(&app.preferences_panel_focus,cx);cx.notify();}
+                    cx.stop_propagation();
+                }))
+                .on_action(cx.listener(|app, _: &Left, _, cx| {app.step_preference_tab(false,cx); cx.stop_propagation();}))
+                .on_action(cx.listener(|app, _: &Right, _, cx| {app.step_preference_tab(true,cx); cx.stop_propagation();}))
                 .on_key_down(cx.listener(|app, event: &KeyDownEvent, window, cx| {
                     app.handle_shortcut_capture_key(event, window, cx);
                 }))
@@ -6908,6 +6920,7 @@ pub(super) fn preferences_panel_view(
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(app.tr(Msg::PrefPanelTitle)),
                         )
+                        .child(preference_search::field(app,window,cx))
                         .child(
                             div()
                                 .px_2()
@@ -6925,6 +6938,8 @@ pub(super) fn preferences_panel_view(
                                 ),
                         ),
                 )
+                .when(app.preference_search.is_active(), |panel| panel.child(preference_search::results(app,cx)))
+                .when(!app.preference_search.is_active(), |panel| panel
                 .child(preferences_tab_strip(app, palette, cx))
                 // Scrollable body.
                 .when(active_tab == PreferencesTab::General, |panel| {
@@ -6989,7 +7004,7 @@ pub(super) fn preferences_panel_view(
                                                     .text_color(palette.muted)
                                                     .child(app.tr(Msg::PrefPanelOtherSection)),
                                             )
-                                            .child(
+                                            .child(app.locate_preference(Msg::PrefPanelCompactInterface,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelCompactInterface),
                                                     app.compact_interface,
@@ -7002,9 +7017,9 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-compact-interface".to_string()
                                                 }),
-                                            )
+                                            ))
                                             .when(app.compact_interface, |section| {
-                                                section.child(
+                                                section.child(app.locate_preference(Msg::PrefPanelCompactTranslucency,
                                                     preference_boolean_row(
                                                         app.tr(Msg::PrefPanelCompactTranslucency),
                                                         app.compact_translucency,
@@ -7020,9 +7035,9 @@ pub(super) fn preferences_panel_view(
                                                         "preference-compact-translucency"
                                                             .to_string()
                                                     }),
-                                                )
+                                                ))
                                             })
-                                            .child(preference_boolean_row(
+                                            .child(app.locate_preference(Msg::PrefPanelFocusMode, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelFocusMode),
                                                 app.focus_mode,
                                                 app.language,
@@ -7034,8 +7049,8 @@ pub(super) fn preferences_panel_view(
                                                         cx,
                                                     );
                                                 }),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelTypewriterMode, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelTypewriterMode),
                                                 app.typewriter_mode,
                                                 app.language,
@@ -7047,8 +7062,8 @@ pub(super) fn preferences_panel_view(
                                                         cx,
                                                     );
                                                 }),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelPreviewAdaptiveWidth, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelPreviewAdaptiveWidth),
                                                 app.preview_adaptive_width,
                                                 app.language,
@@ -7058,9 +7073,9 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_preview_adaptive_width(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_heading_menu_row(app, palette, cx))
-                                            .child(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelHeadingMenu, preference_heading_menu_row(app, palette, cx)))
+                                            .child(app.locate_preference(Msg::PrefPanelPunctuationAdjacentBold,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelPunctuationAdjacentBold),
                                                     app.punctuation_adjacent_bold,
@@ -7074,8 +7089,8 @@ pub(super) fn preferences_panel_view(
                                                     "preference-punctuation-adjacent-bold"
                                                         .to_string()
                                                 }),
-                                            )
-                                            .child(preference_boolean_row(
+                                            ))
+                                            .child(app.locate_preference(Msg::PrefPanelSyncScroll, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelSyncScroll),
                                                 app.sync_scroll,
                                                 app.language,
@@ -7085,8 +7100,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_sync_scroll(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelShowHiddenFiles, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelShowHiddenFiles),
                                                 app.show_hidden_files,
                                                 app.language,
@@ -7096,8 +7111,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_show_hidden_files(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelShowCodeFiles,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelShowCodeFiles),
                                                     app.show_code_files,
@@ -7112,8 +7127,8 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-show-code-files".to_string()
                                                 }),
-                                            )
-                                            .child(preference_boolean_row(
+                                            ))
+                                            .child(app.locate_preference(Msg::PrefPanelStableVisualInline, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelStableVisualInline),
                                                 app.stable_visual_inline,
                                                 app.language,
@@ -7123,8 +7138,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_stable_visual_inline(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelSelectionToolbar,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelSelectionToolbar),
                                                     app.selection_toolbar_enabled,
@@ -7137,7 +7152,7 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-selection-toolbar".to_string()
                                                 }),
-                                            )
+                                            ))
                                             .child(preference_boolean_row(
                                                 block_grip_t(app.language, BlockGripMsg::ShowMenu),
                                                 app.block_handle_menu,
@@ -7147,7 +7162,7 @@ pub(super) fn preferences_panel_view(
                                                     app.toggle_block_handle_menu(cx);
                                                 }),
                                             ))
-                                            .child(
+                                            .child(app.locate_preference(Msg::PrefPanelSlashCommands,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelSlashCommands),
                                                     app.slash_commands_enabled,
@@ -7160,8 +7175,8 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-slash-commands".to_string()
                                                 }),
-                                            )
-                                            .child(preference_boolean_row(
+                                            ))
+                                            .child(app.locate_preference(Msg::PrefPanelSingleInstance, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelSingleInstance),
                                                 app.single_instance,
                                                 app.language,
@@ -7169,8 +7184,8 @@ pub(super) fn preferences_panel_view(
                                                 cx.listener(|app, _: &MouseUpEvent, _, cx| {
                                                     app.toggle_single_instance(cx);
                                                 }),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelOpenInCurrentTab, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelOpenInCurrentTab),
                                                 app.open_in_current_tab,
                                                 app.language,
@@ -7180,8 +7195,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_open_in_current_tab(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelMarkdownAutoPair, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelMarkdownAutoPair),
                                                 app.markdown_auto_pair,
                                                 app.language,
@@ -7191,11 +7206,11 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_markdown_auto_pair(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_sidebar_row(app, palette, cx))
-                                            .child(preference_outline_position_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelSidebar, preference_sidebar_row(app, palette, cx)))
+                                            .child(app.locate_preference(Msg::PrefPanelOutlinePosition, preference_outline_position_row(
                                                 app, palette, cx,
-                                            )),
+                                            ))),
                                     )
                                     // Auto-save (silent write-back + delay).
                                     .child(
@@ -7323,7 +7338,7 @@ pub(super) fn preferences_panel_view(
                 })
                 .when(active_tab == PreferencesTab::Ai, |panel| {
                     panel.child(ai_panel::settings_view(app, cx))
-                }),
+                })),
         )
 }
 
@@ -7432,6 +7447,7 @@ fn preferences_tab_strip(
 ) -> Stateful<Div> {
     div()
         .id("preferences-tab-strip")
+        .track_scroll(&app.preference_search.tabs)
         .px_4()
         .pb_3()
         .flex_none()
@@ -8336,120 +8352,138 @@ fn preferences_appearance_body(
                                 .text_color(palette.muted)
                                 .child(app.tr(Msg::PrefPanelTypographySection)),
                         )
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelEditorFontSize),
-                            app.editor_font_size,
-                            MIN_EDITOR_FONT_SIZE,
-                            MAX_EDITOR_FONT_SIZE,
-                            "px",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.editor_font_size,
-                                    MIN_EDITOR_FONT_SIZE,
-                                    MAX_EDITOR_FONT_SIZE,
-                                    -1,
-                                ) {
-                                    app.set_editor_font_size(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.editor_font_size,
-                                    MIN_EDITOR_FONT_SIZE,
-                                    MAX_EDITOR_FONT_SIZE,
-                                    1,
-                                ) {
-                                    app.set_editor_font_size(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelEditorFontSize,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelEditorFontSize),
+                                app.editor_font_size,
+                                MIN_EDITOR_FONT_SIZE,
+                                MAX_EDITOR_FONT_SIZE,
+                                "px",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.editor_font_size,
+                                        MIN_EDITOR_FONT_SIZE,
+                                        MAX_EDITOR_FONT_SIZE,
+                                        -1,
+                                    ) {
+                                        app.set_editor_font_size(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.editor_font_size,
+                                        MIN_EDITOR_FONT_SIZE,
+                                        MAX_EDITOR_FONT_SIZE,
+                                        1,
+                                    ) {
+                                        app.set_editor_font_size(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelRenderedFontSize),
-                            app.rendered_font_size,
-                            MIN_RENDERED_FONT_SIZE,
-                            MAX_RENDERED_FONT_SIZE,
-                            "px",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.rendered_font_size,
-                                    MIN_RENDERED_FONT_SIZE,
-                                    MAX_RENDERED_FONT_SIZE,
-                                    -1,
-                                ) {
-                                    app.set_rendered_font_size(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.rendered_font_size,
-                                    MIN_RENDERED_FONT_SIZE,
-                                    MAX_RENDERED_FONT_SIZE,
-                                    1,
-                                ) {
-                                    app.set_rendered_font_size(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelRenderedFontSize,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelRenderedFontSize),
+                                app.rendered_font_size,
+                                MIN_RENDERED_FONT_SIZE,
+                                MAX_RENDERED_FONT_SIZE,
+                                "px",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.rendered_font_size,
+                                        MIN_RENDERED_FONT_SIZE,
+                                        MAX_RENDERED_FONT_SIZE,
+                                        -1,
+                                    ) {
+                                        app.set_rendered_font_size(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.rendered_font_size,
+                                        MIN_RENDERED_FONT_SIZE,
+                                        MAX_RENDERED_FONT_SIZE,
+                                        1,
+                                    ) {
+                                        app.set_rendered_font_size(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelParagraphSpacing),
-                            app.paragraph_spacing,
-                            MIN_PARAGRAPH_SPACING,
-                            MAX_PARAGRAPH_SPACING,
-                            "px",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.paragraph_spacing,
-                                    MIN_PARAGRAPH_SPACING,
-                                    MAX_PARAGRAPH_SPACING,
-                                    -1,
-                                ) {
-                                    app.set_paragraph_spacing(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.paragraph_spacing,
-                                    MIN_PARAGRAPH_SPACING,
-                                    MAX_PARAGRAPH_SPACING,
-                                    1,
-                                ) {
-                                    app.set_paragraph_spacing(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelParagraphSpacing,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelParagraphSpacing),
+                                app.paragraph_spacing,
+                                MIN_PARAGRAPH_SPACING,
+                                MAX_PARAGRAPH_SPACING,
+                                "px",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.paragraph_spacing,
+                                        MIN_PARAGRAPH_SPACING,
+                                        MAX_PARAGRAPH_SPACING,
+                                        -1,
+                                    ) {
+                                        app.set_paragraph_spacing(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.paragraph_spacing,
+                                        MIN_PARAGRAPH_SPACING,
+                                        MAX_PARAGRAPH_SPACING,
+                                        1,
+                                    ) {
+                                        app.set_paragraph_spacing(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelLineSpacing),
-                            app.line_spacing,
-                            MIN_LINE_SPACING,
-                            MAX_LINE_SPACING,
-                            "%",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.line_spacing,
-                                    MIN_LINE_SPACING,
-                                    MAX_LINE_SPACING,
-                                    -5,
-                                ) {
-                                    app.set_line_spacing(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.line_spacing,
-                                    MIN_LINE_SPACING,
-                                    MAX_LINE_SPACING,
-                                    5,
-                                ) {
-                                    app.set_line_spacing(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelLineSpacing,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelLineSpacing),
+                                app.line_spacing,
+                                MIN_LINE_SPACING,
+                                MAX_LINE_SPACING,
+                                "%",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.line_spacing,
+                                        MIN_LINE_SPACING,
+                                        MAX_LINE_SPACING,
+                                        -5,
+                                    ) {
+                                        app.set_line_spacing(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.line_spacing,
+                                        MIN_LINE_SPACING,
+                                        MAX_LINE_SPACING,
+                                        5,
+                                    ) {
+                                        app.set_line_spacing(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_font_row(app, FontSlot::Editor, cx))
-                        .child(preference_font_row(app, FontSlot::Rendered, cx)),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelEditorFontFamily,
+                            preference_font_row(app, FontSlot::Editor, cx),
+                        ))
+                        .child(app.locate_preference(
+                            Msg::PrefPanelRenderedFontFamily,
+                            preference_font_row(app, FontSlot::Rendered, cx),
+                        )),
                 )
                 .child(
                     div()
@@ -9784,6 +9818,7 @@ pub(super) fn preference_numeric_button(
         .items_center()
         .justify_center()
         .child(label)
+        .when(!enabled, |button| button.opacity(0.55))
         .when(enabled, |button| {
             button
                 .cursor_pointer()

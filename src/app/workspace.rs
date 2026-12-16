@@ -585,6 +585,13 @@ impl MarkionApp {
             return;
         }
         if self.preferences_panel_open {
+            if self.font_picker.take().is_some()
+                || self.dismiss_preference_search(window, cx)
+                || self.writing_draft.take().is_some()
+            {
+                cx.notify();
+                return;
+            }
             self.close_preferences_panel(window, cx);
             return;
         }

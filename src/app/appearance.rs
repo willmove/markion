@@ -217,6 +217,8 @@ impl MarkionApp {
             self.rebind_keys(cx);
         }
         self.reload_single_instance_preference();
+        self.preference_search.reset(cx);
+        self.preference_tab_changed();
         self.preferences_panel_open = true;
         self.detect_git_executable(cx);
         self.active_menu = None;

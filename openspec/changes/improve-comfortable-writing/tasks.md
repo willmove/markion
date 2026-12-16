@@ -4,7 +4,7 @@
 ## 2. Writing
 - [x] 2.1 Add optional measure persistence and reversible localized typography sample with regression tests.
 - [x] 2.2 Add temporary immersive layout, layered dismissal and guarded restoration with interaction tests.
-- [ ] 2.3 Add localized preference search, keyboard navigation and themed feedback with interaction tests.
+- [x] 2.3 Add localized preference search, keyboard navigation and themed feedback with interaction tests.
 
 ## 3. Acceptance
 - [ ] 3.1 Exercise the new binary on an isolated macOS profile and record evidence and unverified scope separately.
