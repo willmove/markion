@@ -441,6 +441,7 @@ impl MarkionApp {
             preferences_panel_focus: cx.focus_handle(),
             preference_search: preference_search::PreferenceSearch::new(cx),
             picker: quick_open::Picker::new(cx),
+            reading_history: Vec::new(),
             preferences_general_scroll: ScrollHandle::new(),
             preferences_appearance_scroll: ScrollHandle::new(),
             preferences_images_scroll: ScrollHandle::new(),
@@ -664,6 +665,9 @@ impl MarkionApp {
         }
         self.dismiss_document_editing_overlays();
         let previous = self.active_tab;
+        if previous != index {
+            self.remember_reading();
+        }
         // Selecting in another tab's preview must not leave a drag in progress
         // on the previous tab; clear the drag flag on all tabs for safety.
         for tab in &mut self.tabs {
@@ -1884,6 +1888,7 @@ impl MarkionApp {
         self.dismiss_document_editing_overlays();
         let previous = self.active_tab;
         let opening_image = tab.is_image();
+        self.remember_reading();
         // Opening a new tab leaves the previous one inactive — same dormancy
         // policy as switch_active_tab.
         if self.tabs[previous].is_document() {
@@ -1954,6 +1959,7 @@ impl MarkionApp {
     }
 
     pub(super) fn replace_active_with_tab(&mut self, tab: EditorTab, cx: &mut Context<Self>) {
+        self.remember_reading();
         if let (Some(restore), Some(path)) = (&mut self.startup_restore, tab.path()) {
             restore.consume(path);
         }
@@ -2651,6 +2657,8 @@ impl MarkionApp {
     }
 
     pub(super) fn jump_to_offset(&mut self, offset: usize, cx: &mut Context<Self>) {
+        self.active_tab_mut().reading_checked = true;
+        self.active_tab_mut().return_position = None;
         let offset = clamp_to_text_boundary(self.active_tab().document.text(), offset);
         self.reveal_visual_code_at(offset);
         let tab = self.active_tab_mut();
@@ -2673,6 +2681,7 @@ impl MarkionApp {
     /// below the viewport at the pane bottom instead of its top. All other
     /// modes retain `jump_to_offset` behavior.
     pub(super) fn navigate_to_outline_heading(&mut self, offset: usize, cx: &mut Context<Self>) {
+        self.record_return_place();
         let offset = clamp_to_text_boundary(self.active_tab().document.text(), offset);
         self.jump_to_offset(offset, cx);
         match self.rendered_view_mode() {
@@ -3057,6 +3066,7 @@ impl MarkionApp {
             return;
         }
 
+        self.remember_reading();
         self.sync_and_persist_session();
 
         self.startup_restore = None;

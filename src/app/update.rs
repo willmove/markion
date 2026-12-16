@@ -702,6 +702,7 @@ impl MarkionApp {
                         }) {
                             app.apply_window_bounds(bounds);
                         }
+                        app.remember_reading();
                         app.flush_layout();
                         app.sync_and_persist_session();
                         app.persist_preferences();

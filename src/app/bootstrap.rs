@@ -29,6 +29,7 @@ pub(super) fn install_window_close_guard(
         if allow_close || !is_dirty {
             let _ = app_entity.update(cx, |app, _| {
                 app.capture_window_layout(window);
+                app.remember_reading();
                 app.flush_layout();
             });
             return true;

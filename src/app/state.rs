@@ -883,6 +883,8 @@ pub(super) struct DocumentTabState {
     dormant_preview_scroll: Option<(u64, gpui::ListOffset)>,
     pub(super) visual_list: ListState,
     pub(super) visual_list_blocks: std::sync::Arc<Vec<VisualBlock>>,
+    pub(super) reading_checked: bool,
+    pub(super) return_position: Option<markion::ReadingPosition>,
     /// Version represented by the last synchronized rows and, while dormant,
     /// their scroll position. An edit can precede the next list sync.
     visual_list_version: u64,
@@ -1352,6 +1354,8 @@ impl DocumentTabState {
             preview_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list_blocks: std::sync::Arc::new(Vec::new()),
+            reading_checked: false,
+            return_position: None,
             visual_list_version: version,
             dormant_preview_scroll: None,
             dormant_visual_scroll: None,

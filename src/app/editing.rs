@@ -4966,6 +4966,7 @@ impl MarkionApp {
         if let Ok(bounds) = window_handle.update(cx, |_, window, _| window.window_bounds()) {
             self.apply_window_bounds(bounds);
         }
+        self.remember_reading();
         self.flush_layout();
         match kind {
             UnsavedExitKind::MenuQuit => {
@@ -7930,8 +7931,14 @@ impl MarkionApp {
             && let Some(relative) = relative_markdown_link(url)
         {
             let target = directory.join(relative);
+            let origin = self.return_place();
             match self.open_supported_path(target, OpenPathIntent::OpenInNewTab, cx) {
-                Ok(()) => self.follow_link_fragment(url, cx),
+                Ok(()) => {
+                    self.follow_link_fragment(url, cx);
+                    if let Some(origin) = origin {
+                        self.push_return_place(origin);
+                    }
+                }
                 Err(error) => {
                     self.status = self.trf(Msg::StatusOpenFailed, &[&error]);
                     cx.notify();

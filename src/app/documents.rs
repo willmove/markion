@@ -137,6 +137,7 @@ impl MarkionApp {
         let dirty = self.tabs.iter().any(EditorTab::is_dirty) || self.git_ui.running.is_some();
         if self.allow_close || !dirty {
             self.capture_window_layout(window);
+            self.remember_reading();
             self.flush_layout();
             window.remove_window();
             return;
@@ -254,6 +255,7 @@ impl MarkionApp {
     }
 
     pub(super) fn close_tab_confirmed(&mut self, cx: &mut Context<Self>) {
+        self.remember_reading();
         self.dismiss_document_editing_overlays();
         if self.active_tab().is_document() {
             let document = self.active_tab().document.instance_id();
@@ -626,6 +628,13 @@ impl MarkionApp {
         targets: &[TabContextTarget],
         cx: &mut Context<Self>,
     ) {
+        if self
+            .tabs
+            .get(self.active_tab)
+            .is_some_and(|tab| targets.iter().any(|t| t.matches(tab)))
+        {
+            self.remember_reading();
+        }
         self.dismiss_document_editing_overlays();
         let indexes: Vec<usize> = self
             .tabs

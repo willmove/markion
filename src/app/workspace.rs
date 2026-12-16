@@ -1352,6 +1352,10 @@ impl MarkionApp {
                 match result {
                     Ok(()) => {
                         app.selected_tree_path = None;
+                        app.session
+                            .reading_positions
+                            .retain(|p| !p.path.starts_with(&path));
+                        app.persist_session();
                         // Any content tab for the deleted file (or a descendant
                         // of a deleted folder) becomes a fresh document. This
                         // also releases an image viewer's cache claim.
@@ -1539,6 +1543,19 @@ impl MarkionApp {
         new_source: &Path,
         cx: &mut Context<Self>,
     ) {
+        for path in self
+            .session
+            .reading_positions
+            .iter_mut()
+            .map(|p| &mut p.path)
+            .chain(&mut self.session.pinned_workspaces)
+            .chain(&mut self.session.recent_files)
+        {
+            if let Some(new_path) = remap_path_after_move(path, source, new_source) {
+                *path = new_path;
+            }
+        }
+        self.persist_session();
         let matching: Vec<(usize, PathBuf)> = self
             .tabs
             .iter()

@@ -10,6 +10,9 @@ enum Target {
     Recent(PathBuf),
     File(PathBuf),
     Heading(usize),
+    Back,
+    ToggleReading,
+    ClearReading,
 }
 
 struct Entry {
@@ -170,6 +173,32 @@ impl MarkionApp {
             self.collect_commands(menu, w, cx, &mut commands);
         }
         self.close_workspace_switcher();
+        if self
+            .reading_history
+            .iter()
+            .any(|(t, _)| self.tabs.iter().any(|tab| t.matches_document_identity(tab)))
+        {
+            commands.push(Entry::new(
+                self.tr(Msg::ReturnToPlace).to_string(),
+                String::new(),
+                Target::Back,
+            ));
+        }
+        commands.push(Entry::new(
+            self.tr(Msg::RememberReading).to_string(),
+            if self.session.reading_disabled {
+                "○"
+            } else {
+                "✓"
+            }
+            .into(),
+            Target::ToggleReading,
+        ));
+        commands.push(Entry::new(
+            self.tr(Msg::ForgetReading).to_string(),
+            String::new(),
+            Target::ClearReading,
+        ));
         self.picker.commands = commands;
         self.picker.previous = w.focused(cx);
         self.picker.open = true;
@@ -364,11 +393,40 @@ impl MarkionApp {
         match choice {
             Target::Tab(target) => {
                 if let Some(index) = self.tabs.iter().position(|tab| target.matches(tab)) {
+                    if index != self.active_tab {
+                        self.record_return_place();
+                    }
                     self.switch_active_tab(index, cx);
                 }
             }
-            Target::Recent(path) => self.open_recent_path(path, cx),
-            Target::File(path) => self.open_tree_file_confirmed(path, cx),
+            Target::Recent(path) => {
+                let origin = self.return_place();
+                self.open_recent_path(path, cx);
+                if let Some(p) = origin
+                    && !p.0.matches_document_identity(self.active_tab())
+                {
+                    self.push_return_place(p);
+                }
+            }
+            Target::File(path) => {
+                let origin = self.return_place();
+                self.open_tree_file_confirmed(path, cx);
+                if let Some(p) = origin
+                    && !p.0.matches_document_identity(self.active_tab())
+                {
+                    self.push_return_place(p);
+                }
+            }
+            Target::Back => self.return_to_place(cx),
+            Target::ToggleReading => {
+                self.session.reading_disabled = !self.session.reading_disabled;
+                self.persist_session();
+            }
+            Target::ClearReading => {
+                self.session.reading_positions.clear();
+                self.reading_history.clear();
+                self.persist_session();
+            }
             Target::Heading(offset) => self.navigate_to_outline_heading(offset, cx),
             Target::Action(action) => {
                 if w.is_action_available_in(action.as_ref(), &self.focus_handle, cx) {

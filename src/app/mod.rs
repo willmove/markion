@@ -3310,6 +3310,7 @@ mod preview_image;
 mod process_memory;
 mod publishing;
 mod quick_open;
+mod reading_place;
 mod renderer_fallback;
 mod root_view;
 mod save_dialog;
@@ -3475,6 +3476,7 @@ struct MarkionApp {
     preferences_panel_focus: FocusHandle,
     preference_search: preference_search::PreferenceSearch,
     picker: quick_open::Picker,
+    reading_history: Vec<(TabContextTarget, markion::ReadingPosition)>,
     /// Scroll handles for the Preferences panel's scrollable regions, so each
     /// region can show a draggable overlay scrollbar and keep its position.
     preferences_general_scroll: ScrollHandle,

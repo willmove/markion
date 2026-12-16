@@ -147,6 +147,7 @@ impl Render for MarkionApp {
             } else {
                 std::sync::Arc::new(Vec::new())
             };
+        self.restore_reading_once(view_mode);
         self.note_visual_input_stage("visual_model_ready");
         let document_dir = self
             .active_tab()
