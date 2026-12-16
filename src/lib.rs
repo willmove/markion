@@ -4172,8 +4172,21 @@ impl MarkdownDocument {
             coalesced_offset_events(body, markdown_options(), punctuation_adjacent_bold)
         {
             let source_range = body_offset + range.start..body_offset + range.end;
-            let quoted_rule_line_start = (quote_depth > 0 && matches!(event, Event::Rule))
-                .then(|| text[..source_range.start].rfind('\n').map_or(0, |i| i + 1));
+            let quoted_block_line_start = (quote_depth > 0
+                && matches!(event, Event::Rule | Event::Start(Tag::CodeBlock(_))))
+            .then(|| text[..source_range.start].rfind('\n').map_or(0, |i| i + 1));
+            // A nested block owns the quote prefix on its own line. When
+            // sharing a line with the list marker, leave that prefix intact.
+            if let Some(line_start) = quoted_block_line_start
+                && let Some(item) = list_item.as_mut()
+                && item.destination == ListItemDestination::BlockQuote
+            {
+                item.record_nested_block_start(if line_start > item.source_range.start {
+                    line_start
+                } else {
+                    source_range.start
+                });
+            }
             // A nested non-paragraph block ends the definition's own text:
             // emit it now (so it precedes the nested block) with a range that
             // stops where the nested block starts; later content renders as
@@ -4196,7 +4209,7 @@ impl MarkdownDocument {
                 if let Some((direct, _)) = paragraph.take() {
                     append_definition_spans(&mut spans, direct);
                 }
-                let end = quoted_rule_line_start
+                let end = quoted_block_line_start
                     .filter(|start| *start > detail_range.start)
                     .unwrap_or(source_range.start);
                 push_nonempty_block(
@@ -4363,13 +4376,9 @@ impl MarkdownDocument {
                         }
                         let mut alert = quote_alert.take();
                         let mut children = std::mem::take(&mut quote_children);
-                        if children
-                            .iter()
-                            .any(|child| matches!(child, PreviewBlock::Rule { .. }))
-                        {
-                            // A list item is emitted at its end, after a rule inside it.
-                            children.sort_by_key(|child| child.source_range().start);
-                        }
+                        // As at the document root, a list item closes after
+                        // its nested blocks. Restore authored order first.
+                        children.sort_by_key(|child| child.source_range().start);
                         // `> [!NOTE] Title` is not a GFM alert to the parser;
                         // recognize the titled form here.
                         let mut alert_title = None;
@@ -4509,6 +4518,19 @@ impl MarkdownDocument {
                     }
                 }
                 Event::Start(Tag::CodeBlock(kind)) => {
+                    // A code block is emitted separately. Finish the footnote's
+                    // direct prose here so its inline projection cannot replay
+                    // the code, and later paragraphs follow it in source order.
+                    if quote_depth == 0
+                        && list_stack.is_empty()
+                        && let Some((label, spans, note_range)) = footnote.take()
+                    {
+                        blocks.push(PreviewBlock::FootnoteDefinition {
+                            label,
+                            text: finish_rich_text(spans),
+                            source_range: note_range.start..source_range.start,
+                        });
+                    }
                     let fenced = matches!(kind, CodeBlockKind::Fenced(_));
                     let language = match kind {
                         CodeBlockKind::Fenced(info) => info
@@ -4522,7 +4544,9 @@ impl MarkdownDocument {
                 }
                 Event::End(TagEnd::CodeBlock) => {
                     if let Some((language, code, code_range, fenced)) = code.take() {
-                        if let Some(item) = list_item.as_mut() {
+                        if let Some(item) = list_item.as_mut()
+                            && item.destination == ListItemDestination::Document
+                        {
                             item.record_nested_block_start(code_range.start);
                         }
                         let list_depth = list_stack.len();
@@ -4559,17 +4583,7 @@ impl MarkdownDocument {
                     }
                 }
                 Event::Rule => {
-                    let target = if let Some(line_start) = quoted_rule_line_start {
-                        if let Some(item) = list_item.as_mut()
-                            && item.destination == ListItemDestination::BlockQuote
-                        {
-                            let start = if line_start > item.source_range.start {
-                                line_start
-                            } else {
-                                source_range.start
-                            };
-                            item.record_nested_block_start(start);
-                        }
+                    let target = if quote_depth > 0 {
                         &mut quote_children
                     } else {
                         &mut blocks

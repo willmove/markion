@@ -2155,7 +2155,12 @@ mod tests {
 
     #[test]
     fn indented_continuation_fixtures_equal_fresh_full_documents() {
-        for source in INDENTED_CONTINUATION_FIXTURES {
+        for source in INDENTED_CONTINUATION_FIXTURES.into_iter().chain([
+            "> - ```\n>   x",
+            "> - ```\r\n>   字\r\n>   ```",
+            "[ref]: https://example.org\n\n[^b]: [go][ref]\n\n    ```\n    x",
+            "[^b]: note\r\n\r\n    ~~~\r\n    字\r\n    ~~~\r\n\r\n    tail",
+        ]) {
             for offset in 0..=source.len() {
                 if !source.is_char_boundary(offset) {
                     continue;

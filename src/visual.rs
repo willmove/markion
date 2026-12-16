@@ -796,8 +796,15 @@ pub(crate) fn build_visual_blocks(
         .unzip();
     for index in 0..source_ranges.len().saturating_sub(1) {
         let next = &expanded[index + 1];
-        if matches!(next.block, PreviewBlock::Rule { .. })
-            && next.quote_group.is_some()
+        if matches!(
+            next.block,
+            PreviewBlock::Rule { .. }
+                | PreviewBlock::CodeBlock { .. }
+                | PreviewBlock::MathBlock {
+                    delimiter: MathDelimiter::Fenced,
+                    ..
+                }
+        ) && next.quote_group.is_some()
             && expanded[index].quote_group == next.quote_group
             && source_ranges[index].end == next.block.source_range().start
         {
@@ -7891,17 +7898,131 @@ mod tests {
     #[test]
     fn unclosed_fence_inside_footnote_preserves_earlier_link_in_same_block() {
         let source = "[ref]: https://example.org\n\n[^b]: [go][ref]\n\n    ```\n    x";
-        let blocks = MarkdownDocument::from_text(source).visual_blocks();
-        let note = blocks
-            .iter()
-            .find(|block| matches!(block.kind, VisualBlockKind::FootnoteDefinition { .. }))
-            .unwrap();
-        assert!(note.editable_runs.iter().any(|run| {
+        // Exercise the inline parser directly even when the visual rows have
+        // already been partitioned at the nested code block.
+        let start = source.find("[^b]").unwrap();
+        let (runs, _, _) = super::inline_runs(
+            source,
+            start..source.len(),
+            start,
+            &super::collect_link_reference_definitions(source),
+            false,
+        );
+        assert!(runs.iter().any(|run| {
             matches!(&run.navigation, Some(VisualNavigationTarget::Url(url)) if url == "https://example.org")
         }));
-        let last = note.editable_runs.last().unwrap();
+        let last = runs.last().unwrap();
         assert_eq!(last.visible_text, "x");
         assert_eq!(last.source_range, source.len() - 1..source.len());
+    }
+
+    #[test]
+    fn nested_fence_in_quoted_list_lnx_076_05() {
+        for (prefix, payload, ending) in [
+            ("> - ```\n", ">   x", ""),
+            ("> - ```\n", ">   x", "\n>   ```"),
+            ("> 1. ~~~rust\r\n", ">    中文", "\r\n>    ~~~"),
+            ("> - item\n>\n>   ```\n", ">   x", "\n>   ```"),
+        ] {
+            let source = format!("{prefix}{payload}{ending}");
+            let doc = MarkdownDocument::from_text(&source);
+            let blocks = doc.visual_blocks();
+            assert_complete_disjoint_coverage(&blocks, &source);
+            let preview = doc.preview_blocks();
+            let [PreviewBlock::BlockQuote { children, .. }] = preview.as_slice() else {
+                panic!("missing quote for {source:?}");
+            };
+            assert!(matches!(
+                children.as_slice(),
+                [
+                    PreviewBlock::ListItem { .. },
+                    PreviewBlock::CodeBlock { list_depth: 1, .. }
+                ]
+            ));
+            assert!(children[0].source_range().end <= children[1].source_range().start);
+            let [item, code] = blocks.as_slice() else {
+                panic!("expected one list marker and one code row for {source:?}");
+            };
+            assert!(matches!(item.kind, VisualBlockKind::ListItem { .. }));
+            assert!(
+                blocks
+                    .iter()
+                    .all(|row| row.quote_context.is_some() && row.source_island.is_none())
+            );
+            let Some(VisualBlockEditor::Code {
+                payload: field,
+                closing_fence,
+                ..
+            }) = &code.editor
+            else {
+                panic!("missing quoted editor for {source:?}");
+            };
+            assert_eq!(&source[field.source_range.clone()], payload);
+            assert_eq!(closing_fence.is_empty(), ending.is_empty());
+        }
+    }
+
+    #[test]
+    fn nested_fence_in_footnote_lnx_076_06() {
+        let start = "[ref]: https://example.org\n\n[^b]: [go][ref]\n\n    ```\n    x";
+        for ending in ["", "\n    ```\n", "\n    ```\n\n    后文\n"] {
+            let source = format!("{start}{ending}");
+            let doc = MarkdownDocument::from_text(&source);
+            let blocks = doc.visual_blocks();
+            assert_complete_disjoint_coverage(&blocks, &source);
+            let preview = doc.preview_blocks();
+            assert!(
+                matches!(&preview[0], PreviewBlock::FootnoteDefinition { label, text, .. }
+                if label == "b" && text.text == "go")
+            );
+            assert!(matches!(&preview[1], PreviewBlock::CodeBlock { code, .. } if code == "x"));
+            assert!(preview[0].source_range().end <= preview[1].source_range().start);
+            let note = &blocks[1];
+            assert!(matches!(
+                note.kind,
+                VisualBlockKind::FootnoteDefinition { .. }
+            ));
+            assert!(note.editable_runs.iter().any(|run| {
+                run.visible_text == "go" && matches!(&run.navigation, Some(VisualNavigationTarget::Url(url)) if url == "https://example.org")
+            }));
+            assert!(
+                !note
+                    .editable_runs
+                    .iter()
+                    .any(|run| run.visible_text.contains('x'))
+            );
+            assert_eq!(
+                blocks
+                    .iter()
+                    .filter(|row| matches!(row.kind, VisualBlockKind::CodeBlock { .. }))
+                    .count(),
+                1
+            );
+            let code = &blocks[2];
+            assert!(code.source_island.is_none());
+            let Some(VisualBlockEditor::Code {
+                payload,
+                closing_fence,
+                ..
+            }) = &code.editor
+            else {
+                panic!("missing footnote code editor for {source:?}");
+            };
+            assert_eq!(&source[payload.source_range.clone()], "    x");
+            assert_eq!(closing_fence.is_empty(), ending.is_empty());
+            if ending.contains("后文") {
+                assert!(doc.footnote_definition_text("b").unwrap().contains("后文"));
+                assert!(
+                    matches!(&preview[2], PreviewBlock::Paragraph { text, .. } if text.text == "后文")
+                );
+                assert!(
+                    blocks[3..]
+                        .iter()
+                        .flat_map(|row| &row.editable_runs)
+                        .any(|run| run.visible_text == "后文")
+                );
+            }
+        }
     }
 
     #[test]
