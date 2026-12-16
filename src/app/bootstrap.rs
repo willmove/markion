@@ -96,6 +96,8 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             MenuItem::os_action(t(language, Msg::ItemUndo), Undo, gpui::OsAction::Undo),
             MenuItem::os_action(t(language, Msg::ItemRedo), Redo, gpui::OsAction::Redo),
             MenuItem::separator(),
+            // Let native field editors (including Go to Folder in a file sheet)
+            // handle clipboard commands before AppKit falls back to GPUI.
             MenuItem::os_action(t(language, Msg::ItemCopy), Copy, gpui::OsAction::Copy),
             MenuItem::os_action(t(language, Msg::ItemCut), Cut, gpui::OsAction::Cut),
             MenuItem::os_action(t(language, Msg::ItemPaste), Paste, gpui::OsAction::Paste),

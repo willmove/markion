@@ -1,5 +1,5 @@
 ## 1. Baseline
-- [ ] 1.1 Check the integrated history, locked build, phase-one regressions and macOS incident reproductions.
+- [x] 1.1 Check the integrated history, locked build, phase-one regressions and macOS incident reproductions.
 
 ## 2. Writing
 - [ ] 2.1 Add optional measure persistence and reversible localized typography sample with regression tests.

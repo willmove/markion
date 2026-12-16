@@ -2510,6 +2510,8 @@ impl MarkionApp {
     ) {
         let domain = key.domain;
         self.search_generation = Some(key);
+        let was_pending = self.search_result == SearchResultState::PendingPreview
+            && self.status.as_ref() == t(self.language, Msg::SearchUpdating);
         match matches {
             Ok(matches) if matches.is_empty() => {
                 self.search_matches.clear();
@@ -2540,6 +2542,9 @@ impl MarkionApp {
                 self.search_result = SearchResultState::InvalidPattern(err.message().to_string());
                 self.status = self.trf(Msg::StatusFindFailed, &[err.message()]);
             }
+        }
+        if was_pending {
+            self.status = self.search_summary().into();
         }
     }
 

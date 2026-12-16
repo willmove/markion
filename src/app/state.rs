@@ -2393,17 +2393,6 @@ impl DocumentTabState {
         Some(clamp_to_text_boundary(self.document.text(), offset))
     }
 
-    /// Shaping splits at LF, so a hit past the last glyph can include the
-    /// preceding CR. The caret belongs before the whole line ending.
-    pub(super) fn pointer_offset(&self, offset: usize) -> usize {
-        let bytes = self.document.text().as_bytes();
-        if offset > 0 && bytes.get(offset) == Some(&b'\n') && bytes[offset - 1] == b'\r' {
-            offset - 1
-        } else {
-            offset
-        }
-    }
-
     pub(super) fn index_for_mouse_position(&self, position: Point<Pixels>) -> usize {
         if self.document.text().is_empty() {
             return 0;
@@ -2443,7 +2432,18 @@ impl DocumentTabState {
             .line_offsets
             .get(line_index)
             .unwrap_or(&self.document.text().len());
-        self.pointer_offset((line_start + line_byte_offset).min(self.document.text().len()))
+        self.pointer_boundary((line_start + line_byte_offset).min(self.document.text().len()))
+    }
+
+    /// Text shaping can include the CR on the preceding row. Keep the
+    /// authored line ending intact when resolving either selection endpoint.
+    pub(super) fn pointer_boundary(&self, offset: usize) -> usize {
+        let bytes = self.document.text().as_bytes();
+        if offset > 0 && bytes.get(offset) == Some(&b'\n') && bytes[offset - 1] == b'\r' {
+            offset - 1
+        } else {
+            offset
+        }
     }
 
     /// Translate a document byte offset to a screen-space point within `bounds`,
