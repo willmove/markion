@@ -10821,6 +10821,7 @@ Intro.
             visual_code_folding: true,
             code_font_size: Some(16),
             preview_adaptive_width: true,
+            reading_measure: Some(44),
             editor_font_size: 18,
             rendered_font_size: 20,
             paragraph_spacing: 16,

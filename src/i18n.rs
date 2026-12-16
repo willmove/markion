@@ -1963,6 +1963,15 @@ pub enum Msg {
     PrefPanelStartupHint,
     StatusConfiguredStartupUnavailable,
     /// Section header for document typography controls.
+    LongForm,
+    Measure,
+    OriginalWidth,
+    TryStyle,
+    WritingSample,
+    Immersive,
+    ExitImmersive,
+    FindPreference,
+    NoPreference,
     PrefPanelTypographySection,
     /// Auto-save section title in Preferences → General.
     PrefPanelAutoSaveSection,
@@ -5342,6 +5351,15 @@ fn en(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Startup path unavailable. Check the selection in Preferences → General."
         }
+        Msg::LongForm => "Long-form writing",
+        Msg::Measure => "Line width",
+        Msg::OriginalWidth => "Standard width",
+        Msg::TryStyle => "Try preset",
+        Msg::WritingSample => "At dawn, the city wakes. 傍晚，灯火渐次亮起。",
+        Msg::Immersive => "Immersive Writing",
+        Msg::ExitImmersive => "Exit writing mode",
+        Msg::FindPreference => "Search settings",
+        Msg::NoPreference => "No matching settings",
         Msg::PrefPanelTypographySection => "Document typography",
         Msg::PrefPanelAutoSaveSection => "Auto-save",
         Msg::PrefPanelGitSection => "Backup and Sync",
@@ -6112,6 +6130,15 @@ fn ja(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "起動時に開くパスを利用できません。環境設定 → 一般で選択を確認してください。"
         }
+        Msg::LongForm => "長文執筆",
+        Msg::Measure => "行幅",
+        Msg::OriginalWidth => "標準幅",
+        Msg::TryStyle => "試す",
+        Msg::WritingSample => "夜明けに街が目覚める。A quiet morning.",
+        Msg::Immersive => "執筆に没頭",
+        Msg::ExitImmersive => "執筆モードを終了",
+        Msg::FindPreference => "設定を検索",
+        Msg::NoPreference => "該当する設定はありません",
         Msg::PrefPanelTypographySection => "文書の文字設定",
         Msg::PrefPanelAutoSaveSection => "自動保存",
         Msg::PrefPanelGitSection => "バックアップと同期",
@@ -6902,6 +6929,15 @@ fn fr(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Le chemin de démarrage est indisponible. Vérifiez la sélection dans Préférences → Général."
         }
+        Msg::LongForm => "Écriture longue",
+        Msg::Measure => "Largeur de ligne",
+        Msg::OriginalWidth => "Largeur standard",
+        Msg::TryStyle => "Essayer",
+        Msg::WritingSample => "La ville se réveille. 清晨，城市醒来。",
+        Msg::Immersive => "Écriture immersive",
+        Msg::ExitImmersive => "Quitter le mode immersif",
+        Msg::FindPreference => "Rechercher un réglage",
+        Msg::NoPreference => "Aucun réglage trouvé",
         Msg::PrefPanelTypographySection => "Typographie du document",
         Msg::PrefPanelAutoSaveSection => "Enregistrement automatique",
         Msg::PrefPanelGitSection => "Sauvegarde et synchronisation",
@@ -7682,6 +7718,15 @@ fn de(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Der Startpfad ist nicht verfügbar. Prüfen Sie die Auswahl unter Einstellungen → Allgemein."
         }
+        Msg::LongForm => "Lange Texte",
+        Msg::Measure => "Zeilenbreite",
+        Msg::OriginalWidth => "Standardbreite",
+        Msg::TryStyle => "Ausprobieren",
+        Msg::WritingSample => "Die Stadt erwacht. 清晨，城市醒来。",
+        Msg::Immersive => "Ungestört schreiben",
+        Msg::ExitImmersive => "Schreibmodus verlassen",
+        Msg::FindPreference => "Einstellungen suchen",
+        Msg::NoPreference => "Keine passenden Einstellungen",
         Msg::PrefPanelTypographySection => "Dokumenttypografie",
         Msg::PrefPanelAutoSaveSection => "Automatisches Speichern",
         Msg::PrefPanelGitSection => "Sicherung und Synchronisierung",
@@ -8452,6 +8497,15 @@ fn es(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "La ruta de inicio no está disponible. Comprueba la selección en Preferencias → General."
         }
+        Msg::LongForm => "Escritura extensa",
+        Msg::Measure => "Ancho de línea",
+        Msg::OriginalWidth => "Ancho estándar",
+        Msg::TryStyle => "Probar",
+        Msg::WritingSample => "La ciudad despierta. 清晨，城市醒来。",
+        Msg::Immersive => "Escritura inmersiva",
+        Msg::ExitImmersive => "Salir del modo inmersivo",
+        Msg::FindPreference => "Buscar ajustes",
+        Msg::NoPreference => "Sin ajustes coincidentes",
         Msg::PrefPanelTypographySection => "Tipografía del documento",
         Msg::PrefPanelAutoSaveSection => "Autoguardado",
         Msg::PrefPanelGitSection => "Copia y sincronización",
@@ -9187,6 +9241,15 @@ fn zh(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "启动路径不可用。请在「偏好设置 → 通用」中检查选择。"
         }
+        Msg::LongForm => "中文长文",
+        Msg::Measure => "行宽",
+        Msg::OriginalWidth => "标准行宽",
+        Msg::TryStyle => "试用预设",
+        Msg::WritingSample => "清晨，城市渐渐醒来。A quiet morning.",
+        Msg::Immersive => "沉浸写作",
+        Msg::ExitImmersive => "退出沉浸写作",
+        Msg::FindPreference => "搜索偏好设置",
+        Msg::NoPreference => "没有匹配的设置",
         Msg::PrefPanelTypographySection => "文档排版",
         Msg::PrefPanelAutoSaveSection => "自动保存",
         Msg::PrefPanelGitSection => "备份与同步",
@@ -9916,6 +9979,15 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "啟動路徑無法使用。請在「偏好設定 → 一般」中檢查選擇。"
         }
+        Msg::LongForm => "中文長文",
+        Msg::Measure => "行寬",
+        Msg::OriginalWidth => "標準行寬",
+        Msg::TryStyle => "試用預設",
+        Msg::WritingSample => "清晨，城市漸漸醒來。A quiet morning.",
+        Msg::Immersive => "沉浸寫作",
+        Msg::ExitImmersive => "退出沉浸寫作",
+        Msg::FindPreference => "搜尋偏好設定",
+        Msg::NoPreference => "沒有符合的設定",
         Msg::PrefPanelTypographySection => "文件排版",
         Msg::PrefPanelAutoSaveSection => "自動儲存",
         Msg::PrefPanelGitSection => "備份與同步",
@@ -11253,6 +11325,15 @@ mod tests {
             Msg::PrefPanelStartupFolder,
             Msg::PrefPanelStartupHint,
             Msg::StatusConfiguredStartupUnavailable,
+            Msg::LongForm,
+            Msg::Measure,
+            Msg::OriginalWidth,
+            Msg::TryStyle,
+            Msg::WritingSample,
+            Msg::Immersive,
+            Msg::ExitImmersive,
+            Msg::FindPreference,
+            Msg::NoPreference,
             Msg::PrefPanelTypographySection,
             Msg::PrefPanelAutoSaveSection,
             Msg::PrefPanelGitSection,

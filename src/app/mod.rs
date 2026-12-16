@@ -3310,6 +3310,7 @@ mod update;
 mod window_controls;
 mod word_prefs;
 mod workspace;
+mod writing;
 
 use workspace::OpenPathIntent;
 #[cfg(test)]
@@ -3489,6 +3490,8 @@ struct MarkionApp {
     visual_code_folding: bool,
     code_font_size: Option<u16>,
     preview_adaptive_width: bool,
+    reading_measure: Option<u16>,
+    writing_draft: Option<writing::WritingDraft>,
     editor_font_size: u16,
     rendered_font_size: u16,
     paragraph_spacing: u16,

@@ -623,6 +623,15 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "시작 경로를 사용할 수 없습니다. 환경설정 → 일반에서 선택을 확인하세요."
         }
+        Msg::LongForm => "긴 글 쓰기",
+        Msg::Measure => "줄 너비",
+        Msg::OriginalWidth => "기본 너비",
+        Msg::TryStyle => "미리 보기",
+        Msg::WritingSample => "도시가 깨어난다. A quiet morning.",
+        Msg::Immersive => "몰입 글쓰기",
+        Msg::ExitImmersive => "몰입 모드 종료",
+        Msg::FindPreference => "설정 검색",
+        Msg::NoPreference => "일치하는 설정 없음",
         Msg::PrefPanelTypographySection => "문서 글꼴 및 서식",
         Msg::PrefPanelAutoSaveSection => "자동 저장",
         Msg::PrefPanelGitSection => "백업 및 동기화",

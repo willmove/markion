@@ -476,6 +476,8 @@ pub struct AppPreferences {
     /// size from the rendered body size (the historical behavior).
     pub code_font_size: Option<u16>,
     pub preview_adaptive_width: bool,
+    /// Optional rendered column cap in body ems. None retains the 860 px cap.
+    pub reading_measure: Option<u16>,
     /// Source-editor font size in logical pixels.
     pub editor_font_size: u16,
     /// Visual Edit and preview/read body font size in logical pixels.
@@ -601,6 +603,7 @@ impl Default for AppPreferences {
             visual_code_folding: false,
             code_font_size: None,
             preview_adaptive_width: false,
+            reading_measure: None,
             editor_font_size: DEFAULT_EDITOR_FONT_SIZE,
             rendered_font_size: DEFAULT_RENDERED_FONT_SIZE,
             paragraph_spacing: DEFAULT_PARAGRAPH_SPACING,

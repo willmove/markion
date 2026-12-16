@@ -386,6 +386,7 @@ impl MarkionApp {
             return;
         }
         self.preferences_tab = tab;
+        self.writing_draft = None;
         // Leaving the Shortcuts tab must not strand a capturing row with the
         // keymap cleared.
         if self.shortcut_capture.take().is_some() {
@@ -433,6 +434,7 @@ impl MarkionApp {
             self.rebind_keys(cx);
         }
         self.preferences_panel_open = false;
+        self.writing_draft = None;
         window.focus(&self.focus_handle, cx);
         cx.notify();
     }

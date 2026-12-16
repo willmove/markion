@@ -68,6 +68,11 @@ struct PreferencesFile {
     code_font_size: Option<u16>,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     preview_adaptive_width: bool,
+    #[serde(
+        deserialize_with = "deserialize_reading_measure",
+        skip_serializing_if = "Option::is_none"
+    )]
+    reading_measure: Option<u16>,
     #[serde(deserialize_with = "deserialize_editor_font_size")]
     editor_font_size: u16,
     #[serde(deserialize_with = "deserialize_rendered_font_size")]
@@ -612,6 +617,7 @@ impl From<&AppPreferences> for PreferencesFile {
                 .code_font_size
                 .map(|size| normalize_code_font_size(size as i64)),
             preview_adaptive_width: preferences.preview_adaptive_width,
+            reading_measure: preferences.reading_measure,
             editor_font_size: normalize_editor_font_size(preferences.editor_font_size as i64),
             rendered_font_size: normalize_rendered_font_size(preferences.rendered_font_size as i64),
             paragraph_spacing: normalize_paragraph_spacing(preferences.paragraph_spacing as i64),
@@ -705,6 +711,7 @@ impl From<PreferencesFile> for AppPreferences {
                 .code_font_size
                 .map(|size| normalize_code_font_size(size as i64)),
             preview_adaptive_width: file.preview_adaptive_width,
+            reading_measure: file.reading_measure,
             editor_font_size: normalize_editor_font_size(file.editor_font_size as i64),
             rendered_font_size: normalize_rendered_font_size(file.rendered_font_size as i64),
             paragraph_spacing: normalize_paragraph_spacing(file.paragraph_spacing as i64),
@@ -1060,6 +1067,14 @@ where
     )?))
 }
 
+fn deserialize_reading_measure<'de, D>(deserializer: D) -> Result<Option<u16>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = deserialize_integer_or(deserializer, 0)?;
+    Ok((32..=60).contains(&value).then_some(value as u16))
+}
+
 fn deserialize_line_spacing<'de, D>(deserializer: D) -> Result<u16, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -1326,6 +1341,28 @@ mod tests {
         assert!(rendered.contains("[shortcuts]"));
         let parsed = parse_app_preferences(&rendered).unwrap();
         assert_eq!(parsed.shortcut_overrides, preferences.shortcut_overrides);
+    }
+
+    #[test]
+    fn optional_reading_measure_is_backward_compatible() {
+        for input in [
+            "",
+            "reading_measure = -1",
+            "reading_measure = 61",
+            "reading_measure = 'wide'",
+        ] {
+            assert_eq!(parse_app_preferences(input).unwrap().reading_measure, None);
+        }
+        for em in [32, 44, 60] {
+            let text = render_app_preferences(&AppPreferences {
+                reading_measure: Some(em),
+                ..Default::default()
+            });
+            assert_eq!(
+                parse_app_preferences(&text).unwrap().reading_measure,
+                Some(em)
+            );
+        }
     }
 
     #[test]

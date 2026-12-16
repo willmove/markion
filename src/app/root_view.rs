@@ -290,7 +290,8 @@ impl Render for MarkionApp {
         let (editor_width, preview_width) =
             view_mode_pane_widths(view_mode, self.editor_split_ratio);
         let constrain_read_preview =
-            read_mode_preview_is_constrained(view_mode, self.preview_adaptive_width);
+            read_mode_preview_is_constrained(view_mode, self.preview_adaptive_width)
+                .then(|| self.reading_width());
         // Captured by value into the virtualized preview `list`'s per-item
         // render closure, which must be `'static` and cannot borrow `self`.
         let preview_items = preview_blocks.clone();
@@ -2863,8 +2864,8 @@ fn link_editor_view(
         )
 }
 
-fn rendered_document_column(row: Div, constrain_width: bool) -> Div {
-    if constrain_width {
+fn rendered_document_column(row: Div, constrain_width: Option<f32>) -> Div {
+    if let Some(width) = constrain_width {
         // Center the wide column as before, with a minimum leading margin
         // so the grip fits even when there is little or no space to center.
         div()
@@ -2876,7 +2877,7 @@ fn rendered_document_column(row: Div, constrain_width: bool) -> Div {
                     .flex_1()
                     .min_w(px(VISUAL_BLOCK_GRIP_GUTTER - PANE_INNER_PADDING)),
             )
-            .child(row.min_w_0().max_w(px(READ_MODE_PREVIEW_MAX_WIDTH)))
+            .child(row.min_w_0().max_w(px(width)))
             .child(div().flex_1())
     } else {
         div().w_full().pl(px(VISUAL_BLOCK_GRIP_GUTTER)).child(row)
@@ -2892,7 +2893,7 @@ pub(super) fn visual_edit_surface_view(
     typography: DocumentTypographyMetrics,
     rendered_font_family: SharedString,
     connected_to_tab_band: bool,
-    constrain_width: bool,
+    constrain_width: Option<f32>,
     selection_toolbar: Option<(usize, VisualSelectionFormatTarget)>,
     language: Language,
     show_examples: bool,
@@ -8178,6 +8179,7 @@ fn preferences_appearance_body(
                 .flex()
                 .flex_col()
                 .gap_4()
+                .child(writing::style_preview(app, palette, cx))
                 .child(
                     div()
                         .flex()
