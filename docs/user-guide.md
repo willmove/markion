@@ -230,6 +230,8 @@ page-layout fidelity are outside this workflow. See
 [`docs/word-import.md`](word-import.md) for the supported semantic subset,
 limits, diagnostics and cleanup behavior.
 
+Review the timestamp and saved state before starting MarkNice. Use **Go to source** for the affected local images. Once opened, the browser identifies the original snapshot and lists local images omitted when copying rich content. Edit the Markdown in Markion for lasting changes. Reloading the browser restores its launch snapshot.
+
 Choose **Export → Publish & Export (MarkNice)** to open the active in-memory
 document in a private loopback workspace in your default browser. The bundled
 editor skin tracks the pinned MarkNice editor section (dual cards, traffic-light
@@ -521,6 +523,8 @@ Windows 下内置导出默认使用微软雅黑。可独立调整字体、字号
 ## Word 导入
 
 选择 **文件 → 导入 Word（.docx）**，或将 `.docx` 拖到编辑区或预览区。Markion 在本地转换并显示报告。如果报告提示可能丢失内容，需要明确选择继续。确认后，转换结果会在新的未保存标签页中打开，可以立即编辑和预览，之后再按 **保存** 选择 Markdown 路径。支持的内嵌图片会随 Markdown 一起保存。如果嵌入图片会使 Markdown 超过 16 MiB，报告会提示另存为 Markdown，并把图片放在同级的 `<文件名>.assets/` 目录。移动或复制时请将这两项一并带走。修订按“接受后的视图”导入。支持的格式、资源限制和诊断详见 [Word 导入说明](word-import.md)。
+
+打开 MarkNice 前请检查快照时间和保存状态。可用“定位原文”检查本地图片。浏览器保留最初的快照标记，预览会列出复制富文本时略过的本地图片。浏览器编辑只在本次会话内有效，刷新会回到初始快照。需要长期保存的修改请在 Markion 中完成。
 
 选择 **导出 → 发布与导出（MarkNice）** 可在默认浏览器中将当前内存文档打开到一个私有的本地回环工作区。内置编辑器外观尽量贴近固定版本的 MarkNice 编辑区（双卡片、红绿灯标题栏、SVG 工具栏、375px 手机框），而不会带入营销站点。主题、渲染器、数学公式排版和应用脚本全部离线可用；公式以自包含的内联 SVG（MathJax）渲染，粘贴到公众号草稿时不会被清洗破坏，也不会出现重复。浏览器中的编辑仅保留在该标签页内，永远不会写回 Markion。浏览器工作区里的 **导入 Word** 只在当前浏览器会话中把 `.docx` 转成 Markdown；若要带回 Markion，请使用 **复制 MD** 或自行另存会话中的 Markdown。托管的本地图可以预览，但复制时会显式排除它们，因为本地 blob 无法发布到微信；远程图片仍可能访问其原始主机。工作区还可以复制当前 Markdown、将主题化预览存为 HTML、存为浏览器生成的 Word，或通过打印对话框 **存为 PDF**（打印的是当前主题化、已消毒的 MarkNice 预览）。浏览器 Word/PDF 与 Markion 原生/Pandoc 导出不同。工作区不提供导入 Markdown、导入 PDF、导入本地图片或示例文档。如果剪贴板权限或两小时会话过期，请重新授权或从 Markion 重新启动。
 
