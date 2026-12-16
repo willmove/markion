@@ -741,9 +741,13 @@ impl MarkionApp {
     }
 
     pub(super) fn end_preview_selection(&mut self, cx: &mut Context<Self>) {
-        let tab = self.active_tab_mut();
-        tab.preview_is_selecting = false;
-        cx.notify();
+        // A child may already have opened another tab during this release.
+        if let Some(tab) = self.active_tab_mut().document_tab_mut()
+            && tab.preview_is_selecting
+        {
+            tab.preview_is_selecting = false;
+            cx.notify();
+        }
     }
 
     /// Cached `SharedString` copy of the active tab's document text for the

@@ -10071,6 +10071,20 @@ fn visual_edit_ime_xim_failure_cleanup_preserves_last_preedit_and_direct_input(
 }
 
 #[test]
+fn gpui_x11_positions_popup_only_ime_before_forwarding_the_first_key() {
+    // Popup-only engines do not necessarily send a preedit callback. Keep the
+    // ordering contract covered even when the host running the suite lacks XIM.
+    let client =
+        include_str!("../../vendor/gpui/crates/gpui_platform_linux/src/linux/x11/client.rs");
+    let (_, handler) = client.split_once("fn xim_handle_event(").unwrap();
+    let (before_key, _) = handler.split_once("ximc.forward_event(").unwrap();
+    assert!(before_key.contains("Event::KeyPress("));
+    assert!(before_key.contains("state.keyboard_focused_window == Some(event.event)"));
+    let (_, with_area) = before_key.split_once("window.get_ime_area()").unwrap();
+    assert!(with_area.contains("set_xim_spot(&mut ximc, &xim_handler, area)"));
+}
+
+#[test]
 fn gpui_x11_ime_xim_failure_cleanup_is_wired() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -18257,6 +18271,94 @@ fn outline_navigation_visual_edit_top_aligns_heading_block(cx: &mut TestAppConte
             heading_offset..heading_offset
         );
     });
+}
+
+#[gpui::test]
+fn preview_link_first_release_before_repaint_resolves_once_and_preserves_drag(
+    cx: &mut TestAppContext,
+) {
+    let root = tempfile::tempdir().unwrap();
+    let source = root.path().join("10-daily-note.md");
+    let index = root.path().join("README.md");
+    std::fs::write(
+        &source,
+        "[Template directory](README.md)\n\nOther paragraph",
+    )
+    .unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = root.path().join("config.toml");
+        app.tabs = vec![EditorTab::new(MarkdownDocument::open(&source).unwrap())];
+        app.view_mode = ViewMode::Read;
+        app.sidebar_visible = false;
+        app
+    });
+    preview::PREVIEW_TEXT_LAYOUTS.with_borrow_mut(|layouts| *layouts = Some(Vec::new()));
+    cx.simulate_resize(size(px(900.), px(600.)));
+    cx.run_until_parked();
+    let layouts = preview::PREVIEW_TEXT_LAYOUTS
+        .with_borrow_mut(Option::take)
+        .unwrap();
+    let layout = &layouts.last().unwrap().1;
+    let at = |index| layout.position_for_index(index).unwrap() + point(px(1.), px(5.));
+    let start = at(2);
+    let gesture = |cx: &mut VisualTestContext, end| {
+        cx.simulate_mouse_move(start, None, Modifiers::none());
+        // No executor drain or paint between the two platform events.
+        cx.update(|window, cx| {
+            window.dispatch_event(
+                gpui::PlatformInput::MouseDown(MouseDownEvent {
+                    position: start,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::none(),
+                    click_count: 1,
+                    first_mouse: false,
+                }),
+                cx,
+            );
+            window.dispatch_event(
+                gpui::PlatformInput::MouseUp(MouseUpEvent {
+                    position: end,
+                    button: MouseButton::Left,
+                    modifiers: Modifiers::none(),
+                    click_count: 1,
+                }),
+                cx,
+            );
+        });
+        cx.run_until_parked();
+    };
+    gesture(cx, start);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().path(), Some(source.as_path()));
+        assert!(!app.active_tab().preview_is_selecting);
+        assert!(
+            app.status
+                .starts_with(app.trf(Msg::StatusOpenFailed, &[""]).as_ref()),
+            "{}",
+            app.status
+        );
+    });
+    std::fs::write(&index, "# Markion 样例与模板").unwrap();
+    gesture(cx, at(6));
+    app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        assert!(!tab.preview_is_selecting);
+        assert_eq!(tab.path(), Some(source.as_path()));
+        let selection = tab.preview_selection.as_ref().unwrap();
+        assert_ne!(selection.anchor, selection.head);
+    });
+    gesture(cx, point(px(1.), px(1.)));
+    app.update(cx, |app, _| {
+        assert!(!app.active_tab().preview_is_selecting);
+        assert_eq!(app.tabs.len(), 1);
+    });
+    gesture(cx, start);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().path(), Some(index.as_path()));
+        assert_eq!(app.tabs.len(), 2);
+    });
+    assert_eq!(cx.opened_url(), None);
 }
 
 #[gpui::test]

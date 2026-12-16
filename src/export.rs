@@ -1480,17 +1480,25 @@ impl DocxRenderState {
 
     /// Some readers display notes in part order. Keep IDs and definitions
     /// in reading order even when Markdown defines them in a different order.
-    fn footnote_id(&mut self, label: &str) -> Option<u32> {
+    fn footnote_reference(&mut self, label: &str) -> Option<String> {
         let index = self
             .footnotes
             .iter()
             .position(|(known, _)| known == label)?;
         if index < self.referenced_footnotes {
-            return Some(index as u32 + 1);
+            // Writer allocates another note for every native mark, even if the
+            // ID is reused. Link to the first mark and cache its visible number.
+            let id = index + 1;
+            return Some(format!(
+                r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> NOTEREF _MarkionNote{id} \h \f </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:t>{id}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#
+            ));
         }
         self.footnotes.swap(index, self.referenced_footnotes);
         self.referenced_footnotes += 1;
-        Some(self.referenced_footnotes as u32)
+        let id = self.referenced_footnotes;
+        Some(format!(
+            r#"<w:bookmarkStart w:id="{id}" w:name="_MarkionNote{id}"/><w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteReference w:id="{id}"/></w:r><w:bookmarkEnd w:id="{id}"/>"#
+        ))
     }
 
     /// Embeds a normalized image into the package and returns its `w:drawing`
@@ -1728,15 +1736,13 @@ impl DocxRenderState {
             if span.text.is_empty() {
                 continue;
             }
-            if let Some(id) = span
+            if let Some(reference) = span
                 .footnote
                 .as_deref()
-                .and_then(|label| self.footnote_id(label))
+                .and_then(|label| self.footnote_reference(label))
             {
                 flush_link(&mut runs, &mut active_link);
-                runs.push_str(&format!(
-                    "<w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"{id}\"/></w:r>"
-                ));
+                runs.push_str(&reference);
                 continue;
             }
             if let Some(link) = span.link.as_deref().filter(|link| !link.is_empty()) {
@@ -4252,13 +4258,51 @@ $$
             .skip(1)
             .map(|s| s.split('"').next().unwrap())
             .collect();
-        assert_eq!(ids, ["1", "2", "1"]);
+        assert_eq!(ids, ["1", "2"]);
+        assert_eq!(xml.matches(" NOTEREF _MarkionNote1 ").count(), 1);
         assert!(xml.contains(">two</w:t>"));
         let notes = entry(&bytes, "word/footnotes.xml");
         let (first, second) = notes.split_once(r#"<w:footnote w:id="2">"#).unwrap();
         assert!(first.contains(r#"<w:footnote w:id="1">"#));
         assert!(first.contains("Alpha") && first.contains("<w:b/>"));
         assert!(second.contains("Beta"));
+    }
+
+    #[test]
+    fn docx_repeated_note_before_next_note_has_one_native_mark_and_cached_number() {
+        let doc = MarkdownDocument::from_text(
+            "---\ntitle: Report\n---\n\n# Section\n\n乙[^b] x^two^ 乙[^b]\n\n## Next\n\n甲[^a] 甲[^a]\n\n[^a]: Alpha\n[^b]: Beta\n",
+        );
+        for cover in [false, true] {
+            let mut options = DocxExportOptions::default();
+            options.apply_preset(crate::WordPreset::Report);
+            options.layout.cover = cover;
+            let bytes = build_docx_bytes(&doc, &options, &HashMap::new()).unwrap();
+            let xml = entry(&bytes, "word/document.xml");
+            roxmltree::Document::parse(&xml).unwrap();
+            assert_eq!(xml.matches("<w:footnoteReference ").count(), 2);
+            assert_eq!(xml.matches(" NOTEREF ").count(), 2);
+            assert!(xml.contains(">two</w:t>"));
+            for id in [1, 2] {
+                let mark = format!(r#"<w:bookmarkStart w:id="{id}" w:name="_MarkionNote{id}"/>"#);
+                let (_, tail) = xml.split_once(&mark).unwrap();
+                let (native, tail) = tail
+                    .split_once(&format!(r#"<w:bookmarkEnd w:id="{id}"/>"#))
+                    .unwrap();
+                assert!(native.contains(&format!(r#"<w:footnoteReference w:id="{id}"/>"#)));
+                let (_, field) = tail
+                    .split_once(&format!(r#" NOTEREF _MarkionNote{id} \h \f "#))
+                    .unwrap();
+                let (cached, _) = field
+                    .split_once(r#"<w:fldChar w:fldCharType="end""#)
+                    .unwrap();
+                assert!(cached.contains(&format!(
+                    r#"<w:vertAlign w:val="superscript"/></w:rPr><w:t>{id}</w:t>"#
+                )));
+            }
+            let notes = entry(&bytes, "word/footnotes.xml");
+            assert!(notes.find("Beta").unwrap() < notes.find("Alpha").unwrap());
+        }
     }
 
     #[test]

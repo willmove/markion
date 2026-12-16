@@ -274,10 +274,12 @@ impl DocxRenderState {
         let new_page =
             level == 1 && self.layout.chapter_breaks && self.headings.iter().any(|h| h.0 == 1);
         let id = 1000 + self.headings.len();
+        // Footnote bookmarks reserve IDs 1 through the definition count.
+        let bookmark_id = self.footnotes.len() + id;
         self.headings.push((level, text.text.clone()));
         let runs = self.rich_runs(text);
         let runs = format!(
-            r#"<w:bookmarkStart w:id="{id}" w:name="_Markion{id}"/>{runs}<w:bookmarkEnd w:id="{id}"/>"#
+            r#"<w:bookmarkStart w:id="{bookmark_id}" w:name="_Markion{id}"/>{runs}<w:bookmarkEnd w:id="{bookmark_id}"/>"#
         );
         let start = self.body.len();
         self.push_paragraph_ex(

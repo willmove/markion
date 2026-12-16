@@ -1902,65 +1902,51 @@ impl Element for SelectablePreviewText {
         let link_ranges = self.link_ranges.clone();
         let link_urls = self.link_urls.clone();
 
-        // While a drag is active, every run arms mouse-up so the gesture can
-        // finish even if the pointer left the anchor run. Otherwise arm down.
-        let is_selecting = entity.read(cx).active_tab().preview_is_selecting;
-        let drag_anchor_offset = entity
-            .read(cx)
-            .active_tab()
-            .preview_selection
-            .as_ref()
-            .map(|sel| sel.anchor.offset);
-
-        if is_selecting {
+        // Both edges can arrive in the same frame. Only the hovered run
+        // resolves the release; the pane finishes releases in empty space.
+        {
             let hitbox = hitbox.clone();
             let text_layout = text_layout.clone();
             let entity = entity.clone();
             let run_text = run_text.clone();
             let link_ranges = link_ranges.clone();
             let link_urls = link_urls.clone();
-            window.on_mouse_event(
-                move |event: &MouseUpEvent, phase, window: &mut Window, cx| {
-                    if phase != DispatchPhase::Bubble {
-                        return;
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                if phase != DispatchPhase::Bubble
+                    || event.button != MouseButton::Left
+                    || !hitbox.is_hovered(window)
+                    || !entity
+                        .read(cx)
+                        .active_tab()
+                        .document_tab()
+                        .is_some_and(|tab| tab.preview_is_selecting)
+                {
+                    return;
+                }
+                let index = run_offset + preview_index_for_position(&text_layout, event.position);
+                entity.update(cx, |app, cx| {
+                    app.update_preview_selection_head(
+                        block_index,
+                        run_id,
+                        index,
+                        run_text.clone(),
+                        cx,
+                    );
+                    app.end_preview_selection(cx);
+                    if let Some(selection) = &app.active_tab().preview_selection
+                        && selection.is_empty_carets()
+                        && let Some((_, url)) = link_ranges
+                            .iter()
+                            .zip(&link_urls)
+                            .find(|(range, _)| range.contains(&index))
+                    {
+                        app.activate_document_or_external_link(url, cx);
                     }
-                    let up_index =
-                        run_offset + preview_index_for_position(&text_layout, event.position);
-                    entity.update(cx, |app, cx| {
-                        if app.active_tab().preview_is_selecting && hitbox.is_hovered(window) {
-                            app.update_preview_selection_head(
-                                block_index,
-                                run_id,
-                                up_index,
-                                run_text.clone(),
-                                cx,
-                            );
-                        }
-                        app.end_preview_selection(cx);
-
-                        let blocks = app.active_tab().preview_list_blocks.clone();
-                        let selection_empty = app
-                            .active_tab()
-                            .preview_selection
-                            .as_ref()
-                            .and_then(|sel| preview_selection_plain_text(sel, &blocks))
-                            .is_none();
-                        if selection_empty
-                            && hitbox.is_hovered(window)
-                            && let Some(anchor) = drag_anchor_offset
-                        {
-                            for (range, url) in link_ranges.iter().zip(link_urls.iter()) {
-                                if range.contains(&anchor) && range.contains(&up_index) {
-                                    app.activate_document_or_external_link(url, cx);
-                                    break;
-                                }
-                            }
-                        }
-                    });
-                    window.refresh();
-                },
-            );
-        } else {
+                });
+                window.refresh();
+            });
+        }
+        {
             let hitbox = hitbox.clone();
             let text_layout = text_layout.clone();
             let entity = entity.clone();

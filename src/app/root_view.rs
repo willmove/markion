@@ -798,6 +798,18 @@ impl Render for MarkionApp {
                                             .when(connected_to_tab_strip, |style| style.border_t_0())
                                             .border_color(palette.border)
                                             .on_mouse_up(
+                                                MouseButton::Left,
+                                                cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                                    app.end_preview_selection(cx);
+                                                }),
+                                            )
+                                            .on_mouse_up_out(
+                                                MouseButton::Left,
+                                                cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                                    app.end_preview_selection(cx);
+                                                }),
+                                            )
+                                            .on_mouse_up(
                                                 MouseButton::Right,
                                                 cx.listener(|app, event: &MouseUpEvent, _, cx| {
                                                     app.show_preview_context_menu(
