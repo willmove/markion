@@ -58,7 +58,7 @@ macOS 用专用测试账户；直接启动 `/Applications/Markion.app/Contents/M
 
 ## 3. 执行、比较与恢复
 
-在文件菜单打开 `workspace/`。先 P01 启动，再按各用例的素材、步骤、变体执行。`Primary` 表示 Windows/Linux Ctrl、macOS Cmd；词操作在 macOS 用 Option。菜单当前显示的绑定优先，检查偏好是否有重绑定；不以被 OS 截获的快捷键推断功能不存在。
+在文件菜单打开 `workspace/`。先 P01 启动，再按各用例的素材、步骤、变体执行。`Primary` 表示 Windows/Linux Ctrl、macOS Cmd；词操作在 macOS 用 Option。菜单当前显示的绑定优先，检查偏好是否有重绑定；不以被 OS 截获的快捷键推断功能不存在，也不将同环境下原生 GTK／Qt 应用表现一致的系统级 IME 共享组合状态误判为 Markion 错误目标写入（遇到跨窗口输入法行为时同时记录宿主 IME 设置与原生应用对照）。
 
 每次需要验证撤销：记录独立基线 → 只执行指定编辑 → 保存并对照预期 → 一次 Undo → 保存 → 与原基线比较。保存本身不应制造一次编辑撤销。构造预期文件时由测试者写出预期改动，不从应用结果反向复制“预期”。
 

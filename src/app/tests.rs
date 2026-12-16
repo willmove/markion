@@ -10109,7 +10109,27 @@ fn gpui_x11_positions_popup_only_ime_before_forwarding_the_first_key() {
     assert!(before_key.contains("Event::KeyPress("));
     assert!(before_key.contains("state.keyboard_focused_window == Some(event.event)"));
     let (_, with_area) = before_key.split_once("window.get_ime_area()").unwrap();
-    assert!(with_area.contains("set_xim_spot(&mut ximc, &xim_handler, area)"));
+    assert!(with_area.contains("set_xim_spot(&mut ximc, &mut xim_handler, area)"));
+}
+
+#[test]
+fn gpui_x11_xim_focus_lifecycle_reuses_ic_and_cleans_up_on_unfocus_and_drop() {
+    let client =
+        include_str!("../../vendor/gpui/crates/gpui_platform_linux/src/linux/x11/client.rs");
+    let handler =
+        include_str!("../../vendor/gpui/crates/gpui_platform_linux/src/linux/x11/xim_handler.rs");
+
+    assert!(client.contains("xim_handler\n            .focus_window("));
+    assert!(client.contains("self.unfocus_ime(event.event)"));
+    assert!(client.contains("xim_handler\n                .drop_window("));
+    assert!(handler.contains("client.xim_set_focus("));
+    assert!(handler.contains("client.xim_unset_focus("));
+    assert!(handler.contains("client.xim_destroy_ic("));
+    // Reset must precede unset_focus so servers like Fcitx5 process ResetIc while focused.
+    let (_, unfocus_body) = handler.split_once("pub fn unfocus_window").unwrap();
+    let reset_idx = unfocus_body.find("client.xim_reset_ic(").unwrap();
+    let unset_idx = unfocus_body.find("client.xim_unset_focus(").unwrap();
+    assert!(reset_idx < unset_idx);
 }
 
 #[test]

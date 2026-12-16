@@ -9,7 +9,7 @@
 - 工作区测试 2,591 通过、0 失败、5 默认忽略。按 CI 固定的 OpenSpec 1.13.0 严格校验通过 130 项。全局 1.14.1 的严格检查与未修改基线有相同的 78 项失败，见专项报告。
 - **尚未放行。** 030af93 的签名 DMG 不含这些修复。下一轮应以包含修复的新签名候选复核安装与交互，补齐独立账户、Intel 实机和覆盖表中的缺口。P06/P07 仍待正式产物。
 
-**最新 Linux 专项仍阻断发布。** [8af60ff 的 UOS X11 复验](release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04.md)已通过 LNX-076-02、03 和 04。新增 LNX-076-07（P0）涉及跨进程输入错写风险。旧包和 xterm 对照也能复现，归因待查。
+**Linux LNX-076-07 已完成跨工具包归因并解除 P0 阻断，同时修复排查发现的 X11 XIM 焦点与 IC 生命周期缺陷。** [8af60ff 的 UOS X11 复验](release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04.md)已通过 LNX-076-02、03 和 04。本机 UOS 25 X11 实机对照确认，在 Fcitx5 默认 `ShareInputState=All`、`resetStateWhenFocusIn=No` 与搜狗 10.0.10.0 下，原生 GTK3（`fcitx5-frontend-gtk3`，含 `focus-out` 显式调用 `reset_im_context()`）、UOS 原生 Qt6（`deepin-terminal` / `fcitx5-frontend-qt6`）及 `xterm` 在 `windowactivate`、鼠标点击和 `Alt+Tab` 切窗后均保持 `ni'ha` 候选窗可见并在按 `Enter` 时上屏 `niha`，属于系统／输入法正常语义而非 Markion 错写缺陷。同时，排查通过 `fcitx5 DebugInfo` 发现 vendored GPUI X11 端存在每次 `FocusIn` 重复 `create_ic` 泄露 IC、未发 `set_focus`/`unset_focus` 的真实缺陷；该缺陷已按 [OpenSpec 归档](../../openspec/changes/archive/2026-12-16-fix-x11-xim-focus-lifecycle/tasks.md) 修复并在本机 UOS 25 X11 本地构建通过实机复验（每进程严格复用 1 个 IC 无泄露、切窗即时同步 `focus:0`/`focus:1`、候选窗立即跟随到目标窗口光标，E05 Visual/Source 组合提交与撤销通过）。本项尚未生成新签名／分发包，待下一轮统一候选包复核。
 
 ## 签名候选 030af93 · 原始结果
 
@@ -80,7 +80,7 @@
 已核对 [8af60ff 分支构建的 Linux 包](https://github.com/willmove/markion/actions/runs/49732187785/artifacts/16969238454)。三项指定修复的 44 条复验均通过。含额外对照共 54 条，**通过 52、失败 2、受阻 0、未执行 0**。私有根 DEB 25 通过、1 失败，FUSE AppImage 27 通过、1 失败。数字只覆盖本轮专项，保留 030af93 的原始 62 组统计。
 
 - 两包的普通及封面 DOCX 经 Writer 渲染均显示乙 1、乙 1、甲 2，脚注 XML 与可见编号一致。X11 下 Fcitx5 搜狗中文候选窗距插入点 1–2 像素。两包系统 Vulkan、AppImage 包内软件 Vulkan 均已实测。阅读模式首次无延时单击能打开索引，目标缺失时立即报错，未保存索引得到保留。
-- 两项失败均为 LNX-076-07。A 的搜狗拼音尚未提交，激活独立进程 B 并按 Enter、保存，B 写入 `niha` 而非预期换行。两包在 B 先按 Esc 的对照均通过。新发现按错误目标 P0 处理，须另行调查，未批准例外。
+- 原 8af60ff 记录中两项失败均为 LNX-076-07（A 的搜狗拼音尚未提交，激活独立进程 B 并按 Enter 后 B 写入 `niha`；B 先按 Esc 的对照均通过）。经后续原生 GTK3 / Qt6 实机对照已定性为 Fcitx5 + 搜狗跨窗口共享状态的系统正常行为，取消 P0 阻断；排查顺带发现的 GPUI X11 XIM IC 泄露与焦点未同步缺陷已在 [fix-x11-xim-focus-lifecycle](../../openspec/changes/archive/2026-12-16-fix-x11-xim-focus-lifecycle/tasks.md) 修复并完成本地实机复验（详见上方最新进展及专项报告补充）。
 - 真实 Wayland、IBus、韩文、RPM 与 pacman 的原生安装、Microsoft Word 交互刷新及其他平台缺口仍待验。此次未打标签或发布，最终产物 P06/P07 保持待执行。
 
 ### Windows 复验结论

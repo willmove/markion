@@ -1,6 +1,6 @@
 # Markion v0.7.6 · UOS X11 脚注、候选窗和阅读链接复验
 
-2026-12-16，**LNX-076-02、03 和 04 在 DEB 和 AppImage 上的 44 项复验全部通过。发布仍暂停。** 另外 10 项检查中有 2 项出现跨窗口输入错写风险，记为 LNX-076-07（P0，归因待查）。[逐项结果](linux-uos-x11-lnx-076-02-04-results.csv) · [证据索引与 SHA-256](linux-uos-x11-lnx-076-02-04-evidence.json) · [OpenSpec 归档](../../../../openspec/changes/archive/2026-12-16-fix-linux-word-ime-and-preview-links/tasks.md)
+2026-12-16，**LNX-076-02、03 和 04 在 DEB 和 AppImage 上的 44 项复验全部通过。** 本轮 8af60ff 原始记录中另 10 项检查有 2 项记为 LNX-076-07（当时暂按 P0 阻断待查）；**后续跨工具包实机调查已确认 LNX-076-07 属本机 Fcitx5 + 搜狗系统正常行为并解除阻断，同时修复了排查中发现的 GPUI X11 XIM IC 泄露与焦点同步真实缺陷（见下文补充结论）。** 保留原始 8af60ff CSV 统计不变。[逐项结果](linux-uos-x11-lnx-076-02-04-results.csv) · [证据索引与 SHA-256](linux-uos-x11-lnx-076-02-04-evidence.json) · [原 OpenSpec 归档](../../../../openspec/changes/archive/2026-12-16-fix-linux-word-ime-and-preview-links/tasks.md) · [XIM 生命周期修复归档](../../../../openspec/changes/archive/2026-12-16-fix-x11-xim-focus-lifecycle/tasks.md)
 
 | 本次实测 | 通过 | 失败 | 受阻 | 未执行 |
 | --- | ---: | ---: | ---: | ---: |
@@ -10,17 +10,25 @@
 
 统计限于 CSV 的 54 条专项变体。OS_INPUT 44 通过、2 失败，CLI_CHECK 8 通过。核验 35 个实测进程，137 次全文字节比较中 135 次一致，2 次不符均为下述跨窗口用例。GPUI_TEST、原包对照、环境排查和 CI 另记，没有将其计作实机通过。保留 [030af93 原始 62 组记录](../030af93/linux-uos-x11.md) 及其他平台结论。
 
-## LNX-076-07 · 未提交的拼音进入另一进程
+## LNX-076-07 · 未提交的拼音进入另一进程（已定性为 OS/IME 正常行为，解除阻断）
 
-**按错误目标风险阻断发布。** 本次新增发现，旧版亦可复现。两份文件均为合成空白 Markdown，各用独立进程和配置。
+**原始 8af60ff 现场保留，后续实机归因已取消 Markion P0 阻断。** 本次新增发现，旧版亦可复现。两份文件均为合成空白 Markdown，各用独立进程和配置。
 
 1. 先启动 B，再启动 A，两者均进入 Source。A 中用 Fcitx5 搜狗中文键入 `niha`，显示候选，等待约 850 ms，不选词。确认两文件均为 0 字节。
 2. 通过 X11 激活 B，按 Enter、Ctrl+S。切回 A，按 Esc、Ctrl+S。
-3. 预期 A 仍为空，B 只有换行 `0a`。实际 A 为空，B 写入 `6e 69 68 61`（`niha`）。切到 B 后先按 Esc 再按 Enter 的两次对照均只写入换行。切窗口前先结束组合可避免依赖跨窗口的候选状态。
+3. 原脚本预期 A 仍为空，B 只有换行 `0a`。实际 A 为空，B 写入 `6e 69 68 61`（`niha`）。切到 B 后先按 Esc 再按 Enter 的两次对照均只写入换行。
 
-DEB、AppImage、原始 030af93 AppImage 和本地构建均出现相同行为。两个 xterm 406 窗口各运行 `cat` 时，B 按 Enter 后也显示了 `niha`。此对照提示需要检查输入法与 XIM 的跨进程焦点行为，尚不能判定由 Markion 独立引起。后续单列 OpenSpec 调查，先对照另一输入引擎和焦点切换路径。此次未更改输入法框架或用户偏好。
+DEB、AppImage、原始 030af93 AppImage 和本地构建均出现相同行为。两个 xterm 406 窗口各运行 `cat` 时，B 按 Enter 后也显示了 `niha`。
 
 现场位于 `{deb,image}-focus-{enter,cancel}-{A,B}/ev/`。查看 A 的 `before.png`、B 的 `focused.png` 和 `after.png`，以及 `second.expected`、`second.raw` 与两端的 `input.log`。对照位于 `base/focus-type-B`、`local/focus-type-B` 和 `xterm-B/ev/second.png`。
+
+### 后续归因与真实 XIM 缺陷修复（2026-12-16）
+
+在本机同一 UOS 25 X11 会话下查询 Fcitx5 生效配置并补做原生工具包交叉对照：
+
+- **归因结论（非 Markion 缺陷）**：本机 Fcitx5 配置为 `ShareInputState = All`、`resetStateWhenFocusIn = No`、`XIM UseOnTheSpot = False`，搜狗引擎（`com.sogou.ime.ng.fcitx5.uos`）在焦点于可输入窗口间切换时保留全局未提交组合 `ni'ha`，且候选窗处于可见状态时按 `Enter` 的语义即为提交原始英文拼音 `niha`。同步骤下，**原生 GTK3（`fcitx5-frontend-gtk3` D-Bus，含 `focus-out` 显式调用 `reset_im_context()`）在 `windowactivate` / 鼠标点击 / `Alt+Tab` 三种切窗方式下、UOS 原生 Qt6（`deepin-terminal` / `fcitx5-frontend-qt6` D-Bus）以及 `xterm`（libX11 XIM）全部保持候选窗可见并在按 `Enter` 后写入 `niha`**。因此原用例预期 `0a` 属于未考虑宿主输入法可见候选态的误判，LNX-076-07 不作为 Markion 缺陷阻断发布；对应验收规范已同步补充至 `docs/testing/cases/editing.md`（E05）与执行指南。
+- **排查发现并修复的真实缺陷（GPUI X11 XIM 生命周期）**：通过 `fcitx5 DebugInfo` 排查 8af60ff 发现，vendored GPUI 的 `X11Client` 在启动无焦点窗口时即创建 `ClientWindow = 0` 的无名 IC，每次 `FocusIn` 都重复调用 `create_ic`（造成 Fcitx5 中 IC 泄露，`Alt+Tab` 即可累积多个残余 `markion` IC）且从未调用 `set_focus`，`FocusOut` 也未调用 `unset_focus`（导致 A 失焦后仍停留在 `focus:1`，切到 B 时候选窗滞留 A 坐标或 `Alt+Tab` 落到 `(780, 1212)`）。
+- **修复与实机复验**：已在 [fix-x11-xim-focus-lifecycle](../../../../openspec/changes/archive/2026-12-16-fix-x11-xim-focus-lifecycle/tasks.md) 修复 `XimHandler` 与 `X11Client`（延迟到真实窗口获焦后创建单个 IC、跨 `FocusIn`/`FocusOut` 复用 IC、按 `ResetIc → UnsetIcFocus` 与 `SetIcValues(SpotLocation) → SetIcFocus` 同步焦点、切窗/关窗 `DestroyIc`），新增 6 项 `gpui_platform_linux` 单元测试（共 71 项全过）。本机 UOS 25 X11 本地构建复验确认：经历多轮 `windowactivate`、鼠标点击和 `Alt+Tab` 后每进程严格维持 1 个同 UUID 的 `markion` IC（0 泄露，退出后清零），切窗即时完成 `focus:0`/`focus:1` 切换且候选窗立即跟随到 B 光标（`(92, 263) → (832, 263)`，`Alt+Tab` 不再落到底部 `(780, 1212)`），`GTK3 → Markion` 焦点对称，E05 Visual/Source 中文提交、单步撤销、重做与 `Esc` 取消全部逐字节通过。
 
 ## 三项修复的实机结果
 
