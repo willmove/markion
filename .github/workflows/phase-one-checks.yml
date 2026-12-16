@@ -49,6 +49,7 @@ jobs:
           for run in 1 2 3; do
             echo "Regression pass $run"
             cargo test --locked --bin markion -- app::mutation_tests::startup_open_binds_to_the_occupied_slot_generation \
+              app::tests::issue_91_file_tree_summary_counts_only_visible_files \
               app::application::refresh_tests app::tree_projection::tests app::status_bar::tests
           done
       - run: cargo build --locked --bin markion

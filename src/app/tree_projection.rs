@@ -7,6 +7,7 @@ pub(super) const TREE_ROW_HEIGHT: f32 = 20.;
 pub(super) struct TreeProjection {
     query: String,
     source_len: usize,
+    collapsed_count: usize,
     pub(super) indices: Vec<usize>,
     pub(super) files: usize,
     pub(super) width: f32,
@@ -37,6 +38,7 @@ impl TreeProjection {
         Self {
             query: query.into(),
             source_len: tree.entries.len(),
+            collapsed_count: collapsed.len(),
             indices,
             files,
             width: width + PANE_SCROLLBAR_RESERVED_WIDTH,
@@ -66,7 +68,13 @@ impl MarkionApp {
         let tree = self.file_tree.as_ref()?;
         let mut slot = self.tree_projection.borrow_mut();
         if let Some(last) = slot.as_ref() {
-            if last.query == self.file_tree_query && last.source_len == tree.entries.len() {
+            // Catch bulk expand/collapse (including clear) without comparing
+            // every path on each keystroke. Same-size edits and replacements
+            // also invalidate explicitly at their mutation boundaries.
+            if last.query == self.file_tree_query
+                && last.source_len == tree.entries.len()
+                && last.collapsed_count == self.collapsed_tree_paths.len()
+            {
                 return Some(Rc::clone(last));
             }
             if last.query != self.file_tree_query {
