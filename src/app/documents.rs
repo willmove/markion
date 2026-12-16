@@ -277,7 +277,7 @@ impl MarkionApp {
         }
         self.active_menu = None;
         if self.active_tab().is_document() {
-            self.refresh_search_matches();
+            self.refresh_tab_search();
             self.center_cursor_if_typewriter();
         } else {
             self.search_matches.clear();
@@ -661,7 +661,7 @@ impl MarkionApp {
             self.active_tab = self.tabs.len() - 1;
         }
         if self.active_tab().is_document() {
-            self.refresh_search_matches();
+            self.refresh_tab_search();
             self.center_cursor_if_typewriter();
         } else {
             self.search_matches.clear();

@@ -310,6 +310,35 @@ function setPreviewMode(phone) {
   document.getElementById(phone ? 'phoneModeBtn' : 'desktopModeBtn')?.classList.add('active');
 }
 
+async function runPreviewContentChecks() {
+  const previous = markdownEl.value;
+  const {buildExportSnapshot, prepareExportArticle, standaloneHtml, buildPrintHtml} = MarkionWorkspaceExports;
+  try {
+    const source = '---\ntitle: Hidden\nauthor: Hidden\n---\n\n# Article\n\nA[^one] B[^one] C[^two] [^missing]\n\n' +
+      '[^two]: Second\n[^one]: 导出脚注 **bold**\n    continued\n\n`[^one]`\n\n~~~\n[^code]: literal\n~~~';
+    markdownEl.value = source;
+    const snapshot = await buildExportSnapshot();
+    const prepared = await prepareExportArticle(snapshot);
+    for (const html of [previewEl.innerHTML, standaloneHtml(snapshot,prepared), buildPrintHtml(snapshot,prepared)]) {
+      const body = new DOMParser().parseFromString(html,'text/html').body;
+      const text = body.textContent;
+      assert(!text.includes('Hidden') && text.includes('Article'), 'metadata leaked into article');
+      assert([...body.querySelectorAll('sup')].map(el => el.textContent).join('') === '[1][1][2][1][2]',
+        'preview note numbering or order changed');
+      assert(text.split('导出脚注').length === 2 && text.includes('continued') && text.includes('Second') &&
+        text.includes('[^one]') && text.includes('[^missing]') && text.includes('[^code]: literal'),
+        'note content or literal text missing');
+    }
+    assert(markdownEl.value === source, 'article exports changed source');
+    markdownEl.value = '---\ntitle: Unclosed\n\nKeep this';
+    render();
+    assert(previewEl.textContent.includes('Unclosed'), 'unclosed header was consumed');
+  } finally {
+    markdownEl.value = previous;
+    render();
+  }
+}
+
 async function runWordContentChecks() {
   const previous = markdownEl.value;
   const {buildExportSnapshot, prepareWordArticle, createDocxBlob} = MarkionWorkspaceExports;
@@ -768,6 +797,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await runExportChecks(docxFixture);
     await runWordLayoutChecks();
     await runWordContentChecks();
+    await runPreviewContentChecks();
   } catch (error) {
     results.push({ export: 'browser artifacts', pass: false, error: String(error?.message || error) });
   }

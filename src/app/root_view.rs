@@ -95,7 +95,7 @@ impl Render for MarkionApp {
                         == Some(self.active_tab().document.version())
                 {
                     self.search_generation = None;
-                    self.refresh_search_matches();
+                    self.refresh_tab_search();
                     if let Some(index) = self.current_search_index {
                         self.select_search_match(index, cx);
                     }

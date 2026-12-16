@@ -87,7 +87,7 @@
     },
     {
       "path": "static/export-runtime.js",
-      "sha256": "6d3246760c5ac369338f8ae4c567f119794082c44c4c7631320ab1b158cda399"
+      "sha256": "f520a25659fab8897de781be8b3ea6619fc13f018875b51fb1cafc62b5c8f5b7"
     },
     {
       "path": "static/marknice-format-runtime.js",
@@ -115,11 +115,11 @@
     },
     {
       "path": "static/self-test.js",
-      "sha256": "0d42224efadcf73274523e2e0ff8d05e9507625648647296b40ddfb43bd3bfa9"
+      "sha256": "f9cd6529b37c9ca096ec31f22472b7aa7b88bdb19bc2dee73e3ffb032032230d"
     },
     {
       "path": "static/theme-runtime.js",
-      "sha256": "38e30e8992a458ebcdec01e659721c22f01fc022ea70d2e0cee9164d08379508"
+      "sha256": "0cc7d1a53f0fda8b3d0c9d8d6b7fc64a2b2ed496e7dbc7c276febcebe841c04b"
     },
     {
       "path": "static/vendor/html-docx.js",

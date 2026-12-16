@@ -1406,6 +1406,14 @@ impl MacWindow {
                 return None;
             }
 
+            // AppKit keeps the document as mainWindow while a native sheet
+            // owns input. Never dispatch unhandled menu shortcuts (e.g. undo)
+            // through that sheet to the document behind it.
+            let sheet: *mut AnyObject = msg_send![main_window, attachedSheet];
+            if !sheet.is_null() && !is_gpui_window(sheet) {
+                return None;
+            }
+
             if msg_send![main_window, isKindOfClass: WINDOW_CLASS] {
                 let handle = get_window_state(&*main_window).lock().handle;
                 Some(handle)

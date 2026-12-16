@@ -1488,7 +1488,7 @@ impl Default for SearchResultState {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct SearchGenerationKey {
-    tab_index: usize,
+    document: DocumentInstanceId,
     document_version: u64,
     domain: SearchDomain,
     query: String,

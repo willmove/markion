@@ -1378,6 +1378,34 @@ fn source_split_view_menu_uses_one_combined_action_on_both_surfaces() {
     assert!(!bindings.contains("SET_SPLIT_PREVIEW_MODE"));
 }
 
+#[gpui::test]
+fn native_edit_menu_routes_clipboard_actions_to_system_fields(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        install_menus(Language::En, DEFAULT_HEADING_MENU_MAX_LEVEL, cx);
+        let menus = cx.get_menus().unwrap();
+        let edit = menus
+            .iter()
+            .find(|menu| menu.name == t(Language::En, Msg::MenuEdit))
+            .unwrap();
+        for (label, expected) in [
+            (Msg::ItemPaste, gpui::OsAction::Paste),
+            (Msg::ItemPastePlain, gpui::OsAction::Paste),
+            (Msg::ItemCopy, gpui::OsAction::Copy),
+            (Msg::ItemCut, gpui::OsAction::Cut),
+            (Msg::ItemSelectAll, gpui::OsAction::SelectAll),
+        ] {
+            let label = t(Language::En, label);
+            assert!(
+                edit.items.iter().any(|item| matches!(item,
+                    gpui::OwnedMenuItem::Action {name, os_action: Some(action), ..}
+                        if name == label && *action == expected
+                )),
+                "missing native selector for {label}"
+            );
+        }
+    });
+}
+
 #[test]
 fn native_paragraph_menu_actions_share_the_bound_handlers() {
     let bootstrap = include_str!("bootstrap.rs").replace("\r\n", "\n");
@@ -31035,6 +31063,73 @@ fn visual_edit_double_click_word_selection_changes_only_selection_state(cx: &mut
             before.4,
             "double-click selection must not rebuild the visual block cache"
         );
+    });
+}
+
+#[gpui::test]
+fn crlf_pointer_edits_keep_both_bytes(cx: &mut TestAppContext) {
+    for mode in [ViewMode::Edit, ViewMode::VisualEdit] {
+        let original = "A\r\nB\r\n";
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(original))];
+            app.view_mode = mode;
+            app
+        });
+        cx.simulate_resize(size(px(760.), px(480.)));
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
+            window.activate_window();
+        });
+        cx.run_until_parked();
+        let position = if mode == ViewMode::VisualEdit {
+            let row = cx
+                .debug_bounds(test_debug_selector("visual-document-row-0".to_string()))
+                .unwrap();
+            point(row.center().x, row.top() + px(10.))
+        } else {
+            app.update(cx, |app, _| {
+                let tab = app.active_tab();
+                let bounds = tab.last_bounds.unwrap();
+                point(bounds.center().x, bounds.top() + tab.line_height * 0.5)
+            })
+        };
+        cx.simulate_click(position, Modifiers::none());
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                assert_eq!(app.cursor_offset(), 1, "{mode:?}");
+                EntityInputHandler::replace_text_in_range(app, None, "x", window, cx);
+                assert_eq!(app.active_tab().document.text(), "Ax\r\nB\r\n");
+                app.undo(&Undo, window, cx);
+                assert_eq!(app.active_tab().document.text(), original);
+            });
+        });
+    }
+}
+
+#[gpui::test]
+fn find_feedback_follows_active_document(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = ["needle needle needle", "other"]
+            .map(|text| EditorTab::new(MarkdownDocument::from_text(text)))
+            .into();
+        app.active_tab = 0;
+        app.search_visible = true;
+        app.search_query.set_text("needle");
+        app.refresh_search_matches();
+        app
+    });
+    app.update(cx, |app, cx| {
+        app.select_search_match(0, cx);
+        assert_eq!(app.search_matches.len(), 3);
+        app.switch_active_tab(1, cx);
+        assert_eq!(app.search_result, SearchResultState::NoMatches);
+        assert_eq!(app.status.as_ref(), app.search_summary());
+        app.switch_active_tab(0, cx);
+        assert_eq!(app.status.as_ref(), app.search_summary());
+        app.close_tab_confirmed(cx);
+        assert_eq!(app.search_result, SearchResultState::NoMatches);
     });
 }
 

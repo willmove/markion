@@ -416,7 +416,7 @@ function render() {
     try { const r = fn(md); if (typeof r === 'string') md = r; }
     catch (e) { console.error('[MarkNice] beforeRender hook error:', e); }
   }
-  const html = sanitizeForWechat(marked.parse(md));
+  const html = MarkionWorkspaceExports.renderPreview(md);
   previewEl.innerHTML = html;
   renderMath(previewEl);
   for (const fn of __mnHooks.afterRender) {

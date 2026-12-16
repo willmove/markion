@@ -63,7 +63,7 @@
 
   // A rule at the top of an article is also valid Markdown. Only consume a
   // closed block whose first significant line introduces a YAML mapping.
-  function wordBody(source) {
+  function articleBody(source) {
     const header = /^\uFEFF?---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.exec(source);
     if (!header) return source;
     const first = header[1].split('\n').find(line => !/^\s*(?:#|$)/.test(line));
@@ -71,11 +71,11 @@
       ? source.slice(header[0].length) : source;
   }
 
-  function wordArticle(markdown) {
+  function parseArticle(markdown, word) {
     // Use Marked's block/inline passes so fences, code spans and escaped
-    // brackets remain literal. Keep extensions local to this single export.
+    // brackets remain literal. Keep extensions local to this render.
     const notes = new Map();
-    const marker = 'data-mn-note-' + crypto.randomUUID();
+    const marker = word ? 'data-mn-note-' + crypto.randomUUID() : null;
     function definition(src) {
       const m = /^ {0,3}\[\^([^\]\n]+)\]:[ \t]*([^\n]*(?:\n(?: {4}|\t)[^\n]*)*)(?:\n|$)/.exec(src);
       if (!m || !m[2].trim() || notes.has(m[1])) return;
@@ -103,11 +103,18 @@
         wordDefinition: token => token.note.used ? '' : '<p>'+escapeHtml(token.raw)+'</p>',
         wordReference({note}) {
           if (!note.id) note.id = bodies.push(note.text);
+          if (!word) return '<sup>['+note.id+']</sup>';
           return '<sup '+marker+'="'+note.id+'"></sup>';
         }
       }
     }});
     // Marked shares its renderer. Finish the article before parsing note text.
+    if (!word) {
+      const notesHtml = bodies.map((source, index) =>
+        '<p><sup>['+(index+1)+']</sup> '+marked.parseInline(source)+'</p>'
+      ).join('');
+      return {html:sanitizeForWechat(html + (notesHtml ? '<hr>' + notesHtml : ''))};
+    }
     // Keep link targets and local resources out of the footnotes part.
     const text = bodies.map(source => {
       const template = document.createElement('template');
@@ -119,14 +126,19 @@
     return {html:sanitizeForWechat(html),marker,bodies:Object.freeze(text)};
   }
 
+  function renderPreview(source) {
+    const markdown = articleBody(source);
+    return markdown.includes('[^') ? parseArticle(markdown, false).html : sanitizeForWechat(marked.parse(markdown));
+  }
+
   async function buildExportSnapshot({word = false} = {}) {
     const source = markdownEl.value;
-    const markdown = word ? wordBody(source) : source;
+    const markdown = articleBody(source);
     let holder, notes;
     if (word && (markdown !== source || markdown.includes('[^'))) {
       // Measure the Word-only article with the current theme without ever
       // replacing the live preview or changing the Markdown input.
-      const {html,marker,bodies} = wordArticle(markdown);
+      const {html,marker,bodies} = parseArticle(markdown, true);
       notes = Object.freeze({marker,bodies});
       holder = previewEl.cloneNode(false);
       holder.removeAttribute('id');
@@ -665,6 +677,7 @@ ${prepared.articleHtml}
   }
 
   window.MarkionWorkspaceExports = Object.freeze({
+    renderPreview,
     buildExportSnapshot,
     filenameFor,
     prepareExportArticle,

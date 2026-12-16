@@ -90,16 +90,26 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             MenuItem::separator(),
             MenuItem::action(t(language, Msg::ItemExit), Quit),
         ]),
+        // Standard selectors let AppKit send editing commands to the focused
+        // native file-panel field before falling back to the GPUI editor.
         Menu::new(t(language, Msg::MenuEdit)).items(vec![
-            MenuItem::action(t(language, Msg::ItemUndo), Undo),
-            MenuItem::action(t(language, Msg::ItemRedo), Redo),
+            MenuItem::os_action(t(language, Msg::ItemUndo), Undo, gpui::OsAction::Undo),
+            MenuItem::os_action(t(language, Msg::ItemRedo), Redo, gpui::OsAction::Redo),
             MenuItem::separator(),
-            MenuItem::action(t(language, Msg::ItemCopy), Copy),
-            MenuItem::action(t(language, Msg::ItemCut), Cut),
-            MenuItem::action(t(language, Msg::ItemPaste), Paste),
-            MenuItem::action(t(language, Msg::ItemPastePlain), PastePlainText),
+            MenuItem::os_action(t(language, Msg::ItemCopy), Copy, gpui::OsAction::Copy),
+            MenuItem::os_action(t(language, Msg::ItemCut), Cut, gpui::OsAction::Cut),
+            MenuItem::os_action(t(language, Msg::ItemPaste), Paste, gpui::OsAction::Paste),
+            MenuItem::os_action(
+                t(language, Msg::ItemPastePlain),
+                PastePlainText,
+                gpui::OsAction::Paste,
+            ),
             MenuItem::separator(),
-            MenuItem::action(t(language, Msg::ItemSelectAll), SelectAll),
+            MenuItem::os_action(
+                t(language, Msg::ItemSelectAll),
+                SelectAll,
+                gpui::OsAction::SelectAll,
+            ),
         ]),
         Menu::new(t(language, Msg::MenuView)).items(vec![
             MenuItem::action(t(language, Msg::ItemToggleView), ToggleViewMode),

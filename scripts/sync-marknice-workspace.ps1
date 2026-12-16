@@ -79,6 +79,7 @@ $runtime = [regex]::Replace(
 if ($runtime -notlike '*MarkionMath.renderInto*' -or $runtime -like '*katex.renderToString*') {
     throw "MarkNice math rendering patch failed: renderMath source shape changed"
 }
+$runtime = Replace-UniqueSourceText -Text $runtime -Search "const html = sanitizeForWechat(marked.parse(md));" -Replacement "const html = MarkionWorkspaceExports.renderPreview(md);" -Description "article preview"
 # Preserve heading semantics and inline math when a theme draws a ribbon.
 $runtime = $runtime.Replace(
     "label.textContent = h.textContent || '';",

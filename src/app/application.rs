@@ -664,7 +664,7 @@ impl MarkionApp {
             self.editor_context_menu = None;
         }
         if self.active_tab().is_document() {
-            self.refresh_search_matches();
+            self.refresh_tab_search();
             self.center_cursor_if_typewriter();
         } else {
             self.search_matches.clear();
@@ -1843,7 +1843,7 @@ impl MarkionApp {
             self.editor_context_menu = None;
         }
         if self.active_tab().is_document() {
-            self.refresh_search_matches();
+            self.refresh_tab_search();
             self.center_cursor_if_typewriter();
         } else {
             self.search_matches.clear();
@@ -1905,7 +1905,7 @@ impl MarkionApp {
             self.editor_context_menu = None;
         }
         if self.active_tab().is_document() {
-            self.refresh_search_matches();
+            self.refresh_tab_search();
             self.center_cursor_if_typewriter();
         } else {
             self.search_matches.clear();
@@ -2310,7 +2310,7 @@ impl MarkionApp {
                         return None;
                     }
                     let key = SearchGenerationKey {
-                        tab_index: app.active_tab,
+                        document: target.0,
                         document_version: target.1,
                         domain: SearchDomain::Source,
                         query: app.search_query.buffer.clone(),
@@ -2354,6 +2354,15 @@ impl MarkionApp {
         .detach();
     }
 
+    pub(super) fn refresh_tab_search(&mut self) {
+        self.refresh_search_matches();
+        // Refresh the feedback without selecting a match or moving the
+        // restored caret and viewport of the destination document.
+        if self.search_visible && !self.search_query.buffer.is_empty() {
+            self.status = self.search_summary().into();
+        }
+    }
+
     pub(super) fn refresh_search_matches(&mut self) {
         self.search_debounce_generation = self.search_debounce_generation.wrapping_add(1);
         if !self.search_visible {
@@ -2381,7 +2390,7 @@ impl MarkionApp {
             self.search_form == SearchPanelForm::Replace && domain == SearchDomain::Source;
         let version = self.active_tab().document.version();
         let key = SearchGenerationKey {
-            tab_index: self.active_tab,
+            document: self.active_tab().document.instance_id(),
             document_version: version,
             domain,
             query: self.search_query.buffer.clone(),

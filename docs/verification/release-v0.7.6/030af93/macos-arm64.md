@@ -1,5 +1,7 @@
 # Markion v0.7.6 签名候选实机验收 · macOS arm64 · 030af93
 
+> 后续进展见 [M4 本地修复复验](../macos-arm64-05-10.md)。MAC-076-05 至 10 已通过该专项。下文保留原签名包当时的结论和统计。
+
 2026-12-16 11:19–12:03，Asia/Shanghai。**暂停发布。** Apple M4 上的签名包通过身份与系统分发检查，六项历史问题在本轮指定路径均通过。另有四项 P0、两项 P1，涉及进程崩溃、后台文件误写、CRLF 损坏、Word 粗体丢失、浏览器导出内容缺失和查找状态过期。没有获批例外。发现 P0 后停止普通发布准备，仅继续隔离验收、复现和留证。
 
 [发布进度](../../release-v0.7.6-preflight.md) · [逐项结果](macos-arm64-results.csv) · [62 组覆盖和剩余分支](macos-arm64-coverage.csv) · [证据索引](macos-arm64-evidence.json) · [候选清单](candidate-packages.json) · [上轮 Mac](../macos-arm64-retest.md) · [本轮 Windows](windows.md) · [验收规则](../../../testing/README.md) · [两项修复归档](../../../../openspec/changes/archive/2026-12-16-fix-word-selection-and-relative-links/tasks.md)

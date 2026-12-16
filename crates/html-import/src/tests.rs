@@ -79,6 +79,23 @@ fn style_attribute_formatting() {
 }
 
 #[test]
+fn word_directional_weight_does_not_clear_bold() {
+    assert_eq!(
+        md("<p>Alpha <b style='mso-bidi-font-weight:normal'>bold</b></p>"),
+        "Alpha **bold**"
+    );
+    for style in [
+        "font-weight:normal;mso-bidi-font-weight:bold",
+        "mso-bidi-font-weight:bold;font-weight:normal",
+    ] {
+        assert_eq!(
+            md(&format!("<strong style='{style}'>plain</strong>")),
+            "plain"
+        );
+    }
+}
+
+#[test]
 fn word_fixture_cleans_up() {
     let html = "<!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:AllowPNG/></o:OfficeDocumentSettings></xml><![endif]-->\n\
         <p class=MsoNormal><b style=\"mso-bidi-font-weight:bold\">Hello</b> <i>World</i><o:p></o:p></p>\n\

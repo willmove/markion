@@ -336,8 +336,10 @@ fn parse_inline_style(element: &Element) -> InlineStyle {
                 });
             }
             "mso-bidi-font-weight" => {
-                if style.bold.is_none() {
-                    style.bold = Some(value.split_whitespace().next() == Some("bold"));
+                // Word marks many bold Latin runs as normal for bidi text.
+                // Only use positive hints, below standard CSS in priority.
+                if style.bold.is_none() && value.split_whitespace().next() == Some("bold") {
+                    style.bold = Some(true);
                 }
             }
             "font-style" => {

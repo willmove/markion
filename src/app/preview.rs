@@ -1589,6 +1589,7 @@ impl Element for VisualEditableText {
             let focus_handle = entity.read(cx).focus_handle.clone();
             window.focus(&focus_handle, cx);
             entity.update(cx, |app, cx| {
+                let source = app.active_tab().pointer_offset(source);
                 if app.structured_pointer_down(block_index, source, event, cx) {
                     return;
                 }
@@ -1663,6 +1664,7 @@ impl Element for VisualEditableText {
             };
             entity.update(cx, |app, cx| {
                 if app.active_tab_mut().should_extend_selection(event) {
+                    let source = app.active_tab().pointer_offset(source);
                     app.select_to(source, cx);
                     app.active_tab_mut().set_visual_caret_affinity(None);
                 }
