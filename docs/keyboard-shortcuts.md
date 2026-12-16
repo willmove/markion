@@ -162,8 +162,8 @@ Find searches authored Markdown in Edit, Visual Edit, and Split modes. In Read m
 
 ## Notes
 
-- The default view mode is **Visual Edit**. Cycle through Edit → Visual Edit → Split → Read with Ctrl+Shift+V, use Ctrl+/ to toggle Edit and Split, Ctrl+E for Visual Edit, or Ctrl+R for Read. Preview width in Read mode follows the "adaptive preview width" preference (File → Preferences).
-- Files normally open in new tabs. Reuse of the current tab is allowed only when safe (an image tab, the untitled document, or an unmodified document) and otherwise opens a new tab, following the "Open documents in current tab" preference (File → Preferences, off by default). A dirty document is never silently replaced, and Ctrl+click in the file tree always opens a new tab.
+- The default view mode is **Visual Edit**. Use Ctrl+Shift+V to cycle through Edit → Visual Edit → Split → Read. Ctrl+/ toggles Edit and Split and enters Edit from Visual Edit or Read. Ctrl+E selects Visual Edit and Ctrl+R selects Read. The adaptive preview width preference controls Read mode.
+- **Open documents in current tab** is off by default. When enabled in File → Preferences, Markion can reuse an image tab, an empty draft or an unmodified document. A dirty document is never silently replaced. Ctrl+click in the file tree always opens a new tab.
 - Focus mode dims paragraphs outside the current one; typewriter mode keeps the cursor line vertically centered.
 - A few bindings combine `Ctrl` with an `Alt` modifier (for example Ctrl+Alt+N for "new file in tree"); on macOS these are **Cmd+Option**.
 - If a binding does not behave as expected, check whether your window manager or OS has reserved it.

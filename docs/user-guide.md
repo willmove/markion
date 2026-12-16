@@ -76,7 +76,9 @@ The **View → Source/Split Preview** command (`Ctrl+/` on Windows/Linux, `Cmd+/
 - Supported Markdown, plain-text, and data/config files can be dragged from the operating-system file manager into Markion. Files and folders can also be moved within the file tree by dragging onto a folder or the workspace root; context menus offer Copy Path and Copy Relative Path.
 - Files stays on the left. Preferences → General can place Outline on the left or in an independent right panel; the right outline and Files have separate visibility controls and draggable widths. The layout is restored from preferences/session state.
 - The Outline panel lists the document's heading hierarchy as a collapsible tree: each heading with descendants exposes a disclosure control, outlines start fully expanded, folding is per-document and session-only, and the section containing the cursor is highlighted. Clicking a heading jumps to its source position—or to the rendered heading in Read mode.
-- The native window title shows the active file name after the Markion brand, with a `*` suffix when the document has unsaved changes. The status bar keeps save state and transient operation feedback, plus a compact persistent context: the active document's character and word count, the caret's one-based line and column when an editing surface is present, and the current Git branch when the document or workspace belongs to a repository.
+- The title shows the active file and a `*` for unsaved changes. The status bar distinguishes untitled drafts, edits, local saves and external changes. A recovery snapshot protects a draft. Save it to a file to give it a destination. Backup and Sync reports its own progress.
+- In Compact or a narrow Standard window, click the character count to see the word count, caret line and column while editing, and the Git branch when available. Click it again to close. A wide Standard window shows the details inline.
+- Use **Ctrl+Alt+F** (**Cmd+Option+F** on macOS) to filter Files by name or relative path. Scroll through all matches, including those beyond row 300. Clearing the search restores your collapsed folders.
 - **Backup and Sync** keeps a notes folder protected at a sync location with a one-click **Sync Now** flow and plain-language status. Git powers the safe version history underneath; technical controls stay in Advanced Git details. See the [Backup and Sync guide](git-sync.md) for setup, authentication, conflicts, and recovery.
 
 ## Markdown editing and preview
@@ -356,7 +358,9 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 - 可从操作系统文件管理器拖入受支持的 Markdown、纯文本与数据文件。文件树内可将文件或文件夹拖到目标目录或工作区根目录移动；右键菜单可复制绝对路径或相对路径。
 - 文件树始终位于左侧；在“偏好设置 → 通用”中可将大纲放在左侧，或设为独立右侧面板。右侧大纲与文件树可分别显示、隐藏和拖动调宽，布局会随偏好与会话恢复。
 - “大纲”面板以可折叠树形结构列出文档标题层级：含有下级标题的标题会显示展开/折叠控件，新打开的文档大纲默认完全展开，折叠状态按文档独立、仅作用于当前会话，并会高亮显示光标所在章节。点击标题会跳转到对应源码位置——在阅读模式下则跳转到对应的渲染标题。
-- 原生窗口标题在 Markion 品牌文字后显示当前打开的文件名，文档有未保存更改时会带 `*` 后缀。状态栏保留保存状态和瞬时操作反馈，并提供紧凑的持久上下文：当前文档的字符数与字数、在存在编辑界面时显示光标所在的行号与列号（从 1 开始），以及在文档或工作区属于 Git 仓库时显示当前分支名。
+- 窗口标题显示当前文件名，有未保存的修改时带 `*`。状态栏区分未命名文档、已修改、已保存到本地、源文件被外部修改和源文件缺失。恢复快照用于找回草稿，首次保存仍需选择文件。备份与同步单独显示进度。
+- 简洁界面或较窄的标准窗口中，点击字符数可查看词数、编辑时的行列号，以及可用的 Git 分支。再次点击即可收起。标准窗口足够宽时会直接显示这些信息。
+- 按 **Ctrl+Alt+F**（macOS 为 **Cmd+Option+F**）按文件名或相对路径筛选。可以滚动查看全部匹配项，包括第 300 行之后的文件。清空搜索会恢复原来的目录折叠状态。
 - **备份与同步**通过一次点击的“立即同步”和清晰易懂的状态提示，将笔记文件夹安全地保存在同步位置。底层由 Git 提供可靠的版本历史，技术操作则收纳在“高级 Git 详情”中。设置、认证、冲突与恢复说明见[备份与同步指南](git-sync.md)。
 
 ## Markdown 编辑与预览

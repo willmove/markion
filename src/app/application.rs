@@ -328,6 +328,7 @@ impl MarkionApp {
         // when the working directory is large. We start with no tree and let the
         // background scan (scheduled by the caller) populate it once ready.
         let file_tree = None;
+        let (file_tree_list, file_tree_scroll) = tree_projection::scroll_handles();
         let preferences_path = default_preferences_path();
         let git_operations = GitOperationRegistry::default();
         if !cfg!(test)
@@ -519,7 +520,8 @@ impl MarkionApp {
             file_tree_query: String::new(),
             file_tree_query_focused: false,
             tree_projection: RefCell::new(None),
-            file_tree_scroll: ScrollHandle::new(),
+            file_tree_list,
+            file_tree_scroll,
             outline_scroll: ScrollHandle::new(),
             tab_bar_scroll: ScrollHandle::new(),
             #[cfg(test)]
@@ -1603,7 +1605,7 @@ impl MarkionApp {
             self.collapsed_tree_paths.clear();
             self.file_tree_needs_initial_collapse = true;
             self.selected_tree_path = None;
-            self.file_tree_scroll = ScrollHandle::new();
+            (self.file_tree_list, self.file_tree_scroll) = tree_projection::scroll_handles();
             self.file_tree = Some(FileTree {
                 root: root.clone(),
                 entries: Vec::new(),

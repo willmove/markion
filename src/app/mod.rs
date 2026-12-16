@@ -3572,6 +3572,7 @@ struct MarkionApp {
     file_tree_query: String,
     file_tree_query_focused: bool,
     tree_projection: RefCell<Option<Rc<tree_projection::TreeProjection>>>,
+    file_tree_list: gpui::UniformListScrollHandle,
     file_tree_scroll: ScrollHandle,
     outline_scroll: ScrollHandle,
     /// Horizontal scroll position of the document tab strip. Window-

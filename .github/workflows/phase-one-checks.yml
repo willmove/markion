@@ -6,9 +6,20 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: markion-phase-one-candidate-${{ github.ref }}
+  group: markion-phase-one-final-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  specs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --global @fission-ai/openspec@1.13.0
+      - run: openspec validate --all --strict --no-interactive
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -35,6 +46,7 @@ jobs:
       - run: cargo test --workspace --locked --no-fail-fast
       - run: cargo build --locked --bin markion
         if: success() || failure()
+      - run: cargo run --locked -p wechat-workspace --bin verify-bundle -- assets/marknice-workspace
       - name: X11 native application
         if: always() && hashFiles('scripts/smoke-lightweight-workspace.sh') != ''
         run: xvfb-run -a -s '-screen 0 1440x900x24' bash scripts/smoke-lightweight-workspace.sh

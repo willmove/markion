@@ -576,6 +576,10 @@ impl MarkionApp {
             cx.notify();
             return;
         }
+        if self.status_details_open {
+            self.toggle_status_details(cx);
+            return;
+        }
         if self.escape_source_selection(cx) {
             return;
         }
@@ -808,6 +812,15 @@ impl MarkionApp {
         self.input_marked_len = 0;
         self.name_editor_click_away = false;
         self.pending_name_input = Some(PendingNameInput::new(kind, parent, target, prefill));
+        // Keyboard commands can target a selected row that has scrolled away.
+        // Request visibility once, after the inserted row is part of the list.
+        if let Some(projection) = self.visible_tree()
+            && let Some(index) = tree_editor_target(self, &projection)
+        {
+            let row = index + usize::from(kind != PendingNameKind::Rename);
+            self.file_tree_list
+                .scroll_to_item(row, gpui::ScrollStrategy::Nearest);
+        }
         self.status = t(self.language, Msg::StatusNamingEntry).into();
         cx.notify();
     }

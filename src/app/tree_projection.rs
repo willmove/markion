@@ -48,6 +48,13 @@ pub(super) fn entry_width(entry: &FileTreeEntry) -> f32 {
     entry.depth as f32 * 12. + 34. + root_view::estimate_file_tree_text_width(&entry.name)
 }
 
+/// GPUI's deferred row positioning and the overlay thumb share one offset.
+pub(super) fn scroll_handles() -> (gpui::UniformListScrollHandle, ScrollHandle) {
+    let list = gpui::UniformListScrollHandle::new();
+    let base = list.0.borrow().base_handle.clone();
+    (list, base)
+}
+
 impl MarkionApp {
     /// Call before any in-place tree mutation, replacement or collapse change,
     /// including changes which leave the number of entries unchanged.
@@ -151,6 +158,35 @@ mod tests {
             app.file_tree_query.clear();
             assert_eq!(app.visible_tree().unwrap().files, 635);
         });
+    }
+
+    #[gpui::test]
+    fn keyboard_rename_reveals_an_offscreen_target(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_path_buf();
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.workspace_root = root.clone();
+            app.sidebar_visible = true;
+            app.sidebar_tab = SidebarTab::Files;
+            app.file_tree = Some(notes(&root, 635));
+            app
+        });
+        cx.simulate_resize(size(px(1024.), px(540.)));
+        cx.run_until_parked();
+        app.update(cx, |app, cx| {
+            app.open_name_prompt(
+                PendingNameKind::Rename,
+                root.clone(),
+                Some(root.join("note-0635.md")),
+                "note-0635.md",
+                cx,
+            );
+        });
+        cx.run_until_parked();
+        let editor = cx.debug_bounds("name-editor-text").expect("inline rename");
+        let viewport = app.update(cx, |app, _| app.file_tree_scroll.bounds());
+        assert!(viewport.contains(&editor.center()));
     }
 
     #[gpui::test]

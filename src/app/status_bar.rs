@@ -360,6 +360,8 @@ pub(super) fn status_count_button(
         .aria_expanded(app.status_details_open)
         .focusable()
         .tab_stop(true)
+        .flex()
+        .items_center()
         .rounded_md()
         .px_1()
         .cursor_pointer()
@@ -371,8 +373,9 @@ pub(super) fn status_count_button(
         } else {
             " ▴"
         })
-        .on_click(cx.listener(|app, _: &ClickEvent, _, cx| {
+        .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
             cx.stop_propagation();
+            window.focus(&app.focus_handle, cx);
             app.toggle_status_details(cx);
         }))
         .on_key_down(cx.listener(|app, event: &KeyDownEvent, window, cx| {
@@ -437,6 +440,33 @@ mod tests {
             );
             assert_eq!(status_bar_feedback(&saved, ""), saved);
         }
+    }
+
+    #[gpui::test]
+    fn count_disclosure_is_reversible_and_preserves_the_draft(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.compact_interface = true;
+            app.view_mode = ViewMode::Edit;
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("中 A"))];
+            app
+        });
+        cx.simulate_resize(size(px(800.), px(500.)));
+        cx.run_until_parked();
+        let button = cx.debug_bounds("status-count").unwrap();
+        assert!(cx.debug_bounds("status-details").is_none());
+        cx.simulate_click(button.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        let details = cx.debug_bounds("status-details").unwrap();
+        assert!(details.bottom() <= button.top());
+        app.update(cx, |app, _| {
+            assert_eq!(app.active_tab().document.text(), "中 A");
+            assert_eq!(app.status_context_for_display(false).caret, None);
+            assert!(app.status_context_for_display(true).caret.is_some());
+        });
+        cx.simulate_click(button.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("status-details").is_none());
     }
 
     #[test]

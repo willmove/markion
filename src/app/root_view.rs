@@ -234,7 +234,10 @@ impl Render for MarkionApp {
         let is_dirty = self.active_tab().is_dirty();
         let viewport = window_controls::content_viewport_size(window);
         let inline_details = inline_status_details(self.compact_interface, viewport.width);
-        let show_details = !active_is_image && !inline_details && self.status_details_open;
+        if active_is_image || inline_details {
+            self.status_details_open = false;
+        }
+        let show_details = self.status_details_open;
         let status_feedback = if active_is_image {
             self.status.to_string()
         } else {
@@ -262,6 +265,7 @@ impl Render for MarkionApp {
         let status_popup = show_details.then(|| {
             div()
                 .id("status-details")
+                .debug_selector(|| "status-details".into())
                 .absolute()
                 .right(px(12.))
                 .bottom(px(32.))
@@ -3725,7 +3729,7 @@ pub(super) fn pending_name_prompt_view(app: &MarkionApp, cx: &mut Context<Markio
 }
 
 /// Locate an inline editor only when a name operation is pending.
-fn tree_editor_target(app: &MarkionApp, projection: &TreeProjection) -> Option<usize> {
+pub(super) fn tree_editor_target(app: &MarkionApp, projection: &TreeProjection) -> Option<usize> {
     let pending = app.pending_name_input.as_ref()?;
     let target = match pending.kind {
         PendingNameKind::Rename => pending.target.as_ref()?,
@@ -3780,6 +3784,7 @@ fn name_editor_text_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Stat
 
     div()
         .id("name-editor-text")
+        .debug_selector(|| "name-editor-text".into())
         .relative()
         .flex_1()
         .min_w_0()
@@ -4179,16 +4184,13 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
             .is_some_and(|input| input.kind != PendingNameKind::Rename)
     });
     let row_count = projection.indices.len() + usize::from(create_after.is_some());
-    // Share the existing handle with wheel scrolling and the custom thumb.
-    let scroll = gpui::UniformListScrollHandle::new();
-    scroll.0.borrow_mut().base_handle = app.file_tree_scroll.clone();
     let rows_entity = app_entity.clone();
     let rows = gpui::uniform_list("file-tree-scroll", row_count, move |range, _, cx| {
         rows_entity.update(cx, |app, cx| {
             file_tree_rows(app, cx, &projection, range, create_after)
         })
     })
-    .track_scroll(&scroll)
+    .track_scroll(&app.file_tree_list)
     .with_horizontal_sizing_behavior(gpui::ListHorizontalSizingBehavior::Unconstrained)
     .w_full()
     .min_h_0()
