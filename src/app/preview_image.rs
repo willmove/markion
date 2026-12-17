@@ -11,6 +11,8 @@ use std::io::Cursor;
 
 pub(super) const PREVIEW_IMAGE_CACHE_CAPACITY: usize = 64;
 pub(super) const PREVIEW_IMAGE_CACHE_MAX_BYTES: usize = 64 * 1024 * 1024;
+/// At least one eighth of the normal budget (8 MiB of decoded pixels).
+const LARGE_RASTER_BYTES: usize = PREVIEW_IMAGE_CACHE_MAX_BYTES / 8;
 /// Longer edge of retained preview bitmaps, in device pixels.
 pub(super) const PREVIEW_IMAGE_MAX_EDGE: u32 = 2048;
 /// Overall in-flight fetch/decode safety cap (parallel warm for typical docs).
@@ -196,10 +198,8 @@ impl PreviewImageCache {
         *self.claims.entry(key).or_insert(0) += 1;
     }
 
-    /// Release one claim. A ready entry whose claim count reaches zero stays
-    /// cached as unclaimed LRU (so tab switches reuse decoded images) and only
-    /// yields when capacity or the byte budget actually needs it — including
-    /// paying down any overshoot accepted while everything was claimed.
+    /// Keep small images available for quick tab switches. One large decoded
+    /// bitmap can occupy a substantial part of the cache even after tab close.
     pub(super) fn release(&mut self, key: &PreviewImageKey) -> Vec<Arc<RenderImage>> {
         let mut dropped = Vec::new();
         let Some(count) = self.claims.get_mut(key) else {
@@ -210,6 +210,12 @@ impl PreviewImageCache {
             return dropped;
         }
         self.claims.remove(key);
+        if matches!(self.entries.get(key), Some(PreviewImageEntry::Ready(r))
+            if r.byte_len >= LARGE_RASTER_BYTES)
+            && let Some(image) = self.remove_entry(key)
+        {
+            dropped.push(image);
+        }
         // A still-pending unclaimed key keeps its slot; `complete` drops
         // unclaimed late completions without retaining them.
         self.enforce_budget(&mut dropped);
@@ -288,12 +294,16 @@ impl PreviewImageCache {
 
     /// Reserve a pending slot. Returns false if the key already exists or the
     /// cache is full of non-evictable pending work.
-    pub(super) fn reserve_pending(&mut self, key: PreviewImageKey) -> bool {
+    pub(super) fn reserve_pending(
+        &mut self,
+        key: PreviewImageKey,
+        dropped: &mut Vec<Arc<RenderImage>>,
+    ) -> bool {
         if self.capacity == 0 || self.entries.contains_key(&key) {
             return false;
         }
         while self.entries.len() >= self.capacity {
-            if !self.evict_oldest_unclaimed(&mut Vec::new()) {
+            if !self.evict_oldest_unclaimed(dropped) {
                 return false;
             }
         }
@@ -743,7 +753,11 @@ impl MarkionApp {
         if should_claim {
             self.preview_image_cache.claim(key.clone());
         }
-        let _ = self.preview_image_cache.reserve_pending(key);
+        let mut dropped = Vec::new();
+        self.preview_image_cache.reserve_pending(key, &mut dropped);
+        for image in dropped {
+            cx.drop_image(image, None);
+        }
         self.schedule_pending_preview_decodes(cx);
     }
 
@@ -768,14 +782,22 @@ impl MarkionApp {
     ) {
         let mut sources = Vec::new();
         collect_preview_image_sources(preview, visual, &mut sources);
+        let mut dropped = Vec::new();
         for source in &sources {
             let key = PreviewImageKey::from_source(source.url, source.identity, document_dir);
             // Only a fresh reservation needs the payload retained: the copy
             // happens once per image, not once per frame.
-            if self.preview_image_cache.reserve_pending(key.clone()) && key.is_data_uri() {
+            if self
+                .preview_image_cache
+                .reserve_pending(key.clone(), &mut dropped)
+                && key.is_data_uri()
+            {
                 self.preview_image_cache
                     .attach_data_payload(key, Arc::from(source.url));
             }
+        }
+        for image in dropped {
+            cx.drop_image(image, None);
         }
         self.schedule_pending_preview_decodes(cx);
     }
@@ -1241,11 +1263,11 @@ mod tests {
         let mut cache = PreviewImageCache::new(8);
         let k = key("a.png");
         cache.claim(k.clone());
-        assert!(cache.reserve_pending(k.clone()));
-        assert!(!cache.reserve_pending(k.clone()));
+        assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
+        assert!(!cache.reserve_pending(k.clone(), &mut Vec::new()));
         cache.complete(&k, Ok(ready(16)));
         assert!(matches!(cache.get(&k), Some(PreviewImageEntry::Ready(_))));
-        assert!(!cache.reserve_pending(k));
+        assert!(!cache.reserve_pending(k, &mut Vec::new()));
     }
 
     #[test]
@@ -1257,11 +1279,11 @@ mod tests {
         cache.claim(pending.clone());
         cache.claim(old.clone());
         cache.claim(newer.clone());
-        assert!(cache.reserve_pending(pending.clone()));
-        assert!(cache.reserve_pending(old.clone()));
+        assert!(cache.reserve_pending(pending.clone(), &mut Vec::new()));
+        assert!(cache.reserve_pending(old.clone(), &mut Vec::new()));
         cache.complete(&old, Ok(ready(64)));
         let (old_w, old_h) = ready_dims(&cache, &old);
-        assert!(cache.reserve_pending(newer.clone()));
+        assert!(cache.reserve_pending(newer.clone(), &mut Vec::new()));
         // Claimed `old` must be neither evicted nor shrunk; `newer` is stored
         // at full size under the overshoot ceiling. Pending stays pending.
         cache.complete(&newer, Ok(ready(64)));
@@ -1284,7 +1306,7 @@ mod tests {
         let mut cache = PreviewImageCache::with_limits(8, 32);
         let k = key("huge.png");
         cache.claim(k.clone());
-        assert!(cache.reserve_pending(k.clone()));
+        assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
         cache.complete(&k, Ok(ready(64)));
         assert!(matches!(cache.get(&k), Some(PreviewImageEntry::Error(_))));
         assert_eq!(cache.completed_bytes(), 0);
@@ -1294,10 +1316,59 @@ mod tests {
     fn unclaimed_late_completion_is_dropped() {
         let mut cache = PreviewImageCache::new(8);
         let k = key("gone.png");
-        assert!(cache.reserve_pending(k.clone()));
+        assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
         // No claims — completion must not retain.
         assert!(cache.complete(&k, Ok(ready(16))).len() == 1);
         assert!(cache.get(&k).is_none());
+    }
+
+    #[test]
+    fn large_raster_is_released_only_after_its_last_claim() {
+        let mut cache = PreviewImageCache::new(8);
+        let k = key("shared.png");
+        for _ in 0..3 {
+            cache.claim(k.clone());
+            cache.claim(k.clone());
+            assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
+            let ready = ready(16 * 1024 * 1024);
+            let handle = ready.image.clone();
+            assert!(cache.complete(&k, Ok(ready)).is_empty());
+            assert!(cache.release(&k).is_empty());
+            assert!(matches!(cache.get(&k), Some(PreviewImageEntry::Ready(r))
+                if Arc::ptr_eq(&r.image, &handle)));
+            let dropped = cache.release(&k);
+            assert_eq!(dropped.len(), 1);
+            assert!(Arc::ptr_eq(&dropped[0], &handle));
+            assert_eq!(cache.completed_bytes(), 0);
+            assert!(cache.get(&k).is_none());
+            assert!(cache.completed_order.is_empty());
+            assert!(cache.release(&k).is_empty());
+        }
+    }
+
+    #[test]
+    fn reservation_returns_the_displaced_handle_and_protects_pending_work() {
+        let mut cache = PreviewImageCache::new(2);
+        let old = key("small.png");
+        let pending = key("pending.png");
+        let mut dropped = Vec::new();
+        cache.claim(old.clone());
+        assert!(cache.reserve_pending(pending.clone(), &mut dropped));
+        assert!(cache.reserve_pending(old.clone(), &mut dropped));
+        let small = ready(16);
+        let handle = small.image.clone();
+        assert!(cache.complete(&old, Ok(small)).is_empty());
+        assert!(!cache.reserve_pending(key("blocked.png"), &mut dropped));
+        assert!(cache.release(&old).is_empty());
+        assert!(dropped.is_empty());
+        assert!(cache.reserve_pending(key("new.png"), &mut dropped));
+        assert!(matches!(
+            cache.get(&pending),
+            Some(PreviewImageEntry::Pending)
+        ));
+        assert_eq!(dropped.len(), 1);
+        assert!(Arc::ptr_eq(&dropped[0], &handle));
+        assert_eq!(cache.completed_bytes(), 0);
     }
 
     #[test]
@@ -1307,7 +1378,7 @@ mod tests {
         let mut cache = PreviewImageCache::new(8);
         let k = key("solo.png");
         cache.claim(k.clone());
-        assert!(cache.reserve_pending(k.clone()));
+        assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
         cache.complete(&k, Ok(ready(16)));
         assert!(cache.release(&k).is_empty());
         assert_eq!(cache.claim_count(&k), 0);
@@ -1324,7 +1395,7 @@ mod tests {
         let b = key("b.png");
         for k in [&a, &b] {
             cache.claim(k.clone());
-            assert!(cache.reserve_pending(k.clone()));
+            assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
             cache.complete(k, Ok(ready(64)));
         }
         assert!(cache.completed_bytes() > 64, "claimed set overshoots");
@@ -1478,7 +1549,7 @@ mod tests {
         for i in 0..(PREVIEW_IMAGE_DECODE_CONCURRENCY + 4) {
             let k = key(&format!("img{i}.png"));
             cache.claim(k.clone());
-            assert!(cache.reserve_pending(k.clone()));
+            assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
             if cache.try_begin_decode(&k, false) {
                 started += 1;
             }
@@ -1507,18 +1578,18 @@ mod tests {
         for i in 0..PREVIEW_IMAGE_HEAVY_DECODE_CONCURRENCY {
             let k = key(&format!("heavy{i}.png"));
             cache.claim(k.clone());
-            assert!(cache.reserve_pending(k.clone()));
+            assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
             assert!(cache.try_begin_decode(&k, true));
         }
         let blocked = key("heavy-extra.png");
         cache.claim(blocked.clone());
-        assert!(cache.reserve_pending(blocked.clone()));
+        assert!(cache.reserve_pending(blocked.clone(), &mut Vec::new()));
         assert!(!cache.try_begin_decode(&blocked, true));
 
         // Small/unclassified images still start under the overall cap.
         let small = key("small.png");
         cache.claim(small.clone());
-        assert!(cache.reserve_pending(small.clone()));
+        assert!(cache.reserve_pending(small.clone(), &mut Vec::new()));
         assert!(cache.try_begin_decode(&small, false));
         assert_eq!(
             cache.heavy_in_flight_count(),
@@ -1580,8 +1651,8 @@ mod tests {
         let b = key("b.png");
         cache.claim(a.clone());
         cache.claim(b.clone());
-        assert!(cache.reserve_pending(a.clone()));
-        assert!(cache.reserve_pending(b.clone()));
+        assert!(cache.reserve_pending(a.clone(), &mut Vec::new()));
+        assert!(cache.reserve_pending(b.clone(), &mut Vec::new()));
         cache.complete(&a, Ok(ready(64)));
         assert!(matches!(cache.get(&a), Some(PreviewImageEntry::Ready(_))));
 
@@ -1612,7 +1683,7 @@ mod tests {
         let c = key("c.png");
         for k in [&a, &b, &c] {
             cache.claim(k.clone());
-            assert!(cache.reserve_pending(k.clone()));
+            assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
         }
         cache.complete(&a, Ok(ready(64)));
         cache.complete(&b, Ok(ready(64)));
@@ -1646,7 +1717,7 @@ mod tests {
         let keys: Vec<_> = (0..8).map(|i| key(&format!("img{i}.png"))).collect();
         for k in &keys {
             cache.claim(k.clone());
-            assert!(cache.reserve_pending(k.clone()));
+            assert!(cache.reserve_pending(k.clone(), &mut Vec::new()));
         }
         for k in &keys {
             cache.complete(k, Ok(ready(16)));
@@ -2035,7 +2106,7 @@ mod tests {
 
         let mut cache = PreviewImageCache::new(8);
         cache.claim(key.clone());
-        assert!(cache.reserve_pending(key.clone()));
+        assert!(cache.reserve_pending(key.clone(), &mut Vec::new()));
         cache.attach_data_payload(key.clone(), Arc::from(url.as_str()));
         let payload = cache.data_payload(&key).expect("retained payload");
         assert_eq!(payload.as_ref(), url);
@@ -2063,7 +2134,7 @@ mod tests {
         let url = data_url_base64("image/png", &[9, 9]);
         let key = PreviewImageKey::from_url(&url, None);
         let mut cache = PreviewImageCache::new(8);
-        assert!(cache.reserve_pending(key.clone()));
+        assert!(cache.reserve_pending(key.clone(), &mut Vec::new()));
         cache.attach_data_payload(key.clone(), Arc::from(url.as_str()));
         assert!(cache.data_payload(&key).is_some());
         assert!(cache.complete(&key, Ok(ready(16))).len() == 1);
@@ -2278,7 +2349,8 @@ mod tests {
             app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
             app.view_mode = ViewMode::VisualEdit;
             let key = PreviewImageKey::from_url("https://example.invalid/320x180.bmp", None);
-            app.preview_image_cache.reserve_pending(key.clone());
+            app.preview_image_cache
+                .reserve_pending(key.clone(), &mut Vec::new());
             let _ = app
                 .preview_image_cache
                 .complete(&key, Err("404 Not Found".to_string()));
