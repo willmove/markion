@@ -254,13 +254,16 @@ impl SourceMappedCache {
         {
             return previous.full_fallback(source, version, previous.counters);
         }
-        if requires_full_parse(source) {
-            let cache = previous.full_fallback(source, version, previous.counters);
-            cache.full_parse.get_or_init(|| true);
-            return cache;
-        }
-
-        let parts = split_regions(source);
+        let parts = if let Some(parts) = unchanged_boundaries(previous, source, edits) {
+            parts
+        } else {
+            if requires_full_parse(source) {
+                let cache = previous.full_fallback(source, version, previous.counters);
+                cache.full_parse.get_or_init(|| true);
+                return cache;
+            }
+            split_regions(source)
+        };
         if parts.is_empty() {
             let mut cache = Self::from_cached_full(
                 source,
@@ -700,6 +703,73 @@ fn assemble_regions(
         }
     }
     Some((blocks, headings))
+}
+
+/// With no global syntax in the previous version, a single ordinary line
+/// cannot change either scanner's state. Verify the entire unchanged byte
+/// prefix and suffix, then adjust the length of just the containing region.
+/// The changed region is still parsed normally (including headings).
+fn unchanged_boundaries<'a>(
+    previous: &SourceMappedCache,
+    source: &'a str,
+    edits: &[SourceEdit],
+) -> Option<Vec<(usize, &'a str)>> {
+    let [edit] = edits else { return None };
+    if previous.regions.len() < 2 {
+        // A full parse may not have split cleanly at region boundaries.
+        return None;
+    }
+    let old = previous.source.as_ref();
+    let start = edit.old_range.start;
+    let end = start.checked_add(edit.new_len)?;
+    let prefix = old.get(..start)?;
+    let suffix = old.get(edit.old_range.end..)?;
+    if !source.starts_with(prefix)
+        || !source.ends_with(suffix)
+        || source.len() != end.checked_add(suffix.len())?
+        || old.get(edit.old_range.clone())?.contains(['\r', '\n'])
+        || source.get(start..end)?.contains(['\r', '\n'])
+    {
+        return None;
+    }
+    let line = prefix.rfind('\n').map_or(0, |i| i + 1);
+    let tail = suffix.find('\n').unwrap_or(suffix.len());
+    for raw in [
+        old.get(line..edit.old_range.end + tail)?,
+        source.get(line..end + tail)?,
+    ] {
+        let trimmed = raw.trim_start();
+        // Neither opens nor closes a fence, continues a region, starts a
+        // global reference or changes a blank separator, even inside a fence.
+        if trimmed.is_empty()
+            || trimmed.starts_with(['`', '~', '['])
+            || starts_with_continuation(raw)
+            || has_reference_use(raw)
+        {
+            return None;
+        }
+    }
+    let mut parts = Vec::with_capacity(previous.regions.len());
+    let mut prior = 0;
+    let mut offset = 0;
+    let mut found = false;
+    for region in &previous.regions {
+        let mut len = region.text.len();
+        let next = prior + len;
+        if prior <= line && line < next {
+            if edit.old_range.end > next {
+                return None;
+            }
+            len = len
+                .checked_sub(edit.old_range.len())?
+                .checked_add(edit.new_len)?;
+            found = true;
+        }
+        parts.push((offset, source.get(offset..offset + len)?));
+        offset += len;
+        prior = next;
+    }
+    (found && offset == source.len()).then_some(parts)
 }
 
 fn split_regions(source: &str) -> Vec<(usize, &str)> {
@@ -1232,6 +1302,35 @@ pub(crate) fn shift_structural_edit(edit: &mut VisualStructuralEdit, delta: isiz
 mod tests {
     use super::*;
     use crate::VisualBlockId;
+
+    #[test]
+    fn one_line_boundary_reuse_agrees_with_both_scanners() {
+        let old = "# Intro\r\n\r\n第二段\r\n\r\n```rust\nsome code\n```\n\nend";
+        let cache = SourceMappedCache::derive_full(old, 1, false);
+        assert!(!cache.needs_full_parse());
+        let mut reused = 0;
+        for (start, ch) in old.char_indices().chain(std::iter::once((old.len(), '\0'))) {
+            for replacement in ["x", "🙂", "", "\n", ">", "```", "[^", "][", "  ", "12. "] {
+                for remove in [0, ch.len_utf8()] {
+                    let end = start + remove;
+                    if end > old.len() {
+                        continue;
+                    }
+                    let mut next = old.to_owned();
+                    next.replace_range(start..end, replacement);
+                    let edit = SourceEdit::new(old, start..end, replacement.len(), 1, 2).unwrap();
+                    if let Some(parts) = unchanged_boundaries(&cache, &next, &[edit]) {
+                        assert!(!requires_full_parse(&next), "{next:?}");
+                        assert_eq!(parts, split_regions(&next), "{next:?}");
+                        reused += 1;
+                    }
+                }
+            }
+        }
+        assert!(reused > 100);
+        let edit = SourceEdit::new(old, 0..0, 1, 1, 2).unwrap();
+        assert!(unchanged_boundaries(&cache, &format!("{old}x"), &[edit]).is_none());
+    }
 
     #[test]
     fn punctuation_adjacent_bold_keeps_quoted_and_ordinary_spans_separate() {

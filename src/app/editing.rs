@@ -670,7 +670,7 @@ impl MarkionApp {
                     .document
                     .visual_blocks_shared()
                     .iter()
-                    .find(|block| block.source_range.contains(&query.source_range.start))
+                    .find(|block| block.source_span().contains(&query.source_range.start))
                     .is_some_and(|block| {
                         block.source_island.is_none()
                             && block.editor.is_none()
@@ -865,15 +865,11 @@ impl MarkionApp {
         {
             let tab = self.active_tab();
             let caret = tab.cursor_offset();
-            let restricted = tab
-                .document
-                .visual_editor_field_at(&(caret..caret))
-                .is_some_and(|field| is_auto_pair_restricted_field(field.kind));
-            if restricted {
-                None
-            } else {
-                emoji_query_at(tab.document.text(), caret, tab.document.version())
-            }
+            emoji_query_at(tab.document.text(), caret, tab.document.version()).filter(|_| {
+                !tab.document
+                    .visual_editor_field_at(&(caret..caret))
+                    .is_some_and(|field| is_auto_pair_restricted_field(field.kind))
+            })
         } else {
             None
         };

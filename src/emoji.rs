@@ -118,7 +118,8 @@ pub fn emoji_query_at(source: &str, cursor: usize, document_version: u64) -> Opt
         return None;
     }
     let prefix = source.get(..cursor)?;
-    let colon = prefix.rfind(':')?;
+    // Only the immediately preceding shortcode run can be a query.
+    let colon = prefix.rfind(|ch| !is_shortcode_char(ch))?;
     if !colon_is_emoji_trigger(source, colon) {
         return None;
     }

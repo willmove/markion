@@ -1088,6 +1088,16 @@ impl Element for VisualInputElement {
                 follow_visual_caret_in_list(&list, caret, inset)
             };
             tab.visual_caret_follow_frames = tab.visual_caret_follow_frames.saturating_sub(1);
+            // A caret actually drawn inside the inset already has up-to-date
+            // geometry. Keep refinement for clipped, deferred and centered rows.
+            if !typewriter_visual_active
+                && !scrolled
+                && tab.visual_caret_painted
+                && list.viewport_bounds().size.height > inset * 2.
+                && caret.size.height > px(0.)
+            {
+                tab.visual_caret_follow_frames = 0;
+            }
             scrolled || tab.visual_caret_follow_frames > 0
         });
         if request_follow_frame {
@@ -1295,6 +1305,7 @@ impl Element for VisualEditableText {
                 let tab = app.active_tab_mut();
                 let caret_changed = tab.visual_caret_bounds != Some(caret_bounds);
                 tab.visual_caret_bounds = Some(caret_bounds);
+                tab.visual_caret_painted = caret_emitted;
                 #[cfg(test)]
                 if let Some(block_id) = tab
                     .visual_list_blocks

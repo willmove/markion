@@ -357,8 +357,12 @@ fn visual_caret_follow_frames_expire_without_an_idle_redraw_loop(cx: &mut TestAp
         cx.notify();
     });
     cx.run_until_parked();
-    // GPUI's headless test platform does not synthesize a compositor tick for
-    // `request_animation_frame`, so explicitly drive that requested frame.
+    app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        assert!(tab.visual_caret_painted);
+        assert_eq!(tab.visual_caret_follow_frames, 0);
+    });
+    // A later compositor tick must leave the settled state unchanged.
     cx.update(|window, cx| {
         window.refresh();
         let _ = window.draw(cx);

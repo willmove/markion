@@ -936,6 +936,7 @@ pub(super) struct DocumentTabState {
     pub(super) visual_typewriter_viewport: Option<Bounds<Pixels>>,
     /// Ephemeral screen-space geometry produced by the focused visual row.
     pub(super) visual_caret_bounds: Option<Bounds<Pixels>>,
+    pub(super) visual_caret_painted: bool,
     pub(super) visual_marked_range_bounds: Option<(Range<usize>, Bounds<Pixels>)>,
     /// Disambiguates a caret at a display boundary shared by the two source
     /// sides of hidden Markdown syntax. This is interaction state only.
@@ -1395,6 +1396,7 @@ impl DocumentTabState {
             visual_end_padding_height: None,
             visual_typewriter_viewport: None,
             visual_caret_bounds: None,
+            visual_caret_painted: false,
             visual_marked_range_bounds: None,
             visual_caret_affinity: None,
             visual_caret_affinity_version: None,

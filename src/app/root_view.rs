@@ -47,12 +47,15 @@ impl Render for MarkionApp {
         } else {
             self.resolved_font_families.editor.clone()
         };
-        #[cfg(test)]
         if matches!(view_mode, ViewMode::VisualEdit)
             && let Some(tab) = self.active_tab_mut().document_tab_mut()
         {
-            tab.visual_frame_generation = tab.visual_frame_generation.wrapping_add(1);
-            tab.visual_last_caret_paint = None;
+            tab.visual_caret_painted = false;
+            #[cfg(test)]
+            {
+                tab.visual_frame_generation = tab.visual_frame_generation.wrapping_add(1);
+                tab.visual_last_caret_paint = None;
+            }
         }
         let active_is_image = self.active_tab().is_image();
         let connected_to_tab_strip =
