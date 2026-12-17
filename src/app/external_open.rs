@@ -1,7 +1,7 @@
 //! Local handoff for file-manager and command-line document opens.
 
 use std::{
-    fs::{self, File},
+    fs::{self, File, TryLockError},
     io::{self, Read, Write},
     net::{Ipv4Addr, SocketAddr, TcpStream},
     path::Path,
@@ -24,6 +24,19 @@ const ACK: u8 = 1;
 /// Explorer can start a separate process for each path in a selection.
 const SELECTION_WINDOW: Duration = Duration::from_millis(200);
 const MAX_SELECTION_WAIT: Duration = Duration::from_secs(1);
+/// Loopback connects either succeed or are refused immediately, so a long
+/// budget only lets an unrelated process holding a reused port extend the
+/// window during which the registry lock is held.
+const CONNECT_TIMEOUT: Duration = Duration::from_millis(250);
+/// Stale descriptors from crashed processes accumulate in the registry
+/// directory (13 were observed on a real profile). Only the newest few can
+/// plausibly be the live window, and every extra attempt extends the locked
+/// window.
+const MAX_FORWARD_ATTEMPTS: usize = 3;
+/// A process holding the registry lock must never be able to freeze a launch
+/// before a window exists.
+const LOCK_TIMEOUT: Duration = Duration::from_secs(3);
+const LOCK_POLL_INTERVAL: Duration = Duration::from_millis(10);
 
 pub(super) struct OpenRequest {
     pub paths: Vec<PathBuf>,
@@ -93,6 +106,23 @@ fn route_with_runtime(
     incoming: mpsc::UnboundedSender<OpenRequest>,
     runtime_handle: impl FnOnce() -> tokio::runtime::Handle,
 ) -> io::Result<Route> {
+    route_with_lock_timeout(root, request, incoming, runtime_handle, LOCK_TIMEOUT)
+}
+
+/// Serialize discovery and registration so simultaneous cold starts cannot
+/// each decide that there is no instance to receive the documents.
+///
+/// The lock is taken with a bounded wait: a holder that is stuck — for example
+/// inside a handoff attempt — must not freeze the next launch before a window
+/// exists. A launch that cannot take the lock in time skips forwarding and
+/// registers locally, so the requested paths still open in the new window.
+fn route_with_lock_timeout(
+    root: &Path,
+    request: Option<OpenRequest>,
+    incoming: mpsc::UnboundedSender<OpenRequest>,
+    runtime_handle: impl FnOnce() -> tokio::runtime::Handle,
+    lock_timeout: Duration,
+) -> io::Result<Route> {
     fs::create_dir_all(root)?;
     let lock = File::options()
         .read(true)
@@ -100,9 +130,12 @@ fn route_with_runtime(
         .create(true)
         .truncate(false)
         .open(root.join("registry.lock"))?;
-    lock.lock()?;
+    let locked = acquire_registry_lock(&lock, lock_timeout);
+    if !locked {
+        tracing::warn!("external open registry lock unavailable; starting locally");
+    }
 
-    if let Some(request) = request {
+    if locked && let Some(request) = request {
         let request = WireRequest {
             paths: request
                 .paths
@@ -147,6 +180,25 @@ fn route_with_runtime(
     }))
 }
 
+/// Take the registry lock without ever waiting longer than `timeout`.
+///
+/// Returns `false` when the lock is still held at the deadline or cannot be
+/// locked at all, so the caller starts locally instead of stalling.
+fn acquire_registry_lock(lock: &File, timeout: Duration) -> bool {
+    let deadline = Instant::now() + timeout;
+    loop {
+        match lock.try_lock() {
+            Ok(()) => return true,
+            Err(TryLockError::WouldBlock) => {}
+            Err(TryLockError::Error(_)) => return false,
+        }
+        if Instant::now() >= deadline {
+            return false;
+        }
+        std::thread::sleep(LOCK_POLL_INTERVAL);
+    }
+}
+
 fn forward(root: &Path, payload: &[u8]) -> io::Result<bool> {
     let mut endpoints: Vec<_> = fs::read_dir(root)?
         .flatten()
@@ -155,6 +207,7 @@ fn forward(root: &Path, payload: &[u8]) -> io::Result<bool> {
     endpoints.sort_by_cached_key(|entry| {
         std::cmp::Reverse(entry.metadata().and_then(|meta| meta.modified()).ok())
     });
+    endpoints.truncate(MAX_FORWARD_ATTEMPTS);
     for entry in endpoints {
         let path = entry.path();
         let Ok(endpoint) = File::open(&path)
@@ -164,7 +217,7 @@ fn forward(root: &Path, payload: &[u8]) -> io::Result<bool> {
             continue;
         };
         let address = SocketAddr::from((Ipv4Addr::LOCALHOST, endpoint.port));
-        let mut stream = match TcpStream::connect_timeout(&address, HANDOFF_TIMEOUT) {
+        let mut stream = match TcpStream::connect_timeout(&address, CONNECT_TIMEOUT) {
             Ok(stream) => stream,
             Err(error) if error.kind() == io::ErrorKind::ConnectionRefused => {
                 let _ = fs::remove_file(&path);
@@ -402,6 +455,132 @@ mod tests {
             route(Some(request()), other_tx).unwrap(),
             Route::Local(_),
         ));
+    }
+
+    #[test]
+    fn external_open_starts_locally_when_the_registry_lock_is_held() {
+        let profile = tempfile::tempdir().unwrap();
+        let root = profile.path();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        // A live registration that would normally receive the handoff.
+        let (first_tx, mut first_rx) = mpsc::unbounded_channel();
+        let Route::Local(first) =
+            route_with_runtime(root, None, first_tx, || runtime.handle().clone()).unwrap()
+        else {
+            panic!("first launch should run locally");
+        };
+        // Another process holds the registry lock for longer than this launch
+        // is willing to wait.
+        let holder = File::options()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(root.join("registry.lock"))
+            .unwrap();
+        holder.lock().unwrap();
+
+        let (other_tx, _other_rx) = mpsc::unbounded_channel();
+        let paths = vec![root.join("held.md")];
+        let started = Instant::now();
+        let route = route_with_lock_timeout(
+            root,
+            Some(OpenRequest {
+                paths: paths.clone(),
+                activation_token: None,
+            }),
+            other_tx,
+            || runtime.handle().clone(),
+            Duration::from_millis(100),
+        )
+        .unwrap();
+        let elapsed = started.elapsed();
+
+        assert!(
+            matches!(route, Route::Local(_)),
+            "a held lock must not forward or stall the launch"
+        );
+        assert!(
+            first_rx.try_recv().is_err(),
+            "a launch that never took the lock must not hand off"
+        );
+        assert!(
+            elapsed >= Duration::from_millis(100),
+            "the launch must wait out its bounded lock window, took {elapsed:?}"
+        );
+        assert!(
+            elapsed < Duration::from_secs(30),
+            "the launch must not wait for the lock holder, took {elapsed:?}"
+        );
+        drop(holder);
+        drop(first);
+    }
+
+    #[test]
+    fn external_open_bounds_handoff_attempts_to_the_newest_descriptors() {
+        let profile = tempfile::tempdir().unwrap();
+        let root = profile.path();
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        // Descriptors that accept a connection but never answer: without a cap
+        // every stale descriptor would wait out the full handoff timeout while
+        // the registry lock is held.
+        let accepted = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut listeners = Vec::new();
+        for index in 0..6u8 {
+            let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            let endpoint = Endpoint {
+                port: listener.local_addr().unwrap().port(),
+                pid: std::process::id(),
+                token: [index; 32],
+            };
+            std::fs::write(
+                root.join(format!("stale-{index}.json")),
+                serde_json::to_vec(&endpoint).unwrap(),
+            )
+            .unwrap();
+            listeners.push(listener);
+        }
+        for listener in listeners {
+            let accepted = accepted.clone();
+            std::thread::spawn(move || {
+                let mut held = Vec::new();
+                while let Ok((stream, _)) = listener.accept() {
+                    accepted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    // Answer nothing; the client waits out its read timeout.
+                    held.push(stream);
+                }
+            });
+        }
+
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let route = route_with_runtime(
+            root,
+            Some(OpenRequest {
+                paths: vec![root.join("stale.md")],
+                activation_token: None,
+            }),
+            tx,
+            || runtime.handle().clone(),
+        )
+        .unwrap();
+
+        assert!(
+            matches!(route, Route::Local(_)),
+            "unresponsive descriptors must not stall the launch"
+        );
+        assert!(
+            accepted.load(std::sync::atomic::Ordering::SeqCst) <= MAX_FORWARD_ATTEMPTS,
+            "handoff attempts must stay bounded, saw {}",
+            accepted.load(std::sync::atomic::Ordering::SeqCst)
+        );
     }
 
     #[cfg(unix)]

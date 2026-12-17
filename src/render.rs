@@ -474,17 +474,78 @@ pub(crate) fn push_latex_list_item(
 }
 
 /// Renders a contiguous list-item stream with its resolved nesting and kinds.
+///
+/// Open environments live in an explicit stack instead of recursive calls: one
+/// call per nesting level exhausted the thread stack on documents that nest
+/// lists thousands of levels deep (`STATUS_STACK_OVERFLOW`), while the emitted
+/// LaTeX stays identical to the previous recursive walk.
 pub(crate) fn render_latex_list(output: &mut String, items: &[PreviewBlock]) {
+    // `(level, ordered)` of every open environment, outermost first. Levels
+    // strictly increase down the stack because an environment only opens for
+    // items deeper than the environment that owns them.
+    let mut open: Vec<(usize, bool)> = Vec::new();
     let mut cursor = 0;
     while cursor < items.len() {
-        let PreviewBlock::ListItem { level, .. } = &items[cursor] else {
+        let PreviewBlock::ListItem {
+            level,
+            ordered,
+            index,
+            checked,
+            text,
+            ..
+        } = &items[cursor]
+        else {
             unreachable!("LaTeX list slices contain only list items");
         };
-        render_latex_list_environment(output, items, &mut cursor, *level);
+        let (level, ordered) = (*level, *ordered);
+
+        // An environment ends when it meets a shallower item or a same-level
+        // item of the other kind; innermost environments close first.
+        while let Some(&(open_level, open_ordered)) = open.last() {
+            if open_level > level || (open_level == level && open_ordered != ordered) {
+                push_latex_list_environment_end(output, open_ordered);
+                open.pop();
+            } else {
+                break;
+            }
+        }
+
+        // A sibling of the innermost open environment stays in it; anything
+        // else starts a child environment of its own kind.
+        let joins_open = open.last().is_some_and(|&(open_level, open_ordered)| {
+            open_level == level && open_ordered == ordered
+        });
+        if !joins_open {
+            push_latex_list_environment_start(output, ordered);
+            open.push((level, ordered));
+        }
+
+        push_latex_list_item(output, if ordered { *index } else { None }, *checked, text);
+        cursor += 1;
+    }
+    while let Some((_, ordered)) = open.pop() {
+        push_latex_list_environment_end(output, ordered);
     }
 }
 
-fn render_latex_list_environment(
+fn latex_list_environment(ordered: bool) -> &'static str {
+    if ordered { "enumerate" } else { "itemize" }
+}
+
+fn push_latex_list_environment_start(output: &mut String, ordered: bool) {
+    let environment = latex_list_environment(ordered);
+    output.push_str(&format!("\\begin{{{environment}}}\n"));
+}
+
+fn push_latex_list_environment_end(output: &mut String, ordered: bool) {
+    let environment = latex_list_environment(ordered);
+    output.push_str(&format!("\\end{{{environment}}}\n"));
+}
+
+/// The recursive walk this module replaced, kept as the behavioral reference
+/// the iterative output must reproduce.
+#[cfg(test)]
+fn reference_render_latex_list_environment(
     output: &mut String,
     items: &[PreviewBlock],
     cursor: &mut usize,
@@ -524,7 +585,7 @@ fn render_latex_list_environment(
             if *child_level <= level {
                 break;
             }
-            render_latex_list_environment(output, items, cursor, *child_level);
+            reference_render_latex_list_environment(output, items, cursor, *child_level);
         }
     }
     output.push_str(&format!("\\end{{{environment}}}\n"));
@@ -557,4 +618,65 @@ pub(crate) fn render_latex_table(rows: &[Vec<RichText>], alignments: &[TableAlig
     }
     output.push_str("\\end{longtable}");
     output
+}
+
+#[cfg(test)]
+mod latex_list_depth_tests {
+    use super::{PreviewBlock, reference_render_latex_list_environment, render_latex_list};
+    use crate::MarkdownDocument;
+
+    fn reference_render_latex_list(output: &mut String, items: &[PreviewBlock]) {
+        let mut cursor = 0;
+        while cursor < items.len() {
+            let PreviewBlock::ListItem { level, .. } = &items[cursor] else {
+                unreachable!("LaTeX list slices contain only list items");
+            };
+            reference_render_latex_list_environment(output, items, &mut cursor, *level);
+        }
+    }
+
+    fn list_items(source: &str) -> Vec<PreviewBlock> {
+        MarkdownDocument::from_text(source).preview_blocks()
+    }
+
+    #[test]
+    fn list_rendering_matches_the_recursive_reference() {
+        for source in [
+            "- a\n- b\n",
+            "- a\n  - b\n- c\n",
+            "- a\n  - b\n    - c\n  - d\n- e\n",
+            "1. a\n   1. b\n2. c\n",
+            "- a\n  1. b\n  2. c\n- d\n",
+            "- [ ] task\n  - [x] sub\n",
+            "3. start\n4. next\n",
+            "- a\n\n- b\n",
+            "- a\n  - b\n    1. c\n      - d\n- e\n",
+        ] {
+            let items = list_items(source);
+            assert!(
+                items
+                    .iter()
+                    .all(|block| matches!(block, PreviewBlock::ListItem { .. })),
+                "fixture must derive only list items: {source:?}"
+            );
+            let mut expected = String::new();
+            reference_render_latex_list(&mut expected, &items);
+            let mut actual = String::new();
+            render_latex_list(&mut actual, &items);
+            assert_eq!(actual, expected, "output changed for {source:?}");
+        }
+    }
+
+    #[test]
+    fn deeply_nested_lists_export_without_exhausting_the_stack() {
+        let depth = 20_000;
+        let mut source = String::new();
+        for _ in 0..depth {
+            source.push_str("- ");
+        }
+        source.push_str("x\n");
+        let latex = MarkdownDocument::from_text(&source).render_latex_document();
+        assert_eq!(latex.matches("\\begin{itemize}").count(), depth);
+        assert_eq!(latex.matches("\\end{itemize}").count(), depth);
+    }
 }

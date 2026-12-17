@@ -16,6 +16,7 @@ use crate::model::{
 use crate::source_mapped::{is_closing_fence, is_reference_definition, opening_fence};
 use crate::table::{TableSource, table_cell_source_ranges};
 use crate::text_util::char_run_range;
+use crate::work_counters::WorkCounter;
 
 /// Collects complete source spans for definitions accepted by the document
 /// parser, excluding lookalike lines embedded in paragraphs or code blocks.
@@ -1024,6 +1025,7 @@ fn trim_list_item_blank_tail(text: &str, range: &mut Range<usize>) {
 }
 
 fn is_image_partition_parent(leaf: &VisualLeaf<'_>) -> bool {
+    crate::work_counters::count(WorkCounter::VisualPartitionVisits, 1);
     !leaf.marker_only
         && matches!(
             leaf.block,
@@ -1035,26 +1037,58 @@ fn image_range_contained_in_parent(image: &Range<usize>, parent: &Range<usize>) 
     image.start >= parent.start && image.end <= parent.end
 }
 
-fn later_partition_parent_owns_image(
-    expanded: &[VisualLeaf<'_>],
+/// Image leaves whose source range falls inside `parent_range`, in
+/// `(range start, leaf index)` order.
+///
+/// `images_by_start` is sorted by range start, so one binary search bounds the
+/// walk: an image starting before `parent_range.start` or past its end cannot
+/// be contained. This replaces a full leaf scan per parent, which made an
+/// image-free document cost parents × leaves.
+fn images_contained_in(
+    images_by_start: &[usize],
     source_ranges: &[Range<usize>],
-    image_index: usize,
-) -> bool {
-    let image_range = &source_ranges[image_index];
-    expanded
-        .iter()
-        .zip(source_ranges.iter())
-        .skip(image_index + 1)
-        .any(|(leaf, parent_range)| {
-            is_image_partition_parent(leaf)
-                && image_range_contained_in_parent(image_range, parent_range)
-        })
+    parent_range: &Range<usize>,
+) -> Vec<usize> {
+    let first =
+        images_by_start.partition_point(|index| source_ranges[*index].start < parent_range.start);
+    let mut out = Vec::new();
+    for index in &images_by_start[first..] {
+        let image_range = &source_ranges[*index];
+        if image_range.start > parent_range.end {
+            break;
+        }
+        crate::work_counters::count(WorkCounter::VisualPartitionVisits, 1);
+        if image_range_contained_in_parent(image_range, parent_range) {
+            out.push(*index);
+        }
+    }
+    out
 }
 
 fn partition_prose_around_nested_images<'a>(
     expanded: Vec<VisualLeaf<'a>>,
     source_ranges: Vec<Range<usize>>,
 ) -> (Vec<VisualLeaf<'a>>, Vec<Range<usize>>) {
+    // Index both leaf classes once. The previous pass scanned every leaf for
+    // every parent, so a document of N paragraphs paid N² leaf visits even when
+    // it held no nested images at all.
+    let mut images_by_start: Vec<usize> = (0..expanded.len())
+        .filter(|index| matches!(expanded[*index].block, PreviewBlock::Image { .. }))
+        .collect();
+    images_by_start.sort_by_key(|index| (source_ranges[*index].start, *index));
+    let parent_slots: Vec<usize> = (0..expanded.len())
+        .filter(|index| is_image_partition_parent(&expanded[*index]))
+        .collect();
+    // Highest-indexed parent whose range contains each image: an image leaf is
+    // skipped when a later parent owns it.
+    let mut latest_owner: Vec<Option<usize>> = vec![None; expanded.len()];
+    for parent_index in &parent_slots {
+        let parent_range = &source_ranges[*parent_index];
+        for image_index in images_contained_in(&images_by_start, &source_ranges, parent_range) {
+            latest_owner[image_index] = Some(*parent_index);
+        }
+    }
+
     let mut out_leaves = Vec::with_capacity(expanded.len());
     let mut out_ranges = Vec::with_capacity(source_ranges.len());
     let mut consumed = vec![false; expanded.len()];
@@ -1064,9 +1098,7 @@ fn partition_prose_around_nested_images<'a>(
         let parent_range = source_ranges[index].clone();
 
         if matches!(leaf.block, PreviewBlock::Image { .. }) {
-            if consumed[index]
-                || later_partition_parent_owns_image(&expanded, &source_ranges, index)
-            {
+            if consumed[index] || latest_owner[index].is_some_and(|owner| owner > index) {
                 index += 1;
                 continue;
             }
@@ -1083,17 +1115,12 @@ fn partition_prose_around_nested_images<'a>(
             continue;
         }
 
-        let mut nested: Vec<(usize, Range<usize>)> = expanded
-            .iter()
-            .zip(source_ranges.iter())
-            .enumerate()
-            .filter(|(look, (nested_leaf, image_range))| {
-                !consumed[*look]
-                    && matches!(nested_leaf.block, PreviewBlock::Image { .. })
-                    && image_range_contained_in_parent(image_range, &parent_range)
-            })
-            .map(|(look, (_, image_range))| (look, image_range.clone()))
-            .collect();
+        let mut nested: Vec<(usize, Range<usize>)> =
+            images_contained_in(&images_by_start, &source_ranges, &parent_range)
+                .into_iter()
+                .filter(|image_index| !consumed[*image_index])
+                .map(|image_index| (image_index, source_ranges[image_index].clone()))
+                .collect();
         nested.sort_by_key(|(_, image_range)| image_range.start);
 
         if nested.is_empty() {

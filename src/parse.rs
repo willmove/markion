@@ -6,7 +6,10 @@
 //! `compute_preview_blocks` driver lives on `MarkdownDocument` and calls into
 //! this module; everything here is pure / stateless.
 
-use std::{collections::HashSet, ops::Range};
+use std::{
+    collections::{HashMap, HashSet},
+    ops::Range,
+};
 
 use pulldown_cmark::{BlockQuoteKind, CowStr, Event, HeadingLevel, Options, Parser, Tag};
 
@@ -17,6 +20,7 @@ use crate::model::{
     InlineStyle, MathSource, PreviewBlock, RichText, VisualHtmlImage,
 };
 use crate::table::TableDraft;
+use crate::work_counters::WorkCounter;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum HtmlAlign {
@@ -197,7 +201,10 @@ pub fn html_table_row_has_visible_header(row: &[HtmlTableCell]) -> bool {
 /// auto-placement — the cover-sheet failure mode where sibling cells stack
 /// as one concatenated run.
 pub fn html_table_grid_line_end(start: i16, span: u16) -> i16 {
-    start.saturating_add(span as i16)
+    // `span as i16` wraps for spans above `i16::MAX`, which would place the end
+    // line before the start line. Clamp first so placement stays positive and
+    // ordered for any declared span.
+    start.saturating_add(span.min(i16::MAX as u16) as i16)
 }
 
 /// Sums per-glyph width units for column weighting: East Asian wide and
@@ -1735,6 +1742,7 @@ pub(crate) fn inline_html_tag_names_match(open: &str, close: &str) -> bool {
 /// Image sources in document order (standalone `<img>`, table-cell images,
 /// and inline images inside HTML text). Computed once per Html preview block.
 pub fn html_image_descriptors(html: &str) -> Vec<HtmlImageDescriptor> {
+    crate::work_counters::count(WorkCounter::HtmlDescriptorPasses, 1);
     let mut out = Vec::new();
     collect_html_image_descriptors_from_parts(&html_preview_parts(html), &mut out);
     out
@@ -1799,8 +1807,32 @@ pub fn html_preview_parts(html: &str) -> Vec<HtmlPreviewPart> {
     parts
 }
 
+/// Byte offset of the first ASCII-case-insensitive match of `needle`.
+///
+/// Equivalent to `haystack.to_ascii_lowercase().find(needle)` over the same
+/// bytes, without copying the haystack. The scan steps used to allocate a
+/// lowercased copy of the whole remaining fragment, so one block holding N
+/// tables paid N fragment copies. A match offset always lands on a UTF-8
+/// character boundary because the needle is ASCII.
+fn find_ascii_case_insensitive(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || needle.len() > haystack.len() {
+        return None;
+    }
+    let last = haystack.len() - needle.len();
+    let mut index = 0;
+    while index <= last {
+        if haystack[index..index + needle.len()].eq_ignore_ascii_case(needle) {
+            crate::work_counters::count(WorkCounter::HtmlScanBytes, (index + needle.len()) as u64);
+            return Some(index);
+        }
+        index += 1;
+    }
+    crate::work_counters::count(WorkCounter::HtmlScanBytes, haystack.len() as u64);
+    None
+}
+
 fn find_html_table_start(html: &str) -> Option<usize> {
-    html.to_ascii_lowercase().find("<table")
+    find_ascii_case_insensitive(html.as_bytes(), b"<table")
 }
 
 /// Resolves a raw HTML `<table>...</table>` into a grid honoring `rowspan` and
@@ -1836,6 +1868,9 @@ struct HtmlTableParser<'a> {
     /// Per-column remaining rows held open by an active rowspan. Index = column.
     row_spans: Vec<usize>,
     current_row: Option<Vec<HtmlTableCell>>,
+    /// Column total of `current_row`, tracked so placing a cell never re-sums
+    /// the row it is appending to.
+    current_row_columns: usize,
     current_row_is_header: bool,
     current_cell_spans: Vec<InlineSpan>,
     grid: HtmlTableGrid,
@@ -1871,6 +1906,7 @@ impl<'a> HtmlTableParser<'a> {
             in_thead: false,
             row_spans: Vec::new(),
             current_row: None,
+            current_row_columns: 0,
             current_row_is_header: false,
             current_cell_spans: Vec::new(),
             grid: HtmlTableGrid::default(),
@@ -2035,6 +2071,7 @@ impl<'a> HtmlTableParser<'a> {
 
     fn begin_row(&mut self) {
         self.current_row = Some(Vec::new());
+        self.current_row_columns = 0;
         self.current_row_is_header = self.in_thead;
         if self.row_spans.is_empty() {
             self.row_spans.push(0);
@@ -2095,24 +2132,25 @@ impl<'a> HtmlTableParser<'a> {
         }
         // Snapshot the columns already consumed in the current row and the
         // rowspan-held columns, so we never hold a borrow of self across pushes.
-        let (col, spacers) = match self.current_row.as_ref() {
-            Some(row) => {
-                let used = row.iter().map(|c| c.colspan).sum::<usize>();
-                let mut advance = used;
-                let mut to_add = Vec::new();
-                while advance < self.row_spans.len() && self.row_spans[advance] > 0 {
-                    // Each held-open column gets a single-column spacer; runs of
-                    // consecutive held columns become multiple width-1 spacers,
-                    // which is visually equivalent for border alignment.
-                    to_add.push(advance);
-                    advance += 1;
-                }
-                (advance, to_add)
+        let (col, spacers) = if self.current_row.is_some() {
+            let used = self.current_row_columns;
+            let mut advance = used;
+            let mut to_add = Vec::new();
+            while advance < self.row_spans.len() && self.row_spans[advance] > 0 {
+                // Each held-open column gets a single-column spacer; runs of
+                // consecutive held columns become multiple width-1 spacers,
+                // which is visually equivalent for border alignment.
+                to_add.push(advance);
+                advance += 1;
             }
-            None => (0usize, Vec::new()),
+            (advance, to_add)
+        } else {
+            (0usize, Vec::new())
         };
 
-        let end_col = col + cell.colspan;
+        // Spans are clamped by `parse_span_attr`, so this cannot overflow in
+        // practice; saturating keeps a future caller from panicking here.
+        let end_col = col.saturating_add(cell.colspan);
         while self.row_spans.len() < end_col {
             self.row_spans.push(0);
         }
@@ -2140,9 +2178,13 @@ impl<'a> HtmlTableParser<'a> {
             });
         }
         row.push(cell);
-        let new_columns = row.iter().map(|c| c.colspan).sum::<usize>();
-        if new_columns > self.grid.columns {
-            self.grid.columns = new_columns;
+        // The row's column total is `end_col`: it already summed `used` columns,
+        // every skipped held column added one spacer column, and this cell adds
+        // its own span. Tracking it keeps placement O(1) per cell instead of
+        // re-summing the row for each cell in it.
+        self.current_row_columns = end_col;
+        if end_col > self.grid.columns {
+            self.grid.columns = end_col;
         }
     }
 
@@ -2186,6 +2228,7 @@ impl<'a> HtmlTableParser<'a> {
                 self.grid.rows.push(row);
             }
         }
+        self.current_row_columns = 0;
         self.current_row_is_header = false;
         self.pending_is_header = false;
         self.pending_colspan = 1;
@@ -2246,12 +2289,23 @@ impl<'a> HtmlTableParser<'a> {
     }
 }
 
+/// Largest `rowspan`/`colspan` the grid honors.
+///
+/// Browsers cap table columns at 1000. Without a cap, one declared span made
+/// grid placement allocate per declared column — `colspan="10000000"` reserved
+/// about 80 MB and `colspan="18446744073709551615"` aborted the process on a
+/// failed 128 GiB allocation — so out-of-range spans are clamped here, before
+/// any per-column state exists for them.
+const MAX_TABLE_SPAN: usize = 1000;
+
 /// Parses a `rowspan`/`colspan` attribute value into a `usize >= 1`. Non-numeric,
-/// zero, or negative values (per HTML spec, `0` is clamped to `1`) fall back to 1.
+/// zero, or negative values (per HTML spec, `0` is clamped to `1`) fall back to 1,
+/// and values above [`MAX_TABLE_SPAN`] are clamped to it.
 fn parse_span_attr(value: Option<String>) -> usize {
     value
         .and_then(|v| v.trim().parse::<usize>().ok())
         .filter(|n| *n >= 1)
+        .map(|n| n.min(MAX_TABLE_SPAN))
         .unwrap_or(1)
 }
 
@@ -2941,9 +2995,8 @@ fn next_literal_text_end(html: &str, index: usize) -> usize {
 
 fn find_html_closing_tag(html: &str, start: usize, name: &str) -> Option<usize> {
     let needle = format!("</{name}");
-    html[start..]
-        .to_ascii_lowercase()
-        .find(&needle)
+    let haystack = html.as_bytes().get(start..)?;
+    find_ascii_case_insensitive(haystack, needle.as_bytes())
         .and_then(|relative| find_html_tag_end(html, start + relative))
 }
 
@@ -3518,14 +3571,28 @@ pub(crate) fn heading_anchor_base(authored_id: Option<&str>, title: &str) -> Str
 }
 
 pub(crate) fn uniquify_heading_anchors(headings: &mut [Heading]) {
-    let mut used = HashSet::new();
+    // Continue each base's suffix from the last one handed out instead of
+    // probing `used` again from 1: a document with thousands of duplicate
+    // titles used to pay one probe per already-taken suffix, which is
+    // quadratic. Every suffix below the stored one was already found taken and
+    // `used` only grows, so skipping them cannot change the assigned anchor.
+    let mut used: HashSet<String> = HashSet::with_capacity(headings.len());
+    let mut next_suffix: HashMap<String, usize> = HashMap::new();
     for heading in headings {
         let base = heading.anchor.clone();
         let mut candidate = base.clone();
-        let mut suffix = 1;
-        while !used.insert(candidate.clone()) {
-            candidate = format!("{base}-{suffix}");
-            suffix += 1;
+        crate::work_counters::count(WorkCounter::AnchorCandidates, 1);
+        if !used.insert(candidate.clone()) {
+            let mut suffix = next_suffix.get(&base).copied().unwrap_or(1);
+            loop {
+                candidate = format!("{base}-{suffix}");
+                crate::work_counters::count(WorkCounter::AnchorCandidates, 1);
+                suffix += 1;
+                if used.insert(candidate.clone()) {
+                    break;
+                }
+            }
+            next_suffix.insert(base, suffix);
         }
         heading.anchor = candidate;
     }
@@ -4625,5 +4692,154 @@ mod heading_anchor_and_toc_tests {
         );
         assert_eq!(document_heading_fragment("https://example.com#hello"), None);
         assert_eq!(document_heading_fragment("#"), None);
+    }
+}
+
+#[cfg(test)]
+mod derived_work_gates {
+    use std::collections::HashSet;
+
+    use super::{
+        HtmlPreviewPart, MAX_TABLE_SPAN, html_preview_parts, html_table_grid_line_end,
+        parse_html_table_grid, uniquify_heading_anchors,
+    };
+    use crate::model::Heading;
+    use crate::work_counters::{WorkCounter, take};
+
+    fn heading(anchor: &str) -> Heading {
+        Heading {
+            level: 1,
+            title: anchor.to_string(),
+            anchor: anchor.to_string(),
+            offset: 0,
+        }
+    }
+
+    /// The probe-based uniquification this change replaced, kept as the
+    /// behavioral reference the new anchors must reproduce.
+    fn probe_based_reference(headings: &mut [Heading]) {
+        let mut used: HashSet<String> = HashSet::new();
+        for heading in headings {
+            let base = heading.anchor.clone();
+            let mut candidate = base.clone();
+            let mut suffix = 1;
+            while !used.insert(candidate.clone()) {
+                candidate = format!("{base}-{suffix}");
+                suffix += 1;
+            }
+            heading.anchor = candidate;
+        }
+    }
+
+    #[test]
+    fn heading_anchor_uniquification_matches_the_probe_based_result() {
+        let bases = [
+            "a", "a", "a-1", "a", "b", "a", "a-2", "a", "section", "section", "a-1", "a-1", "a",
+        ];
+        let mut expected: Vec<Heading> = bases.iter().map(|base| heading(base)).collect();
+        probe_based_reference(&mut expected);
+        let mut actual: Vec<Heading> = bases.iter().map(|base| heading(base)).collect();
+        uniquify_heading_anchors(&mut actual);
+        let expected_anchors: Vec<&str> =
+            expected.iter().map(|item| item.anchor.as_str()).collect();
+        let actual_anchors: Vec<&str> = actual.iter().map(|item| item.anchor.as_str()).collect();
+        assert_eq!(actual_anchors, expected_anchors);
+        // Spot-check the sequence so the reference itself stays honest.
+        assert_eq!(expected_anchors[0..4], ["a", "a-1", "a-1-1", "a-2"]);
+    }
+
+    #[test]
+    fn heading_anchor_uniquification_stays_linear() {
+        let mut headings: Vec<Heading> = (0..4000).map(|_| heading("a")).collect();
+        headings.push(heading("a-1"));
+        headings.extend((0..50).map(|_| heading("a")));
+        take(WorkCounter::AnchorCandidates);
+        uniquify_heading_anchors(&mut headings);
+        let candidates = take(WorkCounter::AnchorCandidates);
+        assert_eq!(headings[0].anchor, "a");
+        assert_eq!(headings[1].anchor, "a-1");
+        assert_eq!(headings[3999].anchor, "a-3999");
+        // The counter must see every heading plus the suffixes it handed out; a
+        // probe-based rewrite reports nothing and fails the lower bound.
+        assert!(
+            candidates >= headings.len() as u64,
+            "uniquification must report the candidates it considered, saw {candidates}"
+        );
+        assert!(
+            candidates <= 3 * headings.len() as u64,
+            "uniquification must stay linear, saw {candidates} for {} headings",
+            headings.len()
+        );
+    }
+
+    #[test]
+    fn table_scan_work_stays_linear_for_one_block_with_many_tables() {
+        let mut html = String::from("<div>\n");
+        for index in 0..400 {
+            html.push_str(&format!("<table><tr><td>{index}</td></tr></table>\n"));
+        }
+        html.push_str("</div>\n");
+        take(WorkCounter::HtmlScanBytes);
+        let parts = html_preview_parts(&html);
+        let examined = take(WorkCounter::HtmlScanBytes);
+        let tables = parts
+            .iter()
+            .filter(|part| matches!(part, HtmlPreviewPart::Table { .. }))
+            .count();
+        assert_eq!(tables, 400, "every table must still resolve to a grid part");
+        // The scan must report the bytes it examined (at least one needle per
+        // resolved table, since the table parser consumes the table bodies); a
+        // copy-based scan reports none and fails this bound.
+        assert!(
+            examined >= 6 * tables as u64,
+            "scan must report examined bytes, saw {examined} for {tables} tables"
+        );
+        assert!(
+            examined <= 8 * html.len() as u64 + 64 * tables as u64,
+            "scan work must stay linear, saw {examined} for {} bytes",
+            html.len()
+        );
+    }
+
+    #[test]
+    fn out_of_range_spans_are_clamped_before_any_allocation() {
+        for value in ["1001", "100000", "10000000", "18446744073709551615"] {
+            let html = format!("<table><tr><td colspan=\"{value}\">x</td><td>y</td></tr></table>");
+            let grid = parse_html_table_grid(&html).expect("table should still parse");
+            let cell = grid
+                .rows
+                .first()
+                .and_then(|row| row.first())
+                .expect("placed cell");
+            assert_eq!(
+                cell.colspan, MAX_TABLE_SPAN,
+                "colspan {value} must clamp to the supported maximum"
+            );
+            assert!(
+                grid.columns <= MAX_TABLE_SPAN + 1,
+                "grid columns must stay bounded, saw {} for colspan {value}",
+                grid.columns
+            );
+        }
+        let html = "<table><tr><td rowspan=\"18446744073709551615\">x</td><td>y</td></tr></table>";
+        let grid = parse_html_table_grid(html).expect("table should still parse");
+        let cell = grid
+            .rows
+            .first()
+            .and_then(|row| row.first())
+            .expect("placed cell");
+        assert_eq!(cell.rowspan, MAX_TABLE_SPAN);
+    }
+
+    #[test]
+    fn grid_line_end_stays_ordered_for_out_of_range_spans() {
+        assert_eq!(html_table_grid_line_end(1, 2), 3);
+        for span in [32768u16, 40000, u16::MAX] {
+            let end = html_table_grid_line_end(1, span);
+            assert!(
+                end > 1,
+                "span {span} must keep the end line after the start line, got {end}"
+            );
+        }
     }
 }

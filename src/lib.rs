@@ -51,6 +51,7 @@ mod storage;
 mod table;
 mod text_util;
 mod visual;
+mod work_counters;
 
 pub use document_memory::{DocumentMemoryBreakdown, DocumentMemorySite};
 use inline_edit::image_presentation_from_title;
@@ -4975,6 +4976,7 @@ impl MarkdownDocument {
         blocks.sort_by_key(|block| block.source_range().start);
         absorb_table_column_width_comments(text, &mut blocks, false);
         absorb_table_of_contents(&mut blocks);
+        finalize_html_block_images(&mut blocks);
         uniquify_heading_anchors(&mut headings);
 
         (blocks, headings)
@@ -5822,26 +5824,52 @@ fn push_html_block(
     if let Some(PreviewBlock::Html {
         html: existing_html,
         source_range: existing_range,
-        images,
         ..
     }) = blocks.last_mut()
         && source_range.start >= existing_range.end
         && html_preview_gap_should_merge(&text[existing_range.end..source_range.start])
     {
+        // Append the newly coalesced bytes instead of re-slicing the growing
+        // block, and leave image descriptors to `finalize_html_block_images`:
+        // deriving them here re-parsed the whole block once per coalesced
+        // parser event.
+        let previous_end = existing_range.end;
+        let block_start = existing_range.start;
         existing_range.end = source_range.end;
-        *existing_html = text[existing_range.start..existing_range.end].to_string();
-        *images = html_image_descriptors(existing_html);
+        if previous_end >= block_start && existing_html.len() == previous_end - block_start {
+            existing_html.push_str(&text[previous_end..source_range.end]);
+        } else {
+            // Keep the block text a faithful slice of the document even if some
+            // other path left it out of sync with its range.
+            *existing_html = text[block_start..source_range.end].to_string();
+        }
         return;
     }
 
-    let html = text[source_range.clone()].to_string();
-    let images = html_image_descriptors(&html);
     blocks.push(PreviewBlock::Html {
-        html,
+        html: text[source_range.clone()].to_string(),
         source_range,
-        images,
+        images: Vec::new(),
         list_depth,
     });
+}
+
+/// Derive image descriptors for every HTML preview block, once per block.
+///
+/// Coalescing merges one parser event at a time, so deriving descriptors while
+/// merging re-parsed the whole growing block per event: 4000 coalesced SVG
+/// lines cost 27 s of UI-thread derivation. Doing it once here keeps the result
+/// identical (descriptors of the final block text) at linear cost.
+fn finalize_html_block_images(blocks: &mut [PreviewBlock]) {
+    for block in blocks {
+        match block {
+            PreviewBlock::Html { html, images, .. } => {
+                *images = html_image_descriptors(html);
+            }
+            PreviewBlock::BlockQuote { children, .. } => finalize_html_block_images(children),
+            _ => {}
+        }
+    }
 }
 
 fn html_only_paragraph_source(source: &str) -> bool {
@@ -12802,5 +12830,86 @@ Intro.
         let error = read_document_source(&binary_conf)
             .expect_err("payload containing NUL bytes must be rejected");
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+    }
+}
+
+#[cfg(test)]
+mod derived_work_gates {
+    use super::{MarkdownDocument, PreviewBlock};
+    use crate::work_counters::{WorkCounter, take};
+
+    fn coalesced_html_document(lines: usize) -> String {
+        let mut text = String::from("<div>\n");
+        for index in 0..lines {
+            text.push_str(&format!("<p>line {index}</p>\n"));
+        }
+        text.push_str("</div>\n");
+        text
+    }
+
+    #[test]
+    fn coalesced_html_events_derive_image_descriptors_once() {
+        let text = coalesced_html_document(200);
+        take(WorkCounter::HtmlDescriptorPasses);
+        let doc = MarkdownDocument::from_text(&text);
+        let blocks = doc.preview_blocks_shared();
+        let html_blocks = blocks
+            .iter()
+            .filter(|block| matches!(block, PreviewBlock::Html { .. }))
+            .count();
+        let passes = take(WorkCounter::HtmlDescriptorPasses);
+        assert_eq!(
+            html_blocks, 1,
+            "consecutive HTML events coalesce into one preview block"
+        );
+        assert!(
+            passes <= html_blocks as u64 * 2,
+            "descriptors must be derived once per coalesced block, not once per event: {passes} passes for {html_blocks} block"
+        );
+        assert!(passes >= 1, "the block must still derive its descriptors");
+    }
+
+    #[test]
+    fn visual_partition_work_stays_linear_without_images() {
+        let mut text = String::new();
+        for index in 0..2000 {
+            text.push_str(&format!("paragraph {index}\n\n"));
+        }
+        let doc = MarkdownDocument::from_text(&text);
+        let preview_len = doc.preview_blocks_shared().len();
+        take(WorkCounter::VisualPartitionVisits);
+        let blocks = doc.visual_blocks_shared();
+        let visits = take(WorkCounter::VisualPartitionVisits);
+        assert!(!blocks.is_empty());
+        assert!(
+            visits >= preview_len as u64,
+            "partitioning must visit every leaf at least once, saw {visits}"
+        );
+        assert!(
+            visits <= 16 * preview_len as u64 + 64,
+            "partitioning must stay linear for an image-free document, saw {visits} for {preview_len} preview blocks"
+        );
+    }
+
+    #[test]
+    fn visual_partition_work_stays_linear_with_interleaved_images() {
+        let mut text = String::new();
+        for index in 0..500 {
+            text.push_str(&format!("paragraph {index}\n\n![alt](a.png)\n\n"));
+        }
+        let doc = MarkdownDocument::from_text(&text);
+        let preview_len = doc.preview_blocks_shared().len();
+        take(WorkCounter::VisualPartitionVisits);
+        let blocks = doc.visual_blocks_shared();
+        let visits = take(WorkCounter::VisualPartitionVisits);
+        assert!(!blocks.is_empty());
+        assert!(
+            visits >= preview_len as u64,
+            "partitioning must visit every leaf at least once, saw {visits}"
+        );
+        assert!(
+            visits <= 16 * preview_len as u64 + 64,
+            "partitioning must stay linear with interleaved images, saw {visits} for {preview_len} preview blocks"
+        );
     }
 }
