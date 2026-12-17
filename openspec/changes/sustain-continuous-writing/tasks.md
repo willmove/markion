@@ -1,6 +1,6 @@
 ## 1. Baseline and measurement
-- [ ] 1.1 Check ancestry, earlier evidence and available native targets. Profile isolated typing and save.
-- [ ] 1.2 Build reproducible rapid input, submission, window, save and resource probes with byte checks.
+- [x] 1.1 Check ancestry, earlier evidence and available native targets. Profile isolated typing and save.
+- [x] 1.2 Build reproducible rapid input, submission, window, save and resource probes with byte checks.
 
 ## 2. Writing and navigation
 - [x] 2.1 Remove redundant durable write work and test success and failure paths.
@@ -8,6 +8,7 @@
 - [x] 2.3 Add scoped keyboard shortcuts and visible hints with composition, focus and query tests.
 
 - [x] 2.4 Limit retained navigation geometry during sustained scrolling. Check caret and target continuity.
+- [ ] 2.5 Avoid full-document image lookups on paint. Check sizing, captions, reference images and wheel memory.
 
 ## 3. Acceptance
 - [ ] 3.1 Run alternating controls, fresh profiles, scroll, idle and image cycles. Reproduce distributions.

@@ -20,3 +20,7 @@ Display sampling can coalesce edits. It cannot measure photons. Fixed and fresh 
 ## Scroll follow-up
 
 A development trace showed private resident growth during a long scroll after typing. The existing navigation tables retain each shaped line in the current document version and recheck the entire history on each row. At the start of list paint, retain the last paint's rows, caret and pending navigation targets with matching identity and version. Expire geometry and IDs together. Rebuild tables each frame as before. Test that continued scrolling without edits has a bounded working set. Recheck memory independently of application counters.
+
+## Image paint follow-up
+
+The scroll probe still grew by roughly 400 MiB. Replacing only the image markers with ordinary links eliminated the growth. Native samples showed inline_target_at starting a full parser during paint. Compute inline eligibility and display title from the parser-proven image span and its title while deriving the visual block. Keep the original preview metadata and reference behavior. Preserve the full exact-target checks before source changes. Compare the same wheel trace before and after.

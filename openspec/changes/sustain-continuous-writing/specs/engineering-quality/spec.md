@@ -14,3 +14,7 @@ The editor SHALL preserve versioned derived state and avoid repeating unchanged 
 #### Scenario: Traverse many virtual rows without another edit
 - **WHEN** scrolling a long document across repeated paints of the same version
 - **THEN** shaped navigation geometry is limited to recently painted rows and active caret or requested targets, and linked identity entries expire with it
+
+#### Scenario: Scroll past a standalone Markdown image
+- **WHEN** a versioned image block is painted repeatedly
+- **THEN** caption, sizing and resize eligibility use derived block data without parsing the document again, while mutations still check the current source
