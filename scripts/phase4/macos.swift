@@ -40,7 +40,11 @@ func counters() {
 for op in args.dropFirst() {
   let pair = op.split(separator: ":")
   switch pair[0] {
-  case "front":
+  case "front", "ensureFront":
+    if op == "ensureFront" && foreground() { continue }
+    if op == "ensureFront" {
+      FileHandle.standardError.write(Data("Reactivated test window before a command\n".utf8))
+    }
     if app.isHidden {
       app.unhide()
       usleep(250000)

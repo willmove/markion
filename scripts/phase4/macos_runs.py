@@ -71,6 +71,13 @@ enabled = false
     def key(self, *ops):
         if self.proc.poll() is not None:
             raise RuntimeError("Process exited")
+        # Idle observers must never activate a hidden or unfocused app. For
+        # interactive cases, request focus before starting a new command only.
+        # The sender still fails closed if focus changes during a key sequence.
+        if os.environ.get("MARKION_PROBE_FOCUS") and ops[0] not in (
+            "front", "sample", "hide", "input"
+        ):
+            ops = ("ensureFront", *ops)
         return subprocess.check_output([args.probe, str(self.proc.pid), *ops], text=True).strip()
 
     def rows(self):

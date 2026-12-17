@@ -38,12 +38,16 @@ for label in ["base", "after"]:
                 add(label, "startup", key, metric, value)
     for row in records("typing"):
         key = f"{row['kib']} {row['position']} {row['operation']}"
+        if row["operation"].startswith("save-"):
+            assert row["verified"]
+        if row["operation"].startswith("undo-"):
+            assert row["restored"]
         for metric, value in row.items():
             if metric.endswith("_ms"):
                 add(label, "typing", key, metric, value)
     for row in records("display"):
         key = f"{row['kib']} {row['position']} {row['operation']}"
-        for metric in ["external_ms", "window_ms", "changed_pixels"]:
+        for metric in ["external_ms", "callback_ms", "window_ms", "changed_pixels"]:
             add(label, "display", key, metric, row.get(metric))
     duration = defaultdict(float)
     for row in records("idle"):
@@ -74,6 +78,10 @@ for label in ["base", "after"]:
                 key = f"{size} {position} {op}"
                 count = 30 if op in ("x", "backspace") else 3
                 assert len(groups[(label, "typing", key, "external_ms")]) == count, key
+                if count == 30:
+                    assert len(groups[(label, "display", key, "external_ms")]) == count, key
+                    for field in ("delivery_ms", "mutation_ms", "dispatch_ms", "view_ms", "paint_ms"):
+                        assert len(groups[(label, "typing", key, field)]) == count, key
     for entries in [0, 15000]:
         for mode, count in [("first-process", 1), ("warm-process", 30), ("in-window", 31)]:
             key = f"{entries} {mode}"

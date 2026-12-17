@@ -14,6 +14,7 @@ cache, Xcode, Python 3, and the macOS footprint tool.
 
 ```sh
 set -eu
+export MARKION_PROBE_FOCUS=1
 T=$(mktemp -d)
 python3 scripts/phase4/fixtures.py "$T/fixture"
 swiftc -O -parse-as-library scripts/phase5/display.swift -o "$T/display"
@@ -74,3 +75,13 @@ screenshots. For each key, use the first complete changed frame whose
 WindowServer displayTime follows the render submission and falls within 150 ms
 of the key. This measures an observed window update and can include unrelated
 animations. It does not identify individual glyphs or panel response times.
+
+
+For the published comparison the model binaries ran a second time in ABBA order
+after the builds completed. The first exploratory runs are retained separately.
+Concatenate the two runs per binary, keeping a single header. The first 600
+records represent the earlier run and the next 600 the later one. The desktop
+matrix can be split by `--sizes` and `--positions` and combined in that order.
+Discard a failed key sequence and rerun the complete position. The optional
+`MARKION_PROBE_FOCUS` check can reactivate a window before a command. It never
+activates during idle sampling or sends keys through a mid-command focus loss.
