@@ -1905,9 +1905,7 @@ impl<'a> HtmlTableParser<'a> {
                 }
                 continue;
             }
-            let next_tag = self.html[self.index..]
-                .find('<')
-                .map_or(self.html.len(), |relative| self.index + relative);
+            let next_tag = next_literal_text_end(self.html, self.index);
             let text = &self.html[self.index..next_tag];
             if self.cell_open {
                 self.append_cell_text(text);
@@ -2337,9 +2335,7 @@ impl<'a> HtmlPreviewBuilder<'a> {
                 continue;
             }
 
-            let next_tag = self.html[self.index..]
-                .find('<')
-                .map_or(self.html.len(), |relative| self.index + relative);
+            let next_tag = next_literal_text_end(self.html, self.index);
             let text = &self.html[self.index..next_tag];
             self.push_text(text);
             self.index = next_tag;
@@ -2925,6 +2921,22 @@ pub(crate) fn find_html_tag_end(html: &str, start: usize) -> Option<usize> {
         }
     }
     None
+}
+
+/// Exclusive end of the literal-text run that starts at `index`.
+///
+/// A `<` at `index` only reaches this helper when `find_html_tag_end` found no
+/// unquoted `>` in the remaining fragment, so it cannot start a tag: consume it
+/// as one literal character. Without this, `find('<')` returns `Some(0)`, the
+/// run is empty, and the caller's index never advances.
+fn next_literal_text_end(html: &str, index: usize) -> usize {
+    if html[index..].starts_with('<') {
+        index + 1
+    } else {
+        html[index..]
+            .find('<')
+            .map_or(html.len(), |relative| index + relative)
+    }
 }
 
 fn find_html_closing_tag(html: &str, start: usize, name: &str) -> Option<usize> {
@@ -4178,6 +4190,51 @@ mod html_table_tests {
                 .iter()
                 .any(|p| matches!(p, HtmlPreviewPart::Text { .. }))
         );
+    }
+
+    /// A raw-HTML fragment that ends inside a tag must not stall the scanner:
+    /// pulldown-cmark can end an `Event::Html` piece in the middle of a tag, and
+    /// the HTML-block merge re-runs this decomposition on every merged piece. The
+    /// watchdog turns a regression into a failure instead of a hung test run.
+    #[test]
+    fn unterminated_tag_does_not_stall_preview_parts() {
+        let (sender, receiver) = std::sync::mpsc::channel::<String>();
+        std::thread::spawn(move || {
+            let text: String = html_preview_parts("<p>ok</p>\n  <path \n")
+                .iter()
+                .filter_map(|part| match part {
+                    HtmlPreviewPart::Text { text, .. } => Some(text.text.clone()),
+                    _ => None,
+                })
+                .collect();
+            let _ = sender.send(text);
+        });
+        let text = receiver
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("html_preview_parts must terminate on an unterminated tag");
+        assert!(
+            text.contains("ok"),
+            "complete tags must still parse, got {text:?}"
+        );
+        assert!(
+            text.contains("<path"),
+            "an unterminated tag must stay literal text, got {text:?}"
+        );
+    }
+
+    /// The table-grid scanner shares the defect: a fragment that ends inside a
+    /// tag must fall back instead of looping.
+    #[test]
+    fn unterminated_tag_does_not_stall_table_grid() {
+        let (sender, receiver) = std::sync::mpsc::channel::<bool>();
+        std::thread::spawn(move || {
+            let parsed = parse_html_table_grid("<table><tr><td>a</td><td").is_some();
+            let _ = sender.send(parsed);
+        });
+        let parsed = receiver
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .expect("table grid parsing must terminate on an unterminated tag");
+        assert!(parsed, "the complete table rows must still resolve into a grid");
     }
 
     #[test]
