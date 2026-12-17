@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markion · 持续写作实机对照</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f9;--card:white;--text:#192235;--dim:#475777;--accent:#2249a7;--line:#d3d9e4}
+@media(prefers-color-scheme:dark){:root{--bg:#111624;--card:#1c253a;--text:#f3f6ff;--dim:#c0cce5;--accent:#9ebcff;--line:#485677}}
+*{box-sizing:border-box}body{margin:auto;padding:clamp(16px,4vw,54px);max-width:1300px;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+header{font-size:.9rem;font-weight:600;color:var(--dim)}a{color:var(--accent);text-underline-offset:.2rem}
+h1{font-size:clamp(24px,3.5vw,42px);letter-spacing:-.04em;margin:1.4rem 0 .2rem}p{margin:.3rem 0 1.5rem;color:var(--dim)}
+nav div{display:flex;flex-wrap:wrap;gap:5px}button,select{padding:8px 12px;color:var(--text);background:var(--card);font:inherit;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+[aria-pressed=true]{color:var(--card);background:var(--accent);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+figure{margin:1rem 0;padding:clamp(10px,2vw,26px);border:1px solid var(--line);border-radius:16px;background:var(--card)}
+img{display:block;max-width:100%;height:auto;margin:auto}figcaption{margin:1rem 0 0;text-align:center;color:var(--dim)}
+kbd{font:inherit;font-weight:600}footer{color:var(--dim);font-size:.94rem}
+</style>
+<header><span>MARKION　/　07　持续写作</span><a href="performance.md">实机测量报告</a></header>
+<main>
+<h1>换个搜索范围，保留手上的词</h1>
+<p>打开同一篇 <a href="samples/Sprint.md">Sprint.md</a>，按 <kbd>⌘P</kbd> 输入 s。切换前后两版查看底部的范围按钮，再看按 <kbd>⌘3</kbd> 后的标题结果。</p>
+<nav aria-label="对照选项">
+<div id="picks">
+<button data-view="before" aria-pressed="false">第六阶段</button>
+<button data-view="after" aria-pressed="true">第七阶段</button>
+<button data-view="headings" aria-pressed="false">按下 ⌘3</button>
+</div>
+<select id="scene" aria-label="主题、语言与窗口">
+<option value="light">纸张 · 1180 × 760 · 100%</option>
+<option value="ink">墨色 · 800 × 640 · 150%</option>
+<option value="de">德语 · 870 × 610 · 125%</option>
+</select></nav>
+<figure><a id="full" href="after-light.png"><img id="shot" src="after-light.png" alt="第七阶段的快速打开范围按钮"></a>
+<figcaption aria-live="polite" id="caption">第七阶段 · ⌘1 文件　⌘2 命令　⌘3 标题</figcaption></figure>
+</main>
+<footer>点击截图查看原图。实机记录还包括 <a href="light-command.png">命令检索</a>、<a href="clicked.png">会话恢复后的点击</a>、<a href="marked.png">中文组字</a>、<a href="table.png">长表格</a> 和 <a href="code.png">代码块</a>。</footer>
+<script>
+const el = id => document.getElementById(id)
+const labels = {before:'第六阶段 · 点击切换范围', after:'第七阶段 · ⌘1 文件　⌘2 命令　⌘3 标题', headings:'第七阶段 · 保留 s，检索当前文档中的标题'}
+let view = 'after'
+function update() {
+  const choice = el('scene')
+  for (const button of el('picks').children) button.setAttribute('aria-pressed', String(button.dataset.view === view))
+  el('shot').src = el('full').href = view + '-' + choice.value + '.png'
+  el('caption').textContent = el('shot').alt = labels[view] + '　' + choice.selectedOptions[0].text
+}
+for (const button of el('picks').children) button.onclick = () => { view = button.dataset.view; update() }
+el('scene').onchange = update
+update()
+</script>
+</html>

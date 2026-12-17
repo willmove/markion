@@ -8,9 +8,9 @@
 - [x] 2.3 Add scoped keyboard shortcuts and visible hints with composition, focus and query tests.
 
 - [x] 2.4 Limit retained navigation geometry during sustained scrolling. Check caret and target continuity.
-- [ ] 2.5 Avoid full-document image lookups on paint. Check sizing, captions, reference images and wheel memory.
+- [x] 2.5 Avoid full-document image lookups on paint. Check sizing, captions, reference images and wheel memory.
 
 ## 3. Acceptance
 - [ ] 3.1 Run alternating controls, fresh profiles, scroll, idle and image cycles. Reproduce distributions.
-- [ ] 3.2 Exercise available native input, keyboard, accessibility, conflict and layout scenarios. Record missing hosts and constraints.
+- [x] 3.2 Exercise available native input, keyboard, accessibility, conflict and layout scenarios. Record missing hosts and constraints.
 - [ ] 3.3 Run workspace and external gates, document changes and regressions, prepare next handoff and validate for archive.
