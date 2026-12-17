@@ -1991,6 +1991,32 @@ impl DocumentTabState {
         self.visual_navigation_completion_queued = None;
     }
 
+    pub(super) fn begin_navigation_paint(&mut self) {
+        // Shaped lines retain their text layouts. Keep one paint of overlap for
+        // adjacent-line navigation, plus the caret and any requested target.
+        // Validate once per paint, never once per inline fragment.
+        let caret = self.cursor_offset();
+        let version = self.document.version();
+        let pending = self.pending_visual_navigation.map(|p| p.target_block);
+        let position = self.visual_navigation_position.map(|p| p.block_index);
+        self.visual_navigation_snapshots.retain(|index, snapshot| {
+            let Some(block) = self.visual_list_blocks.get(*index) else {
+                return false;
+            };
+            snapshot.document_version == version
+                && self.visual_navigation_snapshot_ids.get(index) == Some(&block.id)
+                && (self.painted_navigation_blocks.contains(index)
+                    || pending == Some(*index)
+                    || position == Some(*index)
+                    || block.touches_offset(caret))
+                // Table cells are rebuilt together on every paint.
+                && !matches!(block.editor, Some(VisualBlockEditor::Table { .. }))
+        });
+        self.visual_navigation_snapshot_ids
+            .retain(|index, _| self.visual_navigation_snapshots.contains_key(index));
+        self.painted_navigation_blocks.clear();
+    }
+
     pub(super) fn register_visual_navigation_snapshot(
         &mut self,
         mut snapshot: VisualNavigationSnapshot,
@@ -2002,13 +2028,6 @@ impl DocumentTabState {
         else {
             return;
         };
-        self.visual_navigation_snapshots
-            .retain(|_, existing| existing.document_version == snapshot.document_version);
-        self.visual_navigation_snapshot_ids.retain(|index, id| {
-            self.visual_list_blocks
-                .get(*index)
-                .is_some_and(|block| block.id == *id)
-        });
         // Merge inline fragments within a paint only. Earlier frames may
         // have different wrap boundaries and fractional Y origins even at
         // the same source version. Keep offscreen target snapshots intact.

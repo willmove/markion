@@ -7,7 +7,7 @@
 - [x] 2.2 Reduce measured repeated work during editing and validate version correctness.
 - [x] 2.3 Add scoped keyboard shortcuts and visible hints with composition, focus and query tests.
 
-- [ ] 2.4 Limit retained navigation geometry during sustained scrolling. Check caret and target continuity.
+- [x] 2.4 Limit retained navigation geometry during sustained scrolling. Check caret and target continuity.
 
 ## 3. Acceptance
 - [ ] 3.1 Run alternating controls, fresh profiles, scroll, idle and image cycles. Reproduce distributions.

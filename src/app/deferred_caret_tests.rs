@@ -463,3 +463,30 @@ fn visual_page_navigation_carries_deferred_page_distance(cx: &mut TestAppContext
         );
     });
 }
+
+#[gpui::test]
+fn scrolling_expires_old_layouts_but_preserves_the_caret(cx: &mut TestAppContext) {
+    let source = "A line of prose.\n\n".repeat(250);
+    let (app, cx) = visual_test_app(cx, &source, 1);
+    app.update(cx, |app, _| {
+        let tab = app.active_tab_mut();
+        let first = tab.visual_navigation_snapshots[&0].clone();
+        tab.visual_navigation_snapshots.clear();
+        tab.visual_navigation_snapshot_ids.clear();
+        tab.painted_navigation_blocks.clear();
+        for index in (0..400).step_by(2) {
+            tab.begin_navigation_paint();
+            tab.register_visual_navigation_snapshot(VisualNavigationSnapshot {
+                block_index: index,
+                ..first.clone()
+            });
+            assert!(tab.visual_navigation_snapshots.len() <= 3);
+            assert!(tab.visual_navigation_snapshots.contains_key(&0));
+            assert!(tab.visual_navigation_snapshots.contains_key(&index));
+            assert_eq!(
+                tab.visual_navigation_snapshots.len(),
+                tab.visual_navigation_snapshot_ids.len()
+            );
+        }
+    });
+}

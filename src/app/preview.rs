@@ -989,17 +989,7 @@ impl Element for VisualListElement {
         cx: &mut App,
     ) {
         self.app.update(cx, |app, _| {
-            let tab = app.active_tab_mut();
-            tab.painted_navigation_blocks.clear();
-            let blocks = tab.visual_list_blocks.clone();
-            // All cells contribute again below. Rebuild table geometry for
-            // this paint instead of accumulating duplicate/stale windows on
-            // hover, resize, or unchanged-selection repaints.
-            tab.visual_navigation_snapshots.retain(|index, _| {
-                !blocks.get(*index).is_some_and(|block| {
-                    matches!(block.editor, Some(VisualBlockEditor::Table { .. }))
-                })
-            });
+            app.active_tab_mut().begin_navigation_paint();
         });
         self.list
             .paint(id, inspector_id, bounds, state, prepaint, window, cx);
