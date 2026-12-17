@@ -7165,10 +7165,21 @@ impl MarkionApp {
                     .when(is_active, |tab_view| {
                         tab_view
                             .text_color(palette.text)
+                            .font_weight(gpui::FontWeight::MEDIUM)
                             .child(active_document_tab_background(
                                 item_palette.surface_bg,
                                 palette.border,
                             ))
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .left_3()
+                                    .right_3()
+                                    .h(px(2.))
+                                    .rounded_full()
+                                    .bg(palette.active_text),
+                            )
                     })
                     .when(!is_active, |tab_view| {
                         tab_view

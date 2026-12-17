@@ -990,6 +990,7 @@ impl Element for VisualListElement {
     ) {
         self.app.update(cx, |app, _| {
             let tab = app.active_tab_mut();
+            tab.painted_navigation_blocks.clear();
             let blocks = tab.visual_list_blocks.clone();
             // All cells contribute again below. Rebuild table geometry for
             // this paint instead of accumulating duplicate/stale windows on

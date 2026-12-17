@@ -1,7 +1,20 @@
 //! The picker is a sibling of the document's action scope. Text input,
 //! composition, undo and shortcuts inside the picker never target the source.
 use super::*;
+use crate::ui::icon::{Icon, icon};
 use ai_input::{AiInput, InputDown, InputEnter, InputUp};
+
+// Keep typed and clicked scopes in sync, including full-width IME input.
+fn scope_query(query: &str) -> (&'static str, &str) {
+    let query = query.trim_start();
+    if let Some(term) = query.strip_prefix(['>', '＞', '》']) {
+        (">", term)
+    } else if let Some(term) = query.strip_prefix(['#', '＃']) {
+        ("#", term)
+    } else {
+        ("", query)
+    }
+}
 
 #[derive(Clone)]
 enum Target {
@@ -80,9 +93,9 @@ impl Picker {
         self.input.read(cx).field.marked_range.is_some()
     }
     fn entries(&self) -> &[Entry] {
-        match self.query.trim_start().chars().next() {
-            Some('>' | '＞' | '》') => &self.commands,
-            Some('#' | '＃') => self
+        match scope_query(&self.query).0 {
+            ">" => &self.commands,
+            "#" => self
                 .headings
                 .as_ref()
                 .map_or(&[], |(_, rows)| rows.as_slice()),
@@ -262,7 +275,7 @@ impl MarkionApp {
         let folder = |path: &Path| {
             let parent = path.parent().unwrap_or(path);
             if parent == root {
-                return "./".to_owned();
+                return String::new();
             }
             parent
                 .strip_prefix(root)
@@ -277,16 +290,13 @@ impl MarkionApp {
             } else {
                 format!("{} {}", self.tr(Msg::ItemNewTab), ix + 1)
             };
-            let badge = if tab.is_dirty() {
-                "●"
-            } else if ix == self.active_tab {
-                "✓"
-            } else {
-                "•"
-            };
             let mut row = Entry::new(
                 tab.title(),
-                format!("{badge}  {detail}"),
+                if tab.is_dirty() {
+                    format!("●  {detail}")
+                } else {
+                    detail
+                },
                 Target::Tab(TabContextTarget::capture(ix, tab)),
             );
             if let Some(path) = &identities[ix] {
@@ -349,9 +359,9 @@ impl MarkionApp {
         if !self.picker.open {
             return;
         }
-        let refresh = match self.picker.query.trim_start().chars().next() {
-            Some('>' | '＞' | '》') => false,
-            Some('#' | '＃') => self.picker.headings.as_ref().map(|h| h.0) != self.heading_key(),
+        let refresh = match scope_query(&self.picker.query).0 {
+            ">" => false,
+            "#" => self.picker.headings.as_ref().map(|h| h.0) != self.heading_key(),
             _ => self.picker.files.is_none(),
         };
         if refresh {
@@ -360,10 +370,10 @@ impl MarkionApp {
     }
 
     fn filter_picker(&mut self) {
-        let query = self.picker.query.trim_start();
-        let needle = if let Some(filter) = query.strip_prefix(['>', '＞', '》']) {
+        let (scope, filter) = scope_query(&self.picker.query);
+        let needle = if scope == ">" {
             filter.to_lowercase()
-        } else if let Some(filter) = query.strip_prefix(['#', '＃']) {
+        } else if scope == "#" {
             let key = self.heading_key();
             if self.picker.headings.as_ref().map(|h| h.0) != key {
                 self.picker.headings = key.map(|key| {
@@ -391,7 +401,7 @@ impl MarkionApp {
             if self.picker.files.is_none() {
                 self.picker.files = Some(self.picker_files());
             }
-            query.replace('\\', "/").to_lowercase()
+            filter.replace('\\', "/").to_lowercase()
         };
         let terms: Vec<_> = needle.split_whitespace().collect();
         self.picker.matches = self
@@ -499,6 +509,19 @@ impl MarkionApp {
         }
     }
 
+    fn select_picker_scope(&mut self, prefix: &str, w: &mut Window, cx: &mut Context<Self>) {
+        if !self.picker.open || self.picker.composing(cx) {
+            return;
+        }
+        self.picker.input.update(cx, |input, cx| {
+            let (current, term) = scope_query(input.text());
+            if current != prefix {
+                input.set(format!("{prefix}{term}"), cx);
+            }
+        });
+        w.focus(&self.picker.input.read(cx).focus.clone(), cx);
+    }
+
     fn picker_row(&self, index: usize, cx: &mut Context<Self>) -> Stateful<Div> {
         let p = self.palette();
         let item = self.chrome_item_palette(p);
@@ -518,7 +541,20 @@ impl MarkionApp {
             .when(selected, |s| s.bg(item.active_bg))
             .hover(move |s| s.bg(item.active_bg).text_color(item.active_text));
         if let Some(entry) = self.picker.entry(index) {
+            let glyph = match &entry.target {
+                Target::Tab(t) if t.index == self.active_tab => Icon::Check,
+                Target::File(_) | Target::Tab(_) => Icon::FileText,
+                Target::Recent(_) | Target::Back => Icon::History,
+                Target::Workspace(_) | Target::Unpin(_) => Icon::Folder,
+                Target::Heading(_) => Icon::List,
+                _ => Icon::ChevronRight,
+            };
             row = row
+                .child(icon(
+                    glyph,
+                    16.,
+                    if selected { item.active_text } else { p.muted },
+                ))
                 .child(
                     div()
                         .min_w_0()
@@ -535,7 +571,7 @@ impl MarkionApp {
                         .when(!selected, |s| s.text_color(p.muted))
                         .child(entry.detail.clone()),
                 )
-                .child(if selected { "↵" } else { "" })
+                .child(div().w(px(14.)).child(if selected { "↵" } else { "" }))
                 .on_click(cx.listener(move |app, _, w, cx| app.confirm_picker(index, w, cx)));
         }
         row
@@ -611,6 +647,7 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                         .border_1()
                         .border_color(p.active_text)
                         .bg(p.surface_bg)
+                        .child(icon(Icon::Search, 17., p.active_text))
                         .child(
                             div()
                                 .text_color(p.muted)
@@ -660,9 +697,8 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                     div()
                         .flex()
                         .items_center()
-                        .justify_between()
-                        .gap_1()
-                        .text_size(px(11.))
+                        .gap_2()
+                        .text_size(px(12.))
                         .text_color(p.muted)
                         .children(
                             [
@@ -672,25 +708,39 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                             ]
                             .into_iter()
                             .map(|(prefix, msg)| {
+                                let selected = scope_query(&app.picker.query).0 == prefix;
+                                let label = app.tr(msg);
+                                let click = cx.listener(move |app, _: &(), w, cx| {
+                                    app.select_picker_scope(prefix, w, cx)
+                                });
                                 div()
                                     .id(("picker-scope", msg as usize))
+                                    .role(gpui::Role::Button)
+                                    .aria_label(label)
+                                    .aria_selected(selected)
+                                    .on_a11y_action(
+                                        gpui::AccessibleAction::Click,
+                                        move |_, w, cx| click(&(), w, cx),
+                                    )
+                                    .min_w_0()
+                                    .truncate()
                                     .px_2()
                                     .py_1()
-                                    .rounded_sm()
+                                    .rounded_md()
                                     .cursor_pointer()
+                                    .when(selected, |s| s.bg(p.active_bg).text_color(p.active_text))
                                     .hover(move |s| s.bg(p.active_bg).text_color(p.active_text))
                                     .on_click(cx.listener(move |app, _, w, cx| {
-                                        if !app.picker.composing(cx) {
-                                            app.picker
-                                                .input
-                                                .update(cx, |input, cx| input.set(prefix, cx));
-                                            w.focus(&app.picker.input.read(cx).focus.clone(), cx);
-                                        }
+                                        app.select_picker_scope(prefix, w, cx)
                                     }))
-                                    .child(format!("{prefix} {}", app.tr(msg)))
+                                    .child(format!("{prefix} {label}").trim_start().to_owned())
                             }),
                         )
-                        .child("↑ ↓   ↵   Esc"),
+                        .child(div().flex_1())
+                        .when(w.viewport_size().width > px(510.), |footer| {
+                            footer
+                                .child(div().flex_none().text_size(px(11.)).child("↑ ↓   ↵   Esc"))
+                        }),
                 ),
         )
 }
@@ -698,6 +748,23 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scopes_preserve_mixed_queries_and_use_full_width_prefixes() {
+        for prefix in ["#", "＃", ">", "＞", "》", ""] {
+            let query = format!("  {prefix}目录 alpha");
+            let (canonical, term) = scope_query(&query);
+            assert_eq!(term, "目录 alpha");
+            assert_eq!(
+                canonical,
+                match prefix {
+                    "#" | "＃" => "#",
+                    "" => "",
+                    _ => ">",
+                }
+            );
+        }
+    }
 
     #[gpui::test]
     fn pins_switch_empty_roots_and_remove_missing_folders_without_losing_drafts(
@@ -902,11 +969,19 @@ mod tests {
                 EntityInputHandler::replace_and_mark_text_in_range(i, None, "zhong", None, w, cx)
             });
             app.update(cx, |app, cx| {
+                app.select_picker_scope("#", w, cx);
+                assert_eq!(input.read(cx).text(), "zhong");
                 app.confirm_picker(0, w, cx);
                 assert!(app.picker.open);
             });
             input.update(cx, |i, cx| {
                 EntityInputHandler::replace_text_in_range(i, None, "中", w, cx)
+            });
+            app.update(cx, |app, cx| {
+                for (scope, expected) in [("#", "#中"), (">", ">中"), ("", "中")] {
+                    app.select_picker_scope(scope, w, cx);
+                    assert_eq!(input.read(cx).text(), expected);
+                }
             });
         });
         cx.simulate_keystrokes("escape");

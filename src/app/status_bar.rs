@@ -234,6 +234,26 @@ fn symbolic_branch_from_head(head: &str) -> Option<String> {
 }
 
 impl MarkionApp {
+    /// File success messages already represented by the tab and save state
+    /// should not occupy the entire feedback area. Keep failures, exports,
+    /// other file targets and transient command feedback intact.
+    pub(super) fn routine_document_feedback(&self, feedback: &str) -> bool {
+        if [Msg::StatusReady, Msg::StatusNewDocument, Msg::StatusEditing]
+            .into_iter()
+            .any(|msg| feedback == self.tr(msg))
+        {
+            return true;
+        }
+        let Some(path) = self.active_tab().path() else {
+            return false;
+        };
+        let path = path.to_string_lossy();
+        feedback.contains(path.as_ref())
+            && [Msg::StatusOpened, Msg::StatusSaved]
+                .into_iter()
+                .any(|msg| feedback == tf(self.language, msg, &[&path]))
+    }
+
     pub(super) fn desired_window_title(&self) -> String {
         let tab = self.active_tab();
         window_title(&tab.title(), tab.is_dirty())
@@ -406,6 +426,37 @@ pub(super) fn status_count_button(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[gpui::test]
+    fn active_path_feedback_is_compact_and_preserves_other_operations(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("写作.md");
+        std::fs::write(&path, "# 草稿").unwrap();
+        let app = cx.new(|cx| MarkionApp::new(cx));
+        app.update(cx, |app, _| {
+            app.tabs = vec![EditorTab::new(MarkdownDocument::open(&path).unwrap())];
+            app.active_tab = 0;
+            assert_eq!(
+                app.active_tab().tree_path().unwrap(),
+                comparable_document_path(&path)
+            );
+            for lang in [Language::ZhHans, Language::En, Language::De] {
+                app.language = lang;
+                for message in [Msg::StatusOpened, Msg::StatusSaved] {
+                    let path = path.to_string_lossy();
+                    let current = tf(lang, message, &[&path]);
+                    assert!(app.routine_document_feedback(&current));
+                    assert!(!app.routine_document_feedback(&format!("{current} !")));
+                    assert!(!app.routine_document_feedback(&tf(lang, message, &["other.md"])));
+                }
+            }
+            let target = temp.path().join("renamed.md");
+            app.active_tab_mut().document.save_as(&target).unwrap();
+            assert_eq!(app.active_tab().tree_path().unwrap(), target);
+        });
+    }
 
     #[test]
     fn drafts_are_not_files_and_disk_conflicts_survive_undo() {

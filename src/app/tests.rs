@@ -3896,7 +3896,7 @@ fn whitespace_row_height_tracks_rendered_body_size() {
         whitespace_row_height(1, default.paragraph_line_height),
         "paragraph spacing belongs to the row margin, not its caret/click line box"
     );
-    assert_eq!(default.paragraph_line_height, 24.);
+    assert_eq!(default.paragraph_line_height, 24. * (16. / 14.));
 }
 
 #[test]
@@ -3937,8 +3937,11 @@ fn code_font_size_follows_reading_size_when_unset() {
         markion::DEFAULT_PARAGRAPH_SPACING,
         None,
     );
-    assert_eq!(default.code_font_size, 12.);
-    assert_eq!(default.code_line_height, 19.);
+    assert_eq!(default.code_font_size, 12. * (16. / 14.));
+    assert_eq!(
+        default.code_line_height,
+        default.code_font_size * (19. / 12.)
+    );
 
     // Reading-size changes keep rescaling code proportionally when no
     // explicit code size is stored.
@@ -5745,7 +5748,7 @@ fn file_tree_content_width_includes_scrollbar_gutter() {
         kind: FileTreeEntryKind::File,
         file_kind: Some(FileTreeFileKind::Markdown),
     }];
-    let expected = 34. + estimate_file_tree_text_width("note.md") + PANE_SCROLLBAR_RESERVED_WIDTH;
+    let expected = 43. + estimate_file_tree_text_width("note.md") + PANE_SCROLLBAR_RESERVED_WIDTH;
     assert_eq!(file_tree_content_width(&entries), expected);
     assert_eq!(
         file_tree_content_width(&[]),
@@ -12166,14 +12169,25 @@ fn visual_navigation_snapshot_queries_stay_proportional_to_lines(cx: &mut TestAp
     });
     cx.run_until_parked();
 
+    for _ in 0..4 {
+        app.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+    }
     let (line_count, before) = app.update(cx, |app, _| {
         let tab = app.active_tab();
         let snapshot = tab.visual_navigation_snapshots.get(&0).unwrap();
+        assert!(
+            snapshot.lines.iter().all(|line| line.windows.len() == 1),
+            "repainting a plain paragraph must not retain earlier fragments"
+        );
         (snapshot.lines.len(), tab.visual_navigation_position_queries)
     });
     // The paragraph wraps into a handful of lines while carrying thousands of
     // characters; a per-character snapshot would blow this bound instantly.
-    assert!(line_count * 40 < source.len(), "fixture must wrap heavily");
+    assert!(
+        line_count * 40 < source.len(),
+        "fixture must wrap heavily ({line_count})"
+    );
 
     cx.dispatch_action(Down);
     cx.run_until_parked();
@@ -20526,6 +20540,7 @@ fn default_heading_menu_exposes_h4_and_h5() {
 #[gpui::test]
 fn blank_launch_accepts_typing_and_offers_the_gallery(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|window, cx| {
+        bind_app_keys(cx, &BTreeMap::new());
         let mut app = MarkionApp::new(cx);
         app.apply_launch_layout(&StartupOpenIntent::None);
         window.focus(&app.focus_handle, cx);
@@ -20551,6 +20566,15 @@ fn blank_launch_accepts_typing_and_offers_the_gallery(cx: &mut TestAppContext) {
     cx.dispatch_action(ToggleSidebar);
     cx.run_until_parked();
 
+    for selector in ["writing-quick-open", "blank-draft-quick"] {
+        let control = cx.debug_bounds(selector).unwrap();
+        cx.simulate_click(control.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert!(app.read_with(cx, |app, _| app.picker.open));
+        cx.dispatch_action(ClearFileTreeSearch);
+        cx.run_until_parked();
+        assert!(!app.read_with(cx, |app, _| app.picker.open));
+    }
     let button = cx
         .debug_bounds("blank-draft-examples")
         .expect("blank draft gallery link");

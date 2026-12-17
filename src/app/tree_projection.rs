@@ -2,7 +2,7 @@
 //! path, and resolve selection, drag targets and Git decoration at render time.
 use super::*;
 
-pub(super) const TREE_ROW_HEIGHT: f32 = 20.;
+pub(super) const TREE_ROW_HEIGHT: f32 = 27.;
 
 pub(super) struct TreeProjection {
     query: String,
@@ -47,7 +47,7 @@ impl TreeProjection {
 }
 
 pub(super) fn entry_width(entry: &FileTreeEntry) -> f32 {
-    entry.depth as f32 * 12. + 34. + root_view::estimate_file_tree_text_width(&entry.name)
+    entry.depth as f32 * 12. + 43. + root_view::estimate_file_tree_text_width(&entry.name)
 }
 
 /// GPUI's deferred row positioning and the overlay thumb share one offset.

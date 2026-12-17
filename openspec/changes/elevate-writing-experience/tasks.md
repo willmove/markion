@@ -6,8 +6,8 @@
 
 ## 3. Writing window
 - [x] 3.1 Adjust typography and measure, preserving explicit preferences and legacy scale. Test defaults and overrides.
-- [ ] 3.2 Expose responsive Quick Open and actionable modes. Verify bindings, keyboard, focus and composition.
-- [ ] 3.3 Improve active tab, sidebar, save state and blank document affordances. Test sizing and interactions.
+- [x] 3.2 Expose responsive Quick Open and actionable modes. Verify bindings, keyboard, focus and composition.
+- [x] 3.3 Improve active tab, sidebar, save state and blank document affordances. Test sizing and interactions.
 
 ## 4. Verification and delivery
 - [ ] 4.1 Build and validate an isolated local macOS preview.

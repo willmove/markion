@@ -2,7 +2,7 @@ use super::compact_chrome::{COMPACT_BAR_HEIGHT, COMPACT_MENU_LEFT};
 use super::tree_projection::{TREE_ROW_HEIGHT, TreeProjection, TreeRow, tree_row_at};
 use super::window_controls;
 use super::*;
-use crate::ui::icon::IconKind;
+use crate::ui::icon::{Icon, IconKind, icon};
 
 impl Focusable for MarkionApp {
     fn focus_handle(&self, _: &App) -> FocusHandle {
@@ -250,7 +250,7 @@ impl Render for MarkionApp {
                 self.active_tab().external_conflict,
             );
             let feedback = self.status.as_ref();
-            if feedback == t(self.language, Msg::StatusReady) {
+            if self.routine_document_feedback(feedback) {
                 save_state
             } else {
                 status_bar_feedback(&save_state, feedback)
@@ -709,7 +709,7 @@ impl Render for MarkionApp {
                                     constrain_read_preview,
                                     selection_toolbar,
                                     self.language,
-                                    self.active_tab().path().is_none() && !is_dirty && self.active_tab().document.text().is_empty(),
+                                    self.immersion.is_none() && !self.typewriter_mode && self.active_tab().path().is_none() && self.active_tab().marked_range.is_none() && self.active_tab().document.text().is_empty(),
                                     cx,
                                 )
                             } else {
@@ -966,6 +966,18 @@ impl Render for MarkionApp {
                     .flex()
                     .items_center()
                     .gap_3()
+                    .when(!active_is_image, |row| {
+                        let (glyph, color) = if self.active_tab().external_conflict.is_some() {
+                            (Icon::TriangleAlert, palette.destructive_text)
+                        } else if is_dirty {
+                            (Icon::FileText, palette.active_text)
+                        } else if self.active_tab().path().is_some() {
+                            (Icon::Check, palette.active_text)
+                        } else {
+                            (Icon::File, palette.muted)
+                        };
+                        row.child(icon(glyph, 15., color))
+                    })
                     .child(
                         div()
                             .debug_selector(|| "status-bar-feedback".to_string())
@@ -973,11 +985,12 @@ impl Render for MarkionApp {
                             .min_w_0()
                             .overflow_hidden()
                             .whitespace_nowrap()
+                            .text_color(palette.text)
                             .child(status_feedback),
                     )
                     .children(git_panel::workspace_entry(self, cx))
                     .when(self.ai_preferences.enabled || self.ai_ui.open || self.ai_ui.running(), |row| row.child(ai_panel::entry_view(self, cx)))
-                    .when(!self.compact_interface && self.immersion.is_none(), |row| row.child(self.outline_toggle_button(window, cx)))
+                    .when(!self.compact_interface && self.immersion.is_none(), |row| row.child(self.quick_open_button(window, cx)).child(self.outline_toggle_button(window, cx)))
                     .child(
                         div()
                             .debug_selector(|| "status-bar-context".to_string())
@@ -3035,24 +3048,73 @@ pub(super) fn visual_edit_surface_view(
                 .child(input_bridge),
         )
         .when(show_examples, |surface| {
+            // Only the buttons capture input. The insertion row remains a
+            // normal Visual Edit row, independent of the helper's layout.
+            let actions = div().w_full().flex().flex_wrap().gap_2().children(
+                [
+                    ("blank-draft-open", Icon::FolderOpen, Msg::ItemOpen),
+                    (
+                        "blank-draft-examples",
+                        Icon::FileText,
+                        Msg::ItemExamplesTemplates,
+                    ),
+                    ("blank-draft-quick", Icon::Search, Msg::QuickOpen),
+                ]
+                .into_iter()
+                .map(|(id, glyph, msg)| {
+                    let label = t(language, msg);
+                    let run = move |app: &mut MarkionApp,
+                                    _: &(),
+                                    w: &mut Window,
+                                    cx: &mut Context<MarkionApp>| {
+                        match msg {
+                            Msg::ItemOpen => app.open_document(&OpenDocument, w, cx),
+                            Msg::ItemExamplesTemplates => {
+                                app.show_examples_templates(&ShowExamplesTemplates, w, cx)
+                            }
+                            _ => app.quick_open(&QuickOpen, w, cx),
+                        }
+                    };
+                    let accessible = cx.listener(run);
+                    div()
+                        .id(id)
+                        .debug_selector(move || id.into())
+                        .role(gpui::Role::Button)
+                        .aria_label(label)
+                        .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
+                            accessible(&(), w, cx)
+                        })
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .px_3()
+                        .h(px(32.))
+                        .rounded_md()
+                        .bg(palette.panel_bg)
+                        .border_1()
+                        .border_color(palette.border)
+                        .text_color(palette.text)
+                        .text_size(px(12.))
+                        .cursor_pointer()
+                        .hover(move |s| {
+                            s.bg(palette.active_bg)
+                                .border_color(palette.active_text)
+                                .text_color(palette.active_text)
+                        })
+                        .child(icon(glyph, 15., palette.active_text))
+                        .child(label)
+                        .on_click(
+                            cx.listener(move |app, _: &ClickEvent, w, cx| run(app, &(), w, cx)),
+                        )
+                }),
+            );
             surface.child(
                 div()
-                    .id("blank-draft-examples")
-                    .debug_selector(|| "blank-draft-examples".into())
                     .absolute()
-                    .bottom_3()
-                    .left_3()
-                    .rounded_md()
-                    .px_2()
-                    .py_1()
-                    .text_size(px(12.))
-                    .text_color(palette.muted)
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(palette.active_bg).text_color(palette.text))
-                    .child(t(language, Msg::ItemExamplesTemplates))
-                    .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
-                        app.show_examples_templates(&ShowExamplesTemplates, window, cx);
-                    })),
+                    .left(px(1.))
+                    .right(px(PREVIEW_SCROLLBAR_SAFE_RIGHT_PADDING + 1.))
+                    .top(px(38. + typography.paragraph_line_height))
+                    .child(rendered_document_column(actions, constrain_width)),
             )
         })
         .child(list_pane_scrollbar_view(
@@ -3940,7 +4002,7 @@ fn file_tree_rows(
     };
     let palette = app.chrome_item_palette(app.palette());
     let entity = cx.entity();
-    let active = app.active_tab().path().map(Path::to_path_buf);
+    let active = app.active_tab().tree_path().map(Path::to_path_buf);
     let pending = app.pending_name_input.as_ref();
     let width = projection.width;
     range
@@ -4062,12 +4124,26 @@ fn file_tree_entry_row(
         .w_full()
         .min_w(px(tree_content_width))
         .px_2()
-        .py(px(1.))
+        .h(px(TREE_ROW_HEIGHT - 2.))
+        .flex()
+        .items_center()
         .rounded_md()
         .bg(bg)
-        .text_size(px(12.))
+        .text_size(px(13.))
         .line_height(px(17.))
         .text_color(text_color)
+        .when(is_active, |row| {
+            row.font_weight(gpui::FontWeight::SEMIBOLD).child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top_1()
+                    .bottom_1()
+                    .w(px(3.))
+                    .rounded_full()
+                    .bg(palette.active_text),
+            )
+        })
         .cursor_pointer()
         .hover(move |style| {
             if clickable || entry_kind == FileTreeEntryKind::Directory {
@@ -4081,11 +4157,12 @@ fn file_tree_entry_row(
                 .flex()
                 .items_center()
                 .gap_2()
+                .flex_1()
                 .min_w_0()
                 .child(crate::ui::icon::file_tree_icon(
                     icon_kind,
                     !is_collapsed,
-                    text_color,
+                    if is_active { text_color } else { palette.muted },
                     palette.active_text,
                 ))
                 .child(
