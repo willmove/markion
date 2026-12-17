@@ -1,0 +1,60 @@
+test docx::tests::test_docx_export_integration ... ignored
+test pdf::tests::export_produces_pdf_bytes_with_pandoc ... ignored
+test result: ok. 58 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test derived_work_gates::coalesced_html_events_derive_image_descriptors_once ... ok
+test derived_work_gates::visual_partition_work_stays_linear_with_interleaved_images ... ok
+test derived_work_gates::visual_partition_work_stays_linear_without_images ... ok
+test export::tests::engine_and_fallback_both_produce_openable_packages ... ignored
+test parse::derived_work_gates::grid_line_end_stays_ordered_for_out_of_range_spans ... ok
+test parse::derived_work_gates::heading_anchor_uniquification_matches_the_probe_based_result ... ok
+test parse::derived_work_gates::out_of_range_spans_are_clamped_before_any_allocation ... ok
+test parse::derived_work_gates::table_scan_work_stays_linear_for_one_block_with_many_tables ... ok
+test parse::derived_work_gates::heading_anchor_uniquification_stays_linear ... ok
+test parse::html_table_tests::unterminated_tag_does_not_stall_preview_parts ... ok
+test parse::html_table_tests::unterminated_tag_does_not_stall_table_grid ... ok
+test render::latex_list_depth_tests::list_rendering_matches_the_recursive_reference ... ok
+test render::latex_list_depth_tests::deeply_nested_lists_export_without_exhausting_the_stack ... ok
+test result: ok. 907 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.72s
+test app::network::tests::concrete_http_client_fetches_external_image ... ignored, requires MARKION_TEST_REMOTE_IMAGE_URL and external network access
+test app::external_open::tests::external_open_starts_locally_when_the_registry_lock_is_held ... ok
+test app::external_open::tests::external_open_bounds_handoff_attempts_to_the_newest_descriptors ... ok
+test app::update::tests::live_github_latest_release_can_be_checked ... ignored, requires external network access to api.github.com
+test result: ok. 1072 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 7.53s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.59s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.42s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.91s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.45s
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

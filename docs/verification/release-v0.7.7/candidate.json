@@ -1,0 +1,355 @@
+{
+  "build": {
+    "time": "2026-12-17 18:13:18",
+    "phase": "candidate",
+    "action": "init",
+    "exe_sha256": "fe95fac8f82209b03c1ae9d746bc2f1c27945b7e6f1f45386be6e4e88f586fa0",
+    "assets": 231,
+    "asset_map_sha256": "ef15252ef968f76b156997ca3b2b70136fa614643520317f34956a2d377be6aa",
+    "samples": {
+      "broken-svg": "7b9e7e06f81302751283ec0a61711d0363df9928d3f0f935d123d92ab11a0489",
+      "broken-table": "32b7c906fbcc384efb0fea7003b0c6d00861d5b6ea95b8888dd0da9b35c511c1",
+      "span": "d1f2702e3c24da726ec7960f595889b997ace42d21843c58d6847aba11c6a3eb",
+      "headings": "3f6c96780d8fed85dcf574d1ebd34d5552b3a27df7d0bbaf9313b909b41d6160",
+      "tables": "6c6eef37222aee0c4ffbc0be3253cafc21fbba3ac3e2d81b2a639d07fc46562a",
+      "prose": "2e8e1e063ac984cb18f7f3ac3b214892939d661747b7bc392ef8dca52bd03f37",
+      "deep": "94383721ee28b12c29c70b1e91367ff32cadb6c00000a3ec8d33839a35395ef0",
+      "edit": "1cd9f54cb2760909d4d762ac0593191360b9fe51edda9dde939ddb0777ae51e6",
+      "grid": "bee843e4f18b8fc8664af3f7613581acf9f82428da7572e0bb88c299ab2cfb69",
+      "ime": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "stale": "8b554ca002d8d0512710fe65cb7598b22bf198025bcdad3583cdb3eb0ad664e9"
+    }
+  },
+  "launches": [
+    {
+      "time": "2026-12-17 18:13:23",
+      "action": "lock",
+      "pid": 26533,
+      "exit": null,
+      "requested": [
+        "broken-svg.md"
+      ],
+      "session_contains": true,
+      "seconds": 4.643
+    },
+    {
+      "time": "2026-12-17 18:13:39",
+      "action": "open",
+      "pid": 26734,
+      "exit": 0,
+      "requested": [
+        "broken-table.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.27
+    },
+    {
+      "time": "2026-12-17 18:13:39",
+      "action": "open",
+      "pid": 26737,
+      "exit": 0,
+      "requested": [
+        "span.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.273
+    },
+    {
+      "time": "2026-12-17 18:13:40",
+      "action": "open",
+      "pid": 26740,
+      "exit": 0,
+      "requested": [
+        "headings.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.278
+    },
+    {
+      "time": "2026-12-17 18:13:40",
+      "action": "open",
+      "pid": 26743,
+      "exit": 0,
+      "requested": [
+        "tables.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.278
+    },
+    {
+      "time": "2026-12-17 18:13:41",
+      "action": "open",
+      "pid": 26746,
+      "exit": 0,
+      "requested": [
+        "prose.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.278
+    },
+    {
+      "time": "2026-12-17 18:13:41",
+      "action": "open",
+      "pid": 26749,
+      "exit": 0,
+      "requested": [
+        "deep.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.273
+    },
+    {
+      "time": "2026-12-17 18:13:41",
+      "action": "open",
+      "pid": 26752,
+      "exit": 0,
+      "requested": [
+        "edit.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.284
+    },
+    {
+      "time": "2026-12-17 18:13:42",
+      "action": "open",
+      "pid": 26755,
+      "exit": 0,
+      "requested": [
+        "grid.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.272
+    },
+    {
+      "time": "2026-12-17 18:13:42",
+      "action": "open",
+      "pid": 26758,
+      "exit": 0,
+      "requested": [
+        "ime.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.277
+    },
+    {
+      "time": "2026-12-17 18:26:22",
+      "action": "stale",
+      "pid": 54750,
+      "exit": null,
+      "requested": [
+        "stale.md"
+      ],
+      "session_contains": true,
+      "seconds": 1.064
+    },
+    {
+      "time": "2026-12-17 18:26:26",
+      "action": "open",
+      "pid": 54843,
+      "exit": 0,
+      "requested": [
+        "headings.md"
+      ],
+      "session_contains": true,
+      "seconds": 0.271
+    },
+    {
+      "time": "2026-12-17 18:27:00",
+      "action": "slow",
+      "pid": 54891,
+      "exit": null,
+      "requested": [
+        "04-rendering.md"
+      ],
+      "session_contains": true,
+      "seconds": 3.49
+    }
+  ],
+  "comparisons": [
+    {
+      "phase": "candidate",
+      "op": "save",
+      "sample": "edit",
+      "actual": "6bd616ee5767056281c4ba63eadba093d351dd860dc2d9e6016dd76f22eff84b",
+      "expected": "6bd616ee5767056281c4ba63eadba093d351dd860dc2d9e6016dd76f22eff84b",
+      "bytes": 45,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "save",
+      "sample": "grid",
+      "actual": "4da373bd44c9e08a715e9de5fec927eb228d1f22b1c4e968d4cb6e5eb25a7a88",
+      "expected": "4da373bd44c9e08a715e9de5fec927eb228d1f22b1c4e968d4cb6e5eb25a7a88",
+      "bytes": 79,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "save",
+      "sample": "ime",
+      "actual": "d62577d3864f89c4bf3d7b303a9a7c3bdf4670d85c663b1b7a89c3c80d1b988e",
+      "expected": "d62577d3864f89c4bf3d7b303a9a7c3bdf4670d85c663b1b7a89c3c80d1b988e",
+      "bytes": 12,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "undo",
+      "sample": "edit",
+      "actual": "1cd9f54cb2760909d4d762ac0593191360b9fe51edda9dde939ddb0777ae51e6",
+      "expected": "1cd9f54cb2760909d4d762ac0593191360b9fe51edda9dde939ddb0777ae51e6",
+      "bytes": 43,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "undo",
+      "sample": "grid",
+      "actual": "bee843e4f18b8fc8664af3f7613581acf9f82428da7572e0bb88c299ab2cfb69",
+      "expected": "bee843e4f18b8fc8664af3f7613581acf9f82428da7572e0bb88c299ab2cfb69",
+      "bytes": 77,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "undo",
+      "sample": "ime",
+      "actual": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "expected": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "bytes": 6,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "broken-svg",
+      "actual": "7b9e7e06f81302751283ec0a61711d0363df9928d3f0f935d123d92ab11a0489",
+      "expected": "7b9e7e06f81302751283ec0a61711d0363df9928d3f0f935d123d92ab11a0489",
+      "bytes": 30,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "broken-table",
+      "actual": "32b7c906fbcc384efb0fea7003b0c6d00861d5b6ea95b8888dd0da9b35c511c1",
+      "expected": "32b7c906fbcc384efb0fea7003b0c6d00861d5b6ea95b8888dd0da9b35c511c1",
+      "bytes": 35,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "span",
+      "actual": "d1f2702e3c24da726ec7960f595889b997ace42d21843c58d6847aba11c6a3eb",
+      "expected": "d1f2702e3c24da726ec7960f595889b997ace42d21843c58d6847aba11c6a3eb",
+      "bytes": 200,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "headings",
+      "actual": "3f6c96780d8fed85dcf574d1ebd34d5552b3a27df7d0bbaf9313b909b41d6160",
+      "expected": "3f6c96780d8fed85dcf574d1ebd34d5552b3a27df7d0bbaf9313b909b41d6160",
+      "bytes": 48029,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "tables",
+      "actual": "6c6eef37222aee0c4ffbc0be3253cafc21fbba3ac3e2d81b2a639d07fc46562a",
+      "expected": "6c6eef37222aee0c4ffbc0be3253cafc21fbba3ac3e2d81b2a639d07fc46562a",
+      "bytes": 18111,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "prose",
+      "actual": "2e8e1e063ac984cb18f7f3ac3b214892939d661747b7bc392ef8dca52bd03f37",
+      "expected": "2e8e1e063ac984cb18f7f3ac3b214892939d661747b7bc392ef8dca52bd03f37",
+      "bytes": 57085,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "deep",
+      "actual": "94383721ee28b12c29c70b1e91367ff32cadb6c00000a3ec8d33839a35395ef0",
+      "expected": "94383721ee28b12c29c70b1e91367ff32cadb6c00000a3ec8d33839a35395ef0",
+      "bytes": 20007,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "discard",
+      "sample": "ime",
+      "actual": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "expected": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+      "bytes": 6,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "headings",
+      "actual": "3f6c96780d8fed85dcf574d1ebd34d5552b3a27df7d0bbaf9313b909b41d6160",
+      "expected": "3f6c96780d8fed85dcf574d1ebd34d5552b3a27df7d0bbaf9313b909b41d6160",
+      "bytes": 48029,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "stale",
+      "actual": "8b554ca002d8d0512710fe65cb7598b22bf198025bcdad3583cdb3eb0ad664e9",
+      "expected": "8b554ca002d8d0512710fe65cb7598b22bf198025bcdad3583cdb3eb0ad664e9",
+      "bytes": 37,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "04-rendering",
+      "actual": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+      "expected": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+      "bytes": 1011,
+      "match": true
+    },
+    {
+      "phase": "candidate",
+      "op": "unchanged",
+      "sample": "04-rendering",
+      "actual": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+      "expected": "b74b5191f84280bf74cfb572b2fbaee72d2cc8fe73ecae8d7adc1416fc014063",
+      "bytes": 1011,
+      "match": true
+    }
+  ],
+  "tex": {
+    "phase": "candidate",
+    "bytes": 370300,
+    "sha256": "bc34d254f6c75930ef02279b8a88f0c1d8a2e1fde72b1e1f81cf305f670dc2ce",
+    "opens": 10000,
+    "closes": 10000,
+    "marker": "END077",
+    "ordered": true
+  },
+  "attempts": {
+    "phase": "candidate",
+    "observed_connections": [
+      10,
+      11,
+      12
+    ],
+    "expected": [
+      10,
+      11,
+      12
+    ],
+    "match": true
+  }
+}
