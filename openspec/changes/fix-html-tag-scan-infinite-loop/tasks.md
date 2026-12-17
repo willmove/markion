@@ -11,5 +11,5 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Run the root-package suite (`cargo test`) and confirm the new regressions pass and the existing HTML preview/table tests stay green.
-- [ ] 3.2 Confirm derived state is still computed once per document version behind `Arc` — no per-keystroke recomputation is introduced.
+- [x] 3.1 Run the root-package suite (`cargo test`) and confirm the new regressions pass and the existing HTML preview/table tests stay green.
+- [x] 3.2 Confirm derived state is still computed once per document version behind `Arc` — no per-keystroke recomputation is introduced.

@@ -1,0 +1,50 @@
+{
+  "environment": "Windows 11 10.0.26300, x86_64, Intel Arc 140T, D3D11",
+  "method": "CLI_CHECK",
+  "candidate": "https://github.com/willmove/markion/actions/runs/49964314791/artifacts/17076801091",
+  "candidate_commit": "8e9441b3659493b19c9442dba05b672509f4292e",
+  "format_only_patch_sha256": "B9E45FE8D0E7688373F0C62D32E87C945FAD02B24EBC027C0E32143C6DB2C5D7",
+  "cargo_test_workspace_log_sha256": "A48DB05F15EAD206C933968FC4F02F5D1F80284EEDFE3BDFA455EB69CC65ECB0",
+  "checks": [
+    {
+      "build": "candidate",
+      "case": "svg",
+      "pid": 27704,
+      "source": "<svg>\n  <g>\n  <path \n",
+      "source_sha256": "1772F28EB6FDF75743BF28DB1C2A845CF8F2611089D81242C0AE72F48A6CABD1",
+      "file_unchanged": true,
+      "cpu_seconds_each_2s": [
+        0.297,
+        0.297,
+        0.297,
+        0.344
+      ],
+      "package_sha256": "8C79F1E5ECCB905D897C62D5E50D929EA59455A5707623AEB7A70E4E5C3EC38C",
+      "executable_sha256": "0A78F6A07631AD9562B7E98BBDBE48F266D12507CF72E3FB58CC454FD986AE40",
+      "isolation": true,
+      "test_dir": "svg-111512",
+      "handoff_ms": 420,
+      "handoff_active_file_confirmed": true
+    },
+    {
+      "build": "candidate",
+      "case": "table",
+      "pid": 27124,
+      "source": "<table><tr><td>a</td><td",
+      "source_sha256": "2712F92D99077792E95F16A43CD4F6D67B54E87E97FCE8A71A10A80DB7AB5F10",
+      "file_unchanged": true,
+      "cpu_seconds_each_2s": [
+        0.203,
+        0.219,
+        0.234,
+        0.234
+      ],
+      "package_sha256": "8C79F1E5ECCB905D897C62D5E50D929EA59455A5707623AEB7A70E4E5C3EC38C",
+      "executable_sha256": "0A78F6A07631AD9562B7E98BBDBE48F266D12507CF72E3FB58CC454FD986AE40",
+      "isolation": true,
+      "test_dir": "table-111603",
+      "handoff_ms": 382,
+      "handoff_active_file_confirmed": true
+    }
+  ]
+}

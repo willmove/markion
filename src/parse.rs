@@ -4234,7 +4234,10 @@ mod html_table_tests {
         let parsed = receiver
             .recv_timeout(std::time::Duration::from_secs(10))
             .expect("table grid parsing must terminate on an unterminated tag");
-        assert!(parsed, "the complete table rows must still resolve into a grid");
+        assert!(
+            parsed,
+            "the complete table rows must still resolve into a grid"
+        );
     }
 
     #[test]
