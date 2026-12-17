@@ -4,6 +4,32 @@ use super::*;
 use crate::ui::icon::{Icon, icon};
 use ai_input::{AiInput, InputDown, InputEnter, InputUp};
 
+const SCOPES: [(&str, Msg); 3] = [
+    ("", Msg::ItemFiles),
+    (">", Msg::QuickCommands),
+    ("#", Msg::QuickHeadings),
+];
+
+fn scope_key(event: &KeyDownEvent) -> Option<&'static str> {
+    let key = &event.keystroke;
+    let m = key.modifiers;
+    let primary_only = if cfg!(target_os = "macos") {
+        m.platform && !m.control
+    } else {
+        m.control && !m.platform
+    };
+    if !primary_only || m.shift || m.alt || m.function {
+        return None;
+    }
+    let index = match key.key.as_str() {
+        "1" => 0,
+        "2" => 1,
+        "3" => 2,
+        _ => return None,
+    };
+    Some(SCOPES[index].0)
+}
+
 // Keep typed and clicked scopes in sync, including full-width IME input.
 fn scope_query(query: &str) -> (&'static str, &str) {
     let query = query.trim_start();
@@ -622,6 +648,13 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                 .border_1()
                 .border_color(p.border)
                 .text_color(p.text)
+                .capture_key_down(cx.listener(|app, event: &KeyDownEvent, w, cx| {
+                    if let Some(scope) = scope_key(event) {
+                        cx.stop_propagation();
+                        w.prevent_default();
+                        app.select_picker_scope(scope, w, cx);
+                    }
+                }))
                 .capture_action(cx.listener(|app, _: &InputDown, _, cx| app.picker_move(1, cx)))
                 .capture_action(cx.listener(|app, _: &InputUp, _, cx| app.picker_move(-1, cx)))
                 .on_action(cx.listener(|app, _: &Indent, _, cx| app.picker_move(1, cx)))
@@ -701,40 +734,49 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                         .text_size(px(12.))
                         .text_color(p.muted)
                         .children(
-                            [
-                                ("", Msg::ItemFiles),
-                                (">", Msg::QuickCommands),
-                                ("#", Msg::QuickHeadings),
-                            ]
-                            .into_iter()
-                            .map(|(prefix, msg)| {
-                                let selected = scope_query(&app.picker.query).0 == prefix;
-                                let label = app.tr(msg);
-                                let click = cx.listener(move |app, _: &(), w, cx| {
-                                    app.select_picker_scope(prefix, w, cx)
-                                });
-                                div()
-                                    .id(("picker-scope", msg as usize))
-                                    .role(gpui::Role::Button)
-                                    .aria_label(label)
-                                    .aria_selected(selected)
-                                    .on_a11y_action(
-                                        gpui::AccessibleAction::Click,
-                                        move |_, w, cx| click(&(), w, cx),
-                                    )
-                                    .min_w_0()
-                                    .truncate()
-                                    .px_2()
-                                    .py_1()
-                                    .rounded_md()
-                                    .cursor_pointer()
-                                    .when(selected, |s| s.bg(p.active_bg).text_color(p.active_text))
-                                    .hover(move |s| s.bg(p.active_bg).text_color(p.active_text))
-                                    .on_click(cx.listener(move |app, _, w, cx| {
+                            SCOPES
+                                .into_iter()
+                                .enumerate()
+                                .map(|(index, (prefix, msg))| {
+                                    let modifier = if cfg!(target_os = "macos") {
+                                        "⌘"
+                                    } else {
+                                        "Ctrl+"
+                                    };
+                                    let key = format!("{modifier}{}", index + 1);
+                                    let selected = scope_query(&app.picker.query).0 == prefix;
+                                    let label = app.tr(msg);
+                                    let click = cx.listener(move |app, _: &(), w, cx| {
                                         app.select_picker_scope(prefix, w, cx)
-                                    }))
-                                    .child(format!("{prefix} {label}").trim_start().to_owned())
-                            }),
+                                    });
+                                    div()
+                                        .id(("picker-scope", msg as usize))
+                                        .role(gpui::Role::Button)
+                                        .aria_label(format!("{label} {key}"))
+                                        .aria_selected(selected)
+                                        .on_a11y_action(
+                                            gpui::AccessibleAction::Click,
+                                            move |_, w, cx| click(&(), w, cx),
+                                        )
+                                        .min_w_0()
+                                        .truncate()
+                                        .px_2()
+                                        .py_1()
+                                        .rounded_md()
+                                        .cursor_pointer()
+                                        .when(selected, |s| {
+                                            s.bg(p.active_bg).text_color(p.active_text)
+                                        })
+                                        .hover(move |s| s.bg(p.active_bg).text_color(p.active_text))
+                                        .on_click(cx.listener(move |app, _, w, cx| {
+                                            app.select_picker_scope(prefix, w, cx)
+                                        }))
+                                        .child(
+                                            format!("{prefix} {label}  {key}")
+                                                .trim_start()
+                                                .to_owned(),
+                                        )
+                                }),
                         )
                         .child(div().flex_1())
                         .when(w.viewport_size().width > px(510.), |footer| {
@@ -984,6 +1026,20 @@ mod tests {
                 }
             });
         });
+        for (digit, expected) in [(3, "#中"), (2, ">中"), (1, "中")] {
+            let modifier = if cfg!(target_os = "macos") {
+                "cmd"
+            } else {
+                "ctrl"
+            };
+            cx.simulate_keystrokes(&format!("{modifier}-{digit}"));
+            cx.run_until_parked();
+            cx.update(|w, cx| {
+                assert_eq!(input.read(cx).text(), expected);
+                assert!(input.read(cx).focus.is_focused(w));
+                assert_eq!(app.read(cx).active_tab().document.text(), "中文 unchanged");
+            });
+        }
         cx.simulate_keystrokes("escape");
         cx.run_until_parked();
         cx.update(|w, cx| {
