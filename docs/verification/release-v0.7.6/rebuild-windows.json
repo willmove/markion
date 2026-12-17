@@ -45,6 +45,46 @@
       "test_dir": "table-111603",
       "handoff_ms": 382,
       "handoff_active_file_confirmed": true
+    },
+    {
+      "build": "rebuilt",
+      "case": "svg",
+      "pid": 29532,
+      "source": "<svg>\n  <g>\n  <path \n",
+      "source_sha256": "1772F28EB6FDF75743BF28DB1C2A845CF8F2611089D81242C0AE72F48A6CABD1",
+      "file_unchanged": true,
+      "cpu_seconds_each_2s": [
+        0.297,
+        0.297,
+        0.297,
+        0.297
+      ],
+      "package_sha256": "8B187AE46373A304DF349F743C4B33AB5573689D53FFAE59114CA3CB1F5F20EA",
+      "executable_sha256": "3FD347CE61B5444F79017AD7388BA1CDECA9D45FCFC676D9A70C4DEF4290645E",
+      "isolation": true,
+      "test_dir": "svg-114141",
+      "handoff_ms": 388,
+      "handoff_active_file_confirmed": true
+    },
+    {
+      "build": "rebuilt",
+      "case": "table",
+      "pid": 27928,
+      "source": "<table><tr><td>a</td><td",
+      "source_sha256": "2712F92D99077792E95F16A43CD4F6D67B54E87E97FCE8A71A10A80DB7AB5F10",
+      "file_unchanged": true,
+      "cpu_seconds_each_2s": [
+        0.297,
+        0.297,
+        0.297,
+        0.312
+      ],
+      "package_sha256": "8B187AE46373A304DF349F743C4B33AB5573689D53FFAE59114CA3CB1F5F20EA",
+      "executable_sha256": "3FD347CE61B5444F79017AD7388BA1CDECA9D45FCFC676D9A70C4DEF4290645E",
+      "isolation": true,
+      "test_dir": "table-114150",
+      "handoff_ms": 378,
+      "handoff_active_file_confirmed": true
     }
   ]
 }

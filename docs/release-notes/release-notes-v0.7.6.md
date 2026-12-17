@@ -14,7 +14,7 @@ The December 17 rebuild fixes a freeze that could leave Markion unresponsive whe
 
 **Downloads** — Windows x64 (NSIS/ZIP), macOS Apple Silicon and Intel (DMG), Linux x86_64 (DEB/RPM/AppImage/pacman). On Arch/Omarchy, use `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst`.
 
-**Verification** — The rebuild requires workspace tests, four native builds, macOS and AppImage launch checks, and seven updater signatures. The remaining native and interoperability tests, final-package checks and upgrade paths are pending under [exception V076-EX-02](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md).
+**Verification** — [All 11 release jobs](https://github.com/willmove/markion/actions/runs/49966513410) passed on `1112821`, including macOS and AppImage launches and seven signature checks. Both freeze cases passed on the Windows portable build. [Rebuilt package hashes](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6/rebuild-public-verification.json) match across GitHub and OSS. Remaining native, interoperability, final-package and upgrade tests are pending under [exception V076-EX-02](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md).
 
 [Full comparison](https://github.com/willmove/markion/compare/v0.7.5...v0.7.6)
 
@@ -36,6 +36,6 @@ The December 17 rebuild fixes a freeze that could leave Markion unresponsive whe
 
 **下载**　Windows x64（NSIS/ZIP）、macOS Apple Silicon 和 Intel（DMG）、Linux x86_64（DEB/RPM/AppImage/pacman）。Arch/Omarchy 用户可运行 `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst` 安装。
 
-**验证**　本次重发要求通过工作区测试、四个原生构建、macOS 和 AppImage 启动检查及七份更新签名。其余实机和互操作测试、正式包与升级路径按[本次例外 V076-EX-02](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md)保留待验状态。
+**验证**　`1112821` 的 [11 个发布作业](https://github.com/willmove/markion/actions/runs/49966513410)全部通过，包括 macOS 和 AppImage 启动及七份签名检查。Windows 便携版通过两项挂死复测。GitHub 与 OSS 的[重发包校验值](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6/rebuild-public-verification.json)一致。其余实机、互操作、正式包和升级测试按[本次例外 V076-EX-02](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.7.6-preflight.md)保留待验状态。
 
 [完整变更对比](https://github.com/willmove/markion/compare/v0.7.5...v0.7.6)

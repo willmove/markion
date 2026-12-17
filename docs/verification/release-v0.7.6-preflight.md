@@ -8,6 +8,12 @@
 
 为尽快修复挂死，维护者单独批准本次例外 **V076-EX-02**。未完成的跨平台实机 P0/P1 矩阵、输入法和浏览器／微信／Office 互操作、最终安装包 P01/P02/P06/P07 及七条旧版签名升级路径仍为 NOT_RUN 或 BLOCKED。原版授权不延用。工作区测试、挂死专项复验、标签质量检查、四个原生构建、两种 Mac 公证安装启动、AppImage 无 GPU 启动、七份更新签名、GitHub 发布和 OSS 镜像均须通过。
 
+### 正式重发结果
+
+- 附注标签 `v0.7.6` 指向 [1112821](https://github.com/willmove/markion/commit/1112821b13a3162376471227a193d9433dd5f735)。[main 质量检查](https://github.com/willmove/markion/actions/runs/49966513577)、[main 打包](https://github.com/willmove/markion/actions/runs/49966513566)和[标签工作流全部 11 个作业](https://github.com/willmove/markion/actions/runs/49966513410)均通过。两种 Mac 签名、公证、安装后启动和 AppImage 无 GPU 启动成功。两个公开 DMG 的 SHA-256 分别与原生启动作业记录匹配。
+- [原 Release 页面](https://github.com/willmove/markion/releases/tag/v0.7.6)保留 12 月 16 日的初次发布日期。12 月 17 日替换全部 18 个附件，附件 ID 和摘要均已更新。实下载核验 GitHub 全部附件和 OSS 全部 21 个对象，10 个包的 SHA-256 与镜像校验表逐项一致。两套更新清单分别指向本渠道的 4 个平台包和 3 个系统包，7 份签名内容跨渠道一致，密钥标识沿用原版。[公开资产校验记录](release-v0.7.6/rebuild-public-verification.json)
+- 按下方候选包方法复验 GitHub 发布的 Windows 便携包。截断 SVG 和表格两个样本均成功打开，随后分别在 388 毫秒和 378 毫秒内处理第二次打开请求，两个原件均未改变。[正式包与候选包记录](release-v0.7.6/rebuild-windows.json)。V076-EX-02 中其余项目仍待验。
+
 ### 重发前检查
 
 - 以 `8e9441b` 为基准。[首次质量检查](https://github.com/willmove/markion/actions/runs/49964314698)在 rustfmt 处停止。仅为新增表格回归测试的断言换行，运行时代码不变。Windows 11 10.0.26300、Rust 1.100.1、OpenSpec 1.13.0。隔离素材清单 SHA-256 为 `f2ea48d67f62b383cdc92dce5772fa379cbb495f0dd93dc050ccae3b303723aa`。
