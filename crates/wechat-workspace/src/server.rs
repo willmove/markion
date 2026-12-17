@@ -483,6 +483,11 @@ mod tests {
             display_name: "note.md".into(),
             language: "en-US".into(),
             resources: Vec::new(),
+            captured_at_ms: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as u64,
+            includes_unsaved: true,
             unresolved_local_images: Vec::new(),
         }
     }

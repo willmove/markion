@@ -11,6 +11,7 @@
 
 use crate::model::SidebarTab;
 
+pub mod delivery;
 mod ko;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1963,6 +1964,25 @@ pub enum Msg {
     PrefPanelStartupHint,
     StatusConfiguredStartupUnavailable,
     /// Section header for document typography controls.
+    QuickOpen,
+    QuickCommands,
+    QuickHeadings,
+    QuickNoMatches,
+    QuickPin,
+    QuickUnpin,
+    QuickPinned,
+    RememberReading,
+    ForgetReading,
+    ReturnToPlace,
+    LongForm,
+    Measure,
+    OriginalWidth,
+    TryStyle,
+    WritingSample,
+    Immersive,
+    ExitImmersive,
+    FindPreference,
+    NoPreference,
     PrefPanelTypographySection,
     /// Auto-save section title in Preferences → General.
     PrefPanelAutoSaveSection,
@@ -2165,6 +2185,7 @@ pub enum Msg {
     TitleModified,
     /// "Saved" save-state token in the title bar.
     TitleSaved,
+    StatusSavedLocally,
 
     // --- Client-side window controls (Linux client-side decorations) ---
     /// Window-control tooltip: minimize the window.
@@ -3467,6 +3488,16 @@ pub fn shortcut_catalog(lang: Language, heading_menu_max_level: u8) -> ShortcutC
             ids: &["toggle-ai-panel"],
             windows_linux: &["Ctrl+Shift+A"],
             macos: &["Cmd+Shift+A"],
+        });
+    catalog
+        .section_mut(ShortcutCategory::View)
+        .unwrap()
+        .actions
+        .push(ShortcutAction {
+            label: t(lang, Msg::QuickOpen),
+            ids: &["quick-open"],
+            windows_linux: &["Ctrl+P"],
+            macos: &["Cmd+P"],
         });
     catalog
 }
@@ -5341,6 +5372,27 @@ fn en(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Startup path unavailable. Check the selection in Preferences → General."
         }
+        Msg::QuickOpen => "Quick Open",
+        Msg::QuickCommands => "Commands",
+        Msg::QuickHeadings => "Headings",
+        Msg::QuickNoMatches => "No matches",
+        Msg::QuickPin => "Pin current workspace",
+        Msg::QuickUnpin => "Unpin workspace",
+        Msg::QuickPinned => "Pinned",
+        Msg::RememberReading => "Remember reading positions",
+        Msg::ForgetReading => "Forget reading positions",
+        Msg::ReturnToPlace => "Go back",
+        Msg::LongForm => "Long-form writing",
+        Msg::Measure => "Line width",
+        Msg::OriginalWidth => "Standard width",
+        Msg::TryStyle => "Try preset",
+        Msg::WritingSample => {
+            "At dawn, the first train crosses the river. 清晨的阳光落在车窗上，对岸的街道渐渐热闹起来。\nMorning notes · 07:30"
+        }
+        Msg::Immersive => "Immersive Writing",
+        Msg::ExitImmersive => "Exit writing mode",
+        Msg::FindPreference => "Search settings",
+        Msg::NoPreference => "No matching settings",
         Msg::PrefPanelTypographySection => "Document typography",
         Msg::PrefPanelAutoSaveSection => "Auto-save",
         Msg::PrefPanelGitSection => "Backup and Sync",
@@ -5462,6 +5514,7 @@ fn en(msg: Msg) -> &'static str {
         Msg::EditSource => "Edit source",
         Msg::TitleModified => "Modified",
         Msg::TitleSaved => "Saved",
+        Msg::StatusSavedLocally => "Saved locally",
         Msg::TooltipMinimizeWindow => "Minimize",
         Msg::TooltipMaximizeWindow => "Maximize",
         Msg::TooltipRestoreWindow => "Restore",
@@ -6110,6 +6163,27 @@ fn ja(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "起動時に開くパスを利用できません。環境設定 → 一般で選択を確認してください。"
         }
+        Msg::QuickOpen => "クイックオープン",
+        Msg::QuickCommands => "コマンド",
+        Msg::QuickHeadings => "見出し",
+        Msg::QuickNoMatches => "一致なし",
+        Msg::QuickPin => "現在のワークスペースを固定",
+        Msg::QuickUnpin => "固定を解除",
+        Msg::QuickPinned => "固定済み",
+        Msg::RememberReading => "読書位置を記憶",
+        Msg::ForgetReading => "読書位置を消去",
+        Msg::ReturnToPlace => "前の位置に戻る",
+        Msg::LongForm => "長文執筆",
+        Msg::Measure => "行幅",
+        Msg::OriginalWidth => "標準幅",
+        Msg::TryStyle => "試す",
+        Msg::WritingSample => {
+            "朝の光が窓に差し込み、川を渡る始発電車の音が聞こえる。The city slowly wakes up.\n朝の記録 · 07:30"
+        }
+        Msg::Immersive => "執筆に没頭",
+        Msg::ExitImmersive => "執筆モードを終了",
+        Msg::FindPreference => "設定を検索",
+        Msg::NoPreference => "該当する設定はありません",
         Msg::PrefPanelTypographySection => "文書の文字設定",
         Msg::PrefPanelAutoSaveSection => "自動保存",
         Msg::PrefPanelGitSection => "バックアップと同期",
@@ -6229,6 +6303,7 @@ fn ja(msg: Msg) -> &'static str {
         Msg::EditSource => "ソースを編集",
         Msg::TitleModified => "変更あり",
         Msg::TitleSaved => "保存済み",
+        Msg::StatusSavedLocally => "ローカルに保存済み",
         Msg::TooltipMinimizeWindow => "最小化",
         Msg::TooltipMaximizeWindow => "最大化",
         Msg::TooltipRestoreWindow => "元に戻す",
@@ -6899,6 +6974,27 @@ fn fr(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Le chemin de démarrage est indisponible. Vérifiez la sélection dans Préférences → Général."
         }
+        Msg::QuickOpen => "Ouverture rapide",
+        Msg::QuickCommands => "Commandes",
+        Msg::QuickHeadings => "Titres",
+        Msg::QuickNoMatches => "Aucun résultat",
+        Msg::QuickPin => "Épingler l’espace actuel",
+        Msg::QuickUnpin => "Détacher l’espace",
+        Msg::QuickPinned => "Épinglé",
+        Msg::RememberReading => "Mémoriser les positions de lecture",
+        Msg::ForgetReading => "Effacer les positions de lecture",
+        Msg::ReturnToPlace => "Revenir en arrière",
+        Msg::LongForm => "Écriture longue",
+        Msg::Measure => "Largeur de ligne",
+        Msg::OriginalWidth => "Largeur standard",
+        Msg::TryStyle => "Essayer",
+        Msg::WritingSample => {
+            "La lumière traverse la fenêtre du premier train. 清晨，城市渐渐醒来。\nNotes du matin · 07:30"
+        }
+        Msg::Immersive => "Écriture immersive",
+        Msg::ExitImmersive => "Quitter le mode immersif",
+        Msg::FindPreference => "Rechercher un réglage",
+        Msg::NoPreference => "Aucun réglage trouvé",
         Msg::PrefPanelTypographySection => "Typographie du document",
         Msg::PrefPanelAutoSaveSection => "Enregistrement automatique",
         Msg::PrefPanelGitSection => "Sauvegarde et synchronisation",
@@ -7026,6 +7122,7 @@ fn fr(msg: Msg) -> &'static str {
         Msg::EditSource => "Modifier la source",
         Msg::TitleModified => "Modifié",
         Msg::TitleSaved => "Enregistré",
+        Msg::StatusSavedLocally => "Enregistré en local",
         Msg::TooltipMinimizeWindow => "Réduire",
         Msg::TooltipMaximizeWindow => "Agrandir",
         Msg::TooltipRestoreWindow => "Restaurer",
@@ -7678,6 +7775,27 @@ fn de(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "Der Startpfad ist nicht verfügbar. Prüfen Sie die Auswahl unter Einstellungen → Allgemein."
         }
+        Msg::QuickOpen => "Schnell öffnen",
+        Msg::QuickCommands => "Befehle",
+        Msg::QuickHeadings => "Überschriften",
+        Msg::QuickNoMatches => "Keine Treffer",
+        Msg::QuickPin => "Arbeitsbereich anheften",
+        Msg::QuickUnpin => "Anheftung lösen",
+        Msg::QuickPinned => "Angeheftet",
+        Msg::RememberReading => "Lesepositionen merken",
+        Msg::ForgetReading => "Lesepositionen löschen",
+        Msg::ReturnToPlace => "Zurück",
+        Msg::LongForm => "Lange Texte",
+        Msg::Measure => "Zeilenbreite",
+        Msg::OriginalWidth => "Standardbreite",
+        Msg::TryStyle => "Ausprobieren",
+        Msg::WritingSample => {
+            "Der erste Zug fährt über den Fluss. 清晨的阳光落在车窗上，城市渐渐醒来。\nMorgennotizen · 07:30"
+        }
+        Msg::Immersive => "Ungestört schreiben",
+        Msg::ExitImmersive => "Schreibmodus verlassen",
+        Msg::FindPreference => "Einstellungen suchen",
+        Msg::NoPreference => "Keine passenden Einstellungen",
         Msg::PrefPanelTypographySection => "Dokumenttypografie",
         Msg::PrefPanelAutoSaveSection => "Automatisches Speichern",
         Msg::PrefPanelGitSection => "Sicherung und Synchronisierung",
@@ -7803,6 +7921,7 @@ fn de(msg: Msg) -> &'static str {
         Msg::EditSource => "Quelle bearbeiten",
         Msg::TitleModified => "Geändert",
         Msg::TitleSaved => "Gespeichert",
+        Msg::StatusSavedLocally => "Lokal gespeichert",
         Msg::TooltipMinimizeWindow => "Minimieren",
         Msg::TooltipMaximizeWindow => "Maximieren",
         Msg::TooltipRestoreWindow => "Wiederherstellen",
@@ -8447,6 +8566,27 @@ fn es(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "La ruta de inicio no está disponible. Comprueba la selección en Preferencias → General."
         }
+        Msg::QuickOpen => "Apertura rápida",
+        Msg::QuickCommands => "Comandos",
+        Msg::QuickHeadings => "Títulos",
+        Msg::QuickNoMatches => "Sin coincidencias",
+        Msg::QuickPin => "Fijar el espacio actual",
+        Msg::QuickUnpin => "Desfijar espacio",
+        Msg::QuickPinned => "Fijado",
+        Msg::RememberReading => "Recordar posiciones de lectura",
+        Msg::ForgetReading => "Borrar posiciones de lectura",
+        Msg::ReturnToPlace => "Volver atrás",
+        Msg::LongForm => "Escritura extensa",
+        Msg::Measure => "Ancho de línea",
+        Msg::OriginalWidth => "Ancho estándar",
+        Msg::TryStyle => "Probar",
+        Msg::WritingSample => {
+            "El primer tren cruza el río al amanecer. 清晨的阳光落在车窗上，城市渐渐醒来。\nNotas de la mañana · 07:30"
+        }
+        Msg::Immersive => "Escritura inmersiva",
+        Msg::ExitImmersive => "Salir del modo inmersivo",
+        Msg::FindPreference => "Buscar ajustes",
+        Msg::NoPreference => "Sin ajustes coincidentes",
         Msg::PrefPanelTypographySection => "Tipografía del documento",
         Msg::PrefPanelAutoSaveSection => "Autoguardado",
         Msg::PrefPanelGitSection => "Copia y sincronización",
@@ -8568,6 +8708,7 @@ fn es(msg: Msg) -> &'static str {
         Msg::EditSource => "Editar fuente",
         Msg::TitleModified => "Modificado",
         Msg::TitleSaved => "Guardado",
+        Msg::StatusSavedLocally => "Guardado localmente",
         Msg::TooltipMinimizeWindow => "Minimizar",
         Msg::TooltipMaximizeWindow => "Maximizar",
         Msg::TooltipRestoreWindow => "Restaurar",
@@ -9181,6 +9322,27 @@ fn zh(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "启动路径不可用。请在「偏好设置 → 通用」中检查选择。"
         }
+        Msg::QuickOpen => "快速打开",
+        Msg::QuickCommands => "命令",
+        Msg::QuickHeadings => "标题",
+        Msg::QuickNoMatches => "没有匹配项",
+        Msg::QuickPin => "收藏当前工作区",
+        Msg::QuickUnpin => "取消工作区收藏",
+        Msg::QuickPinned => "已收藏",
+        Msg::RememberReading => "记住阅读位置",
+        Msg::ForgetReading => "清除阅读位置",
+        Msg::ReturnToPlace => "返回上一位置",
+        Msg::LongForm => "中文长文",
+        Msg::Measure => "行宽",
+        Msg::OriginalWidth => "标准行宽",
+        Msg::TryStyle => "试用预设",
+        Msg::WritingSample => {
+            "清晨，第一班列车驶过江面。阳光落在车窗上，对岸的街道渐渐热闹起来。The city wakes up.\n晨间笔记 · 07:30"
+        }
+        Msg::Immersive => "沉浸写作",
+        Msg::ExitImmersive => "退出沉浸写作",
+        Msg::FindPreference => "搜索偏好设置",
+        Msg::NoPreference => "没有匹配的设置",
         Msg::PrefPanelTypographySection => "文档排版",
         Msg::PrefPanelAutoSaveSection => "自动保存",
         Msg::PrefPanelGitSection => "备份与同步",
@@ -9294,6 +9456,7 @@ fn zh(msg: Msg) -> &'static str {
         Msg::EditSource => "编辑源码",
         Msg::TitleModified => "已修改",
         Msg::TitleSaved => "已保存",
+        Msg::StatusSavedLocally => "已保存到本地",
         Msg::TooltipMinimizeWindow => "最小化",
         Msg::TooltipMaximizeWindow => "最大化",
         Msg::TooltipRestoreWindow => "还原",
@@ -9909,6 +10072,27 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "啟動路徑無法使用。請在「偏好設定 → 一般」中檢查選擇。"
         }
+        Msg::QuickOpen => "快速開啟",
+        Msg::QuickCommands => "命令",
+        Msg::QuickHeadings => "標題",
+        Msg::QuickNoMatches => "沒有符合項目",
+        Msg::QuickPin => "收藏目前工作區",
+        Msg::QuickUnpin => "取消工作區收藏",
+        Msg::QuickPinned => "已收藏",
+        Msg::RememberReading => "記住閱讀位置",
+        Msg::ForgetReading => "清除閱讀位置",
+        Msg::ReturnToPlace => "返回上一位置",
+        Msg::LongForm => "中文長文",
+        Msg::Measure => "行寬",
+        Msg::OriginalWidth => "標準行寬",
+        Msg::TryStyle => "試用預設",
+        Msg::WritingSample => {
+            "清晨，第一班列車駛過江面。陽光落在車窗上，對岸的街道漸漸熱鬧起來。The city wakes up.\n晨間筆記 · 07:30"
+        }
+        Msg::Immersive => "沉浸寫作",
+        Msg::ExitImmersive => "退出沉浸寫作",
+        Msg::FindPreference => "搜尋偏好設定",
+        Msg::NoPreference => "沒有符合的設定",
         Msg::PrefPanelTypographySection => "文件排版",
         Msg::PrefPanelAutoSaveSection => "自動儲存",
         Msg::PrefPanelGitSection => "備份與同步",
@@ -10022,6 +10206,7 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::EditSource => "編輯原始碼",
         Msg::TitleModified => "已修改",
         Msg::TitleSaved => "已儲存",
+        Msg::StatusSavedLocally => "已儲存至本機",
         Msg::TooltipMinimizeWindow => "最小化",
         Msg::TooltipMaximizeWindow => "最大化",
         Msg::TooltipRestoreWindow => "還原",
@@ -11245,6 +11430,25 @@ mod tests {
             Msg::PrefPanelStartupFolder,
             Msg::PrefPanelStartupHint,
             Msg::StatusConfiguredStartupUnavailable,
+            Msg::QuickOpen,
+            Msg::QuickCommands,
+            Msg::QuickHeadings,
+            Msg::QuickNoMatches,
+            Msg::QuickPin,
+            Msg::QuickUnpin,
+            Msg::QuickPinned,
+            Msg::RememberReading,
+            Msg::ForgetReading,
+            Msg::ReturnToPlace,
+            Msg::LongForm,
+            Msg::Measure,
+            Msg::OriginalWidth,
+            Msg::TryStyle,
+            Msg::WritingSample,
+            Msg::Immersive,
+            Msg::ExitImmersive,
+            Msg::FindPreference,
+            Msg::NoPreference,
             Msg::PrefPanelTypographySection,
             Msg::PrefPanelAutoSaveSection,
             Msg::PrefPanelGitSection,
@@ -11303,6 +11507,7 @@ mod tests {
             Msg::PrefPanelClose,
             Msg::TitleModified,
             Msg::TitleSaved,
+            Msg::StatusSavedLocally,
             Msg::TooltipMinimizeWindow,
             Msg::TooltipMaximizeWindow,
             Msg::TooltipRestoreWindow,

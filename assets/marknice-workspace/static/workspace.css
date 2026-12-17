@@ -186,7 +186,7 @@ body[data-mode='dark'] .disclosure { background: #3a321c; color: #f1dda3; border
   font-family: 'SF Mono', 'Fira Code', Menlo, Consolas, monospace; outline: none;
 }
 
-.warning { margin: 0; padding: 10px 18px; background: #fff0e5; color: #8a431c; font-size: 13px; }
+.warning { overflow-wrap: anywhere; margin: 0; padding: 10px 18px; background: #fff0e5; color: #8a431c; font-size: 13px; }
 body[data-mode='dark'] .warning { background: #3a271c; color: #f3c7a8; }
 
 .preview-mode-toggle {

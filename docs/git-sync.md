@@ -12,7 +12,7 @@ Passwords and access tokens are handled by the operating system or Git credentia
 
 ## Turn on Backup and Sync
 
-Open the notes folder and select **Backup and Sync → Turn on Backup and Sync**, or use the status-bar entry. Markion examines the folder and presents one recommended route:
+Open the notes folder and select **Backup and Sync → Turn on Backup and Sync**. The status bar shows the sync controls once a workspace is connected. Markion examines the folder and recommends a setup route.
 
 - **Use this folder for Backup and Sync** when it is already a dedicated notes repository. Markion reuses its existing sync address, or you can paste one if it is not connected yet.
 - **Enable Backup and Sync for this folder** when it contains local notes that have not been connected yet. Paste the sync address to send them.

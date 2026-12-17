@@ -849,6 +849,9 @@ enum TextSelectionGesture {
 /// Markdown cache state remains isolated here and is absent from image tabs.
 pub(super) struct DocumentTabState {
     pub(super) document: MarkdownDocument,
+    // Some open intents use a different spelling than the scanned workspace
+    // (e.g. /tmp vs /private/tmp). Resolve once, never inside a row render.
+    opened_alias: Option<(PathBuf, PathBuf)>,
     /// Bundled source for an unsaved example draft, separate from its save path.
     pub(super) bundled_example: Option<PathBuf>,
     /// Suggested Markdown filename for an imported draft.
@@ -883,6 +886,8 @@ pub(super) struct DocumentTabState {
     dormant_preview_scroll: Option<(u64, gpui::ListOffset)>,
     pub(super) visual_list: ListState,
     pub(super) visual_list_blocks: std::sync::Arc<Vec<VisualBlock>>,
+    pub(super) reading_checked: bool,
+    pub(super) return_position: Option<markion::ReadingPosition>,
     /// Version represented by the last synchronized rows and, while dormant,
     /// their scroll position. An edit can precede the next list sync.
     visual_list_version: u64,
@@ -931,12 +936,14 @@ pub(super) struct DocumentTabState {
     pub(super) visual_typewriter_viewport: Option<Bounds<Pixels>>,
     /// Ephemeral screen-space geometry produced by the focused visual row.
     pub(super) visual_caret_bounds: Option<Bounds<Pixels>>,
+    pub(super) visual_caret_painted: bool,
     pub(super) visual_marked_range_bounds: Option<(Range<usize>, Bounds<Pixels>)>,
     /// Disambiguates a caret at a display boundary shared by the two source
     /// sides of hidden Markdown syntax. This is interaction state only.
     pub(super) visual_caret_affinity: Option<VisualCaretAffinity>,
     pub(super) visual_caret_affinity_version: Option<u64>,
     pub(super) visual_navigation_snapshots: HashMap<usize, VisualNavigationSnapshot>,
+    pub(super) painted_navigation_blocks: HashSet<usize>,
     pub(super) visual_navigation_snapshot_ids: HashMap<usize, VisualBlockId>,
     pub(super) visual_preferred_x: Option<Pixels>,
     pub(super) visual_navigation_position: Option<VisualNavigationPosition>,
@@ -1088,6 +1095,18 @@ impl WorkspaceTab {
                 .and_then(|tab| tab.bundled_example.as_deref())
         });
         title_from_path(path).to_string()
+    }
+
+    pub(super) fn tree_path(&self) -> Option<&Path> {
+        let path = self.path()?;
+        if let Some((opened, resolved)) = self
+            .document_tab()
+            .and_then(|tab| tab.opened_alias.as_ref())
+            && path == opened
+        {
+            return Some(resolved);
+        }
+        Some(path)
     }
 
     pub(super) fn focus_identity(&self) -> Option<PathBuf> {
@@ -1334,8 +1353,13 @@ impl DocumentTabState {
 
     fn new(document: MarkdownDocument) -> Self {
         let version = document.version();
+        let opened_alias = document.path().and_then(|path| {
+            let resolved = comparable_document_path(path);
+            (resolved != path).then(|| (path.to_owned(), resolved))
+        });
         Self {
             document,
+            opened_alias,
             bundled_example: None,
             draft_title: None,
             external_conflict: None,
@@ -1352,6 +1376,8 @@ impl DocumentTabState {
             preview_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list_blocks: std::sync::Arc::new(Vec::new()),
+            reading_checked: false,
+            return_position: None,
             visual_list_version: version,
             dormant_preview_scroll: None,
             dormant_visual_scroll: None,
@@ -1370,10 +1396,12 @@ impl DocumentTabState {
             visual_end_padding_height: None,
             visual_typewriter_viewport: None,
             visual_caret_bounds: None,
+            visual_caret_painted: false,
             visual_marked_range_bounds: None,
             visual_caret_affinity: None,
             visual_caret_affinity_version: None,
             visual_navigation_snapshots: HashMap::new(),
+            painted_navigation_blocks: HashSet::new(),
             visual_navigation_snapshot_ids: HashMap::new(),
             visual_preferred_x: None,
             visual_navigation_position: None,
@@ -1499,7 +1527,14 @@ impl DocumentTabState {
             self.visual_list.scroll_to(top);
         }
         self.visual_list_version = self.document.version();
-        let live_ids: HashSet<VisualBlockId> = blocks.iter().map(|block| block.id).collect();
+        // The common case has no per-row state. Build the membership
+        // index only if there is actually a row to validate.
+        let live_ids = std::cell::OnceCell::<HashSet<VisualBlockId>>::new();
+        let is_live = |id: &VisualBlockId| {
+            live_ids
+                .get_or_init(|| blocks.iter().map(|b| b.id).collect())
+                .contains(id)
+        };
         if let Some(dormant) = self.dormant_visual_state.take()
             && dormant.version == self.document.version()
         {
@@ -1516,30 +1551,28 @@ impl DocumentTabState {
                     .map(|block| block.id),
             );
         }
-        self.expanded_visual_source_blocks
-            .retain(|id| live_ids.contains(id));
-        self.folded_visual_code_blocks
-            .retain(|id| live_ids.contains(id));
+        self.expanded_visual_source_blocks.retain(|id| is_live(id));
+        self.folded_visual_code_blocks.retain(|id| is_live(id));
         if self
             .hovered_visual_source_block
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.hovered_visual_source_block = None;
         }
         if self
             .hovered_visual_table_block
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.hovered_visual_table_block = None;
         }
         if self
             .hovered_visual_table_cell
-            .is_some_and(|(id, _, _)| !live_ids.contains(&id))
+            .is_some_and(|(id, _, _)| !is_live(&id))
         {
             self.hovered_visual_table_cell = None;
         }
         if self.visual_table_column_drag.as_ref().is_some_and(|drag| {
-            drag.document_version != self.document.version() || !live_ids.contains(&drag.block_id)
+            drag.document_version != self.document.version() || !is_live(&drag.block_id)
         }) {
             self.visual_table_column_drag = None;
         }
@@ -1552,13 +1585,13 @@ impl DocumentTabState {
         }
         if self
             .hovered_visual_code_block
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.hovered_visual_code_block = None;
         }
         if self
             .retain_visual_source_expand
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.retain_visual_source_expand = None;
         }
@@ -1958,6 +1991,32 @@ impl DocumentTabState {
         self.visual_navigation_completion_queued = None;
     }
 
+    pub(super) fn begin_navigation_paint(&mut self) {
+        // Shaped lines retain their text layouts. Keep one paint of overlap for
+        // adjacent-line navigation, plus the caret and any requested target.
+        // Validate once per paint, never once per inline fragment.
+        let caret = self.cursor_offset();
+        let version = self.document.version();
+        let pending = self.pending_visual_navigation.map(|p| p.target_block);
+        let position = self.visual_navigation_position.map(|p| p.block_index);
+        self.visual_navigation_snapshots.retain(|index, snapshot| {
+            let Some(block) = self.visual_list_blocks.get(*index) else {
+                return false;
+            };
+            snapshot.document_version == version
+                && self.visual_navigation_snapshot_ids.get(index) == Some(&block.id)
+                && (self.painted_navigation_blocks.contains(index)
+                    || pending == Some(*index)
+                    || position == Some(*index)
+                    || block.touches_offset(caret))
+                // Table cells are rebuilt together on every paint.
+                && !matches!(block.editor, Some(VisualBlockEditor::Table { .. }))
+        });
+        self.visual_navigation_snapshot_ids
+            .retain(|index, _| self.visual_navigation_snapshots.contains_key(index));
+        self.painted_navigation_blocks.clear();
+    }
+
     pub(super) fn register_visual_navigation_snapshot(
         &mut self,
         mut snapshot: VisualNavigationSnapshot,
@@ -1969,16 +2028,13 @@ impl DocumentTabState {
         else {
             return;
         };
-        self.visual_navigation_snapshots
-            .retain(|_, existing| existing.document_version == snapshot.document_version);
-        self.visual_navigation_snapshot_ids.retain(|index, id| {
-            self.visual_list_blocks
-                .get(*index)
-                .is_some_and(|block| block.id == *id)
-        });
-        if let Some(existing) = self
-            .visual_navigation_snapshots
-            .get_mut(&snapshot.block_index)
+        // Merge inline fragments within a paint only. Earlier frames may
+        // have different wrap boundaries and fractional Y origins even at
+        // the same source version. Keep offscreen target snapshots intact.
+        if !self.painted_navigation_blocks.insert(snapshot.block_index)
+            && let Some(existing) = self
+                .visual_navigation_snapshots
+                .get_mut(&snapshot.block_index)
             && existing.document_version == snapshot.document_version
             && self
                 .visual_navigation_snapshot_ids
@@ -2393,17 +2449,6 @@ impl DocumentTabState {
         Some(clamp_to_text_boundary(self.document.text(), offset))
     }
 
-    /// Shaping splits at LF, so a hit past the last glyph can include the
-    /// preceding CR. The caret belongs before the whole line ending.
-    pub(super) fn pointer_offset(&self, offset: usize) -> usize {
-        let bytes = self.document.text().as_bytes();
-        if offset > 0 && bytes.get(offset) == Some(&b'\n') && bytes[offset - 1] == b'\r' {
-            offset - 1
-        } else {
-            offset
-        }
-    }
-
     pub(super) fn index_for_mouse_position(&self, position: Point<Pixels>) -> usize {
         if self.document.text().is_empty() {
             return 0;
@@ -2443,7 +2488,18 @@ impl DocumentTabState {
             .line_offsets
             .get(line_index)
             .unwrap_or(&self.document.text().len());
-        self.pointer_offset((line_start + line_byte_offset).min(self.document.text().len()))
+        self.pointer_boundary((line_start + line_byte_offset).min(self.document.text().len()))
+    }
+
+    /// Text shaping can include the CR on the preceding row. Keep the
+    /// authored line ending intact when resolving either selection endpoint.
+    pub(super) fn pointer_boundary(&self, offset: usize) -> usize {
+        let bytes = self.document.text().as_bytes();
+        if offset > 0 && bytes.get(offset) == Some(&b'\n') && bytes[offset - 1] == b'\r' {
+            offset - 1
+        } else {
+            offset
+        }
     }
 
     /// Translate a document byte offset to a screen-space point within `bounds`,

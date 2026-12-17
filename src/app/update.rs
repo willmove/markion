@@ -205,6 +205,9 @@ struct LinuxSystemInstall {
 }
 
 fn configured_update_public_key() -> Option<&'static str> {
+    if markion::LOCAL_PREVIEW {
+        return None;
+    }
     option_env!("MARKION_UPDATE_PUBLIC_KEY")
         .map(str::trim)
         .filter(|key| !key.is_empty())
@@ -352,7 +355,8 @@ impl MarkionApp {
 
     pub(super) fn arm_update_checks(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         // Unit tests and the isolated native replay must never contact releases.
-        if cfg!(test) || env::var_os("MARKION_NATIVE_SMOKE_DIR").is_some() {
+        if cfg!(test) || markion::LOCAL_PREVIEW || env::var_os("MARKION_NATIVE_SMOKE_DIR").is_some()
+        {
             return;
         }
         let handle = window.window_handle();
@@ -702,6 +706,7 @@ impl MarkionApp {
                         }) {
                             app.apply_window_bounds(bounds);
                         }
+                        app.remember_reading();
                         app.flush_layout();
                         app.sync_and_persist_session();
                         app.persist_preferences();

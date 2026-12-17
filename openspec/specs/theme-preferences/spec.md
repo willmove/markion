@@ -275,7 +275,7 @@ The Preferences panel Appearance tab SHALL expose localized numeric controls for
 
 ### Requirement: Document typography preferences SHALL persist safely
 
-The editor SHALL persist source font size as `editor_font_size`, rendered font size as `rendered_font_size`, and rendered paragraph spacing as `paragraph_spacing` in `config.toml`, with defaults of 14px, 14px, and 12px respectively. Font sizes SHALL normalize to 10–32px inclusive and paragraph spacing SHALL normalize to 0–32px inclusive. The editor SHALL additionally persist optional font-family preferences as string keys `editor_font_family`, `rendered_font_family`, and `code_font_family` in `config.toml`; each key SHALL be optional, an absent, empty, or whitespace-only value SHALL mean "follow the active theme, then the built-in default", and a present value SHALL be persisted and reloaded verbatim without validating it against the set of installed fonts. Missing or non-numeric size/spacing fields SHALL use their defaults, numeric out-of-range fields SHALL clamp to the nearest bound, and reset SHALL restore all three size/spacing defaults and clear all three font-family preferences to the follow-theme state.
+The editor SHALL persist source font size as `editor_font_size`, rendered font size as `rendered_font_size`, and rendered paragraph spacing as `paragraph_spacing` in `config.toml`, with defaults of 14px, 16px, and 12px respectively. Font sizes SHALL normalize to 10–32px inclusive and paragraph spacing SHALL normalize to 0–32px inclusive. The editor SHALL additionally persist optional font-family preferences as string keys `editor_font_family`, `rendered_font_family`, and `code_font_family` in `config.toml`; each key SHALL be optional, an absent, empty, or whitespace-only value SHALL mean "follow the active theme, then the built-in default", and a present value SHALL be persisted and reloaded verbatim without validating it against the set of installed fonts. Missing or non-numeric size/spacing fields SHALL use their defaults, numeric out-of-range fields SHALL clamp to the nearest bound, and reset SHALL restore all three size/spacing defaults and clear all three font-family preferences to the follow-theme state.
 
 #### Scenario: Typography values round-trip
 
@@ -285,7 +285,7 @@ The editor SHALL persist source font size as `editor_font_size`, rendered font s
 #### Scenario: Older config uses current defaults
 
 - **WHEN** an existing `config.toml` omits all typography fields
-- **THEN** the editor starts with 14px source text, 14px rendered body text, and 12px rendered paragraph spacing
+- **THEN** the editor starts with 14px source text, 16px rendered body text, and 12px rendered paragraph spacing
 
 #### Scenario: Invalid and out-of-range values are safe
 
@@ -306,7 +306,7 @@ The editor SHALL persist source font size as `editor_font_size`, rendered font s
 #### Scenario: Reset restores typography defaults and clears font choices
 
 - **WHEN** the user resets preferences after changing typography and font families
-- **THEN** Source font size returns to 14px, Reading font size returns to 14px, and Paragraph spacing returns to 12px
+- **THEN** Source font size returns to 14px, Reading font size returns to 16px, and Paragraph spacing returns to 12px
 - **AND** all three font-family preferences clear to the follow-theme state
 - **AND** visible document surfaces reflow to those defaults
 
@@ -789,3 +789,14 @@ Preferences SHALL expose Standard, Report and Compact built-in Word presets, fon
 #### Scenario: Upgrade from an older configuration
 - **WHEN** the saved preferences lack a Word layout
 - **THEN** Standard is selected and existing page size, image and contents choices remain intact
+
+### Requirement: Localized Preferences search
+Preferences SHALL expose cross-tab search using localized names and setting keywords. Results SHALL identify the destination, support keyboard navigation and activation, and distinguish focus, hover, empty and disabled states using the active palette. Query input SHALL remain separate from document input.
+
+#### Scenario: Find a control
+- **WHEN** the user searches for reading size or sync, selects a result with arrow keys and presses Enter
+- **THEN** the relevant tab opens and the matching setting or section is identifiable
+
+#### Scenario: Clear an empty search
+- **WHEN** an unmatched query is cleared with Escape
+- **THEN** Preferences stays open, the tab content returns and no document edits occur

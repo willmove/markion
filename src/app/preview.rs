@@ -989,16 +989,7 @@ impl Element for VisualListElement {
         cx: &mut App,
     ) {
         self.app.update(cx, |app, _| {
-            let tab = app.active_tab_mut();
-            let blocks = tab.visual_list_blocks.clone();
-            // All cells contribute again below. Rebuild table geometry for
-            // this paint instead of accumulating duplicate/stale windows on
-            // hover, resize, or unchanged-selection repaints.
-            tab.visual_navigation_snapshots.retain(|index, _| {
-                !blocks.get(*index).is_some_and(|block| {
-                    matches!(block.editor, Some(VisualBlockEditor::Table { .. }))
-                })
-            });
+            app.active_tab_mut().begin_navigation_paint();
         });
         self.list
             .paint(id, inspector_id, bounds, state, prepaint, window, cx);
@@ -1087,6 +1078,16 @@ impl Element for VisualInputElement {
                 follow_visual_caret_in_list(&list, caret, inset)
             };
             tab.visual_caret_follow_frames = tab.visual_caret_follow_frames.saturating_sub(1);
+            // A caret actually drawn inside the inset already has up-to-date
+            // geometry. Keep refinement for clipped, deferred and centered rows.
+            if !typewriter_visual_active
+                && !scrolled
+                && tab.visual_caret_painted
+                && list.viewport_bounds().size.height > inset * 2.
+                && caret.size.height > px(0.)
+            {
+                tab.visual_caret_follow_frames = 0;
+            }
             scrolled || tab.visual_caret_follow_frames > 0
         });
         if request_follow_frame {
@@ -1294,6 +1295,7 @@ impl Element for VisualEditableText {
                 let tab = app.active_tab_mut();
                 let caret_changed = tab.visual_caret_bounds != Some(caret_bounds);
                 tab.visual_caret_bounds = Some(caret_bounds);
+                tab.visual_caret_painted = caret_emitted;
                 #[cfg(test)]
                 if let Some(block_id) = tab
                     .visual_list_blocks
@@ -1589,7 +1591,7 @@ impl Element for VisualEditableText {
             let focus_handle = entity.read(cx).focus_handle.clone();
             window.focus(&focus_handle, cx);
             entity.update(cx, |app, cx| {
-                let source = app.active_tab().pointer_offset(source);
+                let source = app.active_tab().pointer_boundary(source);
                 if app.structured_pointer_down(block_index, source, event, cx) {
                     return;
                 }
@@ -1664,7 +1666,7 @@ impl Element for VisualEditableText {
             };
             entity.update(cx, |app, cx| {
                 if app.active_tab_mut().should_extend_selection(event) {
-                    let source = app.active_tab().pointer_offset(source);
+                    let source = app.active_tab().pointer_boundary(source);
                     app.select_to(source, cx);
                     app.active_tab_mut().set_visual_caret_affinity(None);
                 }
@@ -2933,26 +2935,32 @@ pub(super) fn visual_block_splice(
         (
             block.id,
             block
-                .height_signature
+                .row_height_signature()
                 .map(|lines| whitespace_clamped_line_count(lines as usize)),
         )
     };
-    let old_ids = old.iter().map(row_identity).collect::<Vec<_>>();
-    let new_ids = new.iter().map(row_identity).collect::<Vec<_>>();
-    block_splice(&old_ids, &new_ids)
+    block_splice_by(old, new, |a, b| row_identity(a) == row_identity(b))
 }
 
 pub(super) fn block_splice<T: PartialEq>(old: &[T], new: &[T]) -> (std::ops::Range<usize>, usize) {
+    block_splice_by(old, new, PartialEq::eq)
+}
+
+fn block_splice_by<T>(
+    old: &[T],
+    new: &[T],
+    same: impl Fn(&T, &T) -> bool,
+) -> (Range<usize>, usize) {
     let max_prefix = old.len().min(new.len());
     let mut prefix = 0;
-    while prefix < max_prefix && old[prefix] == new[prefix] {
+    while prefix < max_prefix && same(&old[prefix], &new[prefix]) {
         prefix += 1;
     }
     // Longest common suffix, bounded so it cannot overlap the shared prefix in
     // the shorter slice.
     let max_suffix = max_prefix - prefix;
     let mut suffix = 0;
-    while suffix < max_suffix && old[old.len() - 1 - suffix] == new[new.len() - 1 - suffix] {
+    while suffix < max_suffix && same(&old[old.len() - 1 - suffix], &new[new.len() - 1 - suffix]) {
         suffix += 1;
     }
     (prefix..(old.len() - suffix), new.len() - suffix - prefix)
@@ -4202,6 +4210,15 @@ pub(super) fn visual_block_owns_caret(app: &MarkionApp, block_index: usize) -> b
         return false;
     }
     let tab = app.active_tab();
+    // Most visible rows cannot own the caret. Only resolve precedence
+    // (including overlapping rows, math ends and EOF) for possible owners.
+    if !tab
+        .visual_list_blocks
+        .get(block_index)
+        .is_some_and(|b| b.touches_offset(tab.cursor_offset()))
+    {
+        return false;
+    }
     visual_block_index_for_offset(
         &tab.visual_list_blocks,
         tab.cursor_offset(),
@@ -4280,6 +4297,13 @@ fn callout_icon(kind: AlertKind) -> crate::ui::icon::Icon {
     }
 }
 
+fn quote_tint(palette: ThemePalette) -> Rgba {
+    Rgba {
+        a: 0.05,
+        ..palette.active_text
+    }
+}
+
 /// A faint left-to-right accent tint. Alpha-only, so it sits a few percent
 /// off the theme surface in both light and dark themes.
 fn callout_background(kind: AlertKind) -> gpui::Background {
@@ -4317,14 +4341,14 @@ pub(super) fn visual_block_index_for_offset(
     if cursor == document_len
         && let Some(index) = blocks
             .iter()
-            .position(|block| block.source_range.start == cursor && block.source_range.is_empty())
+            .position(|block| block.source_span() == (cursor..cursor))
     {
         return Some(index);
     }
     blocks.iter().position(|block| {
-        visual_source_range_is_focused(&block.source_range, cursor, document_len)
-            || (matches!(block.kind, VisualBlockKind::MathBlock { .. })
-                && cursor == block.source_range.end)
+        let span = block.source_span();
+        visual_source_range_is_focused(&span, cursor, document_len)
+            || (cursor == span.end && block.is_math_block())
     })
 }
 
@@ -5023,9 +5047,10 @@ fn visual_block_content_view(
         VisualBlockKind::BlockQuote => div()
             .mb_3()
             .pl_3()
-            .border_l_1()
-            .border_color(rgb(0x94a3b8))
-            .text_color(rgb(0x475569))
+            .border_l_2()
+            .border_color(app.palette().active_text)
+            .bg(quote_tint(app.palette()))
+            .text_color(app.palette().text)
             .text_size(px(typography.quote_font_size))
             .line_height(px(typography.quote_line_height))
             .child(visual_text_with_math_element(
@@ -5041,15 +5066,12 @@ fn visual_block_content_view(
             url,
             title: image_title,
             identity,
-            ..
+            presentation,
+            inline,
         } => {
             let offset = block.source_range.start;
             let document_version = app.active_tab().document.version();
-            let exact_image = inline_image_at(app.active_tab().document.text(), offset);
-            let image_presentation = exact_image
-                .as_ref()
-                .and_then(|image| image.presentation)
-                .unwrap_or_default();
+            let image_presentation = presentation.unwrap_or_default();
             let display_percent = app
                 .active_tab()
                 .visual_image_resize_drag
@@ -5057,10 +5079,8 @@ fn visual_block_content_view(
                 .filter(|drag| drag.offset == offset && drag.document_version == document_version)
                 .map(|drag| drag.live_percent)
                 .unwrap_or(image_presentation.width_percent);
-            let caption = exact_image
-                .as_ref()
-                .map(|image| image.title.as_deref())
-                .unwrap_or(image_title.as_deref())
+            let caption = image_title
+                .as_deref()
                 .filter(|title| !title.is_empty())
                 .or_else(|| (!image_alt.is_empty()).then_some(image_alt.as_str()));
             let selected = &app.active_tab().selected_range;
@@ -5071,7 +5091,7 @@ fn visual_block_content_view(
                     Some(markion::selection::SelectionState::Blocks(selection))
                     if selection.indices(&app.active_tab().document, &app.active_tab().visual_list_blocks)
                         .is_ok_and(|indices| indices.start == block_index && indices.end == block_index + 1));
-            let can_resize = (owns_caret || image_selected) && exact_image.is_some();
+            let can_resize = (owns_caret || image_selected) && *inline;
             let image = div()
                 .debug_selector(move || format!("visual-markdown-image-content-{offset}"))
                 .relative()
@@ -5432,7 +5452,7 @@ fn visual_block_content_view(
             .pl_3()
             .pt(px(padding_top))
             .pb(px(padding_bottom))
-            .text_color(rgb(0x475569));
+            .text_color(app.palette().text);
         // Alert groups carry the callout accent rule and tint on every row so
         // the title and body read as one card, like the preview callout.
         match quote.alert {
@@ -5441,7 +5461,10 @@ fn visual_block_content_view(
                 .border_color(callout_accent_color(kind))
                 .bg(callout_background(kind))
                 .pr_2(),
-            None => quote_row.border_l_1().border_color(rgb(0x94a3b8)),
+            None => quote_row
+                .border_l_2()
+                .border_color(app.palette().active_text)
+                .bg(quote_tint(app.palette())),
         }
         .child(row)
     } else {
@@ -10098,14 +10121,15 @@ pub(super) fn preview_block_view(
             }
             let quote = div()
                 .mb_3()
-                .text_color(rgb(0x475569))
+                .text_color(app.palette().text)
                 .text_size(px(typography.quote_font_size))
                 .line_height(px(typography.quote_line_height));
             match alert {
                 None => quote
                     .pl_3()
-                    .border_l_1()
-                    .border_color(rgb(0x94a3b8))
+                    .border_l_2()
+                    .border_color(app.palette().active_text)
+                    .bg(quote_tint(app.palette()))
                     .child(container),
                 Some(kind) => {
                     let kind = *kind;

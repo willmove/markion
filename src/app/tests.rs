@@ -1179,7 +1179,12 @@ fn full_rebind_restores_fixed_keys_and_every_registry_action() {
     }
     assert!(bind.contains("registry_binding(cx, \"secondary-shift-delete\", DeleteTreeEntry)"));
     assert_eq!(
-        bind.matches("eff(&menu_shortcuts::").count(),
+        // Quick Open has a default but must remain unbound when a legacy
+        // profile assigns that key to another action. Count both install paths.
+        bind.matches("eff(&menu_shortcuts::").count()
+            + bind
+                .matches("menu_shortcuts::QUICK_OPEN.effective_binding(overrides)")
+                .count(),
         menu_shortcuts::ALL
             .iter()
             .filter(|shortcut| shortcut.binding.is_some())
@@ -3891,7 +3896,7 @@ fn whitespace_row_height_tracks_rendered_body_size() {
         whitespace_row_height(1, default.paragraph_line_height),
         "paragraph spacing belongs to the row margin, not its caret/click line box"
     );
-    assert_eq!(default.paragraph_line_height, 24.);
+    assert_eq!(default.paragraph_line_height, 24. * (16. / 14.));
 }
 
 #[test]
@@ -3932,8 +3937,11 @@ fn code_font_size_follows_reading_size_when_unset() {
         markion::DEFAULT_PARAGRAPH_SPACING,
         None,
     );
-    assert_eq!(default.code_font_size, 12.);
-    assert_eq!(default.code_line_height, 19.);
+    assert_eq!(default.code_font_size, 12. * (16. / 14.));
+    assert_eq!(
+        default.code_line_height,
+        default.code_font_size * (19. / 12.)
+    );
 
     // Reading-size changes keep rescaling code proportionally when no
     // explicit code size is stored.
@@ -5740,7 +5748,7 @@ fn file_tree_content_width_includes_scrollbar_gutter() {
         kind: FileTreeEntryKind::File,
         file_kind: Some(FileTreeFileKind::Markdown),
     }];
-    let expected = 34. + estimate_file_tree_text_width("note.md") + PANE_SCROLLBAR_RESERVED_WIDTH;
+    let expected = 43. + estimate_file_tree_text_width("note.md") + PANE_SCROLLBAR_RESERVED_WIDTH;
     assert_eq!(file_tree_content_width(&entries), expected);
     assert_eq!(
         file_tree_content_width(&[]),
@@ -6295,11 +6303,12 @@ fn updated_default_shortcuts_and_markdown_reference_are_registered() {
     assert!(
         menu_shortcuts::ALL
             .iter()
-            .all(|shortcut| shortcut.binding != Some("secondary-p"))
+            .filter(|shortcut| shortcut.binding == Some("secondary-p"))
+            .eq([&menu_shortcuts::QUICK_OPEN])
     );
 
     let mut legacy_overrides = BTreeMap::new();
-    legacy_overrides.insert("set-edit-mode".to_string(), "ctrl-alt-v".to_string());
+    legacy_overrides.insert("set-edit-mode".to_string(), "ctrl-alt-b".to_string());
     legacy_overrides.insert(
         "set-split-preview-mode".to_string(),
         "ctrl-alt-p".to_string(),
@@ -6307,7 +6316,7 @@ fn updated_default_shortcuts_and_markdown_reference_are_registered() {
     let sanitized = sanitized_shortcut_overrides(&legacy_overrides);
     assert_eq!(
         sanitized.get("set-edit-mode").map(String::as_str),
-        Some("ctrl-alt-v"),
+        Some("ctrl-alt-b"),
         "existing Source overrides must transfer to the combined action"
     );
     assert!(!sanitized.contains_key("set-split-preview-mode"));
@@ -6508,7 +6517,7 @@ fn source_split_action_transitions_all_modes_and_preserves_tab_state(cx: &mut Te
 fn source_split_shortcut_preserves_the_legacy_override_id(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     let mut overrides = BTreeMap::new();
-    overrides.insert("set-edit-mode".to_string(), "ctrl-alt-v".to_string());
+    overrides.insert("set-edit-mode".to_string(), "ctrl-alt-b".to_string());
     cx.update(|window, cx| {
         cx.clear_key_bindings();
         bind_app_keys(cx, &overrides);
@@ -6520,7 +6529,7 @@ fn source_split_shortcut_preserves_the_legacy_override_id(cx: &mut TestAppContex
     cx.simulate_keystrokes(menu_shortcuts::SOURCE_SPLIT_MODE.binding.expect("bound"));
     app.update(cx, |app, _| assert_eq!(app.view_mode, ViewMode::Edit));
 
-    cx.simulate_keystrokes("ctrl-alt-v");
+    cx.simulate_keystrokes("ctrl-alt-b");
     app.update(cx, |app, _| assert_eq!(app.view_mode, ViewMode::Split));
 }
 
@@ -6966,7 +6975,7 @@ fn preferences_scrollbar_targets_are_no_op_for_sync_scroll(cx: &mut TestAppConte
 
 #[test]
 fn read_mode_preview_width_cap_only_applies_without_adaptive_width() {
-    assert_eq!(READ_MODE_PREVIEW_MAX_WIDTH, 860.);
+    assert_eq!(READ_MODE_PREVIEW_MAX_WIDTH, 800.);
     // Read mode: constrained when adaptive width is off (default), full when on.
     assert!(read_mode_preview_is_constrained(ViewMode::Read, false));
     assert!(!read_mode_preview_is_constrained(ViewMode::Read, true));
@@ -12160,14 +12169,25 @@ fn visual_navigation_snapshot_queries_stay_proportional_to_lines(cx: &mut TestAp
     });
     cx.run_until_parked();
 
+    for _ in 0..4 {
+        app.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+    }
     let (line_count, before) = app.update(cx, |app, _| {
         let tab = app.active_tab();
         let snapshot = tab.visual_navigation_snapshots.get(&0).unwrap();
+        assert!(
+            snapshot.lines.iter().all(|line| line.windows.len() == 1),
+            "repainting a plain paragraph must not retain earlier fragments"
+        );
         (snapshot.lines.len(), tab.visual_navigation_position_queries)
     });
     // The paragraph wraps into a handful of lines while carrying thousands of
     // characters; a per-character snapshot would blow this bound instantly.
-    assert!(line_count * 40 < source.len(), "fixture must wrap heavily");
+    assert!(
+        line_count * 40 < source.len(),
+        "fixture must wrap heavily ({line_count})"
+    );
 
     cx.dispatch_action(Down);
     cx.run_until_parked();
@@ -18958,14 +18978,18 @@ fn document_typography_metrics_preserve_defaults_and_scale_boundaries() {
     );
     assert_eq!(defaults.editor_font_size, 14.);
     assert_eq!(defaults.editor_line_height, 22.4);
-    assert_eq!(defaults.rendered_font_size, 14.);
-    assert_eq!(defaults.preview_row_line_height, 23.);
-    assert_eq!(defaults.paragraph_line_height, 24.);
-    assert_eq!(defaults.paragraph_spacing, 12.);
-    assert_eq!(defaults.heading_font_size(1), 24.);
-    assert_eq!(defaults.code_font_size, 12.);
-    assert_eq!(defaults.inline_math_font_size, 16.);
-    assert_eq!(defaults.display_math_font_size, 20.);
+    assert_eq!(defaults.rendered_font_size, 16.);
+    assert_eq!(defaults.paragraph_line_height, 24. * (16. / 14.));
+    assert_eq!(defaults.heading_font_size(1), 24. * (16. / 14.));
+    let explicit = DocumentTypographyMetrics::new(14, 14, 12);
+    assert_eq!(explicit.rendered_font_size, 14.);
+    assert_eq!(explicit.preview_row_line_height, 23.);
+    assert_eq!(explicit.paragraph_line_height, 24.);
+    assert_eq!(explicit.paragraph_spacing, 12.);
+    assert_eq!(explicit.heading_font_size(1), 24.);
+    assert_eq!(explicit.code_font_size, 12.);
+    assert_eq!(explicit.inline_math_font_size, 16.);
+    assert_eq!(explicit.display_math_font_size, 20.);
 
     let bounded = DocumentTypographyMetrics::new(0, u16::MAX, u16::MAX);
     assert_eq!(bounded.editor_font_size, MIN_EDITOR_FONT_SIZE as f32);
@@ -20516,6 +20540,7 @@ fn default_heading_menu_exposes_h4_and_h5() {
 #[gpui::test]
 fn blank_launch_accepts_typing_and_offers_the_gallery(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|window, cx| {
+        bind_app_keys(cx, &BTreeMap::new());
         let mut app = MarkionApp::new(cx);
         app.apply_launch_layout(&StartupOpenIntent::None);
         window.focus(&app.focus_handle, cx);
@@ -20541,6 +20566,15 @@ fn blank_launch_accepts_typing_and_offers_the_gallery(cx: &mut TestAppContext) {
     cx.dispatch_action(ToggleSidebar);
     cx.run_until_parked();
 
+    for selector in ["writing-quick-open", "blank-draft-quick"] {
+        let control = cx.debug_bounds(selector).unwrap();
+        cx.simulate_click(control.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert!(app.read_with(cx, |app, _| app.picker.open));
+        cx.dispatch_action(ClearFileTreeSearch);
+        cx.run_until_parked();
+        assert!(!app.read_with(cx, |app, _| app.picker.open));
+    }
     let button = cx
         .debug_bounds("blank-draft-examples")
         .expect("blank draft gallery link");
@@ -20646,6 +20680,7 @@ fn session_restore_skips_missing_paths_and_untitled_tabs(cx: &mut TestAppContext
         active_file: Some(missing.clone()),
         recent_files: Vec::new(),
         layout: SessionLayout::default(),
+        ..SessionState::default()
     };
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     app.update(cx, |app, cx| {
@@ -20725,11 +20760,12 @@ fn cli_open_intent_disables_session_restore() {
 #[gpui::test]
 fn startup_preference_opens_only_the_effective_target(cx: &mut TestAppContext) {
     let directory = tempfile::tempdir().unwrap();
-    let prior_workspace = directory.path().join("previous");
+    let root = comparable_document_path(directory.path());
+    let prior_workspace = root.join("previous");
     fs::create_dir(&prior_workspace).unwrap();
     let prior_file = prior_workspace.join("previous.md");
     fs::write(&prior_file, "previous session").unwrap();
-    let chosen_workspace = directory.path().join("chosen");
+    let chosen_workspace = root.join("chosen");
     fs::create_dir(&chosen_workspace).unwrap();
     let chosen_file = chosen_workspace.join("daily.txt");
     fs::write(&chosen_file, "configured file").unwrap();
@@ -20969,6 +21005,7 @@ fn startup_restore_accepts_text_and_images_in_saved_order(cx: &mut TestAppContex
         active_file: None,
         recent_files: Vec::new(),
         layout: SessionLayout::default(),
+        ..SessionState::default()
     };
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     app.update(cx, |app, cx| {
@@ -21427,8 +21464,9 @@ fn workspace_switch_keeps_dirty_tabs_and_restores_clean_snapshot(cx: &mut TestAp
 #[gpui::test]
 fn workspace_switches_preserve_outgoing_and_multiple_restored_tabs(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let north = dir.path().join("north");
-    let south = dir.path().join("south");
+    let root = comparable_document_path(dir.path());
+    let north = root.join("north");
+    let south = root.join("south");
     fs::create_dir_all(&north).unwrap();
     fs::create_dir_all(&south).unwrap();
     let first = north.join("first.md");
@@ -28542,7 +28580,7 @@ fn tab_context_menu_stale_target_cancels_instead_of_closing_the_wrong_tab(cx: &m
 #[gpui::test]
 fn tab_context_rename_reuses_file_pipeline_and_refuses_dirty(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let path = root.join("doc.md");
     fs::write(&path, "# One").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| {
@@ -28611,7 +28649,7 @@ fn tab_context_rename_reuses_file_pipeline_and_refuses_dirty(cx: &mut TestAppCon
 #[gpui::test]
 fn file_tree_rename_unchanged_name_preserves_file_and_open_tab(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let path = root.join("ledger.md");
     fs::write(&path, "# Ledger\n\nBalance: 42").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| {
@@ -28707,7 +28745,7 @@ fn issue_57_background_dirty_tab_refuses_file_tree_rename(cx: &mut TestAppContex
 #[gpui::test]
 fn issue_61_folder_rename_remaps_descendants_and_protects_dirty(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let plans = root.join("Plans");
     let daily = plans.join("daily.md");
     let nested = plans.join("sub/index.md");
@@ -29178,7 +29216,7 @@ fn name_editor_owns_undo_clipboard_and_cut(cx: &mut TestAppContext) {
 #[gpui::test]
 fn name_editor_click_away_commits_and_guards_the_following_mouse_up(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_path_buf();
+    let root = comparable_document_path(dir.path());
     let path = root.join("doc.md");
     fs::write(&path, "# One").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| {

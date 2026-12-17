@@ -5,8 +5,8 @@
 //! the correctness fallback.
 
 use std::{
-    cell::RefCell,
-    collections::{HashMap, HashSet},
+    cell::{OnceCell, RefCell},
+    collections::HashMap,
     ops::Range,
     sync::Arc,
 };
@@ -150,6 +150,10 @@ pub(crate) struct SourceMappedCache {
     pub source: Arc<str>,
     punctuation_adjacent_bold: bool,
     regions: Vec<CachedRegion>,
+    // Both facts belong to this immutable source version. Cache hits, including
+    // caret-only frames, must not walk all lines or regions for diagnostics.
+    full_parse: OnceCell<bool>,
+    preview_count: usize,
     blocks: RefCell<Option<Arc<Vec<PreviewBlock>>>>,
     pub headings: Vec<Heading>,
     pub counters: DerivationCounters,
@@ -223,6 +227,8 @@ impl SourceMappedCache {
             source: Arc::from(source),
             punctuation_adjacent_bold,
             regions,
+            full_parse: OnceCell::new(),
+            preview_count: blocks.len(),
             blocks: RefCell::new(Some(blocks)),
             headings,
             visual: None,
@@ -244,13 +250,20 @@ impl SourceMappedCache {
             || crate::frontmatter::split_front_matter(&previous.source)
                 .map(|(_, end)| &previous.source[..end])
                 != crate::frontmatter::split_front_matter(source).map(|(_, end)| &source[..end])
-            || requires_full_parse(previous.source.as_ref())
-            || requires_full_parse(source)
+            || previous.needs_full_parse()
         {
             return previous.full_fallback(source, version, previous.counters);
         }
-
-        let parts = split_regions(source);
+        let parts = if let Some(parts) = unchanged_boundaries(previous, source, edits) {
+            parts
+        } else {
+            if requires_full_parse(source) {
+                let cache = previous.full_fallback(source, version, previous.counters);
+                cache.full_parse.get_or_init(|| true);
+                return cache;
+            }
+            split_regions(source)
+        };
         if parts.is_empty() {
             let mut cache = Self::from_cached_full(
                 source,
@@ -342,6 +355,8 @@ impl SourceMappedCache {
             version,
             source: Arc::from(source),
             punctuation_adjacent_bold,
+            full_parse: OnceCell::from(false),
+            preview_count: regions.iter().map(|region| region.blocks.len()).sum(),
             regions,
             blocks: RefCell::new(None),
             headings,
@@ -352,7 +367,13 @@ impl SourceMappedCache {
     }
 
     pub fn preview_count(&self) -> usize {
-        self.regions.iter().map(|region| region.blocks.len()).sum()
+        self.preview_count
+    }
+
+    fn needs_full_parse(&self) -> bool {
+        *self
+            .full_parse
+            .get_or_init(|| requires_full_parse(&self.source))
     }
 
     pub fn cached_blocks(&self) -> Option<Arc<Vec<PreviewBlock>>> {
@@ -387,6 +408,31 @@ impl SourceMappedCache {
         blocks
     }
 
+    // update() reuses only a prefix and a non-overlapping suffix. Check the
+    // actual allocation lineage, not text equality (duplicate paragraphs are
+    // common). Everything between the two edges is reconciled as one slice.
+    fn shared_edges(&self, previous: &Self) -> (usize, usize) {
+        let shared = |(a, b): &(&CachedRegion, &CachedRegion)| Arc::ptr_eq(&a.blocks, &b.blocks);
+        let prefix = self
+            .regions
+            .iter()
+            .zip(&previous.regions)
+            .take_while(shared)
+            .count();
+        let suffix = self.regions[prefix..]
+            .iter()
+            .rev()
+            .zip(previous.regions[prefix..].iter().rev())
+            .take_while(shared)
+            .count();
+        (prefix, suffix)
+    }
+
+    fn changed_visual_range(&self, prefix: usize, suffix: usize, total: usize) -> Range<usize> {
+        let start_at = |i: usize| self.visual_regions.get(i).map_or(total, |r| r.start);
+        start_at(prefix)..start_at(self.regions.len() - suffix)
+    }
+
     pub fn reconcile_visual(
         &self,
         previous: &Self,
@@ -399,45 +445,16 @@ impl SourceMappedCache {
         {
             return reconcile_visual_block_ids(&previous.source, &self.source, old, new, edits);
         }
-        let old_regions: HashSet<usize> = previous
-            .regions
-            .iter()
-            .map(|region| Arc::as_ptr(&region.blocks) as usize)
-            .collect();
-        let new_regions: HashSet<usize> = self
-            .regions
-            .iter()
-            .map(|region| Arc::as_ptr(&region.blocks) as usize)
-            .collect();
-        let old_changed: Vec<_> = previous
-            .regions
-            .iter()
-            .zip(&previous.visual_regions)
-            .filter(|(region, _)| !new_regions.contains(&(Arc::as_ptr(&region.blocks) as usize)))
-            .flat_map(|(_, range)| old[range.clone()].iter().cloned())
-            .collect();
-        let new_indices: Vec<usize> = self
-            .regions
-            .iter()
-            .zip(&self.visual_regions)
-            .filter(|(region, _)| !old_regions.contains(&(Arc::as_ptr(&region.blocks) as usize)))
-            .flat_map(|(_, range)| range.clone())
-            .collect();
-        let mut new_changed: Vec<_> = new_indices
-            .iter()
-            .map(|&index| new[index].clone())
-            .collect();
-        let candidates = reconcile_visual_block_ids(
+        let (prefix, suffix) = self.shared_edges(previous);
+        let old_range = previous.changed_visual_range(prefix, suffix, old.len());
+        let new_range = self.changed_visual_range(prefix, suffix, new.len());
+        reconcile_visual_block_ids(
             &previous.source,
             &self.source,
-            &old_changed,
-            &mut new_changed,
+            &old[old_range],
+            &mut new[new_range],
             edits,
-        );
-        for (index, block) in new_indices.into_iter().zip(new_changed) {
-            new[index].id = block.id;
-        }
-        candidates
+        )
     }
 
     /// Reuse already-derived visual slices by region lineage. Only absolute
@@ -446,7 +463,7 @@ impl SourceMappedCache {
     pub fn build_visual(&mut self, previous: Option<&Self>) -> (Vec<VisualBlock>, usize, usize) {
         // An empty source has no regions to visit but still needs an insertion row.
         if self.source.is_empty()
-            || requires_full_parse(&self.source)
+            || self.needs_full_parse()
             || self
                 .regions
                 .iter()
@@ -462,20 +479,15 @@ impl SourceMappedCache {
             let rebuilt = blocks.len();
             return (blocks, rebuilt, 0);
         }
-        let mut previous_regions = HashMap::new();
-        if let Some(previous) = previous
-            && previous.visual_regions.len() == previous.regions.len()
-            && let Some(visual) = previous.visual.as_ref()
-        {
-            let mut offset = 0;
-            for (region, range) in previous.regions.iter().zip(&previous.visual_regions) {
-                previous_regions.insert(
-                    Arc::as_ptr(&region.blocks) as usize,
-                    (offset, &visual[range.clone()]),
-                );
-                offset += region.text.len();
+        let reuse = previous.and_then(|old| {
+            if old.visual_regions.len() != old.regions.len() {
+                return None;
             }
-        }
+            let visual = old.visual.as_ref()?;
+            let (prefix, suffix) = self.shared_edges(old);
+            let delta = self.source.len() as isize - old.source.len() as isize;
+            Some((visual, &old.visual_regions, prefix, suffix, delta))
+        });
         let mut blocks = Vec::with_capacity(self.preview_count() * 2);
         let mut ranges = Vec::with_capacity(self.regions.len());
         let mut offset = 0;
@@ -483,15 +495,18 @@ impl SourceMappedCache {
         let mut reused = 0;
         for (index, region) in self.regions.iter().enumerate() {
             let start = blocks.len();
-            if let Some(&(old_offset, old_blocks)) =
-                previous_regions.get(&(Arc::as_ptr(&region.blocks) as usize))
+            if let Some((visual, ranges, prefix, suffix, shift)) = reuse
+                && (index < prefix || index >= self.regions.len() - suffix)
             {
-                let delta = offset as isize - old_offset as isize;
+                // The whole suffix moves by the net document length change.
+                let (old_index, delta) = if index < prefix {
+                    (index, 0)
+                } else {
+                    (ranges.len() - (self.regions.len() - index), shift)
+                };
+                let old_blocks = &visual[ranges[old_index].clone()];
                 for old in old_blocks {
-                    let mut block = old.clone();
-                    // Both offsets originate in valid source slices.
-                    shift_visual_block(&mut block, delta).expect("region relocation");
-                    blocks.push(block);
+                    blocks.push(old.relocated_by(delta));
                 }
                 reused += old_blocks.len();
             } else {
@@ -522,12 +537,14 @@ impl SourceMappedCache {
         // A region end is an artificial EOF. Whitespace height depends on
         // whether that endpoint is the real document end.
         for block in &mut blocks {
-            if matches!(block.kind, crate::VisualBlockKind::Whitespace) {
+            // Only whitespace rows carry a signature. Inspect metadata
+            // without resolving every intact paragraph's inline offsets.
+            if let Some(old) = block.row_height_signature() {
                 let signature = Some(crate::visual::whitespace_visible_line_count(
                     &self.source,
-                    block.source_range.clone(),
+                    block.source_span(),
                 ) as u32);
-                if block.height_signature != signature {
+                if Some(old) != signature {
                     block.height_signature = signature;
                 }
             }
@@ -546,7 +563,8 @@ impl SourceMappedCache {
                 && blocks.iter().zip(&full).all(|(block, expected)| {
                     let mut expected = expected.clone();
                     expected.id = block.id;
-                    block == &expected
+                    // The diagnostic oracle must not populate the live row cache.
+                    block.clone() == expected
                 });
             if !equivalent {
                 self.visual_regions.clear();
@@ -685,6 +703,73 @@ fn assemble_regions(
         }
     }
     Some((blocks, headings))
+}
+
+/// With no global syntax in the previous version, a single ordinary line
+/// cannot change either scanner's state. Verify the entire unchanged byte
+/// prefix and suffix, then adjust the length of just the containing region.
+/// The changed region is still parsed normally (including headings).
+fn unchanged_boundaries<'a>(
+    previous: &SourceMappedCache,
+    source: &'a str,
+    edits: &[SourceEdit],
+) -> Option<Vec<(usize, &'a str)>> {
+    let [edit] = edits else { return None };
+    if previous.regions.len() < 2 {
+        // A full parse may not have split cleanly at region boundaries.
+        return None;
+    }
+    let old = previous.source.as_ref();
+    let start = edit.old_range.start;
+    let end = start.checked_add(edit.new_len)?;
+    let prefix = old.get(..start)?;
+    let suffix = old.get(edit.old_range.end..)?;
+    if !source.starts_with(prefix)
+        || !source.ends_with(suffix)
+        || source.len() != end.checked_add(suffix.len())?
+        || old.get(edit.old_range.clone())?.contains(['\r', '\n'])
+        || source.get(start..end)?.contains(['\r', '\n'])
+    {
+        return None;
+    }
+    let line = prefix.rfind('\n').map_or(0, |i| i + 1);
+    let tail = suffix.find('\n').unwrap_or(suffix.len());
+    for raw in [
+        old.get(line..edit.old_range.end + tail)?,
+        source.get(line..end + tail)?,
+    ] {
+        let trimmed = raw.trim_start();
+        // Neither opens nor closes a fence, continues a region, starts a
+        // global reference or changes a blank separator, even inside a fence.
+        if trimmed.is_empty()
+            || trimmed.starts_with(['`', '~', '['])
+            || starts_with_continuation(raw)
+            || has_reference_use(raw)
+        {
+            return None;
+        }
+    }
+    let mut parts = Vec::with_capacity(previous.regions.len());
+    let mut prior = 0;
+    let mut offset = 0;
+    let mut found = false;
+    for region in &previous.regions {
+        let mut len = region.text.len();
+        let next = prior + len;
+        if prior <= line && line < next {
+            if edit.old_range.end > next {
+                return None;
+            }
+            len = len
+                .checked_sub(edit.old_range.len())?
+                .checked_add(edit.new_len)?;
+            found = true;
+        }
+        parts.push((offset, source.get(offset..offset + len)?));
+        offset += len;
+        prior = next;
+    }
+    (found && offset == source.len()).then_some(parts)
 }
 
 fn split_regions(source: &str) -> Vec<(usize, &str)> {
@@ -827,7 +912,7 @@ pub(crate) fn is_reference_definition(line: &str) -> bool {
 }
 
 fn has_reference_use(line: &str) -> bool {
-    line.contains("][") || line.contains("] []")
+    line.contains(']') && (line.contains("][") || line.contains("] []"))
 }
 
 pub(crate) fn map_range_through_edits(
@@ -1153,7 +1238,13 @@ pub(crate) fn shift_visual_block(block: &mut VisualBlock, delta: isize) -> Optio
     if delta == 0 {
         return Some(());
     }
-    let block = block.content_mut();
+    shift_visual_content(block.content_mut(), delta)
+}
+
+pub(crate) fn shift_visual_content(
+    block: &mut crate::model::VisualBlockContent,
+    delta: isize,
+) -> Option<()> {
     block.source_range = shift_range(&block.source_range, delta)?;
     if let Some(end) = &mut block.list_subtree_end {
         *end = shift_offset(*end, delta)?;
@@ -1211,6 +1302,35 @@ pub(crate) fn shift_structural_edit(edit: &mut VisualStructuralEdit, delta: isiz
 mod tests {
     use super::*;
     use crate::VisualBlockId;
+
+    #[test]
+    fn one_line_boundary_reuse_agrees_with_both_scanners() {
+        let old = "# Intro\r\n\r\n第二段\r\n\r\n```rust\nsome code\n```\n\nend";
+        let cache = SourceMappedCache::derive_full(old, 1, false);
+        assert!(!cache.needs_full_parse());
+        let mut reused = 0;
+        for (start, ch) in old.char_indices().chain(std::iter::once((old.len(), '\0'))) {
+            for replacement in ["x", "🙂", "", "\n", ">", "```", "[^", "][", "  ", "12. "] {
+                for remove in [0, ch.len_utf8()] {
+                    let end = start + remove;
+                    if end > old.len() {
+                        continue;
+                    }
+                    let mut next = old.to_owned();
+                    next.replace_range(start..end, replacement);
+                    let edit = SourceEdit::new(old, start..end, replacement.len(), 1, 2).unwrap();
+                    if let Some(parts) = unchanged_boundaries(&cache, &next, &[edit]) {
+                        assert!(!requires_full_parse(&next), "{next:?}");
+                        assert_eq!(parts, split_regions(&next), "{next:?}");
+                        reused += 1;
+                    }
+                }
+            }
+        }
+        assert!(reused > 100);
+        let edit = SourceEdit::new(old, 0..0, 1, 1, 2).unwrap();
+        assert!(unchanged_boundaries(&cache, &format!("{old}x"), &[edit]).is_none());
+    }
 
     #[test]
     fn punctuation_adjacent_bold_keeps_quoted_and_ordinary_spans_separate() {
@@ -1317,6 +1437,47 @@ mod tests {
             assert_eq!(block, expected);
         }
         assert!(document.source_mapped_derivation_counters().reused_regions > 0);
+    }
+
+    #[test]
+    fn intact_suffix_defers_relocation_and_keeps_snapshots_independent() {
+        let source = "first paragraph\n\n".to_string()
+            + &"正文 **bold** and `code`.\n\n".repeat(80)
+            + "tail **final**!";
+        let mut doc = MarkdownDocument::from_text(&source);
+        let before = doc.visual_blocks_shared();
+        let original = before.last().unwrap();
+        for edit in ["甲", "🙂", "乙"] {
+            doc.insert(1, edit);
+            let blocks = doc.visual_blocks_shared();
+            let last = blocks.last().unwrap();
+            let delta = doc.text().len() - source.len();
+            assert_eq!(original.id, last.id);
+            assert!(Arc::ptr_eq(
+                original.retained_contents().next().unwrap(),
+                last.retained_contents().next().unwrap()
+            ));
+            assert_eq!(last.source_span().end, original.source_range.end + delta);
+            assert!(last.touches_offset(last.source_span().start));
+            assert!(!last.may_contain_images());
+            let caret = 1;
+            assert!(doc.visual_editor_edge_target(caret, false).is_none());
+            assert!(
+                doc.visual_editor_tab_target(&(caret..caret), true)
+                    .is_none()
+            );
+            assert_eq!(last.retained_contents().count(), 1);
+            let mut copy = last.clone();
+            copy.marker_ranges.clear();
+            assert_eq!(copy.source_span(), last.source_span());
+            assert_eq!(last.source_range, last.source_span());
+            assert_eq!(last.retained_contents().count(), 2);
+            assert_incremental_visual_matches_full(&doc);
+        }
+        doc.replace_range(1..1 + "乙🙂甲".len(), "");
+        assert_eq!(doc.text(), source);
+        assert_eq!(doc.visual_blocks_shared().last().unwrap(), original);
+        assert_eq!(original.retained_contents().count(), 1);
     }
 
     #[test]
@@ -1529,6 +1690,61 @@ mod tests {
         assert_eq!(next.blocks().as_ref(), &full.0);
         assert_eq!(next.headings, full.1);
         assert!(next.counters.reused_regions >= 2);
+    }
+
+    #[test]
+    fn global_context_is_cached_per_version_and_invalidated_on_edits() {
+        let first = "中文\r\n\r\nbody\r\n\r\ntail";
+        let mut previous = SourceMappedCache::derive_full(first, 0, false);
+        assert!(previous.full_parse.get().is_none());
+        previous.build_visual(None);
+        assert_eq!(previous.full_parse.get(), Some(&false));
+        for suffix in [
+            " local",
+            "\n\n[ref]: /path",
+            "\n\n```rs\n",
+            "\n\n[x][ref]",
+            "\n\n[^n]: text",
+        ] {
+            let source = format!("{first}{suffix}");
+            let edit =
+                SourceEdit::new(first, first.len()..first.len(), suffix.len(), 0, 1).unwrap();
+            let mut next = SourceMappedCache::update(&previous, &source, 1, &[edit]);
+            let global = suffix != " local";
+            assert_eq!(next.full_parse.get(), Some(&global));
+            assert_eq!(
+                next.counters.full_fallbacks > previous.counters.full_fallbacks,
+                global
+            );
+            next.build_visual(Some(&previous));
+            assert_eq!(next.full_parse.get(), Some(&global));
+            assert_eq!(previous.full_parse.get(), Some(&false));
+            let undo = SourceEdit::new(&source, first.len()..source.len(), 0, 1, 2).unwrap();
+            let mut restored = SourceMappedCache::update(&next, first, 2, &[undo]);
+            restored.build_visual(Some(&next));
+            assert_eq!(restored.full_parse.get(), Some(&false));
+        }
+    }
+
+    #[test]
+    fn middle_region_insertion_and_removal_preserve_both_edges() {
+        let original = "首段\r\n\r\nsecond\r\n\r\nthird\r\n\r\n尾段";
+        let mut doc = MarkdownDocument::from_text(original);
+        let before = doc.visual_blocks_shared();
+        let at = original.find("second").unwrap();
+        let added = "新段 **bold**\r\n\r\n";
+        for (removed, inserted) in [(0, added), (added.len(), "")] {
+            doc.replace_range(at..at + removed, inserted);
+            let actual = doc.visual_blocks_shared();
+            let expected = MarkdownDocument::from_text(doc.text()).visual_blocks_shared();
+            assert_eq!(actual.len(), expected.len());
+            for (block, fresh) in actual.iter().zip(expected.iter()) {
+                assert_eq!(**block, **fresh);
+            }
+            assert_eq!(actual[0].id, before[0].id);
+            assert_eq!(actual.last().unwrap().id, before.last().unwrap().id);
+        }
+        assert_eq!(doc.text(), original);
     }
 
     #[test]

@@ -57,13 +57,29 @@ Markion has four view modes. Visual Edit is the default.
 - **Edit** — a focused raw Markdown source editor.
 - **Visual Edit** — a WYSIWYG-first, source-backed surface. Prose stays rendered with progressive syntax reveal; ordinary fenced-code payloads, block math, registered diagrams (Mermaid), image Properties fields, and GFM table cells have exact direct editors. YAML front matter has a collapsible header editor, indented code has an indentation-preserving payload editor, and proven HTML entities render decoded text. Use whole-document Source mode for multiline/malformed images and byte-ambiguous image syntax; other unsupported syntax keeps conservative source-backed editing paths, tracked in the [Visual Edit WYSIWYG coverage matrix and roadmap](visual-editing-quality.md). A slash-command palette and a compact right-click block context menu offer exact block transforms (paragraph, headings, lists, quote, fenced code), content-preserving table/divider insertion below the current block, duplicate, move up/down, source-safe drag reorder, and delete; selection-contextual formatting commands and a visual link editor perform one exact source-backed mutation per action. Markdown delimiters auto-pair by default, `:shortcode` opens emoji completion, task-list boxes can be toggled directly, and leaving a heading, list, task, or quote row returns it immediately to its rendered form. This is not a separate rich-text document model—the underlying Markdown is always the source of truth.
 - **Split Preview** — source and rendered preview side by side, with an optional source-mapped Sync scroll setting that keeps both panes on the same document location rather than scrolling by whole-document percentage.
-- **Read** — a rendered, non-editing view centered at a readable 860 px maximum width by default; Preview adaptive width can use the full pane.
+- **Read** — a rendered, non-editing view centered at a readable 800 px maximum width by default; Preview adaptive width can use the full pane.
 
 Switching modes preserves the active document, cursor and selection, undo history, and per-tab scroll state.
 
 The **View → Source/Split Preview** command (`Ctrl+/` on Windows/Linux, `Cmd+/` on macOS) alternates the two source-oriented layouts. From Visual Edit or Read, its first invocation enters Edit.
 
 ## Documents and workspace
+
+### Start writing
+
+An empty untitled document accepts the first keystroke immediately. In normal Visual Edit, the controls below the insertion line open a file, browse the example gallery or search with Quick Open. They disappear as soon as you type. The active tab has a colored top edge. In Files, the open document has a side marker and a heavier label. The bottom row shows save state and keeps warnings visible.
+
+Fresh profiles use 16 px rendered text and 14 px source text. Existing saved sizes are retained. To try the new size in an existing profile, set **Reading font size** to 16 in Appearance. Visual Edit and Read use an 800 px maximum unless you set a measure or enable adaptive width. The separate long-form preset uses 44 em.
+
+### Jump between files and headings
+
+Click the magnifying glass in the compact toolbar or standard status bar. On a wide compact toolbar it shows the current shortcut. Press **⌘1**, **⌘2** or **⌘3** in the picker for files, commands or headings (**Ctrl+1**, **Ctrl+2**, **Ctrl+3** on Windows and Linux). The file, command and heading buttons keep your query when you switch. Finish composing text first. You can also choose **View → Quick Open** (Cmd+P on macOS, Ctrl+P elsewhere). If an earlier shortcut owns this key, it keeps working. Assign a different key in Preferences. Type part of a file name or its parent path, for example `notes spec`. Open tabs, pins, recent files and the scanned workspace are searched locally. Use `#` to find a heading in this document and `>` to find a command. ↑ from the first result selects the last. Press Enter to open or Esc to keep your selection. Finish or cancel composition first.
+
+After following a relative link or jumping to a heading, search `>Go back` while the original tab is open. **Remember reading positions** is on by default. On leaving a saved document or quitting normally, Markion keeps up to 128 paths with offsets and line and heading fingerprints in the local session. Reopening tries the same content first. A changed paragraph may fall back to a heading or a nearby offset. Use `>Remember reading positions` to toggle it and `>Forget reading positions` to clear saved positions and navigation history. Disable first to prevent new records. Unsaved edits stay under normal recovery and conflict handling.
+
+Choose **Pin current workspace** in the Files workspace switcher, or search `>Pin current workspace`. Open a starred folder from Quick Open. Use × in the switcher or `>Unpin workspace` to remove a favorite even if the folder is gone. Removing a pin leaves files intact.
+
+### Tabs and folders
 
 - Multi-tab editing with per-tab cursor, selection, scroll, undo/redo, preview, outline, and cached derived Markdown state.
 - Opening an already-open Markdown, plain-text, or data/config file focuses its existing tab instead of creating a duplicate.
@@ -76,7 +92,9 @@ The **View → Source/Split Preview** command (`Ctrl+/` on Windows/Linux, `Cmd+/
 - Supported Markdown, plain-text, and data/config files can be dragged from the operating-system file manager into Markion. Files and folders can also be moved within the file tree by dragging onto a folder or the workspace root; context menus offer Copy Path and Copy Relative Path.
 - Files stays on the left. Preferences → General can place Outline on the left or in an independent right panel; the right outline and Files have separate visibility controls and draggable widths. The layout is restored from preferences/session state.
 - The Outline panel lists the document's heading hierarchy as a collapsible tree: each heading with descendants exposes a disclosure control, outlines start fully expanded, folding is per-document and session-only, and the section containing the cursor is highlighted. Clicking a heading jumps to its source position—or to the rendered heading in Read mode.
-- The native window title shows the active file name after the Markion brand, with a `*` suffix when the document has unsaved changes. The status bar keeps save state and transient operation feedback, plus a compact persistent context: the active document's character and word count, the caret's one-based line and column when an editing surface is present, and the current Git branch when the document or workspace belongs to a repository.
+- The title shows the active file and a `*` for unsaved changes. The status bar distinguishes untitled drafts, edits, local saves and external changes. A recovery snapshot protects a draft. Save it to a file to give it a destination. Backup and Sync reports its own progress.
+- In Compact or a narrow Standard window, click the character count to see the word count, caret line and column while editing, and the Git branch when available. Click it again to close. A wide Standard window shows the details inline.
+- Use **Ctrl+Alt+F** (**Cmd+Option+F** on macOS) to filter Files by name or relative path. Scroll through all matches, including those beyond row 300. Clearing the search restores your collapsed folders.
 - **Backup and Sync** keeps a notes folder protected at a sync location with a one-click **Sync Now** flow and plain-language status. Git powers the safe version history underneath; technical controls stay in Advanced Git details. See the [Backup and Sync guide](git-sync.md) for setup, authentication, conflicts, and recovery.
 
 ## Markdown editing and preview
@@ -109,6 +127,14 @@ Rendered preview supports:
 - Syntax-highlighted fenced code using syntect and the two-face extended grammar set, with a fallback lexer and optional line numbers.
 
 ## Themes, languages, and preferences
+
+**Find a setting.** With Preferences open, press Tab or Ctrl+F (⌘F on macOS). Search for a translated label or a keyword such as `font`. Use ↑/↓ or Tab/Shift+Tab to choose a result and Enter to open its tab or section. Esc clears the query, then closes Preferences. With focus on the panel, ←/→ switch tabs.
+
+**Try a writing layout.** In **Appearance → Long-form writing → Try preset**, adjust the bilingual sample before applying. It starts at 16 px, 100% line spacing (about 27.4 px per line), a 12 px paragraph gap and 44 em (704 px). Cancel, switch tabs or close Preferences to discard the trial. Apply saves all four values and turns off adaptive width. Line spacing also applies to source text. Source font size and interface zoom stay unchanged.
+
+The optional `reading_measure` in `config.toml` accepts 32–60 em. Visual Edit and Read center the column and shrink to fit narrow windows. **Standard width** removes only this override and restores the 800 px cap. Adaptive width takes precedence. Source and Split keep their full pane widths.
+
+**Immersive Writing.** Use the four-corner button beside Preferences or the View menu. The exit button and Esc bring back the panels. Composition, popovers and Find get Esc first. On the same unchanged document and view, Markion restores the selection, scroll position and focus. Editing keeps your new caret. F7 and F8 remain independent. Automatic saving waits for active IME composition to end.
 
 - Fourteen built-in themes: Paper, Ink, Solar, Forest, Rose, Graphite, GitHub Light/Dark, Solarized Light/Dark, One Light/Dark, and Tokyo Night/Light.
 - Turn on **Follow system appearance** in **Preferences → Appearance** to switch automatically between a configurable **Light theme** (default `Paper`) and **Dark theme** (default `Ink`) when your desktop appearance changes. While enabled, pick either slot below the switch and click any matching built-in or custom `.toml` swatch to customize that side without leaving automatic mode. Turning the switch off restores your saved manual theme; using Cycle Theme also returns to manual selection from the active theme. If the desktop supplies no color-scheme preference, Markion uses your configured light theme.
@@ -177,9 +203,11 @@ Markion exports to:
 
 PDF and DOCX default to the built-in exporters and need no external converter. Select `backend = "pandoc"` in export preferences to use the absorbed Typune/pandoc engine; if it is unavailable or fails, the built-in exporter takes over and the status bar identifies the backend. The built-in PDF engine provides pagination, embedded fonts with CJK fallback, headings, code, tables, images, and rendered math. PNG/JPEG snapshots use that layout engine. Supported Mermaid diagrams render as pictures in Word. Unsupported diagrams retain their source.
 
+Before saving a Word or PDF file, review the current draft, page settings, contents, headings and resources. **Next issue** cycles through possible gaps in the heading hierarchy, image risks and wide or long tables. **Go to source** exits review at the indicated line. Cancel leaves the draft untouched. You can proceed with warnings. Check font substitutions, table breaks, repeated footnotes, diagrams and equations in the output. Only supported Word equations are editable. Retry a failed export to choose a writable destination, or open or reveal a successful result.
+
 ## Word layout
 
-Under **Preferences → Export**, select the built-in backend and choose a layout. The preset sets the initial values. Adjust individual controls afterwards. **Export → DOCX** uses the saved values and opens the save prompt.
+Under **Preferences → Export**, select the built-in backend and choose a layout. The preset sets the initial values. Adjust individual controls afterwards. **Export → DOCX** reviews the draft with these settings before opening the save prompt.
 
 | Preset | Body and spacing | Defaults |
 | --- | --- | --- |
@@ -208,6 +236,8 @@ page-layout fidelity are outside this workflow. See
 [`docs/word-import.md`](word-import.md) for the supported semantic subset,
 limits, diagnostics and cleanup behavior.
 
+Review the timestamp and saved state before starting MarkNice. Use **Go to source** for the affected local images. Once opened, the browser identifies the original snapshot and lists local images omitted when copying rich content. Edit the Markdown in Markion for lasting changes. Reloading the browser restores its launch snapshot.
+
 Choose **Export → Publish & Export (MarkNice)** to open the active in-memory
 document in a private loopback workspace in your default browser. The bundled
 editor skin tracks the pinned MarkNice editor section (dual cards, traffic-light
@@ -230,6 +260,8 @@ the two-hour session expires, allow the permission or relaunch from Markion.
 
 ## Performance
 
+- Closing the last tab using a large image releases its decoded preview when it occupies at least 8 MiB. Reopening it can take another decode. This limit applies to pixels in memory, regardless of the file size on disk. The original file is unchanged.
+- In long documents, local edits reuse the unchanged regions at both ends. Changes involving reference links, footnotes or an unclosed code fence may still require parsing the whole document.
 - Preview blocks, Visual Edit blocks, outline, statistics, and line counts are cached per document version and shared via `Arc`.
 - Syntax highlighting is memoized across edits, and grammar loading is warmed in the background.
 - Undo snapshots skip derived caches, while the editor reuses a cached text handle per version.
@@ -337,13 +369,29 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 - **编辑** — 专注的原始 Markdown 源码编辑器。
 - **可视化编辑** — 所见即所得优先、基于源码的编辑界面。正文保持渲染并渐进显示必要语法；普通围栏代码正文、块级数学公式、已注册的图表（Mermaid）、图片属性字段与 GFM 表格单元格提供精确的直接编辑器。YAML 前言已有可折叠文档头，缩进代码已有保留缩进的正文编辑器，已证明的 HTML 实体可显示解码文字。多行或畸形图片以及字节映射不明确的语法保留精确源码编辑路径，并登记在[可视化编辑 WYSIWYG 覆盖矩阵与路线图](visual-editing-quality.md)中等待逐步关闭。斜杠命令面板与紧凑的右键块级菜单提供精确的块级转换（段落、标题、列表、引用、围栏代码）、保留原内容的下方表格/分隔线插入、复制、上移/下移、源码安全的拖拽重排与删除；选区上下文格式命令与可视化链接编辑器对每次操作执行一次精确的源码变更。Markdown 分隔符默认自动配对，输入 `:shortcode` 会打开 emoji 补全，任务列表复选框可直接点击切换；光标离开标题、列表、任务或引用行后，该行会立即恢复为渲染形态。它不是独立的富文本文档模型——底层 Markdown 始终是唯一数据源。
 - **分栏预览** — 左右同时显示源码和渲染预览，可选择启用同步滚动：基于源码映射按文档位置对齐两个面板，而非按整篇滚动百分比同步。
-- **阅读** — 不可编辑的渲染视图，默认居中并限制为适合阅读的 860 px 最大宽度；启用“预览自适应宽度”后可使用整个面板。
+- **阅读** — 不可编辑的渲染视图，默认居中并限制为适合阅读的 800 px 最大宽度；启用“预览自适应宽度”后可使用整个面板。
 
 切换模式会保留当前文档、光标和选区、撤销历史以及每个标签页的滚动状态。
 
 使用**视图 → 源码/分栏预览**（Windows/Linux 为 `Ctrl+/`，macOS 为 `Cmd+/`）可在两种源码导向布局之间切换；从可视化编辑或阅读模式首次执行时会进入编辑模式。
 
 ## 文档与工作区
+
+### 开始写作
+
+新建文档后可直接输入。普通可视化编辑模式下，空白草稿的第一行下方可以打开文件、浏览样例与模板，或快速打开其他文档。输入第一个字符后，这些入口会收起。当前标签顶部有强调线，文件栏用侧边标记和加粗文件名指示当前文档。底栏显示保存状态，保留错误和冲突提示。
+
+新配置默认正文 16 px，源码 14 px。已有配置会保留保存的字号。要在已有配置中体验新排版，在外观中把阅读字号改为 16 即可。可视化编辑和阅读默认最大行宽 800 px，自定义行宽和预览自适应宽度优先。长文预设仍为 44 em。
+
+### 在文件和标题间跳转
+
+点击紧凑工具栏或标准布局底栏的放大镜。空间充足时，紧凑工具栏会显示当前快捷键。在面板内用 **⌘1**、**⌘2**、**⌘3** 切换文件、命令、标题（Windows 和 Linux 用 **Ctrl+1**、**Ctrl+2**、**Ctrl+3**）。也可点击底部对应按钮。切换会保留查询词，请先完成输入法组字。也可用「视图 → 快速打开」或 ⌘+P（Windows 和 Linux 用 Ctrl+P）打开面板。若自定义按键已占用该组合，原有操作继续生效，可在首选项另行改键。输入文件名或父目录片段，例如 `项目甲 spec`，检索已开标签、收藏、最近文件及已扫描的工作区。输入 `#` 查本篇标题，输入 `>` 查命令。用 ↑ ↓ 选中，第一项按 ↑ 可到最后一项。回车确认，Esc 取消并保留原选区。组字期间先确认或取消候选。
+
+沿相对链接或标题跳转后，保留原标签，在面板中输入 `>返回上一位置` 即可返回。默认记住阅读位置，离开已保存文档或正常退出时，在本地会话中保留最近 128 个文件的路径、偏移和行及标题指纹。再打开时先尝试找回原段，段落变化时可回退到标题或附近位置。用 `>记住阅读位置` 切换开关，用 `>清除阅读位置` 清空记录和返回历史。若希望以后也不记录，请先关闭再清除。未保存的修改仍按原有恢复和冲突流程处理。
+
+在文件栏的工作区菜单中点「收藏当前工作区」，或输入 `>收藏当前工作区`。快速打开中的星标项可切换目录。点击工作区菜单的 × 或输入 `>取消工作区收藏` 即可移除失效路径，磁盘文件会保留。
+
+### 标签和文件夹
 
 - 多标签页编辑，每个标签页分别保存光标、选区、滚动、撤销/重做、预览、大纲和派生 Markdown 缓存状态。
 - 打开已经打开的 Markdown、纯文本或数据文件时，会聚焦已有标签页，而不会创建重复标签。
@@ -356,7 +404,9 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 - 可从操作系统文件管理器拖入受支持的 Markdown、纯文本与数据文件。文件树内可将文件或文件夹拖到目标目录或工作区根目录移动；右键菜单可复制绝对路径或相对路径。
 - 文件树始终位于左侧；在“偏好设置 → 通用”中可将大纲放在左侧，或设为独立右侧面板。右侧大纲与文件树可分别显示、隐藏和拖动调宽，布局会随偏好与会话恢复。
 - “大纲”面板以可折叠树形结构列出文档标题层级：含有下级标题的标题会显示展开/折叠控件，新打开的文档大纲默认完全展开，折叠状态按文档独立、仅作用于当前会话，并会高亮显示光标所在章节。点击标题会跳转到对应源码位置——在阅读模式下则跳转到对应的渲染标题。
-- 原生窗口标题在 Markion 品牌文字后显示当前打开的文件名，文档有未保存更改时会带 `*` 后缀。状态栏保留保存状态和瞬时操作反馈，并提供紧凑的持久上下文：当前文档的字符数与字数、在存在编辑界面时显示光标所在的行号与列号（从 1 开始），以及在文档或工作区属于 Git 仓库时显示当前分支名。
+- 窗口标题显示当前文件名，有未保存的修改时带 `*`。状态栏区分未命名文档、已修改、已保存到本地、源文件被外部修改和源文件缺失。恢复快照用于找回草稿，首次保存仍需选择文件。备份与同步单独显示进度。
+- 简洁界面或较窄的标准窗口中，点击字符数可查看词数、编辑时的行列号，以及可用的 Git 分支。再次点击即可收起。标准窗口足够宽时会直接显示这些信息。
+- 按 **Ctrl+Alt+F**（macOS 为 **Cmd+Option+F**）按文件名或相对路径筛选。可以滚动查看全部匹配项，包括第 300 行之后的文件。清空搜索会恢复原来的目录折叠状态。
 - **备份与同步**通过一次点击的“立即同步”和清晰易懂的状态提示，将笔记文件夹安全地保存在同步位置。底层由 Git 提供可靠的版本历史，技术操作则收纳在“高级 Git 详情”中。设置、认证、冲突与恢复说明见[备份与同步指南](git-sync.md)。
 
 ## Markdown 编辑与预览
@@ -389,6 +439,14 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 - 使用 syntect 和 two-face 扩展语法集高亮围栏代码，对未覆盖语言使用后备词法分析，并可显示行号。
 
 ## 主题、语言与偏好设置
+
+**找设置。** 打开偏好设置，按 Tab 或 Ctrl+F（macOS 用 ⌘F），输入「字号」或 `font` 等关键词。用 ↑/↓ 或 Tab/Shift+Tab 选择结果，Enter 跳转到对应页签、分组或控件。Esc 先清空搜索，再关闭面板。焦点在面板上时，用 ←/→ 切换页签。
+
+**试排长文。** 在**外观 → 中文长文 → 试用预设**中调整中英混排样文。起点为字号 16 px、行距 100%（行高约 27.4 px）、段距 12 px、行宽 44 em（704 px）。取消、切换设置页签或关闭面板会放弃试排。应用会保存这四项并关闭预览自适应宽度。行距也会影响源码，源码字号与界面缩放保持原值。
+
+`config.toml` 中的 `reading_measure` 可选，范围为 32–60 em。可视化编辑和阅读视图居中显示正文，窄窗按可用空间收窄。选择**标准行宽**仅移除自定义行宽，恢复 800 px 上限。开启自适应宽度会优先铺满可用空间。源码和分栏预览始终使用各自窗格的可用宽度。
+
+**沉浸写作。** 点击偏好设置旁的四角按钮，或从视图菜单进入。点「退出沉浸写作」或按 Esc 恢复面板。输入法组字、弹层和查找优先处理 Esc。同一文档和视图未发生编辑时，退出会还原选区、滚动位置和焦点。编辑后保留新光标。F7 段落专注和 F8 打字机滚动仍可单独使用。输入法组字期间，自动保存会等待组字结束。
 
 - 十四款内置主题：Paper、Ink、Solar、Forest、Rose、Graphite、GitHub Light/Dark、Solarized Light/Dark、One Light/Dark 和 Tokyo Night/Light。
 - 在**偏好设置 → 外观**开启**跟随系统外观**后，可分别为**浅色主题**（默认 `Paper`）和**深色主题**（默认 `Ink`）选择任意匹配的内置或自定义 `.toml` 主题，系统切换深浅模式时即时生效。开启状态下，在开关下方切换浅色/深色槽位后点击下方色板即可修改对应主题，而不会退出跟随系统模式。关闭开关会恢复原先保存的手动主题；使用「循环主题」也会从当前生效主题切换并退出跟随系统模式。桌面未提供配色偏好时使用已配置的浅色主题。
@@ -457,9 +515,11 @@ Markion 可导出为：
 
 PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出偏好中选择 `backend = "pandoc"` 后会调用源自 Typune 的 Pandoc 引擎；不可用或转换失败时回退到内置导出器，状态栏会注明实际后端。内置 PDF 支持分页、嵌入字体与中文回退、标题、代码、表格、图片和公式；PNG/JPEG 快照复用该排版引擎。Word 导出会把支持的 Mermaid 图表渲染成图片，无法渲染时保留源码。
 
+导出 Word 或 PDF 前可核对当前草稿、纸张、目录、标题和资源。用“下一处”查看标题跳级、图片风险和宽表或长表提示。“定位原文”会退出检查并转到对应行。可以取消，也可以带着提示继续。请在成品中复核字体回退、表格跨页、重复脚注、图表与公式。Word 中受支持的公式可编辑。失败后可以重试并另选可写位置，成功后可打开成品或在文件夹中显示。
+
 ## Word 排版
 
-在 **偏好设置 → 导出** 选择内置后端，先选排版预设，再按需微调。重新选择预设会重置排版参数，保留已选封面文件及填写的封面文字。**导出 → DOCX** 会使用保存的设置，直接打开另存对话框。
+在 **偏好设置 → 导出** 选择内置后端，先选排版预设，再按需微调。重新选择预设会重置排版参数，保留已选封面文件及填写的封面文字。**导出 → DOCX** 会按保存的设置先检查稿件，确认后再选择文件名。
 
 | 预设 | 正文与段距 | 默认选项 |
 | --- | --- | --- |
@@ -478,10 +538,14 @@ Windows 下内置导出默认使用微软雅黑。可独立调整字体、字号
 
 选择 **文件 → 导入 Word（.docx）**，或将 `.docx` 拖到编辑区或预览区。Markion 在本地转换并显示报告。如果报告提示可能丢失内容，需要明确选择继续。确认后，转换结果会在新的未保存标签页中打开，可以立即编辑和预览，之后再按 **保存** 选择 Markdown 路径。支持的内嵌图片会随 Markdown 一起保存。如果嵌入图片会使 Markdown 超过 16 MiB，报告会提示另存为 Markdown，并把图片放在同级的 `<文件名>.assets/` 目录。移动或复制时请将这两项一并带走。修订按“接受后的视图”导入。支持的格式、资源限制和诊断详见 [Word 导入说明](word-import.md)。
 
+打开 MarkNice 前请检查快照时间和保存状态。可用“定位原文”检查本地图片。浏览器保留最初的快照标记，预览会列出复制富文本时略过的本地图片。浏览器编辑只在本次会话内有效，刷新会回到初始快照。需要长期保存的修改请在 Markion 中完成。
+
 选择 **导出 → 发布与导出（MarkNice）** 可在默认浏览器中将当前内存文档打开到一个私有的本地回环工作区。内置编辑器外观尽量贴近固定版本的 MarkNice 编辑区（双卡片、红绿灯标题栏、SVG 工具栏、375px 手机框），而不会带入营销站点。主题、渲染器、数学公式排版和应用脚本全部离线可用；公式以自包含的内联 SVG（MathJax）渲染，粘贴到公众号草稿时不会被清洗破坏，也不会出现重复。浏览器中的编辑仅保留在该标签页内，永远不会写回 Markion。浏览器工作区里的 **导入 Word** 只在当前浏览器会话中把 `.docx` 转成 Markdown；若要带回 Markion，请使用 **复制 MD** 或自行另存会话中的 Markdown。托管的本地图可以预览，但复制时会显式排除它们，因为本地 blob 无法发布到微信；远程图片仍可能访问其原始主机。工作区还可以复制当前 Markdown、将主题化预览存为 HTML、存为浏览器生成的 Word，或通过打印对话框 **存为 PDF**（打印的是当前主题化、已消毒的 MarkNice 预览）。浏览器 Word/PDF 与 Markion 原生/Pandoc 导出不同。工作区不提供导入 Markdown、导入 PDF、导入本地图片或示例文档。如果剪贴板权限或两小时会话过期，请重新授权或从 Markion 重新启动。
 
 ## 性能
 
+- 关闭最后一个使用大图的标签后，编辑器会释放占用至少 8 MiB 的解码预览，再次打开可能需要重新解码。阈值按解码后的像素占用计算，与磁盘文件大小无关。原图保持不变。
+- 编辑长文时会复用首尾未变的区段。涉及引用式链接、脚注或未闭合代码围栏的修改仍可能触发全文解析。
 - 预览块、可视化编辑块、大纲、统计信息和行数均按文档版本缓存，并通过 `Arc` 共享。
 - 语法高亮会跨编辑复用，语法库在后台预热。
 - 撤销快照不包含派生缓存；编辑器按版本复用缓存的文本句柄。

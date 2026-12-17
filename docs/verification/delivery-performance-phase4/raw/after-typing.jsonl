@@ -1,0 +1,480 @@
+{"kib": 100, "position": "start", "offset": 0, "operation": "undo-x", "iteration": 0, "external_ms": 65.736, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "save-x", "iteration": 0, "external_ms": 81.049, "verified": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 0, "external_ms": 77.678, "callback_ms": 1.977}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 0, "external_ms": 5.324, "callback_ms": 3.455}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 1, "external_ms": 4.711, "callback_ms": 2.946}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 1, "external_ms": 8.779, "callback_ms": 3.184}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 2, "external_ms": 4.515, "callback_ms": 3.068}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 2, "external_ms": 8.685, "callback_ms": 3.07}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 3, "external_ms": 9.561, "callback_ms": 2.742}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 3, "external_ms": 4.534, "callback_ms": 2.98}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 4, "external_ms": 6.775, "callback_ms": 2.796}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 4, "external_ms": 6.065, "callback_ms": 3.08}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 5, "external_ms": 10.699, "callback_ms": 8.928}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 5, "external_ms": 5.545, "callback_ms": 3.607}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 6, "external_ms": 4.656, "callback_ms": 3.184}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 6, "external_ms": 4.699, "callback_ms": 3.357}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 7, "external_ms": 4.906, "callback_ms": 3.448}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 7, "external_ms": 7.755, "callback_ms": 3.9}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 8, "external_ms": 6.582, "callback_ms": 3.124}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 8, "external_ms": 4.966, "callback_ms": 3.51}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 9, "external_ms": 4.767, "callback_ms": 3.301}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 9, "external_ms": 7.737, "callback_ms": 3.164}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 10, "external_ms": 4.957, "callback_ms": 3.36}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 10, "external_ms": 13.222, "callback_ms": 3.832}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 11, "external_ms": 4.466, "callback_ms": 3.306}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 11, "external_ms": 6.587, "callback_ms": 4.971}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 12, "external_ms": 4.833, "callback_ms": 3.438}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 12, "external_ms": 4.782, "callback_ms": 3.247}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 13, "external_ms": 16.582, "callback_ms": 3.211}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 13, "external_ms": 8.995, "callback_ms": 4.109}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 14, "external_ms": 6.306, "callback_ms": 4.619}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 14, "external_ms": 4.987, "callback_ms": 3.443}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 15, "external_ms": 9.771, "callback_ms": 7.898}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 15, "external_ms": 4.7, "callback_ms": 3.438}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 16, "external_ms": 5.179, "callback_ms": 3.622}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 16, "external_ms": 4.708, "callback_ms": 3.403}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 17, "external_ms": 5.795, "callback_ms": 3.229}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 17, "external_ms": 5.098, "callback_ms": 3.651}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 18, "external_ms": 4.622, "callback_ms": 3.19}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 18, "external_ms": 5.323, "callback_ms": 3.872}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 19, "external_ms": 9.859, "callback_ms": 7.384}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 19, "external_ms": 4.738, "callback_ms": 3.307}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 20, "external_ms": 6.368, "callback_ms": 4.707}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 20, "external_ms": 5.181, "callback_ms": 3.515}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 21, "external_ms": 14.168, "callback_ms": 3.094}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 21, "external_ms": 8.015, "callback_ms": 2.906}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 22, "external_ms": 5.423, "callback_ms": 3.848}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 22, "external_ms": 6.432, "callback_ms": 4.796}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 23, "external_ms": 5.258, "callback_ms": 3.521}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 23, "external_ms": 7.471, "callback_ms": 3.18}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 24, "external_ms": 4.638, "callback_ms": 3.202}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 24, "external_ms": 5.131, "callback_ms": 3.637}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 25, "external_ms": 4.698, "callback_ms": 3.435}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 25, "external_ms": 14.004, "callback_ms": 3.121}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 26, "external_ms": 4.944, "callback_ms": 3.37}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 26, "external_ms": 5.334, "callback_ms": 3.859}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 27, "external_ms": 10.362, "callback_ms": 7.51}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 27, "external_ms": 5.274, "callback_ms": 3.421}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 28, "external_ms": 11.525, "callback_ms": 8.262}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 28, "external_ms": 4.831, "callback_ms": 3.559}
+{"kib": 100, "position": "start", "offset": 0, "operation": "x", "iteration": 29, "external_ms": 10.026, "callback_ms": 3.59}
+{"kib": 100, "position": "start", "offset": 0, "operation": "backspace", "iteration": 29, "external_ms": 5.021, "callback_ms": 3.543}
+{"kib": 100, "position": "start", "offset": 0, "operation": "undo-paste", "iteration": 0, "external_ms": 81.131, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "save-paste", "iteration": 0, "external_ms": 79.202, "verified": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "paste", "iteration": 0, "external_ms": 70.621, "callback_ms": 2.259}
+{"kib": 100, "position": "start", "offset": 0, "operation": "undo-ime", "iteration": 0, "external_ms": 71.318, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "save-ime", "iteration": 0, "external_ms": 77.791, "verified": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "ime-commit", "iteration": 0, "external_ms": 14.032, "callback_ms": 9.555, "composition_ms": 1258.901}
+{"kib": 100, "position": "start", "offset": 0, "operation": "undo-paste", "iteration": 1, "external_ms": 64.81, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "save-paste", "iteration": 1, "external_ms": 78.447, "verified": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "paste", "iteration": 1, "external_ms": 83.13, "callback_ms": 2.378}
+{"kib": 100, "position": "start", "offset": 0, "operation": "undo-ime", "iteration": 1, "external_ms": 71.824, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "save-ime", "iteration": 1, "external_ms": 61.46, "verified": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "ime-commit", "iteration": 1, "external_ms": 15.976, "callback_ms": 5.831, "composition_ms": 1263.612}
+{"kib": 100, "position": "start", "offset": 0, "operation": "undo-paste", "iteration": 2, "external_ms": 71.47, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "save-paste", "iteration": 2, "external_ms": 96.616, "verified": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "paste", "iteration": 2, "external_ms": 61.322, "callback_ms": 2.298}
+{"kib": 100, "position": "start", "offset": 0, "operation": "undo-ime", "iteration": 2, "external_ms": 75.792, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "save-ime", "iteration": 2, "external_ms": 59.428, "verified": true}
+{"kib": 100, "position": "start", "offset": 0, "operation": "ime-commit", "iteration": 2, "external_ms": 8.049, "callback_ms": 5.398, "composition_ms": 1256.652}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "undo-x", "iteration": 0, "external_ms": 83.553, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "save-x", "iteration": 0, "external_ms": 85.983, "verified": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 0, "external_ms": 72.114, "callback_ms": 1.83}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 0, "external_ms": 11.773, "callback_ms": 8.16}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 1, "external_ms": 21.526, "callback_ms": 8.87}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 1, "external_ms": 10.475, "callback_ms": 8.811}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 2, "external_ms": 5.097, "callback_ms": 3.215}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 2, "external_ms": 8.556, "callback_ms": 2.785}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 3, "external_ms": 4.055, "callback_ms": 2.543}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 3, "external_ms": 8.365, "callback_ms": 2.681}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 4, "external_ms": 5.965, "callback_ms": 4.078}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 4, "external_ms": 9.1, "callback_ms": 7.371}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 5, "external_ms": 9.431, "callback_ms": 3.594}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 5, "external_ms": 5.011, "callback_ms": 3.373}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 6, "external_ms": 4.925, "callback_ms": 3.14}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 6, "external_ms": 11.049, "callback_ms": 3.883}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 7, "external_ms": 5.63, "callback_ms": 3.904}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 7, "external_ms": 5.105, "callback_ms": 3.542}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 8, "external_ms": 4.642, "callback_ms": 2.983}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 8, "external_ms": 7.224, "callback_ms": 2.914}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 9, "external_ms": 4.078, "callback_ms": 2.727}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 9, "external_ms": 7.737, "callback_ms": 2.956}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 10, "external_ms": 4.205, "callback_ms": 2.902}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 10, "external_ms": 7.644, "callback_ms": 3.131}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 11, "external_ms": 4.814, "callback_ms": 3.252}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 11, "external_ms": 9.416, "callback_ms": 2.478}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 12, "external_ms": 6.052, "callback_ms": 4.05}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 12, "external_ms": 4.5, "callback_ms": 2.711}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 13, "external_ms": 4.828, "callback_ms": 2.998}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 13, "external_ms": 5.148, "callback_ms": 3.979}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 14, "external_ms": 4.332, "callback_ms": 2.86}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 14, "external_ms": 9.518, "callback_ms": 8.03}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 15, "external_ms": 4.744, "callback_ms": 3.002}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 15, "external_ms": 4.181, "callback_ms": 2.865}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 16, "external_ms": 4.078, "callback_ms": 2.691}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 16, "external_ms": 10.44, "callback_ms": 3.505}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 17, "external_ms": 4.191, "callback_ms": 2.811}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 17, "external_ms": 4.668, "callback_ms": 2.982}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 18, "external_ms": 4.571, "callback_ms": 2.998}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 18, "external_ms": 4.304, "callback_ms": 2.914}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 19, "external_ms": 7.446, "callback_ms": 2.421}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 19, "external_ms": 3.981, "callback_ms": 2.543}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 20, "external_ms": 9.107, "callback_ms": 2.38}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 20, "external_ms": 3.991, "callback_ms": 2.833}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 21, "external_ms": 6.33, "callback_ms": 4.359}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 21, "external_ms": 4.197, "callback_ms": 2.969}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 22, "external_ms": 3.896, "callback_ms": 2.488}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 22, "external_ms": 4.844, "callback_ms": 3.201}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 23, "external_ms": 9.055, "callback_ms": 3.011}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 23, "external_ms": 4.465, "callback_ms": 2.977}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 24, "external_ms": 4.549, "callback_ms": 2.977}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 24, "external_ms": 4.92, "callback_ms": 3.252}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 25, "external_ms": 8.342, "callback_ms": 3.574}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 25, "external_ms": 4.222, "callback_ms": 2.838}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 26, "external_ms": 5.488, "callback_ms": 3.553}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 26, "external_ms": 4.449, "callback_ms": 3.161}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 27, "external_ms": 8.679, "callback_ms": 2.976}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 27, "external_ms": 5.714, "callback_ms": 3.005}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 28, "external_ms": 8.322, "callback_ms": 7.009}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 28, "external_ms": 3.62, "callback_ms": 2.415}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "x", "iteration": 29, "external_ms": 8.731, "callback_ms": 2.55}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "backspace", "iteration": 29, "external_ms": 8.335, "callback_ms": 3.169}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "undo-paste", "iteration": 0, "external_ms": 84.439, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "save-paste", "iteration": 0, "external_ms": 79.783, "verified": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "paste", "iteration": 0, "external_ms": 72.116, "callback_ms": 1.929}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "undo-ime", "iteration": 0, "external_ms": 72.225, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "save-ime", "iteration": 0, "external_ms": 71.058, "verified": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "ime-commit", "iteration": 0, "external_ms": 9.55, "callback_ms": 5.567, "composition_ms": 1263.737}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "undo-paste", "iteration": 1, "external_ms": 78.113, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "save-paste", "iteration": 1, "external_ms": 78.507, "verified": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "paste", "iteration": 1, "external_ms": 69.314, "callback_ms": 2.112}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "undo-ime", "iteration": 1, "external_ms": 72.848, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "save-ime", "iteration": 1, "external_ms": 70.689, "verified": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "ime-commit", "iteration": 1, "external_ms": 8.665, "callback_ms": 5.249, "composition_ms": 1257.812}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "undo-paste", "iteration": 2, "external_ms": 85.612, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "save-paste", "iteration": 2, "external_ms": 80.925, "verified": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "paste", "iteration": 2, "external_ms": 64.37, "callback_ms": 2.18}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "undo-ime", "iteration": 2, "external_ms": 82.533, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "save-ime", "iteration": 2, "external_ms": 72.082, "verified": true}
+{"kib": 100, "position": "middle", "offset": 48713, "operation": "ime-commit", "iteration": 2, "external_ms": 11.946, "callback_ms": 8.103, "composition_ms": 1258.514}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "undo-x", "iteration": 0, "external_ms": 78.986, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "save-x", "iteration": 0, "external_ms": 83.875, "verified": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 0, "external_ms": 71.916, "callback_ms": 1.633}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 0, "external_ms": 4.419, "callback_ms": 3.199}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 1, "external_ms": 4.632, "callback_ms": 2.262}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 1, "external_ms": 4.294, "callback_ms": 3.095}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 2, "external_ms": 3.809, "callback_ms": 2.87}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 2, "external_ms": 8.286, "callback_ms": 2.212}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 3, "external_ms": 3.369, "callback_ms": 1.897}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 3, "external_ms": 4.885, "callback_ms": 1.852}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 4, "external_ms": 4.937, "callback_ms": 3.335}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 4, "external_ms": 3.267, "callback_ms": 2.289}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 5, "external_ms": 3.64, "callback_ms": 2.384}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 5, "external_ms": 3.736, "callback_ms": 2.277}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 6, "external_ms": 16.017, "callback_ms": 2.178}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 6, "external_ms": 3.771, "callback_ms": 2.539}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 7, "external_ms": 3.688, "callback_ms": 2.339}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 7, "external_ms": 4.42, "callback_ms": 3.257}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 8, "external_ms": 3.706, "callback_ms": 2.991}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 8, "external_ms": 3.631, "callback_ms": 2.454}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 9, "external_ms": 3.74, "callback_ms": 2.408}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 9, "external_ms": 3.407, "callback_ms": 2.216}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 10, "external_ms": 8.963, "callback_ms": 2.143}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 10, "external_ms": 3.436, "callback_ms": 2.382}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 11, "external_ms": 8.651, "callback_ms": 2.129}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 11, "external_ms": 3.513, "callback_ms": 2.737}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 12, "external_ms": 6.7, "callback_ms": 2.074}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 12, "external_ms": 6.085, "callback_ms": 2.098}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 13, "external_ms": 4.438, "callback_ms": 3.014}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 13, "external_ms": 3.82, "callback_ms": 2.611}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 14, "external_ms": 8.002, "callback_ms": 6.949}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 14, "external_ms": 3.412, "callback_ms": 2.403}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 15, "external_ms": 4.418, "callback_ms": 2.991}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 15, "external_ms": 3.805, "callback_ms": 2.46}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 16, "external_ms": 9.295, "callback_ms": 7.1}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 16, "external_ms": 13.073, "callback_ms": 2.266}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 17, "external_ms": 3.759, "callback_ms": 2.472}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 17, "external_ms": 4.007, "callback_ms": 2.601}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 18, "external_ms": 9.483, "callback_ms": 2.488}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 18, "external_ms": 3.183, "callback_ms": 2.263}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 19, "external_ms": 7.75, "callback_ms": 6.684}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 19, "external_ms": 4.174, "callback_ms": 2.771}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 20, "external_ms": 9.407, "callback_ms": 1.908}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 20, "external_ms": 3.453, "callback_ms": 2.279}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 21, "external_ms": 4.211, "callback_ms": 2.934}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 21, "external_ms": 4.648, "callback_ms": 3.195}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 22, "external_ms": 10.192, "callback_ms": 2.111}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 22, "external_ms": 13.005, "callback_ms": 2.617}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 23, "external_ms": 3.862, "callback_ms": 2.552}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 23, "external_ms": 3.909, "callback_ms": 2.745}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 24, "external_ms": 3.931, "callback_ms": 2.64}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 24, "external_ms": 9.43, "callback_ms": 6.986}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 25, "external_ms": 3.052, "callback_ms": 2.245}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 25, "external_ms": 3.655, "callback_ms": 2.403}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 26, "external_ms": 3.659, "callback_ms": 2.185}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 26, "external_ms": 8.454, "callback_ms": 7.155}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 27, "external_ms": 4.696, "callback_ms": 3.361}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 27, "external_ms": 8.972, "callback_ms": 7.81}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 28, "external_ms": 5.113, "callback_ms": 3.422}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 28, "external_ms": 11.662, "callback_ms": 2.153}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "x", "iteration": 29, "external_ms": 3.705, "callback_ms": 1.781}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "backspace", "iteration": 29, "external_ms": 8.102, "callback_ms": 2.502}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "undo-paste", "iteration": 0, "external_ms": 81.627, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "save-paste", "iteration": 0, "external_ms": 80.492, "verified": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "paste", "iteration": 0, "external_ms": 69.867, "callback_ms": 1.774}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "undo-ime", "iteration": 0, "external_ms": 72.452, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "save-ime", "iteration": 0, "external_ms": 70.783, "verified": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "ime-commit", "iteration": 0, "external_ms": 8.809, "callback_ms": 5.373, "composition_ms": 1252.855}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "undo-paste", "iteration": 1, "external_ms": 63.917, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "save-paste", "iteration": 1, "external_ms": 90.329, "verified": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "paste", "iteration": 1, "external_ms": 68.091, "callback_ms": 2.039}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "undo-ime", "iteration": 1, "external_ms": 74.306, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "save-ime", "iteration": 1, "external_ms": 67.159, "verified": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "ime-commit", "iteration": 1, "external_ms": 9.476, "callback_ms": 5.148, "composition_ms": 1234.846}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "undo-paste", "iteration": 2, "external_ms": 79.172, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "save-paste", "iteration": 2, "external_ms": 79.231, "verified": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "paste", "iteration": 2, "external_ms": 70.626, "callback_ms": 1.965}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "undo-ime", "iteration": 2, "external_ms": 71.704, "callback_ms": null, "restored": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "save-ime", "iteration": 2, "external_ms": 77.327, "verified": true}
+{"kib": 100, "position": "end", "offset": 102400, "operation": "ime-commit", "iteration": 2, "external_ms": 12.516, "callback_ms": 8.012, "composition_ms": 1248.093}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "undo-x", "iteration": 0, "external_ms": 79.667, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "save-x", "iteration": 0, "external_ms": 82.889, "verified": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 0, "external_ms": 81.735, "callback_ms": 10.902}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 0, "external_ms": 29.351, "callback_ms": 21.47}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 1, "external_ms": 25.147, "callback_ms": 22.441}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 1, "external_ms": 24.02, "callback_ms": 22.181}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 2, "external_ms": 27.357, "callback_ms": 25.646}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 2, "external_ms": 27.517, "callback_ms": 25.23}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 3, "external_ms": 24.248, "callback_ms": 22.766}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 3, "external_ms": 24.755, "callback_ms": 22.768}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 4, "external_ms": 23.727, "callback_ms": 21.928}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 4, "external_ms": 27.173, "callback_ms": 20.465}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 5, "external_ms": 22.512, "callback_ms": 21.029}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 5, "external_ms": 24.974, "callback_ms": 19.238}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 6, "external_ms": 23.576, "callback_ms": 21.898}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 6, "external_ms": 21.058, "callback_ms": 19.033}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 7, "external_ms": 24.775, "callback_ms": 23.104}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 7, "external_ms": 26.667, "callback_ms": 24.654}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 8, "external_ms": 31.3, "callback_ms": 23.723}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 8, "external_ms": 23.845, "callback_ms": 22.141}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 9, "external_ms": 23.461, "callback_ms": 22.286}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 9, "external_ms": 28.309, "callback_ms": 26.442}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 10, "external_ms": 25.289, "callback_ms": 22.909}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 10, "external_ms": 25.665, "callback_ms": 22.465}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 11, "external_ms": 26.272, "callback_ms": 24.669}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 11, "external_ms": 32.811, "callback_ms": 25.835}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 12, "external_ms": 23.686, "callback_ms": 22.16}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 12, "external_ms": 23.031, "callback_ms": 21.367}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 13, "external_ms": 27.226, "callback_ms": 23.788}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 13, "external_ms": 21.25, "callback_ms": 19.742}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 14, "external_ms": 27.898, "callback_ms": 24.528}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 14, "external_ms": 21.336, "callback_ms": 18.894}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 15, "external_ms": 27.318, "callback_ms": 25.927}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 15, "external_ms": 26.479, "callback_ms": 22.747}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 16, "external_ms": 24.73, "callback_ms": 23.147}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 16, "external_ms": 24.654, "callback_ms": 22.93}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 17, "external_ms": 25.164, "callback_ms": 22.536}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 17, "external_ms": 27.135, "callback_ms": 23.542}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 18, "external_ms": 25.66, "callback_ms": 23.95}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 18, "external_ms": 32.509, "callback_ms": 24.962}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 19, "external_ms": 24.374, "callback_ms": 22.778}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 19, "external_ms": 27.608, "callback_ms": 25.596}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 20, "external_ms": 29.49, "callback_ms": 27.95}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 20, "external_ms": 29.561, "callback_ms": 23.427}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 21, "external_ms": 23.961, "callback_ms": 22.221}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 21, "external_ms": 22.545, "callback_ms": 20.603}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 22, "external_ms": 26.428, "callback_ms": 19.898}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 22, "external_ms": 23.765, "callback_ms": 22.031}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 23, "external_ms": 25.939, "callback_ms": 23.618}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 23, "external_ms": 26.349, "callback_ms": 19.744}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 24, "external_ms": 25.535, "callback_ms": 24.008}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 24, "external_ms": 27.525, "callback_ms": 25.488}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 25, "external_ms": 28.901, "callback_ms": 26.571}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 25, "external_ms": 24.345, "callback_ms": 22.633}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 26, "external_ms": 25.438, "callback_ms": 23.782}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 26, "external_ms": 23.879, "callback_ms": 22.695}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 27, "external_ms": 26.191, "callback_ms": 23.706}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 27, "external_ms": 24.768, "callback_ms": 22.926}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 28, "external_ms": 26.456, "callback_ms": 24.674}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 28, "external_ms": 25.481, "callback_ms": 23.958}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "x", "iteration": 29, "external_ms": 26.238, "callback_ms": 21.53}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "backspace", "iteration": 29, "external_ms": 22.715, "callback_ms": 21.21}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "undo-paste", "iteration": 0, "external_ms": 81.127, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "save-paste", "iteration": 0, "external_ms": 75.752, "verified": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "paste", "iteration": 0, "external_ms": 101.418, "callback_ms": 14.63}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "undo-ime", "iteration": 0, "external_ms": 81.01, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "save-ime", "iteration": 0, "external_ms": 78.44, "verified": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "ime-commit", "iteration": 0, "external_ms": 26.746, "callback_ms": 23.391, "composition_ms": 1273.889}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "undo-paste", "iteration": 1, "external_ms": 73.059, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "save-paste", "iteration": 1, "external_ms": 67.278, "verified": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "paste", "iteration": 1, "external_ms": 79.392, "callback_ms": 13.155}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "undo-ime", "iteration": 1, "external_ms": 91.52, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "save-ime", "iteration": 1, "external_ms": 77.244, "verified": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "ime-commit", "iteration": 1, "external_ms": 32.412, "callback_ms": 24.218, "composition_ms": 1281.667}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "undo-paste", "iteration": 2, "external_ms": 78.803, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "save-paste", "iteration": 2, "external_ms": 82.87, "verified": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "paste", "iteration": 2, "external_ms": 73.871, "callback_ms": 13.296}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "undo-ime", "iteration": 2, "external_ms": 92.992, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "save-ime", "iteration": 2, "external_ms": 67.481, "verified": true}
+{"kib": 1024, "position": "start", "offset": 0, "operation": "ime-commit", "iteration": 2, "external_ms": 30.695, "callback_ms": 26.923, "composition_ms": 1269.226}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "undo-x", "iteration": 0, "external_ms": 80.87, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "save-x", "iteration": 0, "external_ms": 76.759, "verified": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 0, "external_ms": 83.496, "callback_ms": 8.432}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 0, "external_ms": 16.52, "callback_ms": 14.838}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 1, "external_ms": 22.242, "callback_ms": 20.564}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 1, "external_ms": 22.951, "callback_ms": 18.677}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 2, "external_ms": 19.776, "callback_ms": 18.096}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 2, "external_ms": 19.706, "callback_ms": 17.862}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 3, "external_ms": 21.206, "callback_ms": 19.688}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 3, "external_ms": 20.534, "callback_ms": 18.297}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 4, "external_ms": 23.94, "callback_ms": 20.57}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 4, "external_ms": 18.08, "callback_ms": 15.48}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 5, "external_ms": 16.676, "callback_ms": 15.029}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 5, "external_ms": 18.663, "callback_ms": 16.953}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 6, "external_ms": 27.914, "callback_ms": 25.129}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 6, "external_ms": 22.104, "callback_ms": 20.115}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 7, "external_ms": 24.145, "callback_ms": 18.547}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 7, "external_ms": 20.627, "callback_ms": 18.4}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 8, "external_ms": 19.92, "callback_ms": 18.411}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 8, "external_ms": 20.379, "callback_ms": 18.53}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 9, "external_ms": 20.109, "callback_ms": 17.428}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 9, "external_ms": 20.69, "callback_ms": 18.706}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 10, "external_ms": 20.262, "callback_ms": 18.584}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 10, "external_ms": 27.683, "callback_ms": 20.067}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 11, "external_ms": 19.749, "callback_ms": 18.099}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 11, "external_ms": 20.619, "callback_ms": 18.693}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 12, "external_ms": 19.059, "callback_ms": 17.975}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 12, "external_ms": 24.784, "callback_ms": 17.538}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 13, "external_ms": 21.372, "callback_ms": 14.893}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 13, "external_ms": 19.382, "callback_ms": 17.663}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 14, "external_ms": 19.226, "callback_ms": 16.287}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 14, "external_ms": 25.806, "callback_ms": 22.074}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 15, "external_ms": 24.989, "callback_ms": 23.189}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 15, "external_ms": 25.329, "callback_ms": 19.188}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 16, "external_ms": 20.514, "callback_ms": 18.9}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 16, "external_ms": 21.241, "callback_ms": 19.097}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 17, "external_ms": 27.601, "callback_ms": 24.191}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 17, "external_ms": 22.933, "callback_ms": 18.642}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 18, "external_ms": 22.625, "callback_ms": 19.208}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 18, "external_ms": 23.283, "callback_ms": 20.947}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 19, "external_ms": 24.386, "callback_ms": 17.768}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 19, "external_ms": 25.408, "callback_ms": 23.072}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 20, "external_ms": 20.442, "callback_ms": 18.623}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 20, "external_ms": 18.493, "callback_ms": 16.859}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 21, "external_ms": 19.151, "callback_ms": 17.617}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 21, "external_ms": 24.715, "callback_ms": 18.451}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 22, "external_ms": 18.968, "callback_ms": 17.508}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 22, "external_ms": 23.749, "callback_ms": 19.001}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 23, "external_ms": 24.729, "callback_ms": 22.996}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 23, "external_ms": 22.215, "callback_ms": 20.0}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 24, "external_ms": 22.522, "callback_ms": 20.902}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 24, "external_ms": 19.046, "callback_ms": 16.942}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 25, "external_ms": 20.686, "callback_ms": 19.069}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 25, "external_ms": 21.97, "callback_ms": 19.877}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 26, "external_ms": 31.007, "callback_ms": 20.52}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 26, "external_ms": 24.986, "callback_ms": 22.445}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 27, "external_ms": 22.014, "callback_ms": 20.281}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 27, "external_ms": 30.73, "callback_ms": 19.867}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 28, "external_ms": 20.198, "callback_ms": 18.506}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 28, "external_ms": 19.985, "callback_ms": 18.212}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "x", "iteration": 29, "external_ms": 21.189, "callback_ms": 19.307}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "backspace", "iteration": 29, "external_ms": 24.752, "callback_ms": 22.367}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "undo-paste", "iteration": 0, "external_ms": 79.604, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "save-paste", "iteration": 0, "external_ms": 83.635, "verified": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "paste", "iteration": 0, "external_ms": 95.421, "callback_ms": 12.411}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "undo-ime", "iteration": 0, "external_ms": 70.125, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "save-ime", "iteration": 0, "external_ms": 61.861, "verified": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "ime-commit", "iteration": 0, "external_ms": 34.292, "callback_ms": 21.358, "composition_ms": 1279.161}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "undo-paste", "iteration": 1, "external_ms": 75.16, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "save-paste", "iteration": 1, "external_ms": 85.789, "verified": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "paste", "iteration": 1, "external_ms": 74.131, "callback_ms": 12.03}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "undo-ime", "iteration": 1, "external_ms": 80.407, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "save-ime", "iteration": 1, "external_ms": 78.036, "verified": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "ime-commit", "iteration": 1, "external_ms": 26.684, "callback_ms": 19.287, "composition_ms": 1281.407}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "undo-paste", "iteration": 2, "external_ms": 78.702, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "save-paste", "iteration": 2, "external_ms": 87.319, "verified": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "paste", "iteration": 2, "external_ms": 66.59, "callback_ms": 11.52}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "undo-ime", "iteration": 2, "external_ms": 83.331, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "save-ime", "iteration": 2, "external_ms": 77.253, "verified": true}
+{"kib": 1024, "position": "middle", "offset": 521812, "operation": "ime-commit", "iteration": 2, "external_ms": 28.289, "callback_ms": 20.41, "composition_ms": 1274.865}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-x", "iteration": 0, "external_ms": 78.35, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-x", "iteration": 0, "external_ms": 93.895, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 0, "external_ms": 103.85, "callback_ms": 12.396}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 0, "external_ms": 13.845, "callback_ms": 10.295}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 1, "external_ms": 15.124, "callback_ms": 13.19}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 1, "external_ms": 17.354, "callback_ms": 15.521}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 2, "external_ms": 15.726, "callback_ms": 12.129}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 2, "external_ms": 14.267, "callback_ms": 12.445}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 3, "external_ms": 13.497, "callback_ms": 12.382}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 3, "external_ms": 14.633, "callback_ms": 11.281}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 4, "external_ms": 17.002, "callback_ms": 10.855}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 4, "external_ms": 13.283, "callback_ms": 11.713}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 5, "external_ms": 20.311, "callback_ms": 18.492}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 5, "external_ms": 19.823, "callback_ms": 17.742}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 6, "external_ms": 20.496, "callback_ms": 14.984}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 6, "external_ms": 19.48, "callback_ms": 17.897}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 7, "external_ms": 16.672, "callback_ms": 15.193}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 7, "external_ms": 18.163, "callback_ms": 11.663}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 8, "external_ms": 14.321, "callback_ms": 13.032}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 8, "external_ms": 14.097, "callback_ms": 12.046}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 9, "external_ms": 14.273, "callback_ms": 12.988}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 9, "external_ms": 14.391, "callback_ms": 12.851}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 10, "external_ms": 13.756, "callback_ms": 12.67}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 10, "external_ms": 15.13, "callback_ms": 12.443}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 11, "external_ms": 20.217, "callback_ms": 18.695}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 11, "external_ms": 19.021, "callback_ms": 12.114}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 12, "external_ms": 14.08, "callback_ms": 12.985}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 12, "external_ms": 17.169, "callback_ms": 15.284}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 13, "external_ms": 16.678, "callback_ms": 15.331}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 13, "external_ms": 16.392, "callback_ms": 11.493}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 14, "external_ms": 17.596, "callback_ms": 16.321}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 14, "external_ms": 19.854, "callback_ms": 17.708}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 15, "external_ms": 16.963, "callback_ms": 16.047}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 15, "external_ms": 17.248, "callback_ms": 10.805}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 16, "external_ms": 14.598, "callback_ms": 13.314}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 16, "external_ms": 18.039, "callback_ms": 15.899}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 17, "external_ms": 15.515, "callback_ms": 12.028}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 17, "external_ms": 16.918, "callback_ms": 12.073}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 18, "external_ms": 14.566, "callback_ms": 13.18}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 18, "external_ms": 18.024, "callback_ms": 15.867}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 19, "external_ms": 15.085, "callback_ms": 12.264}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 19, "external_ms": 15.98, "callback_ms": 12.45}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 20, "external_ms": 13.75, "callback_ms": 12.359}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 20, "external_ms": 13.519, "callback_ms": 11.744}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 21, "external_ms": 19.792, "callback_ms": 18.478}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 21, "external_ms": 17.424, "callback_ms": 10.929}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 22, "external_ms": 16.553, "callback_ms": 15.5}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 22, "external_ms": 16.701, "callback_ms": 10.318}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 23, "external_ms": 15.132, "callback_ms": 14.036}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 23, "external_ms": 19.442, "callback_ms": 17.052}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 24, "external_ms": 18.836, "callback_ms": 17.26}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 24, "external_ms": 20.208, "callback_ms": 10.235}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 25, "external_ms": 14.087, "callback_ms": 12.753}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 25, "external_ms": 13.955, "callback_ms": 11.798}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 26, "external_ms": 15.143, "callback_ms": 13.849}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 26, "external_ms": 14.344, "callback_ms": 12.379}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 27, "external_ms": 14.707, "callback_ms": 13.431}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 27, "external_ms": 16.373, "callback_ms": 14.615}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 28, "external_ms": 18.198, "callback_ms": 11.969}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 28, "external_ms": 14.428, "callback_ms": 12.36}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 29, "external_ms": 16.044, "callback_ms": 14.41}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 29, "external_ms": 15.984, "callback_ms": 14.437}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-paste", "iteration": 0, "external_ms": 90.144, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-paste", "iteration": 0, "external_ms": 77.067, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "paste", "iteration": 0, "external_ms": 74.771, "callback_ms": 8.672}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-ime", "iteration": 0, "external_ms": 79.241, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-ime", "iteration": 0, "external_ms": 61.038, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "ime-commit", "iteration": 0, "external_ms": 26.699, "callback_ms": 16.015, "composition_ms": 1273.309}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-paste", "iteration": 1, "external_ms": 85.07, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-paste", "iteration": 1, "external_ms": 80.038, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "paste", "iteration": 1, "external_ms": 69.087, "callback_ms": 9.3}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-ime", "iteration": 1, "external_ms": 79.895, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-ime", "iteration": 1, "external_ms": 72.426, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "ime-commit", "iteration": 1, "external_ms": 26.836, "callback_ms": 17.735, "composition_ms": 1280.333}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-paste", "iteration": 2, "external_ms": 65.163, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-paste", "iteration": 2, "external_ms": 79.201, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "paste", "iteration": 2, "external_ms": 60.938, "callback_ms": 8.408}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-ime", "iteration": 2, "external_ms": 80.282, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-ime", "iteration": 2, "external_ms": 66.557, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "ime-commit", "iteration": 2, "external_ms": 26.387, "callback_ms": 15.198, "composition_ms": 1279.991}

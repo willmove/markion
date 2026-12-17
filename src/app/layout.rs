@@ -62,10 +62,17 @@ fn current_display_rects(cx: &App) -> Vec<(f32, f32, f32, f32)> {
 
 impl MarkionApp {
     pub(super) fn docked_ai_width(&self, viewport_width: Pixels) -> Option<Pixels> {
-        (self.ai_ui.open && viewport_width >= px(900.)).then(|| px(self.ai_ui.width))
+        (self.immersion.is_none() && self.ai_ui.open && viewport_width >= px(900.))
+            .then(|| px(self.ai_ui.width))
     }
 
     pub(super) fn sidebar_layout(&self, workspace_width: Pixels) -> SidebarLayout {
+        if self.immersion.is_some() {
+            return SidebarLayout {
+                left: None,
+                right: None,
+            };
+        }
         let budget = f32::from(workspace_width) - MIN_DOCUMENT_WORKSPACE_WIDTH;
         let minimum = SIDEBAR_MIN_WIDTH + SIDEBAR_DIVIDER_WIDTH;
         let left = self.sidebar_requested(SidebarPane::Left) && budget >= minimum;

@@ -153,3 +153,25 @@ Markion SHALL apply only the selected external conflict action to the originatin
 - **WHEN** the user chooses Overwrite
 - **THEN** the local edits replace the disk content
 - **AND** only an explicit Reload replaces the edited buffer with the external content
+
+### Requirement: Automatic writes wait for IME completion
+While a document has an active nonempty IME marked range, a due autosave SHALL defer capture of the provisional text for the destination and recovery snapshot. After composition ends, normal dirty, delay, generation and conflict checks SHALL still apply.
+
+#### Scenario: Pause then commit a candidate
+- **WHEN** the user pauses beyond the save delay with a Pinyin candidate open and then commits
+- **THEN** the destination retains its previous bytes during composition and an eligible automatic save writes only the committed result
+
+#### Scenario: Cancel provisional input
+- **WHEN** the user cancels composition after a due timer
+- **THEN** no provisional string from the pause is saved
+
+### Requirement: Durable replacement with inherited permissions
+Atomic replacement SHALL finish writing the temporary file and applying inherited permissions before its final file synchronization and publication. It SHALL avoid a redundant intermediate full sync.
+
+#### Scenario: Replace an existing draft
+- **WHEN** a draft with explicit permission flags is saved
+- **THEN** the new contents and inherited flags are synchronized before rename and the existing parent synchronization still runs
+
+#### Scenario: Fail before rename
+- **WHEN** setting permissions or the final synchronization fails
+- **THEN** the previous file survives, the temporary file is removed and the edit remains unsaved

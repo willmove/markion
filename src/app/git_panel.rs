@@ -459,7 +459,13 @@ impl MarkionApp {
         self.git_ui.window_active = window.is_window_active();
         cx.observe_window_activation(window, |app, window, cx| {
             app.git_ui.window_active = window.is_window_active();
+            if app.external_poll.is_some() {
+                // Replace the timer so foreground cadence resumes immediately.
+                app.arm_external_file_poll(cx);
+            }
             if app.git_ui.window_active {
+                app.check_external_changes(cx);
+                app.refresh_git_branch_context(cx);
                 app.refresh_git_details(cx);
             } else {
                 app.pending_block_grip = None;
@@ -1720,8 +1726,19 @@ fn run_backup_sync_action(
     }
 }
 
-pub(super) fn workspace_entry(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Div {
+pub(super) fn workspace_entry(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Option<Div> {
     let presentation = backup_sync_presentation(app);
+    if presentation.state == BackupSyncState::NotConfigured && presentation.held_back_items == 0 {
+        return None;
+    }
+    Some(workspace_controls(app, &presentation, cx))
+}
+
+fn workspace_controls(
+    app: &MarkionApp,
+    presentation: &BackupSyncPresentation,
+    cx: &mut Context<MarkionApp>,
+) -> Div {
     let action = presentation.action;
     let enabled = action == BackupSyncAction::ViewProgress || app.git_ui.running.is_none();
     div()
@@ -1730,7 +1747,7 @@ pub(super) fn workspace_entry(app: &MarkionApp, cx: &mut Context<MarkionApp>) ->
         .gap_1()
         .child(button(
             "workspace-backup-sync-status",
-            backup_sync_state_label(app, &presentation),
+            backup_sync_state_label(app, presentation),
             true,
             app.palette(),
             cx,

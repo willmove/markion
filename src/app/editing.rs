@@ -53,15 +53,19 @@ fn non_simple_anchor_range(
     cursor: usize,
 ) -> Option<Range<usize>> {
     let blocks = document.visual_blocks_shared();
-    let range = blocks.iter().find_map(|block| {
-        block.reveal_groups.iter().find_map(|group| {
-            if group.kind != markion::VisualRevealKind::InlineHtml {
-                return None;
-            }
-            let contains = group.source_range.contains(&cursor) || cursor == group.source_range.end;
-            contains.then(|| group.source_range.clone())
-        })
-    })?;
+    let range = blocks
+        .iter()
+        .filter(|b| b.touches_offset(cursor))
+        .find_map(|block| {
+            block.reveal_groups.iter().find_map(|group| {
+                if group.kind != markion::VisualRevealKind::InlineHtml {
+                    return None;
+                }
+                let contains =
+                    group.source_range.contains(&cursor) || cursor == group.source_range.end;
+                contains.then(|| group.source_range.clone())
+            })
+        })?;
     let slice = text.get(range.clone())?;
     let trimmed = slice.trim_start();
     if trimmed.len() < 2 || !trimmed[..2].eq_ignore_ascii_case("<a") {
@@ -245,7 +249,7 @@ fn stable_opaque_token_range(
     forward: bool,
 ) -> Option<Range<usize>> {
     let blocks = document.visual_blocks_shared();
-    for block in blocks.iter() {
+    for block in blocks.iter().filter(|b| b.touches_offset(cursor)) {
         for group in &block.reveal_groups {
             let opaque = match group.kind {
                 markion::VisualRevealKind::Escape
@@ -666,7 +670,7 @@ impl MarkionApp {
                     .document
                     .visual_blocks_shared()
                     .iter()
-                    .find(|block| block.source_range.contains(&query.source_range.start))
+                    .find(|block| block.source_span().contains(&query.source_range.start))
                     .is_some_and(|block| {
                         block.source_island.is_none()
                             && block.editor.is_none()
@@ -861,15 +865,11 @@ impl MarkionApp {
         {
             let tab = self.active_tab();
             let caret = tab.cursor_offset();
-            let restricted = tab
-                .document
-                .visual_editor_field_at(&(caret..caret))
-                .is_some_and(|field| is_auto_pair_restricted_field(field.kind));
-            if restricted {
-                None
-            } else {
-                emoji_query_at(tab.document.text(), caret, tab.document.version())
-            }
+            emoji_query_at(tab.document.text(), caret, tab.document.version()).filter(|_| {
+                !tab.document
+                    .visual_editor_field_at(&(caret..caret))
+                    .is_some_and(|field| is_auto_pair_restricted_field(field.kind))
+            })
         } else {
             None
         };
@@ -4966,6 +4966,7 @@ impl MarkionApp {
         if let Ok(bounds) = window_handle.update(cx, |_, window, _| window.window_bounds()) {
             self.apply_window_bounds(bounds);
         }
+        self.remember_reading();
         self.flush_layout();
         match kind {
             UnsavedExitKind::MenuQuit => {
@@ -7160,10 +7161,21 @@ impl MarkionApp {
                     .when(is_active, |tab_view| {
                         tab_view
                             .text_color(palette.text)
+                            .font_weight(gpui::FontWeight::MEDIUM)
                             .child(active_document_tab_background(
                                 item_palette.surface_bg,
                                 palette.border,
                             ))
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .left_3()
+                                    .right_3()
+                                    .h(px(2.))
+                                    .rounded_full()
+                                    .bg(palette.active_text),
+                            )
                     })
                     .when(!is_active, |tab_view| {
                         tab_view
@@ -7930,8 +7942,14 @@ impl MarkionApp {
             && let Some(relative) = relative_markdown_link(url)
         {
             let target = directory.join(relative);
+            let origin = self.return_place();
             match self.open_supported_path(target, OpenPathIntent::OpenInNewTab, cx) {
-                Ok(()) => self.follow_link_fragment(url, cx),
+                Ok(()) => {
+                    self.follow_link_fragment(url, cx);
+                    if let Some(origin) = origin {
+                        self.push_return_place(origin);
+                    }
+                }
                 Err(error) => {
                     self.status = self.trf(Msg::StatusOpenFailed, &[&error]);
                     cx.notify();

@@ -623,6 +623,27 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::StatusConfiguredStartupUnavailable => {
             "시작 경로를 사용할 수 없습니다. 환경설정 → 일반에서 선택을 확인하세요."
         }
+        Msg::QuickOpen => "빠른 열기",
+        Msg::QuickCommands => "명령",
+        Msg::QuickHeadings => "제목",
+        Msg::QuickNoMatches => "일치 항목 없음",
+        Msg::QuickPin => "현재 작업 공간 고정",
+        Msg::QuickUnpin => "작업 공간 고정 해제",
+        Msg::QuickPinned => "고정됨",
+        Msg::RememberReading => "읽기 위치 기억",
+        Msg::ForgetReading => "읽기 위치 지우기",
+        Msg::ReturnToPlace => "이전 위치로 돌아가기",
+        Msg::LongForm => "긴 글 쓰기",
+        Msg::Measure => "줄 너비",
+        Msg::OriginalWidth => "기본 너비",
+        Msg::TryStyle => "미리 보기",
+        Msg::WritingSample => {
+            "아침 햇살이 차창에 비치고 첫 기차가 강을 건넌다. The city slowly wakes up.\n아침 기록 · 07:30"
+        }
+        Msg::Immersive => "몰입 글쓰기",
+        Msg::ExitImmersive => "몰입 모드 종료",
+        Msg::FindPreference => "설정 검색",
+        Msg::NoPreference => "일치하는 설정 없음",
         Msg::PrefPanelTypographySection => "문서 글꼴 및 서식",
         Msg::PrefPanelAutoSaveSection => "자동 저장",
         Msg::PrefPanelGitSection => "백업 및 동기화",
@@ -740,6 +761,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::EditSource => "소스 편집",
         Msg::TitleModified => "수정됨",
         Msg::TitleSaved => "저장됨",
+        Msg::StatusSavedLocally => "로컬에 저장됨",
         Msg::TooltipMinimizeWindow => "최소화",
         Msg::TooltipMaximizeWindow => "최대화",
         Msg::TooltipRestoreWindow => "복원",

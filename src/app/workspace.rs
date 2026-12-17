@@ -158,6 +158,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         let visible = !self.sidebar_open_for_toggle(SidebarPane::Left, window)
             && !self.sidebar_open_for_toggle(SidebarPane::RightOutline, window);
         self.sidebar_visible = visible;
@@ -354,6 +355,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         if self.outline_position == OutlinePosition::Right {
             self.outline_visible = !self.sidebar_open_for_toggle(SidebarPane::RightOutline, window);
             if self.outline_visible {
@@ -398,6 +400,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         if self.outline_position == OutlinePosition::Right {
             self.sidebar_visible = !self.sidebar_open_for_toggle(SidebarPane::Left, window);
             if self.sidebar_visible {
@@ -449,6 +452,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.exit_immersion(window, cx);
         // The filter box only exists on the Files tab, so make sure the sidebar
         // is visible and showing Files before focusing it.
         self.sidebar_visible = true;
@@ -470,6 +474,33 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.immersion.is_some() {
+            if self.input_marked_len > 0
+                || self
+                    .active_tab()
+                    .document_tab()
+                    .is_some_and(|tab| tab.marked_range.is_some())
+                || self
+                    .focused_search_field()
+                    .is_some_and(|field| field.marked_range.is_some())
+            {
+                return;
+            }
+            if self.token_editor.is_some() {
+                self.cancel_token_editor(cx);
+                return;
+            }
+            if self.link_editor.is_some() {
+                self.cancel_link_editor(cx);
+                return;
+            }
+            if self.editor_context_menu.take().is_some()
+                || self.preview_context_menu.take().is_some()
+            {
+                cx.notify();
+                return;
+            }
+        }
         if self.diagram_zoom.is_some() {
             self.close_diagram_zoom(window, cx);
             return;
@@ -554,6 +585,13 @@ impl MarkionApp {
             return;
         }
         if self.preferences_panel_open {
+            if self.font_picker.take().is_some()
+                || self.dismiss_preference_search(window, cx)
+                || self.writing_draft.take().is_some()
+            {
+                cx.notify();
+                return;
+            }
             self.close_preferences_panel(window, cx);
             return;
         }
@@ -574,6 +612,14 @@ impl MarkionApp {
         }
         if self.sidebar_overlay.take().is_some() {
             cx.notify();
+            return;
+        }
+        if self.status_details_open {
+            self.toggle_status_details(cx);
+            return;
+        }
+        if self.immersion.is_some() {
+            self.exit_immersion(window, cx);
             return;
         }
         if self.escape_source_selection(cx) {
@@ -808,6 +854,15 @@ impl MarkionApp {
         self.input_marked_len = 0;
         self.name_editor_click_away = false;
         self.pending_name_input = Some(PendingNameInput::new(kind, parent, target, prefill));
+        // Keyboard commands can target a selected row that has scrolled away.
+        // Request visibility once, after the inserted row is part of the list.
+        if let Some(projection) = self.visible_tree()
+            && let Some(index) = tree_editor_target(self, &projection)
+        {
+            let row = index + usize::from(kind != PendingNameKind::Rename);
+            self.file_tree_list
+                .scroll_to_item(row, gpui::ScrollStrategy::Nearest);
+        }
         self.status = t(self.language, Msg::StatusNamingEntry).into();
         cx.notify();
     }
@@ -1098,6 +1153,7 @@ impl MarkionApp {
             }
         }
 
+        self.invalidate_tree_projection();
         match pending.kind {
             PendingNameKind::CreateFile => {
                 let result = self
@@ -1287,6 +1343,7 @@ impl MarkionApp {
                         return;
                     }
                 };
+                app.invalidate_tree_projection();
                 let result = app
                     .file_tree
                     .as_mut()
@@ -1295,6 +1352,10 @@ impl MarkionApp {
                 match result {
                     Ok(()) => {
                         app.selected_tree_path = None;
+                        app.session
+                            .reading_positions
+                            .retain(|p| !p.path.starts_with(&path));
+                        app.persist_session();
                         // Any content tab for the deleted file (or a descendant
                         // of a deleted folder) becomes a fresh document. This
                         // also releases an image viewer's cache claim.
@@ -1381,6 +1442,7 @@ impl MarkionApp {
                 }
             }
             FileTreeEntryKind::Directory => {
+                self.invalidate_tree_projection();
                 if let Some(tree) = &self.file_tree {
                     toggle_tree_folder(&path, tree, &mut self.collapsed_tree_paths);
                 }
@@ -1442,6 +1504,7 @@ impl MarkionApp {
             }
         }
 
+        self.invalidate_tree_projection();
         let result = self
             .file_tree
             .as_mut()
@@ -1480,6 +1543,19 @@ impl MarkionApp {
         new_source: &Path,
         cx: &mut Context<Self>,
     ) {
+        for path in self
+            .session
+            .reading_positions
+            .iter_mut()
+            .map(|p| &mut p.path)
+            .chain(&mut self.session.pinned_workspaces)
+            .chain(&mut self.session.recent_files)
+        {
+            if let Some(new_path) = remap_path_after_move(path, source, new_source) {
+                *path = new_path;
+            }
+        }
+        self.persist_session();
         let matching: Vec<(usize, PathBuf)> = self
             .tabs
             .iter()

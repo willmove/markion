@@ -386,7 +386,16 @@ fn compose_title(title: Option<&str>, presentation: Option<ImagePresentation>) -
     }
 }
 
-fn split_presentation_title(title: &str) -> (Option<String>, Option<ImagePresentation>) {
+/// The parser already identified a complete image. Check only the label
+/// boundary, without rescanning a potentially large data URI or document.
+pub(crate) fn is_inline_image_span(authored: &str) -> bool {
+    authored.starts_with("![")
+        && authored.ends_with(')')
+        && find_label_end(authored, 2)
+            .is_some_and(|end| authored.as_bytes().get(end + 1) == Some(&b'('))
+}
+
+pub(crate) fn split_presentation_title(title: &str) -> (Option<String>, Option<ImagePresentation>) {
     let trimmed = title.trim();
     let Some(open) = trimmed.rfind("{width=") else {
         return ((!trimmed.is_empty()).then(|| trimmed.to_string()), None);

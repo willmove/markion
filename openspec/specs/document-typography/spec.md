@@ -18,7 +18,7 @@ The editor SHALL use a global source-editor font-size preference, expressed in l
 - **THEN** the other tab's source surface uses the same selected size without modifying either document
 
 ### Requirement: Configurable rendered-document font size
-The editor SHALL use a global rendered-document font-size preference, expressed in logical pixels, as the body-text basis for Visual Edit, the preview pane of Split Preview, and Read mode. The default SHALL be 14px and the supported range SHALL be 10–32px inclusive. Headings, lists, block quotes, tables, code, Visual Edit surfaces (including rendered editors, progressive-reveal runs, and transitional source views for WYSIWYG coverage gaps), and inline/display math SHALL derive their text and line metrics from the resolved body size while preserving the current default visual proportions.
+The editor SHALL use a global rendered-document font-size preference, expressed in logical pixels, as the body-text basis for Visual Edit, the preview pane of Split Preview, and Read mode. The default SHALL be 16px and the supported range SHALL be 10–32px inclusive. Headings, lists, block quotes, tables, code, Visual Edit surfaces (including rendered editors, progressive-reveal runs, and transitional source views for WYSIWYG coverage gaps), and inline/display math SHALL derive their text and line metrics from the resolved body size while preserving the current default visual proportions.
 
 #### Scenario: Reading font size applies across rendered modes
 - **WHEN** the user changes the rendered-document font size
@@ -137,3 +137,14 @@ HTML preview parts in Read mode, Split Preview, and Visual Edit SHALL derive hea
 #### Scenario: HTML pre uses the code slot
 - **WHEN** an HTML `<pre>` block is visible
 - **THEN** it uses the code-slot font family and the typography metrics derived from the rendered body size
+
+### Requirement: Reversible long-form typography preview
+Appearance SHALL offer an opt-in mixed-script preview with adjustable body size, line spacing, paragraph gap and line measure. A long-form preset SHALL start at 16 logical pixels, approximately 27 pixels of leading, a 12 pixel gap and a 44 em measure. Dismissing the preview without applying SHALL preserve saved settings.
+
+#### Scenario: Try and discard a style
+- **WHEN** the writer modifies the preset and cancels or closes Preferences
+- **THEN** the sample has reflected the changes and existing preferences, Markdown bytes, selection, history and derived caches remain unchanged
+
+#### Scenario: Apply a measure
+- **WHEN** the writer applies the style and restarts
+- **THEN** the rendered typography and measure persist, narrow panes shrink to fit and the source font size and interface zoom retain their previous values

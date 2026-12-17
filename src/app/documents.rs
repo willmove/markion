@@ -137,6 +137,7 @@ impl MarkionApp {
         let dirty = self.tabs.iter().any(EditorTab::is_dirty) || self.git_ui.running.is_some();
         if self.allow_close || !dirty {
             self.capture_window_layout(window);
+            self.remember_reading();
             self.flush_layout();
             window.remove_window();
             return;
@@ -254,6 +255,7 @@ impl MarkionApp {
     }
 
     pub(super) fn close_tab_confirmed(&mut self, cx: &mut Context<Self>) {
+        self.remember_reading();
         self.dismiss_document_editing_overlays();
         if self.active_tab().is_document() {
             let document = self.active_tab().document.instance_id();
@@ -626,6 +628,13 @@ impl MarkionApp {
         targets: &[TabContextTarget],
         cx: &mut Context<Self>,
     ) {
+        if self
+            .tabs
+            .get(self.active_tab)
+            .is_some_and(|tab| targets.iter().any(|t| t.matches(tab)))
+        {
+            self.remember_reading();
+        }
         self.dismiss_document_editing_overlays();
         let indexes: Vec<usize> = self
             .tabs
@@ -1120,8 +1129,7 @@ impl MarkionApp {
 
     /// DOCX export reads its options (page size, table of contents, image
     /// policy — plus the backend preference) from `export_preferences`,
-    /// configured on the Preferences panel Export tab, and goes straight to
-    /// the save-path prompt like every other format.
+    /// configured on the Preferences panel Export tab and summarized at review.
     pub(super) fn export_docx(
         &mut self,
         _: &ExportDocx,
@@ -1155,109 +1163,118 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let target = SaveTarget::Export(format);
-        let profile = target.profile();
-        let directory = self.suggested_directory();
-        let suggested_name = self.suggested_export_name(target);
-        let save_future =
-            prompt_for_save_path(window, &directory, &suggested_name, self.language, target);
+        if !self.active_tab().is_document() {
+            return;
+        }
+        if matches!(format, ExportFormat::Docx | ExportFormat::Pdf) {
+            self.review_file(format, window, cx);
+        } else {
+            self.export_reviewed(
+                self.active_tab().document.clone(),
+                self.export_preferences.clone(),
+                format,
+                window,
+                cx,
+            );
+        }
+    }
 
+    pub(super) fn export_reviewed(
+        &mut self,
+        document: MarkdownDocument,
+        settings: markion::ExportPreferences,
+        format: ExportFormat,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let target = SaveTarget::Export(format);
+        let reviewed = matches!(format, ExportFormat::Pdf | ExportFormat::Docx);
+        let save = prompt_for_save_path(
+            window,
+            &self.suggested_directory(),
+            &self.suggested_export_name(target),
+            self.language,
+            target,
+        );
         self.active_menu = None;
         self.status = self.trf(
             Msg::StatusChoosingExportLocation,
-            &[profile.suggested_suffix],
+            &[target.profile().suggested_suffix],
         );
         cx.notify();
-
-        let language = self.language;
-        cx.spawn(async move |this, cx| {
-            let status = match save_future.await {
-                Some(path) => {
-                    let display_path = path.display().to_string();
-                    // Snapshot the document and export settings up front, then
-                    // prefetch remote images off the main thread (PDF always;
-                    // DOCX under the embed policy — the built-in writers embed
-                    // the fetched bytes; a URL that fails to fetch keeps the
-                    // text fallback). Exporting the snapshot means slow
-                    // downloads can never export the wrong tab.
-                    let snapshot = this.update(cx, |app, _| {
-                        let admission = app
-                            .git_operations
-                            .try_write(&path)
-                            .map_err(|error| error.to_string())?;
-                        let tab = app.active_tab();
-                        // PDF always embeds images (no image policy); DOCX
-                        // embeds unless the text-fallback policy is active.
-                        let embeds_images = format == ExportFormat::Pdf
-                            || app.export_preferences.docx.image_policy == DocxImagePolicy::Embed;
-                        let remote_urls = embeds_images
-                            .then(|| tab.document.remote_image_urls())
-                            .filter(|urls| !urls.is_empty());
-                        Ok::<_, String>((
-                            tab.document.clone(),
-                            app.export_preferences.clone(),
-                            remote_urls,
-                            admission,
-                        ))
-                    });
-                    let Ok(Ok((document, export_preferences, remote_urls, admission))) = snapshot
-                    else {
-                        let _ = this.update(cx, |app, cx| {
-                            app.status = app.trf(
-                                Msg::StatusGitSyncFailed,
-                                &["the export destination is being updated"],
-                            );
-                            cx.notify();
-                        });
-                        return;
-                    };
-                    let remote_images = if let Some(urls) = remote_urls {
-                        let _ = this.update(cx, |app, cx| {
-                            app.status = t(app.language, Msg::StatusFetchingExportImages).into();
-                            cx.notify();
-                        });
-                        cx.background_spawn(async move { network::fetch_url_bytes_all(urls) })
-                            .await
-                    } else {
-                        HashMap::new()
-                    };
-                    let _ = this.update(cx, |app, cx| {
-                        let _admission = admission;
-                        let language = app.language;
-                        let outcome = document.export_to_with(
-                            &path,
-                            format,
-                            &export_preferences,
-                            &remote_images,
-                        );
-                        app.status = match outcome {
-                            // Disclose the producing backend for the formats
-                            // where the pandoc engine competes with the
-                            // built-in writers; on fallback, name the engine
-                            // failure category as well.
-                            Ok(outcome)
-                                if matches!(format, ExportFormat::Pdf | ExportFormat::Docx) =>
-                            {
-                                let msg =
-                                    backend_status_msg(outcome.backend, outcome.engine_failure);
-                                tf(language, msg, &[&display_path]).into()
-                            }
-                            Ok(_) => tf(language, Msg::StatusExported, &[&display_path]).into(),
-                            Err(err) => {
-                                tf(language, Msg::StatusExportFailed, &[&err.to_string()]).into()
-                            }
-                        };
-                        app.active_menu = None;
-                        cx.notify();
-                    });
-                    return;
-                }
-                None => t(language, Msg::StatusExportCanceled).to_string(),
+        cx.spawn_in(window, async move |this, cx| {
+            let Some(path) = save.await else {
+                let _ = this.update_in(cx, |app, _, cx| {
+                    app.status = app.tr(Msg::StatusExportCanceled).into();
+                    cx.notify();
+                });
+                return;
             };
-
-            let _ = this.update(cx, |app, cx| {
-                app.active_menu = None;
-                app.status = status.into();
+            let Ok(Some(admission)) = this.update_in(cx, |app, w, cx| {
+                if reviewed && !app.matches_review(&document) {
+                    app.status = markion::i18n::delivery::label(
+                        app.language,
+                        markion::i18n::delivery::Label::Changed,
+                    )
+                    .into();
+                    cx.notify();
+                    return None;
+                }
+                match app.git_operations.try_write(&path) {
+                    Ok(guard) => Some(guard),
+                    Err(error) => {
+                        app.status = app.trf(Msg::StatusGitSyncFailed, &[&error.to_string()]);
+                        if reviewed {
+                            app.delivery_result(format, path.clone(), false, w, cx);
+                        }
+                        cx.notify();
+                        None
+                    }
+                }
+            }) else {
+                return;
+            };
+            let embeds = format == ExportFormat::Pdf
+                || (format == ExportFormat::Docx
+                    && settings.docx.image_policy == DocxImagePolicy::Embed);
+            let urls = if embeds {
+                document.remote_image_urls()
+            } else {
+                Vec::new()
+            };
+            if !urls.is_empty() {
+                let _ = this.update_in(cx, |app, _, cx| {
+                    app.status = app.tr(Msg::StatusFetchingExportImages).into();
+                    cx.notify();
+                });
+            }
+            let output = path.clone();
+            let result = cx
+                .background_spawn(async move {
+                    let remote = if urls.is_empty() {
+                        HashMap::new()
+                    } else {
+                        network::fetch_url_bytes_all(urls)
+                    };
+                    let result = document.export_to_with(&output, format, &settings, &remote);
+                    drop(admission);
+                    result
+                })
+                .await;
+            let _ = this.update_in(cx, |app, w, cx| {
+                let ok = result.is_ok();
+                let display = path.display().to_string();
+                app.status = match result {
+                    Ok(outcome) if reviewed => app.trf(
+                        backend_status_msg(outcome.backend, outcome.engine_failure),
+                        &[&display],
+                    ),
+                    Ok(_) => app.trf(Msg::StatusExported, &[&display]),
+                    Err(e) => app.trf(Msg::StatusExportFailed, &[&e.to_string()]),
+                };
+                if reviewed {
+                    app.delivery_result(format, path, ok, w, cx);
+                }
                 cx.notify();
             });
         })

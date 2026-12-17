@@ -5,7 +5,26 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
+/// Opt-in build for a side-by-side macOS trial. This is a compile-time
+/// choice so direct launches and Finder launches always use the same profile.
+pub const LOCAL_PREVIEW: bool = cfg!(target_os = "macos")
+    && matches!(option_env!("MARKION_LOCAL_PREVIEW"), Some(value) if matches!(value.as_bytes(), b"1"));
+
+fn preview_folder(home: &Path, folder: &str) -> PathBuf {
+    home.join("Library").join(folder).join("Markion Preview")
+}
+
+fn preview_dir(folder: &str) -> PathBuf {
+    let home = env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(env::temp_dir);
+    preview_folder(&home, folder)
+}
+
 pub fn default_recovery_dir() -> PathBuf {
+    if LOCAL_PREVIEW {
+        return preview_dir("Caches").join("recovery");
+    }
     if cfg!(windows) {
         env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
@@ -23,6 +42,9 @@ pub fn default_recovery_dir() -> PathBuf {
 }
 
 pub fn default_config_dir() -> PathBuf {
+    if LOCAL_PREVIEW {
+        return preview_dir("Application Support");
+    }
     if cfg!(windows) {
         env::var_os("APPDATA")
             .map(PathBuf::from)
@@ -54,6 +76,9 @@ pub fn default_git_sync_data_dir() -> PathBuf {
 }
 
 pub fn default_log_dir() -> PathBuf {
+    if LOCAL_PREVIEW {
+        return preview_dir("Logs");
+    }
     if cfg!(windows) {
         env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
@@ -125,6 +150,19 @@ pub fn bundled_resource_path(relative: impl AsRef<Path>) -> Option<PathBuf> {
 mod tests {
     use super::bundled_resource_path;
     use std::path::Path;
+
+    #[test]
+    fn comparison_profile_is_distinct_from_primary_state() {
+        let home = Path::new("synthetic");
+        for folder in ["Application Support", "Logs", "Caches"] {
+            let path = super::preview_folder(home, folder);
+            assert_eq!(
+                path,
+                home.join("Library").join(folder).join("Markion Preview")
+            );
+            assert!(!path.starts_with(home.join("Library").join(folder).join("Markion")));
+        }
+    }
 
     #[test]
     fn bundled_welcome_logo_resolves_in_dev_builds() {

@@ -594,3 +594,118 @@ fn advanced_dormant_tabs_restore_selection_and_folding_without_retaining_visual_
         assert!(app.active_tab().folded_visual_code_blocks.is_empty());
     });
 }
+
+#[gpui::test]
+fn trailing_click_never_splits_crlf(cx: &mut TestAppContext) {
+    for mode in [ViewMode::Edit, ViewMode::VisualEdit, ViewMode::Split] {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("A\r\nB\r\n"))];
+            app.view_mode = mode;
+            app.sidebar_visible = false;
+            app
+        });
+        cx.simulate_resize(size(px(800.), px(550.)));
+        cx.run_until_parked();
+        let click = app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let bounds = if mode == ViewMode::VisualEdit {
+                tab.visual_list.bounds_for_item(0).unwrap()
+            } else {
+                tab.last_bounds.unwrap()
+            };
+            point(bounds.left() + px(180.), bounds.top() + px(12.))
+        });
+        cx.simulate_click(click, Modifiers::none());
+        cx.run_until_parked();
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                assert_eq!(app.cursor_offset(), 1, "{mode:?}");
+                EntityInputHandler::replace_text_in_range(app, None, "x", window, cx);
+                assert_eq!(app.active_tab().document.text(), "Ax\r\nB\r\n");
+                app.undo(&Undo, window, cx);
+                assert_eq!(app.active_tab().document.text(), "A\r\nB\r\n");
+            })
+        });
+    }
+}
+
+#[gpui::test]
+fn tab_switch_refreshes_visible_find_feedback(cx: &mut TestAppContext) {
+    let app = cx.new(MarkionApp::new);
+    app.update(cx, |app, cx| {
+        app.tabs = ["needle needle needle", "other"]
+            .map(|text| EditorTab::new(MarkdownDocument::from_text(text)))
+            .into();
+        app.view_mode = ViewMode::Edit;
+        app.search_visible = true;
+        app.search_query = SearchFieldState::new("needle");
+        app.refresh_search_matches();
+        app.status = app.search_summary().into();
+        for index in [1, 0] {
+            app.switch_active_tab(index, cx);
+            assert_eq!(app.search_matches.len(), if index == 0 { 3 } else { 0 });
+            assert_eq!(app.status.as_ref(), app.search_summary());
+        }
+    });
+}
+
+#[gpui::test]
+fn candidate_pause_never_autosaves_provisional_text(cx: &mut TestAppContext) {
+    let executor = cx.executor();
+    let dir = tempfile::tempdir().unwrap();
+    for (mode, commit) in [(ViewMode::Edit, true), (ViewMode::VisualEdit, false)] {
+        let path = dir.path().join("draft.md");
+        fs::write(&path, "original").unwrap();
+        let recovery = dir.path().join("recovery");
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.view_mode = mode;
+            app.auto_save_preferences = AutoSavePreferences {
+                enabled: true,
+                silent_save: true,
+                delay_secs: 1,
+            };
+            app.recovery_dir = recovery.clone();
+            app.tabs = vec![EditorTab::new(MarkdownDocument::open(&path).unwrap())];
+            app
+        });
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                EntityInputHandler::replace_and_mark_text_in_range(
+                    app,
+                    None,
+                    "zhong wen",
+                    None,
+                    w,
+                    cx,
+                );
+            })
+        });
+        cx.run_until_parked();
+        for _ in 0..2 {
+            executor.advance_clock(Duration::from_secs(1));
+            cx.run_until_parked();
+            assert_eq!(fs::read_to_string(&path).unwrap(), "original");
+            assert!(app.update(cx, |app, _| app.active_tab().last_recovery_file.is_none()));
+        }
+        cx.update(|w, cx| {
+            app.update(cx, |app, cx| {
+                EntityInputHandler::replace_text_in_range(
+                    app,
+                    None,
+                    if commit { "中文" } else { "" },
+                    w,
+                    cx,
+                );
+            })
+        });
+        cx.run_until_parked();
+        executor.advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+        assert_eq!(
+            fs::read_to_string(path).unwrap(),
+            if commit { "中文original" } else { "original" }
+        );
+    }
+}

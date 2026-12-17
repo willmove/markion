@@ -1,0 +1,7 @@
+phase,build,check,outcome,disposition
+development,1063ad7,scope shortcut,unchanged picker after Cmd+3,changed picker binding context
+development,9aae9d9,scope shortcut,focused input still intercepted shortcut in regression test,matched focus depth at b85fe61 and verified keyboard and click
+native,2a8d115,return to ABC after IME,source guard exited 5 after successful Chinese save and undo,stopped before timed cases
+native,2a8d115,return to ABC after IME,source polling timed out,stopped before timed cases
+native,2a8d115,return to ABC after IME,closed candidate UI then observed ITABC followed by ABC,resumed independent checks
+sender-pilot,2a8d115,100 KiB start first key,no handler in 150 ms from pre-construction timestamp despite verified final bytes,preserved 6 prior runs and 1 partial run and restarted all timed typing with pre-post timestamps

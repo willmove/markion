@@ -87,6 +87,7 @@ Ordinary code blocks stay expanded by default. With **Allow code folding in Visu
 | Action | Shortcut |
 |---|---|
 | Cycle view mode (Edit → Visual Edit → Split → Read) | Ctrl+Shift+V |
+| Quick Open (files, `>` commands, `#` headings) | Ctrl+P |
 | Toggle Source / Split Preview (enters Source from Visual Edit or Read) | Ctrl+/ |
 | Visual Edit mode (WYSIWYG-first, source-backed) | Ctrl+E |
 | Read mode (preview only) | Ctrl+R |
@@ -95,6 +96,20 @@ Ordinary code blocks stay expanded by default. With **Allow code folding in Visu
 | Toggle typewriter mode | F8 |
 | Toggle code line numbers | Ctrl+Shift+4 |
 | Cycle theme | Ctrl+Shift+T |
+
+Use **View → Immersive Writing** or the four-corner button to hide the surrounding panels. Click **Exit writing mode** or press Esc to return. Active composition, dialogs and Find handle Esc first. F7 and F8 keep their separate functions.
+
+**Quick Open** uses Cmd+P on macOS. If a saved binding already uses this key, choose **View → Quick Open** and assign a free key in Preferences. Ctrl+Shift+P (Cmd+Shift+P on macOS) still exports PDF. Search by name or path. Use ↑ and ↓ to move, ↑ from the first match to reach the last, Enter to choose and Esc to cancel after finishing or cancelling input composition. Search `>Go back` to return to an earlier reading position in a still-open tab.
+
+## Inside Preferences
+
+| Action | Shortcut |
+|---|---|
+| Focus search from the panel | Tab or Ctrl+F (⌘F on macOS) |
+| Choose the next or previous match | ↓ / ↑ or Tab / Shift+Tab |
+| Open the selected result | Enter |
+| Switch tabs while the panel has focus | ← / → |
+| Clear the search, then close Preferences | Esc |
 
 ## Sidebar — Files panel
 
@@ -162,8 +177,8 @@ Find searches authored Markdown in Edit, Visual Edit, and Split modes. In Read m
 
 ## Notes
 
-- The default view mode is **Visual Edit**. Cycle through Edit → Visual Edit → Split → Read with Ctrl+Shift+V, or jump straight to a mode with Ctrl+/, Ctrl+E, Ctrl+P, or Ctrl+R. Preview width in Read mode follows the "adaptive preview width" preference (File → Preferences).
-- Opening a file — from the file tree, drag-and-drop, Open Recent, or File → Open — targets the current tab when that is safe (an image tab, the untitled document, or an unmodified document) and otherwise opens a new tab, following the "Open documents in current tab" preference (File → Preferences, on by default). A dirty document is never silently replaced, and Ctrl+click in the file tree always opens a new tab.
+- The default view mode is **Visual Edit**. Use Ctrl+Shift+V to cycle through Edit → Visual Edit → Split → Read. Ctrl+/ toggles Edit and Split and enters Edit from Visual Edit or Read. Ctrl+E selects Visual Edit and Ctrl+R selects Read. The adaptive preview width preference controls Read mode.
+- **Open documents in current tab** is off by default. When enabled in File → Preferences, Markion can reuse an image tab, an empty draft or an unmodified document. A dirty document is never silently replaced. Ctrl+click in the file tree always opens a new tab.
 - Focus mode dims paragraphs outside the current one; typewriter mode keeps the cursor line vertically centered.
 - A few bindings combine `Ctrl` with an `Alt` modifier (for example Ctrl+Alt+N for "new file in tree"); on macOS these are **Cmd+Option**.
 - If a binding does not behave as expected, check whether your window manager or OS has reserved it.

@@ -30,11 +30,90 @@ impl BrowserLauncher for DefaultBrowserLauncher {
     }
 }
 
+fn publishing_sheet(
+    doc: &MarkdownDocument,
+    snapshot: &wechat_workspace::PublishingSnapshot,
+    l: Language,
+) -> delivery::Sheet {
+    use markion::i18n::delivery::{Label::*, label};
+    let d = |key| label(l, key);
+    let state = if snapshot.includes_unsaved {
+        d(Dirty)
+    } else {
+        t(l, Msg::StatusSavedLocally)
+    };
+    let captured =
+        time::OffsetDateTime::from_unix_timestamp((snapshot.captured_at_ms / 1000) as i64)
+            .ok()
+            .and_then(|ts| {
+                ts.format(&time::format_description::well_known::Rfc3339)
+                    .ok()
+            })
+            .unwrap_or_default();
+    let mut local: HashMap<&str, &str> = snapshot
+        .resources
+        .iter()
+        .map(|r| (r.authored_url(), d(Local)))
+        .collect();
+    for url in &snapshot.unresolved_local_images {
+        local.insert(url, d(Missing));
+    }
+    let locations = doc
+        .image_occurrence_scan()
+        .occurrences
+        .into_iter()
+        .filter_map(|image| {
+            let description = local.get(image.semantic_url.as_str())?;
+            let name = markion::delivery::short_label(&image.semantic_url);
+            Some((image.full_range.start, format!("{description} · {name}")))
+        })
+        .collect::<Vec<_>>();
+    delivery::Sheet {
+        title: "MarkNice".to_owned(),
+        summary: format!(
+            "{} · {captured}\n{state}\n{}\n{} · {}",
+            d(Snapshot),
+            d(Session),
+            d(Local),
+            locations.len()
+        ),
+        locations,
+    }
+}
+
 impl MarkionApp {
     pub(super) fn publish_wechat(
         &mut self,
         _: &PublishWechat,
-        _: &mut Window,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.dismiss_application_menu();
+        if !self.active_tab().is_document() || self.active_tab().marked_range.is_some() {
+            return;
+        }
+        let doc = self.active_tab().document.clone();
+        let language = self.language;
+        cx.spawn_in(w, async move |this, cx| {
+            let (doc, snapshot, sheet) = cx
+                .background_spawn(async move {
+                    let snapshot = build_publishing_snapshot(&doc, language.code());
+                    let sheet = publishing_sheet(&doc, &snapshot, language);
+                    (doc, snapshot, sheet)
+                })
+                .await;
+            let _ = this.update_in(cx, |app, w, cx| {
+                app.review_snapshot(doc, sheet, w, cx, move |app, _, _, cx| {
+                    app.launch_reviewed_workspace(snapshot, cx)
+                });
+            });
+        })
+        .detach();
+    }
+
+    fn launch_reviewed_workspace(
+        &mut self,
+        snapshot: wechat_workspace::PublishingSnapshot,
         cx: &mut Context<Self>,
     ) {
         let service = match self.publishing_service.clone() {
@@ -64,7 +143,6 @@ impl MarkionApp {
             }
         };
 
-        let snapshot = build_publishing_snapshot(&self.active_tab().document, self.language.code());
         let task_service = service.clone();
         let launch_task = network::runtime_handle()
             .spawn(async move { task_service.create_session(snapshot).await });

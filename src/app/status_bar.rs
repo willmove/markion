@@ -1,6 +1,8 @@
 use super::*;
 
-const GIT_BRANCH_REFRESH_INTERVAL: Duration = Duration::from_secs(2);
+// Activation and repository events handle the common case. This also covers
+// worktrees whose HEAD is outside the watched root.
+const GIT_BRANCH_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct StatusBarContext {
@@ -68,12 +70,43 @@ pub(super) fn status_bar_context(
     }
 }
 
+/// A recovery record is not a destination. The disk warning outranks the
+/// dirty bit, including when undo returned the document to its saved text.
+pub(super) fn save_state_label(
+    lang: Language,
+    named: bool,
+    dirty: bool,
+    conflict: Option<DiskState>,
+) -> String {
+    match conflict {
+        Some(DiskState::Modified) => p1_t(lang, P1Msg::RecoveryModified).into(),
+        Some(DiskState::Missing) => p1_t(lang, P1Msg::RecoveryMissing).into(),
+        _ if !named => {
+            let draft = p1_t(lang, P1Msg::RecoveryUntitled);
+            if dirty {
+                format!("{draft} · {}", t(lang, Msg::TitleModified))
+            } else {
+                draft.to_owned()
+            }
+        }
+        _ if dirty => t(lang, Msg::TitleModified).into(),
+        _ => t(lang, Msg::StatusSavedLocally).into(),
+    }
+}
+
+pub(super) fn inline_status_details(compact: bool, width: Pixels) -> bool {
+    !compact && width >= px(1100.)
+}
+
 pub(super) fn window_title(title: &str, is_dirty: bool) -> String {
     let dirty_marker = if is_dirty { " *" } else { "" };
     format!("{MARKION_WINDOW_TITLE} - {title}{dirty_marker}")
 }
 
 pub(super) fn status_bar_feedback(save_state: &str, status: &str) -> String {
+    if status.is_empty() || status == save_state {
+        return save_state.to_owned();
+    }
     format!("{save_state} | {status}")
 }
 
@@ -201,6 +234,26 @@ fn symbolic_branch_from_head(head: &str) -> Option<String> {
 }
 
 impl MarkionApp {
+    /// File success messages already represented by the tab and save state
+    /// should not occupy the entire feedback area. Keep failures, exports,
+    /// other file targets and transient command feedback intact.
+    pub(super) fn routine_document_feedback(&self, feedback: &str) -> bool {
+        if [Msg::StatusReady, Msg::StatusNewDocument, Msg::StatusEditing]
+            .into_iter()
+            .any(|msg| feedback == self.tr(msg))
+        {
+            return true;
+        }
+        let Some(path) = self.active_tab().path() else {
+            return false;
+        };
+        let path = path.to_string_lossy();
+        feedback.contains(path.as_ref())
+            && [Msg::StatusOpened, Msg::StatusSaved]
+                .into_iter()
+                .any(|msg| feedback == tf(self.language, msg, &[&path]))
+    }
+
     pub(super) fn desired_window_title(&self) -> String {
         let tab = self.active_tab();
         window_title(&tab.title(), tab.is_dirty())
@@ -216,6 +269,20 @@ impl MarkionApp {
         window.set_window_title(&desired);
         self.applied_window_title = Some(desired);
         true
+    }
+
+    pub(super) fn toggle_status_details(&mut self, cx: &mut Context<Self>) {
+        self.status_details_open = !self.status_details_open;
+        cx.notify();
+    }
+
+    pub(super) fn status_context_for_display(&self, detailed: bool) -> StatusBarContext {
+        if detailed {
+            self.current_status_bar_context()
+        } else {
+            // No prefix scan for the caret and no Git label on the collapsed row.
+            status_bar_context(self.active_tab(), ViewMode::Read, None)
+        }
     }
 
     pub(super) fn current_status_bar_context(&self) -> StatusBarContext {
@@ -283,7 +350,11 @@ impl MarkionApp {
                     .timer(GIT_BRANCH_REFRESH_INTERVAL)
                     .await;
                 if this
-                    .update(cx, |app, cx| app.refresh_git_branch_context(cx))
+                    .update(cx, |app, cx| {
+                        if app.git_ui.window_active {
+                            app.refresh_git_branch_context(cx);
+                        }
+                    })
                     .is_err()
                 {
                     break;
@@ -291,5 +362,168 @@ impl MarkionApp {
             }
         })
         .detach();
+    }
+}
+
+pub(super) fn status_count_button(
+    app: &MarkionApp,
+    label: String,
+    cx: &mut Context<MarkionApp>,
+) -> Stateful<Div> {
+    let palette = app.palette();
+    let entity = cx.entity();
+    div()
+        .id("status-count")
+        .debug_selector(|| "status-count".into())
+        .role(gpui::Role::Button)
+        .aria_label(label.clone())
+        .aria_expanded(app.status_details_open)
+        .focusable()
+        .tab_stop(true)
+        .flex()
+        .items_center()
+        .rounded_md()
+        .px_1()
+        .cursor_pointer()
+        .hover(move |style| style.bg(palette.active_bg))
+        .focus(move |style| style.bg(palette.active_bg))
+        .child(label)
+        .child(if app.status_details_open {
+            " ▾"
+        } else {
+            " ▴"
+        })
+        .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
+            cx.stop_propagation();
+            window.focus(&app.focus_handle, cx);
+            app.toggle_status_details(cx);
+        }))
+        .on_key_down(cx.listener(|app, event: &KeyDownEvent, window, cx| {
+            match event.keystroke.key.as_str() {
+                "enter" | "space" => app.toggle_status_details(cx),
+                "escape" => {
+                    app.status_details_open = false;
+                    window.focus(&app.focus_handle, cx);
+                    cx.notify();
+                }
+                "tab" if event.keystroke.modifiers.shift => window.focus_prev(cx),
+                "tab" => window.focus_next(cx),
+                _ => return,
+            }
+            cx.stop_propagation();
+        }))
+        .on_a11y_action(gpui::AccessibleAction::Click, move |_, _, cx| {
+            entity.update(cx, |app, cx| app.toggle_status_details(cx));
+        })
+        .on_mouse_down_out(cx.listener(|app, _: &MouseDownEvent, _, cx| {
+            if app.status_details_open {
+                app.status_details_open = false;
+                cx.notify();
+            }
+        }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[gpui::test]
+    fn active_path_feedback_is_compact_and_preserves_other_operations(
+        cx: &mut gpui::TestAppContext,
+    ) {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("写作.md");
+        std::fs::write(&path, "# 草稿").unwrap();
+        let app = cx.new(|cx| MarkionApp::new(cx));
+        app.update(cx, |app, _| {
+            app.tabs = vec![EditorTab::new(MarkdownDocument::open(&path).unwrap())];
+            app.active_tab = 0;
+            assert_eq!(
+                app.active_tab().tree_path().unwrap(),
+                comparable_document_path(&path)
+            );
+            for lang in [Language::ZhHans, Language::En, Language::De] {
+                app.language = lang;
+                for message in [Msg::StatusOpened, Msg::StatusSaved] {
+                    let path = path.to_string_lossy();
+                    let current = tf(lang, message, &[&path]);
+                    assert!(app.routine_document_feedback(&current));
+                    assert!(!app.routine_document_feedback(&format!("{current} !")));
+                    assert!(!app.routine_document_feedback(&tf(lang, message, &["other.md"])));
+                }
+            }
+            let target = temp.path().join("renamed.md");
+            app.active_tab_mut().document.save_as(&target).unwrap();
+            assert_eq!(app.active_tab().tree_path().unwrap(), target);
+        });
+    }
+
+    #[test]
+    fn drafts_are_not_files_and_disk_conflicts_survive_undo() {
+        for lang in [
+            Language::En,
+            Language::ZhHans,
+            Language::ZhHant,
+            Language::Ja,
+            Language::Ko,
+            Language::Fr,
+            Language::De,
+            Language::Es,
+        ] {
+            let saved = save_state_label(lang, true, false, None);
+            assert_eq!(saved, t(lang, Msg::StatusSavedLocally));
+            for dirty in [false, true] {
+                let draft = save_state_label(lang, false, dirty, None);
+                assert!(draft.contains(p1_t(lang, P1Msg::RecoveryUntitled)));
+                assert!(!draft.contains(&saved));
+                for (state, expected) in [
+                    (DiskState::Modified, P1Msg::RecoveryModified),
+                    (DiskState::Missing, P1Msg::RecoveryMissing),
+                ] {
+                    let label = save_state_label(lang, true, dirty, Some(state));
+                    assert_eq!(label, p1_t(lang, expected));
+                    assert!(status_bar_feedback(&label, "PDF").ends_with(" | PDF"));
+                }
+            }
+            assert_eq!(
+                save_state_label(lang, true, true, None),
+                t(lang, Msg::TitleModified)
+            );
+            assert_eq!(status_bar_feedback(&saved, ""), saved);
+        }
+    }
+
+    #[gpui::test]
+    fn count_disclosure_is_reversible_and_preserves_the_draft(cx: &mut gpui::TestAppContext) {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.compact_interface = true;
+            app.view_mode = ViewMode::Edit;
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("中 A"))];
+            app
+        });
+        cx.simulate_resize(size(px(800.), px(500.)));
+        cx.run_until_parked();
+        let button = cx.debug_bounds("status-count").unwrap();
+        assert!(cx.debug_bounds("status-details").is_none());
+        cx.simulate_click(button.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        let details = cx.debug_bounds("status-details").unwrap();
+        assert!(details.bottom() <= button.top());
+        app.update(cx, |app, _| {
+            assert_eq!(app.active_tab().document.text(), "中 A");
+            assert_eq!(app.status_context_for_display(false).caret, None);
+            assert!(app.status_context_for_display(true).caret.is_some());
+        });
+        cx.simulate_click(button.center(), gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert!(cx.debug_bounds("status-details").is_none());
+    }
+
+    #[test]
+    fn compact_and_narrow_rows_use_the_character_control() {
+        assert!(!inline_status_details(true, px(1280.)));
+        assert!(!inline_status_details(false, px(800.)));
+        assert!(inline_status_details(false, px(1280.)));
     }
 }

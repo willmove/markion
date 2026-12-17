@@ -300,8 +300,21 @@ impl MarkionApp {
                 row.child(self.outline_toggle_button(window, cx))
             })
             .child(self.tab_bar_view(csd_drag.is_some(), cx))
+            .child(self.quick_open_button(window, cx))
             .when(self.outline_position == OutlinePosition::Right, |row| {
                 row.child(self.outline_toggle_button(window, cx))
+            })
+            .when(self.active_tab().is_document(), |row| {
+                row.child(chrome_button(
+                    "compact-immersion-button",
+                    Icon::Immersive,
+                    self.tr(Msg::Immersive),
+                    false,
+                    palette,
+                    cx.listener(|app, _: &ClickEvent, window, cx| {
+                        app.toggle_immersion(&ToggleImmersion, window, cx);
+                    }),
+                ))
             })
             .child(chrome_button(
                 "compact-preferences-button",
@@ -316,6 +329,86 @@ impl MarkionApp {
             .when_some(csd_drag, |row, drag| row.child(drag.flex_none().w(px(30.))))
             .when_some(csd_controls, |row, controls| row.child(controls))
             .child(self.document_tab_divider(palette.border))
+    }
+
+    pub(super) fn quick_open_button(
+        &self,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let p = self.chrome_item_palette(self.palette());
+        let label = self.tr(Msg::QuickOpen);
+        // The tab strip scrolls in the remaining space. Give it priority
+        // on narrow windows and when several documents are open.
+        let width = f32::from(window_controls::content_viewport_size(window).width);
+        let full = self.compact_interface && quick_open_expanded(width, self.tabs.len());
+        let action = cx.listener(|app, _: &(), w, cx| app.quick_open(&QuickOpen, w, cx));
+        let button = div()
+            .id("writing-quick-open")
+            .debug_selector(|| "writing-quick-open".into())
+            .role(gpui::Role::Button)
+            .aria_label(label)
+            .aria_expanded(self.picker.open)
+            .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
+                action(&(), w, cx)
+            })
+            .h(px(26.))
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_md()
+            .cursor_pointer()
+            .text_color(p.text)
+            .hover(move |style| style.bg(p.active_bg).text_color(p.active_text))
+            .on_click(cx.listener(|app, _: &ClickEvent, w, cx| app.quick_open(&QuickOpen, w, cx)))
+            .child(icon(
+                Icon::Search,
+                15.,
+                if full { p.active_text } else { p.text },
+            ));
+        if !full {
+            return button.w(px(26.)).tooltip(move |_, cx| {
+                cx.new(|_| SearchTooltip {
+                    label: label.into(),
+                    palette: p,
+                })
+                .into()
+            });
+        }
+        let binding = window
+            .bindings_for_action_in(&QuickOpen, &self.focus_handle)
+            .first()
+            .map(|b| {
+                b.keystrokes()
+                    .iter()
+                    .map(|k| k.display(cx.platform_info().os).to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .filter(|key| !key.is_empty());
+        button
+            .px_2()
+            .gap_2()
+            .border_1()
+            .border_color(p.border)
+            .bg(p.surface_bg)
+            .w(px(184.))
+            .text_size(px(12.))
+            .child(div().flex_1().min_w_0().truncate().child(label))
+            .when_some(binding, |row, shortcut| {
+                row.child(
+                    div()
+                        .max_w(px(78.))
+                        .truncate()
+                        .rounded_sm()
+                        .bg(p.panel_bg)
+                        .px_1()
+                        .text_color(p.muted)
+                        .text_size(px(11.))
+                        .child(shortcut),
+                )
+            })
     }
 
     pub(super) fn outline_toggle_button(
@@ -403,4 +496,15 @@ fn set_compact_backdrop(window: &Window, enabled: bool) -> bool {
 #[cfg(windows)]
 fn set_compact_backdrop(window: &Window, enabled: bool) -> bool {
     window.set_desktop_acrylic(enabled)
+}
+
+fn quick_open_expanded(width: f32, tabs: usize) -> bool {
+    width >= 820. + 92. * tabs.saturating_sub(3).min(5) as f32
+}
+
+#[test]
+fn navigation_collapses_before_squeezing_tabs() {
+    assert!(quick_open_expanded(1180., 1));
+    assert!(!quick_open_expanded(1180., 12));
+    assert!(!quick_open_expanded(720., 1));
 }

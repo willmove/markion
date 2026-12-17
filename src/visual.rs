@@ -1575,19 +1575,31 @@ fn visual_block_from_preview(
             alt,
             url,
             title,
-            presentation,
             identity,
             ..
-        } => (
-            VisualBlockKind::Image {
-                alt: alt.clone(),
-                url: url.clone(),
-                title: title.clone(),
-                presentation: *presentation,
-                identity: identity.clone(),
-            },
-            Some(VisualSourceIslandKind::Image),
-        ),
+        } => {
+            let inline = text
+                .get(source_range.clone())
+                .is_some_and(crate::inline_edit::is_inline_image_span);
+            // Reference definitions retain their authored titles. Only direct
+            // destinations support inline resize metadata in Visual Edit.
+            let (title, presentation) = if inline {
+                crate::inline_edit::split_presentation_title(title.as_deref().unwrap_or_default())
+            } else {
+                (title.clone(), None)
+            };
+            (
+                VisualBlockKind::Image {
+                    alt: alt.clone(),
+                    url: url.clone(),
+                    title,
+                    presentation,
+                    identity: identity.clone(),
+                    inline,
+                },
+                Some(VisualSourceIslandKind::Image),
+            )
+        }
         PreviewBlock::Rule { .. } => (VisualBlockKind::Rule, None),
         PreviewBlock::TableOfContents { .. } => (VisualBlockKind::TableOfContents, None),
         PreviewBlock::Table {
@@ -8180,6 +8192,48 @@ mod tests {
             assert!(matches!(&source[closing_delimiter], "$$" | "```"));
             assert_eq!(payload.kind, VisualEditorFieldKind::MathPayload);
             assert!(block.source_island.is_none());
+        }
+    }
+
+    #[test]
+    fn visual_image_metadata_matches_direct_targets_and_leaves_references_alone() {
+        for (source, expected_inline) in [
+            (
+                r#"![escaped\]alt](a.png "Caption {width=50 align=right}")"#,
+                true,
+            ),
+            (r#"![alt](a.png "{width=30 align=center}")"#, true),
+            ("![alt](a.png)", true),
+            (
+                "![alt][asset]\n\n[asset]: a.png \"Reference {width=50 align=right}\"",
+                false,
+            ),
+            ("![alt]\n\n[alt]: a.png", false),
+        ] {
+            let doc = MarkdownDocument::from_text(source);
+            let blocks = doc.visual_blocks();
+            let block = blocks
+                .iter()
+                .find(|b| matches!(b.kind, VisualBlockKind::Image { .. }))
+                .unwrap();
+            let VisualBlockKind::Image {
+                inline,
+                title,
+                presentation,
+                ..
+            } = &block.kind
+            else {
+                unreachable!()
+            };
+            let target = crate::inline_image_at(source, block.source_range.start);
+            assert_eq!(*inline, expected_inline, "{source}");
+            assert_eq!(*inline, target.is_some());
+            assert_eq!(*presentation, target.as_ref().and_then(|t| t.presentation));
+            if let Some(target) = target {
+                assert_eq!(title, &target.title);
+            } else if source.contains("Reference") {
+                assert_eq!(title.as_deref(), Some("Reference {width=50 align=right}"));
+            }
         }
     }
 

@@ -1,0 +1,1045 @@
+build,workload,condition,metric,n,p50,p95,max
+after,cycles,both,footprint_mib,3,180.422928,180.454178,180.454178
+after,cycles,both,rss_mib,3,262.71875,262.75,262.75
+after,cycles,closed,footprint_mib,3,180.454178,180.454178,180.454178
+after,cycles,closed,rss_mib,3,262.75,262.75,262.75
+after,cycles,image,footprint_mib,3,196.563576,198.829201,198.829201
+after,cycles,image,rss_mib,3,278.84375,278.875,278.875
+after,cycles,settled,footprint_mib,1,179.110428,179.110428,179.110428
+after,cycles,settled,rss_mib,1,262.78125,262.78125,262.78125
+after,cycles,start,footprint_mib,1,41.344711,41.344711,41.344711
+after,cycles,start,rss_mib,1,106.75,106.75,106.75
+after,display,100 end backspace,callback_ms,30,1.979,9.275,10.89
+after,display,100 end backspace,changed_pixels,30,711.0,711.0,711.0
+after,display,100 end backspace,external_ms,30,3.5445,12.171,12.665
+after,display,100 end backspace,window_ms,30,19.2415,30.28,32.203
+after,display,100 end x,callback_ms,30,2.046,10.419,10.753
+after,display,100 end x,changed_pixels,30,711.0,711.0,6084.0
+after,display,100 end x,external_ms,30,3.8685,12.207,106.627
+after,display,100 end x,window_ms,30,23.822,29.34,120.503
+after,display,100 middle backspace,callback_ms,30,2.243,11.05,11.939
+after,display,100 middle backspace,changed_pixels,30,83925.0,83925.0,83925.0
+after,display,100 middle backspace,external_ms,30,4.1095,12.828,15.242
+after,display,100 middle backspace,window_ms,30,23.0495,29.026,31.833
+after,display,100 middle x,callback_ms,30,2.1815,9.576,10.97
+after,display,100 middle x,changed_pixels,30,187743.0,187743.0,193320.0
+after,display,100 middle x,external_ms,30,4.157,12.687,82.867
+after,display,100 middle x,window_ms,30,22.7905,33.828,108.901
+after,display,100 start backspace,callback_ms,30,2.6725,10.923,11.227
+after,display,100 start backspace,changed_pixels,30,83142.0,83142.0,83142.0
+after,display,100 start backspace,external_ms,30,4.1125,13.864,23.633
+after,display,100 start backspace,window_ms,30,20.3715,31.692,37.987
+after,display,100 start x,callback_ms,30,2.4385,3.47,9.218
+after,display,100 start x,changed_pixels,30,240022.0,240022.0,245466.0
+after,display,100 start x,external_ms,30,4.788,12.18,84.452
+after,display,100 start x,window_ms,30,23.123,29.318,104.807
+after,display,1024 end backspace,callback_ms,30,7.661,9.425,9.697
+after,display,1024 end backspace,changed_pixels,30,732.0,732.0,732.0
+after,display,1024 end backspace,external_ms,30,9.875,17.852,18.423
+after,display,1024 end backspace,window_ms,30,30.4365,42.88,43.545
+after,display,1024 end x,callback_ms,30,7.949,13.309,15.457
+after,display,1024 end x,changed_pixels,30,732.0,732.0,6289.0
+after,display,1024 end x,external_ms,30,10.9605,16.783,101.078
+after,display,1024 end x,window_ms,30,28.8335,43.596,129.596
+after,display,1024 middle backspace,callback_ms,30,12.1955,14.648,16.839
+after,display,1024 middle backspace,changed_pixels,30,84328.0,84328.0,84328.0
+after,display,1024 middle backspace,external_ms,30,14.531,19.538,20.419
+after,display,1024 middle backspace,window_ms,30,34.913,42.713,44.635
+after,display,1024 middle x,callback_ms,30,12.068,16.445,16.841
+after,display,1024 middle x,changed_pixels,30,188186.0,188186.0,193995.0
+after,display,1024 middle x,external_ms,30,15.623,21.633,88.066
+after,display,1024 middle x,window_ms,30,32.905,46.105,101.048
+after,display,1024 start backspace,callback_ms,30,15.06,18.67,19.302
+after,display,1024 start backspace,changed_pixels,30,83167.0,83167.0,83167.0
+after,display,1024 start backspace,external_ms,30,17.2355,26.173,26.941
+after,display,1024 start backspace,window_ms,30,37.217,44.126,47.009
+after,display,1024 start x,callback_ms,30,15.9745,21.382,21.903
+after,display,1024 start x,changed_pixels,30,240047.0,240047.0,245662.0
+after,display,1024 start x,external_ms,30,18.056,25.62,92.633
+after,display,1024 start x,window_ms,30,36.232,50.04,106.932
+after,distinct,both,footprint_mib,3,181.344849,182.266724,182.266724
+after,distinct,both,graphics_dirty_mib,3,5.796875,6.28125,6.28125
+after,distinct,both,malloc_dirty_mib,3,158.15625,158.625,158.625
+after,distinct,both,private_mib,3,166.125,166.5625,166.5625
+after,distinct,both,raster_mib,3,0.0,0.0,0.0
+after,distinct,both,rss_mib,3,263.578125,264.53125,264.53125
+after,distinct,closed,footprint_mib,3,181.313599,182.266724,182.266724
+after,distinct,closed,graphics_dirty_mib,3,5.796875,6.28125,6.28125
+after,distinct,closed,malloc_dirty_mib,3,158.15625,158.625,158.625
+after,distinct,closed,private_mib,3,166.09375,166.5625,166.5625
+after,distinct,closed,raster_mib,3,0.0,0.0,0.0
+after,distinct,closed,rss_mib,3,263.578125,264.53125,264.53125
+after,distinct,image,footprint_mib,3,196.813599,197.672974,197.672974
+after,distinct,image,graphics_dirty_mib,3,21.4375,21.921875,21.921875
+after,distinct,image,malloc_dirty_mib,3,157.984375,158.390625,158.390625
+after,distinct,image,private_mib,3,165.953125,166.328125,166.328125
+after,distinct,image,raster_mib,3,16.0,16.0,16.0
+after,distinct,image,rss_mib,3,279.046875,279.9375,279.9375
+after,distinct,settled,footprint_mib,1,180.126099,180.126099,180.126099
+after,distinct,settled,graphics_dirty_mib,1,5.578125,5.578125,5.578125
+after,distinct,settled,malloc_dirty_mib,1,158.625,158.625,158.625
+after,distinct,settled,private_mib,1,166.5,166.5,166.5
+after,distinct,settled,raster_mib,1,0.0,0.0,0.0
+after,distinct,settled,rss_mib,1,263.984375,263.984375,263.984375
+after,distinct,start,footprint_mib,1,39.407257,39.407257,39.407257
+after,distinct,start,graphics_dirty_mib,1,4.828125,4.828125,4.828125
+after,distinct,start,malloc_dirty_mib,1,17.375,17.375,17.375
+after,distinct,start,private_mib,1,25.21875,25.21875,25.21875
+after,distinct,start,raster_mib,1,0.0,0.0,0.0
+after,distinct,start,rss_mib,1,106.984375,106.984375,106.984375
+after,idle,1 background,cpu_pct,60,0.007892,0.017281,0.022027
+after,idle,1 background,energy_mj,60,0.021143,0.046348,0.271094
+after,idle,1 background,footprint_mib,60,50.81353,50.84478,50.84478
+after,idle,1 background,idle_wakeups,60,1.0,2.0,3.0
+after,idle,1 background,interrupts,60,2.0,4.0,4.0
+after,idle,1 background,renders,60,0.0,0.0,0.0
+after,idle,1 background,rss_mib,60,124.796875,124.859375,124.875
+after,idle,1 background,seconds,60,5.000009,5.003162,5.033128
+after,idle,1 foreground,cpu_pct,60,0.025212,0.162772,0.205895
+after,idle,1 foreground,energy_mj,60,0.079536,2.200812,4.174875
+after,idle,1 foreground,footprint_mib,60,49.954201,51.344826,101.579201
+after,idle,1 foreground,idle_wakeups,60,3.0,6.0,9.0
+after,idle,1 foreground,interrupts,60,4.0,18.0,21.0
+after,idle,1 foreground,renders,60,0.0,1.0,1.0
+after,idle,1 foreground,rss_mib,60,124.75,124.8125,124.8125
+after,idle,1 foreground,seconds,60,5.000104,5.005535,5.031004
+after,idle,10 background,cpu_pct,60,0.007849,0.018898,0.023956
+after,idle,10 background,energy_mj,60,0.020652,0.064817,0.318502
+after,idle,10 background,footprint_mib,60,54.719803,54.782303,54.797928
+after,idle,10 background,idle_wakeups,60,1.0,2.0,4.0
+after,idle,10 background,interrupts,60,2.0,3.0,4.0
+after,idle,10 background,renders,60,0.0,0.0,0.0
+after,idle,10 background,rss_mib,60,128.796875,128.859375,128.890625
+after,idle,10 background,seconds,60,4.999797,5.003466,5.032795
+after,idle,10 foreground,cpu_pct,60,0.029231,0.203785,0.221314
+after,idle,10 foreground,energy_mj,60,0.101066,3.514265,4.175035
+after,idle,10 foreground,footprint_mib,60,55.274445,59.876007,106.188507
+after,idle,10 foreground,idle_wakeups,60,3.0,9.0,11.0
+after,idle,10 foreground,interrupts,60,4.0,17.0,22.0
+after,idle,10 foreground,renders,60,0.0,1.0,1.0
+after,idle,10 foreground,rss_mib,60,128.96875,129.0,129.046875
+after,idle,10 foreground,seconds,60,4.99984,5.004524,5.033763
+after,idle,30 background,cpu_pct,60,0.007003,0.021658,0.025834
+after,idle,30 background,energy_mj,60,0.021105,0.112372,0.293823
+after,idle,30 background,footprint_mib,60,60.12603,60.15728,60.15728
+after,idle,30 background,idle_wakeups,60,1.0,2.0,2.0
+after,idle,30 background,interrupts,60,2.0,4.0,4.0
+after,idle,30 background,renders,60,0.0,0.0,0.0
+after,idle,30 background,rss_mib,60,130.65625,130.734375,130.734375
+after,idle,30 background,seconds,60,5.000049,5.003355,5.034714
+after,idle,30 foreground,cpu_pct,60,0.040215,0.220859,1.10519
+after,idle,30 foreground,energy_mj,60,0.146035,4.177803,19.32039
+after,idle,30 foreground,footprint_mib,60,54.383842,59.00103,109.28228
+after,idle,30 foreground,idle_wakeups,60,2.0,7.0,18.0
+after,idle,30 foreground,interrupts,60,4.0,19.0,40.0
+after,idle,30 foreground,renders,60,0.0,1.0,10.0
+after,idle,30 foreground,rss_mib,60,131.671875,131.71875,131.984375
+after,idle,30 foreground,seconds,60,5.000022,5.005147,5.035419
+after,model,102400 end backspace,candidates,100,1.0,1.0,1.0
+after,model,102400 end backspace,identity_us,100,0.0,0.0,0.0
+after,model,102400 end backspace,mutation_us,100,0.0,0.0,1.0
+after,model,102400 end backspace,rebuilt,100,1.0,1.0,1.0
+after,model,102400 end backspace,reused,100,682.0,682.0,682.0
+after,model,102400 end backspace,semantic_us,100,34.0,40.0,45.0
+after,model,102400 end backspace,total_us,100,52.0,58.0,64.0
+after,model,102400 end backspace,visual_us,100,12.0,13.0,18.0
+after,model,102400 end insert,candidates,100,1.0,1.0,1.0
+after,model,102400 end insert,identity_us,100,0.0,0.0,1.0
+after,model,102400 end insert,mutation_us,100,0.0,0.0,1.0
+after,model,102400 end insert,rebuilt,100,1.0,1.0,1.0
+after,model,102400 end insert,reused,100,682.0,682.0,682.0
+after,model,102400 end insert,semantic_us,100,34.0,38.0,48.0
+after,model,102400 end insert,total_us,100,52.0,57.0,65.0
+after,model,102400 end insert,visual_us,100,12.0,14.0,18.0
+after,model,102400 middle backspace,candidates,100,2.0,2.0,2.0
+after,model,102400 middle backspace,identity_us,100,0.0,0.0,1.0
+after,model,102400 middle backspace,mutation_us,100,1.0,1.0,2.0
+after,model,102400 middle backspace,rebuilt,100,2.0,2.0,2.0
+after,model,102400 middle backspace,reused,100,681.0,681.0,681.0
+after,model,102400 middle backspace,semantic_us,100,33.0,35.0,39.0
+after,model,102400 middle backspace,total_us,100,156.0,169.0,179.0
+after,model,102400 middle backspace,visual_us,100,90.0,98.0,108.0
+after,model,102400 middle insert,candidates,100,2.0,2.0,2.0
+after,model,102400 middle insert,identity_us,100,0.0,0.0,0.0
+after,model,102400 middle insert,mutation_us,100,1.0,1.0,1.0
+after,model,102400 middle insert,rebuilt,100,2.0,2.0,2.0
+after,model,102400 middle insert,reused,100,681.0,681.0,681.0
+after,model,102400 middle insert,semantic_us,100,33.0,36.0,39.0
+after,model,102400 middle insert,total_us,100,157.0,170.0,182.0
+after,model,102400 middle insert,visual_us,100,92.0,101.0,108.0
+after,model,102400 start backspace,candidates,100,2.0,2.0,2.0
+after,model,102400 start backspace,identity_us,100,0.0,0.0,2.0
+after,model,102400 start backspace,mutation_us,100,2.0,3.0,4.0
+after,model,102400 start backspace,rebuilt,100,2.0,2.0,2.0
+after,model,102400 start backspace,reused,100,681.0,681.0,681.0
+after,model,102400 start backspace,semantic_us,100,33.0,39.0,44.0
+after,model,102400 start backspace,total_us,100,267.0,301.0,377.0
+after,model,102400 start backspace,visual_us,100,173.0,192.0,250.0
+after,model,102400 start insert,candidates,100,2.0,2.0,2.0
+after,model,102400 start insert,identity_us,100,0.0,0.0,1.0
+after,model,102400 start insert,mutation_us,100,2.0,2.0,3.0
+after,model,102400 start insert,rebuilt,100,2.0,2.0,2.0
+after,model,102400 start insert,reused,100,681.0,681.0,681.0
+after,model,102400 start insert,semantic_us,100,33.0,40.0,51.0
+after,model,102400 start insert,total_us,100,270.0,305.0,338.0
+after,model,102400 start insert,visual_us,100,176.0,195.0,201.0
+after,model,1048576 end backspace,candidates,100,1.0,1.0,1.0
+after,model,1048576 end backspace,identity_us,100,1.0,2.0,4.0
+after,model,1048576 end backspace,mutation_us,100,5.0,5.0,6.0
+after,model,1048576 end backspace,rebuilt,100,1.0,1.0,1.0
+after,model,1048576 end backspace,reused,100,7006.0,7006.0,7006.0
+after,model,1048576 end backspace,semantic_us,100,320.5,347.0,379.0
+after,model,1048576 end backspace,total_us,100,465.0,529.0,577.0
+after,model,1048576 end backspace,visual_us,100,97.5,131.0,142.0
+after,model,1048576 end insert,candidates,100,1.0,1.0,1.0
+after,model,1048576 end insert,identity_us,100,1.0,2.0,3.0
+after,model,1048576 end insert,mutation_us,100,5.0,5.0,7.0
+after,model,1048576 end insert,rebuilt,100,1.0,1.0,1.0
+after,model,1048576 end insert,reused,100,7006.0,7006.0,7006.0
+after,model,1048576 end insert,semantic_us,100,326.5,510.0,522.0
+after,model,1048576 end insert,total_us,100,478.5,703.0,798.0
+after,model,1048576 end insert,visual_us,100,97.0,140.0,236.0
+after,model,1048576 middle backspace,candidates,100,2.0,2.0,2.0
+after,model,1048576 middle backspace,identity_us,100,3.0,4.0,6.0
+after,model,1048576 middle backspace,mutation_us,100,16.0,20.0,29.0
+after,model,1048576 middle backspace,rebuilt,100,2.0,2.0,2.0
+after,model,1048576 middle backspace,reused,100,7005.0,7005.0,7005.0
+after,model,1048576 middle backspace,semantic_us,100,350.0,392.0,430.0
+after,model,1048576 middle backspace,total_us,100,2179.0,2566.0,2823.0
+after,model,1048576 middle backspace,visual_us,100,1343.5,1621.0,1736.0
+after,model,1048576 middle insert,candidates,100,2.0,2.0,2.0
+after,model,1048576 middle insert,identity_us,100,3.0,4.0,6.0
+after,model,1048576 middle insert,mutation_us,100,15.0,18.0,21.0
+after,model,1048576 middle insert,rebuilt,100,2.0,2.0,2.0
+after,model,1048576 middle insert,reused,100,7005.0,7005.0,7005.0
+after,model,1048576 middle insert,semantic_us,100,507.0,548.0,552.0
+after,model,1048576 middle insert,total_us,100,2385.5,2845.0,2925.0
+after,model,1048576 middle insert,visual_us,100,1391.0,1658.0,1782.0
+after,model,1048576 start backspace,candidates,100,2.0,2.0,2.0
+after,model,1048576 start backspace,identity_us,100,3.0,6.0,10.0
+after,model,1048576 start backspace,mutation_us,100,26.0,32.0,37.0
+after,model,1048576 start backspace,rebuilt,100,2.0,2.0,2.0
+after,model,1048576 start backspace,reused,100,7005.0,7005.0,7005.0
+after,model,1048576 start backspace,semantic_us,100,363.0,404.0,438.0
+after,model,1048576 start backspace,total_us,100,3907.5,4530.0,5110.0
+after,model,1048576 start backspace,visual_us,100,2591.5,2995.0,3682.0
+after,model,1048576 start insert,candidates,100,2.0,2.0,2.0
+after,model,1048576 start insert,identity_us,100,3.0,5.0,7.0
+after,model,1048576 start insert,mutation_us,100,23.0,27.0,43.0
+after,model,1048576 start insert,rebuilt,100,2.0,2.0,2.0
+after,model,1048576 start insert,reused,100,7005.0,7005.0,7005.0
+after,model,1048576 start insert,semantic_us,100,507.0,558.0,572.0
+after,model,1048576 start insert,total_us,100,4063.0,4690.0,4765.0
+after,model,1048576 start insert,visual_us,100,2603.5,2986.0,3043.0
+after,startup,0 first-process,accepted_ms,1,372.751,372.751,372.751
+after,startup,0 first-process,edited_ms,1,373.774,373.774,373.774
+after,startup,0 first-process,file_paint_ms,1,296.254,296.254,296.254
+after,startup,0 first-process,first_paint_ms,1,210.936,210.936,210.936
+after,startup,0 first-process,length_paint_ms,1,373.799,373.799,373.799
+after,startup,0 first-process,queue_ms,1,0.35,0.35,0.35
+after,startup,0 first-process,scan_ms,1,289.155,289.155,289.155
+after,startup,0 first-process,sent_ms,1,330.808,330.808,330.808
+after,startup,0 first-process,submitted_ms,1,43.341,43.341,43.341
+after,startup,0 first-process,transport_ms,1,41.943,41.943,41.943
+after,startup,0 in-window,accepted_ms,31,164.006,181.249,183.399
+after,startup,0 in-window,edited_ms,31,170.902,188.645,190.331
+after,startup,0 in-window,first_paint_ms,31,90.617,98.447,102.448
+after,startup,0 in-window,length_paint_ms,31,170.922,188.667,190.381
+after,startup,0 in-window,queue_ms,31,0.157,0.283,0.318
+after,startup,0 in-window,sent_ms,31,101.844,113.362,115.653
+after,startup,0 in-window,submitted_ms,31,69.608,85.161,90.339
+after,startup,0 in-window,transport_ms,31,63.642,77.486,81.024
+after,startup,0 warm-process,accepted_ms,30,373.542,388.539,391.073
+after,startup,0 warm-process,edited_ms,30,374.7135,389.573,392.7
+after,startup,0 warm-process,file_paint_ms,30,298.0915,312.472,315.263
+after,startup,0 warm-process,first_paint_ms,30,214.3055,222.962,226.888
+after,startup,0 warm-process,length_paint_ms,30,374.7345,389.6,392.718
+after,startup,0 warm-process,queue_ms,30,0.344,0.391,0.406
+after,startup,0 warm-process,scan_ms,30,293.18,306.992,310.534
+after,startup,0 warm-process,sent_ms,30,339.155,354.348,356.964
+after,startup,0 warm-process,submitted_ms,30,35.686,42.108,42.579
+after,startup,0 warm-process,transport_ms,30,34.1545,40.879,41.289
+after,startup,15000 first-process,accepted_ms,1,385.258,385.258,385.258
+after,startup,15000 first-process,edited_ms,1,386.387,386.387,386.387
+after,startup,15000 first-process,file_paint_ms,1,268.972,268.972,268.972
+after,startup,15000 first-process,first_paint_ms,1,203.653,203.653,203.653
+after,startup,15000 first-process,length_paint_ms,1,386.41,386.41,386.41
+after,startup,15000 first-process,queue_ms,1,0.274,0.274,0.274
+after,startup,15000 first-process,scan_ms,1,300.162,300.162,300.162
+after,startup,15000 first-process,sent_ms,1,343.226,343.226,343.226
+after,startup,15000 first-process,submitted_ms,1,43.458,43.458,43.458
+after,startup,15000 first-process,transport_ms,1,42.032,42.032,42.032
+after,startup,15000 in-window,accepted_ms,31,165.186,185.335,186.158
+after,startup,15000 in-window,edited_ms,31,171.838,194.655,195.914
+after,startup,15000 in-window,first_paint_ms,31,89.565,96.777,99.517
+after,startup,15000 in-window,length_paint_ms,31,171.863,194.686,195.934
+after,startup,15000 in-window,queue_ms,31,0.156,0.31,0.363
+after,startup,15000 in-window,sent_ms,31,101.11,109.673,112.714
+after,startup,15000 in-window,submitted_ms,31,69.665,92.023,92.418
+after,startup,15000 in-window,transport_ms,31,63.334,82.271,82.483
+after,startup,15000 warm-process,accepted_ms,30,374.0365,410.105,419.611
+after,startup,15000 warm-process,edited_ms,30,375.2365,411.024,420.556
+after,startup,15000 warm-process,file_paint_ms,30,298.0415,325.232,326.027
+after,startup,15000 warm-process,first_paint_ms,30,215.618,226.098,232.67
+after,startup,15000 warm-process,length_paint_ms,30,375.253,411.039,420.572
+after,startup,15000 warm-process,queue_ms,30,0.3305,0.362,0.363
+after,startup,15000 warm-process,scan_ms,30,302.607,319.174,328.852
+after,startup,15000 warm-process,sent_ms,30,341.995,371.184,374.759
+after,startup,15000 warm-process,submitted_ms,30,34.376,43.859,49.74
+after,startup,15000 warm-process,transport_ms,30,32.929,42.636,48.427
+after,typing,100 end backspace,callback_ms,30,2.1995,3.19,7.527
+after,typing,100 end backspace,delivery_ms,30,1.4345,6.882,7.399
+after,typing,100 end backspace,dispatch_ms,30,0.237,0.473,5.935
+after,typing,100 end backspace,external_ms,30,4.103,8.947,9.336
+after,typing,100 end backspace,mutation_ms,30,0.2375,0.467,0.507
+after,typing,100 end backspace,paint_ms,30,1.256,1.861,1.907
+after,typing,100 end backspace,queue_ms,30,0.3975,0.609,0.781
+after,typing,100 end backspace,submitted_ms,30,4.621,9.297,9.665
+after,typing,100 end backspace,view_ms,30,0.346,0.679,0.728
+after,typing,100 end ime-commit,callback_ms,3,4.118,4.472,4.472
+after,typing,100 end ime-commit,composition_ms,3,1260.988,1265.897,1265.897
+after,typing,100 end ime-commit,external_ms,3,8.426,10.694,10.694
+after,typing,100 end ime-commit,queue_ms,3,0.46,0.504,0.504
+after,typing,100 end ime-commit,submitted_ms,3,8.886,11.198,11.198
+after,typing,100 end paste,callback_ms,3,1.747,1.843,1.843
+after,typing,100 end paste,external_ms,3,63.989,73.721,73.721
+after,typing,100 end paste,queue_ms,3,0.296,0.325,0.325
+after,typing,100 end paste,submitted_ms,3,64.225,74.046,74.046
+after,typing,100 end save-ime,external_ms,3,89.842,97.398,97.398
+after,typing,100 end save-paste,external_ms,3,86.71,94.163,94.163
+after,typing,100 end save-x,external_ms,1,90.54,90.54,90.54
+after,typing,100 end undo-ime,external_ms,3,76.099,76.802,76.802
+after,typing,100 end undo-ime,queue_ms,3,0.218,0.23,0.23
+after,typing,100 end undo-ime,submitted_ms,3,76.329,77.02,77.02
+after,typing,100 end undo-paste,external_ms,3,76.992,80.435,80.435
+after,typing,100 end undo-paste,queue_ms,3,0.261,0.27,0.27
+after,typing,100 end undo-paste,submitted_ms,3,77.262,80.651,80.651
+after,typing,100 end undo-x,external_ms,1,84.16,84.16,84.16
+after,typing,100 end undo-x,queue_ms,1,0.356,0.356,0.356
+after,typing,100 end undo-x,submitted_ms,1,84.516,84.516,84.516
+after,typing,100 end x,callback_ms,30,2.367,9.755,12.727
+after,typing,100 end x,delivery_ms,30,1.438,10.852,89.255
+after,typing,100 end x,dispatch_ms,30,0.251,7.747,11.061
+after,typing,100 end x,external_ms,30,4.0165,14.132,98.944
+after,typing,100 end x,mutation_ms,30,0.202,0.425,0.475
+after,typing,100 end x,paint_ms,30,1.3195,1.568,1.618
+after,typing,100 end x,queue_ms,30,0.4335,0.544,0.812
+after,typing,100 end x,submitted_ms,30,4.478,14.481,99.756
+after,typing,100 end x,view_ms,30,0.3545,0.704,0.731
+after,typing,100 middle backspace,callback_ms,30,2.415,10.119,10.235
+after,typing,100 middle backspace,delivery_ms,30,1.4645,8.354,9.168
+after,typing,100 middle backspace,dispatch_ms,30,0.195,8.166,8.221
+after,typing,100 middle backspace,external_ms,30,4.419,12.158,12.585
+after,typing,100 middle backspace,mutation_ms,30,0.2615,0.424,0.481
+after,typing,100 middle backspace,paint_ms,30,1.3085,1.745,1.756
+after,typing,100 middle backspace,queue_ms,30,0.6205,0.793,0.812
+after,typing,100 middle backspace,submitted_ms,30,5.1335,12.683,13.091
+after,typing,100 middle backspace,view_ms,30,0.6885,0.897,1.166
+after,typing,100 middle ime-commit,callback_ms,3,4.224,12.286,12.286
+after,typing,100 middle ime-commit,composition_ms,3,1259.538,1263.2,1263.2
+after,typing,100 middle ime-commit,external_ms,3,8.377,15.111,15.111
+after,typing,100 middle ime-commit,queue_ms,3,0.632,0.636,0.636
+after,typing,100 middle ime-commit,submitted_ms,3,9.009,15.558,15.558
+after,typing,100 middle paste,callback_ms,3,2.106,2.366,2.366
+after,typing,100 middle paste,external_ms,3,67.039,87.754,87.754
+after,typing,100 middle paste,queue_ms,3,0.355,0.546,0.546
+after,typing,100 middle paste,submitted_ms,3,67.386,88.3,88.3
+after,typing,100 middle save-ime,external_ms,3,80.709,90.527,90.527
+after,typing,100 middle save-paste,external_ms,3,84.599,89.143,89.143
+after,typing,100 middle save-x,external_ms,1,91.641,91.641,91.641
+after,typing,100 middle undo-ime,external_ms,3,71.068,72.109,72.109
+after,typing,100 middle undo-ime,queue_ms,3,0.314,0.357,0.357
+after,typing,100 middle undo-ime,submitted_ms,3,71.382,72.466,72.466
+after,typing,100 middle undo-paste,external_ms,3,69.791,81.235,81.235
+after,typing,100 middle undo-paste,queue_ms,3,0.38,0.389,0.389
+after,typing,100 middle undo-paste,submitted_ms,3,70.18,81.615,81.615
+after,typing,100 middle undo-x,external_ms,1,74.519,74.519,74.519
+after,typing,100 middle undo-x,queue_ms,1,0.479,0.479,0.479
+after,typing,100 middle undo-x,submitted_ms,1,74.998,74.998,74.998
+after,typing,100 middle x,callback_ms,30,2.509,3.098,10.637
+after,typing,100 middle x,delivery_ms,30,1.438,9.853,78.757
+after,typing,100 middle x,dispatch_ms,30,0.252,0.471,8.529
+after,typing,100 middle x,external_ms,30,4.3905,13.331,80.693
+after,typing,100 middle x,mutation_ms,30,0.2455,0.42,0.438
+after,typing,100 middle x,paint_ms,30,1.285,1.705,1.725
+after,typing,100 middle x,queue_ms,30,0.6205,0.732,0.757
+after,typing,100 middle x,submitted_ms,30,5.0265,13.909,81.094
+after,typing,100 middle x,view_ms,30,0.7685,1.122,1.166
+after,typing,100 start backspace,callback_ms,30,2.8885,7.769,11.716
+after,typing,100 start backspace,delivery_ms,30,1.464,8.305,8.326
+after,typing,100 start backspace,dispatch_ms,30,0.1915,6.077,9.647
+after,typing,100 start backspace,external_ms,30,4.911,11.934,13.534
+after,typing,100 start backspace,mutation_ms,30,0.2705,0.536,0.56
+after,typing,100 start backspace,paint_ms,30,1.3205,1.606,1.652
+after,typing,100 start backspace,queue_ms,30,0.5665,0.696,0.705
+after,typing,100 start backspace,submitted_ms,30,5.543,12.639,13.976
+after,typing,100 start backspace,view_ms,30,1.044,1.333,1.338
+after,typing,100 start ime-commit,callback_ms,3,5.313,5.418,5.418
+after,typing,100 start ime-commit,composition_ms,3,1262.617,1278.58,1278.58
+after,typing,100 start ime-commit,external_ms,3,8.598,13.98,13.98
+after,typing,100 start ime-commit,queue_ms,3,0.676,0.773,0.773
+after,typing,100 start ime-commit,submitted_ms,3,9.274,14.634,14.634
+after,typing,100 start paste,callback_ms,3,2.363,2.544,2.544
+after,typing,100 start paste,external_ms,3,62.707,94.271,94.271
+after,typing,100 start paste,queue_ms,3,0.331,0.743,0.743
+after,typing,100 start paste,submitted_ms,3,63.038,95.014,95.014
+after,typing,100 start save-ime,external_ms,3,95.842,97.06,97.06
+after,typing,100 start save-paste,external_ms,3,92.67,95.348,95.348
+after,typing,100 start save-x,external_ms,1,91.819,91.819,91.819
+after,typing,100 start undo-ime,external_ms,3,71.699,79.429,79.429
+after,typing,100 start undo-ime,queue_ms,3,0.297,0.303,0.303
+after,typing,100 start undo-ime,submitted_ms,3,71.996,79.719,79.719
+after,typing,100 start undo-paste,external_ms,3,77.22,78.118,78.118
+after,typing,100 start undo-paste,queue_ms,3,0.35,0.376,0.376
+after,typing,100 start undo-paste,submitted_ms,3,77.57,78.494,78.494
+after,typing,100 start undo-x,external_ms,1,76.549,76.549,76.549
+after,typing,100 start undo-x,queue_ms,1,0.459,0.459,0.459
+after,typing,100 start undo-x,submitted_ms,1,77.008,77.008,77.008
+after,typing,100 start x,callback_ms,30,2.9265,8.679,11.41
+after,typing,100 start x,delivery_ms,30,1.3645,2.572,83.617
+after,typing,100 start x,dispatch_ms,30,0.29,6.484,8.995
+after,typing,100 start x,external_ms,30,4.549,13.339,85.513
+after,typing,100 start x,mutation_ms,30,0.2885,0.524,0.541
+after,typing,100 start x,paint_ms,30,1.294,1.593,1.764
+after,typing,100 start x,queue_ms,30,0.5985,0.706,0.72
+after,typing,100 start x,submitted_ms,30,5.2075,13.872,85.892
+after,typing,100 start x,view_ms,30,1.068,1.534,1.584
+after,typing,1024 end backspace,callback_ms,30,8.5405,14.767,17.225
+after,typing,1024 end backspace,delivery_ms,30,2.062,8.942,9.331
+after,typing,1024 end backspace,dispatch_ms,30,0.212,6.864,8.624
+after,typing,1024 end backspace,external_ms,30,11.6375,18.273,19.252
+after,typing,1024 end backspace,mutation_ms,30,1.3295,1.755,1.953
+after,typing,1024 end backspace,paint_ms,30,4.961,5.759,6.581
+after,typing,1024 end backspace,queue_ms,30,0.4795,0.704,0.808
+after,typing,1024 end backspace,submitted_ms,30,12.1275,18.814,19.672
+after,typing,1024 end backspace,view_ms,30,1.8975,2.79,2.805
+after,typing,1024 end ime-commit,callback_ms,3,13.584,14.799,14.799
+after,typing,1024 end ime-commit,composition_ms,3,1277.639,1292.284,1292.284
+after,typing,1024 end ime-commit,external_ms,3,20.324,22.598,22.598
+after,typing,1024 end ime-commit,queue_ms,3,0.373,0.55,0.55
+after,typing,1024 end ime-commit,submitted_ms,3,20.697,23.148,23.148
+after,typing,1024 end paste,callback_ms,3,7.753,8.386,8.386
+after,typing,1024 end paste,external_ms,3,70.138,98.561,98.561
+after,typing,1024 end paste,queue_ms,3,0.388,0.433,0.433
+after,typing,1024 end paste,submitted_ms,3,70.448,98.949,98.949
+after,typing,1024 end save-ime,external_ms,3,85.799,99.283,99.283
+after,typing,1024 end save-paste,external_ms,3,80.878,93.07,93.07
+after,typing,1024 end save-x,external_ms,1,89.753,89.753,89.753
+after,typing,1024 end undo-ime,external_ms,3,78.688,82.442,82.442
+after,typing,1024 end undo-ime,queue_ms,3,0.298,0.301,0.301
+after,typing,1024 end undo-ime,submitted_ms,3,78.986,82.743,82.743
+after,typing,1024 end undo-paste,external_ms,3,85.913,90.769,90.769
+after,typing,1024 end undo-paste,queue_ms,3,0.297,0.311,0.311
+after,typing,1024 end undo-paste,submitted_ms,3,86.197,91.08,91.08
+after,typing,1024 end undo-x,external_ms,1,79.8,79.8,79.8
+after,typing,1024 end undo-x,queue_ms,1,0.401,0.401,0.401
+after,typing,1024 end undo-x,submitted_ms,1,80.201,80.201,80.201
+after,typing,1024 end x,callback_ms,30,8.7225,10.48,14.31
+after,typing,1024 end x,delivery_ms,30,1.3055,8.452,95.693
+after,typing,1024 end x,dispatch_ms,30,0.188,5.262,6.942
+after,typing,1024 end x,external_ms,30,10.1565,16.826,106.085
+after,typing,1024 end x,mutation_ms,30,0.9145,1.389,1.531
+after,typing,1024 end x,paint_ms,30,4.8695,5.807,6.126
+after,typing,1024 end x,queue_ms,30,0.5,0.922,2.909
+after,typing,1024 end x,submitted_ms,30,10.6695,17.36,108.994
+after,typing,1024 end x,view_ms,30,2.185,2.899,3.001
+after,typing,1024 middle backspace,callback_ms,30,13.1485,16.52,18.69
+after,typing,1024 middle backspace,delivery_ms,30,1.472,7.917,9.448
+after,typing,1024 middle backspace,dispatch_ms,30,0.1915,5.5,6.022
+after,typing,1024 middle backspace,external_ms,30,15.853,22.817,23.648
+after,typing,1024 middle backspace,mutation_ms,30,1.418,1.895,2.11
+after,typing,1024 middle backspace,paint_ms,30,5.6255,7.473,7.988
+after,typing,1024 middle backspace,queue_ms,30,0.62,1.224,1.225
+after,typing,1024 middle backspace,submitted_ms,30,16.42,23.675,24.797
+after,typing,1024 middle backspace,view_ms,30,5.8705,7.545,7.615
+after,typing,1024 middle ime-commit,callback_ms,3,13.76,16.597,16.597
+after,typing,1024 middle ime-commit,composition_ms,3,1283.263,1290.882,1290.882
+after,typing,1024 middle ime-commit,external_ms,3,19.568,24.191,24.191
+after,typing,1024 middle ime-commit,queue_ms,3,0.644,1.166,1.166
+after,typing,1024 middle ime-commit,submitted_ms,3,20.212,25.357,25.357
+after,typing,1024 middle paste,callback_ms,3,10.803,11.122,11.122
+after,typing,1024 middle paste,external_ms,3,73.109,76.702,76.702
+after,typing,1024 middle paste,queue_ms,3,0.38,0.632,0.632
+after,typing,1024 middle paste,submitted_ms,3,73.741,77.06,77.06
+after,typing,1024 middle save-ime,external_ms,3,82.552,87.968,87.968
+after,typing,1024 middle save-paste,external_ms,3,90.62,91.532,91.532
+after,typing,1024 middle save-x,external_ms,1,83.678,83.678,83.678
+after,typing,1024 middle undo-ime,external_ms,3,78.209,81.646,81.646
+after,typing,1024 middle undo-ime,queue_ms,3,0.401,0.404,0.404
+after,typing,1024 middle undo-ime,submitted_ms,3,78.613,82.047,82.047
+after,typing,1024 middle undo-paste,external_ms,3,93.528,93.911,93.911
+after,typing,1024 middle undo-paste,queue_ms,3,0.364,0.402,0.402
+after,typing,1024 middle undo-paste,submitted_ms,3,93.887,94.275,94.275
+after,typing,1024 middle undo-x,external_ms,1,75.966,75.966,75.966
+after,typing,1024 middle undo-x,queue_ms,1,0.642,0.642,0.642
+after,typing,1024 middle undo-x,submitted_ms,1,76.608,76.608,76.608
+after,typing,1024 middle x,callback_ms,30,12.6805,16.61,16.768
+after,typing,1024 middle x,delivery_ms,30,1.196,5.049,80.562
+after,typing,1024 middle x,dispatch_ms,30,0.1685,0.343,5.417
+after,typing,1024 middle x,external_ms,30,14.4875,18.226,88.818
+after,typing,1024 middle x,mutation_ms,30,1.1835,1.761,1.786
+after,typing,1024 middle x,paint_ms,30,5.2335,8.363,8.365
+after,typing,1024 middle x,queue_ms,30,0.669,1.092,1.172
+after,typing,1024 middle x,submitted_ms,30,15.2385,18.902,89.283
+after,typing,1024 middle x,view_ms,30,5.543,7.15,7.707
+after,typing,1024 start backspace,callback_ms,30,15.962,19.029,19.561
+after,typing,1024 start backspace,delivery_ms,30,1.343,5.843,7.439
+after,typing,1024 start backspace,dispatch_ms,30,0.1875,0.324,5.682
+after,typing,1024 start backspace,external_ms,30,18.7865,22.521,22.611
+after,typing,1024 start backspace,mutation_ms,30,1.554,2.04,2.156
+after,typing,1024 start backspace,paint_ms,30,5.234,6.199,6.35
+after,typing,1024 start backspace,queue_ms,30,0.627,1.081,1.198
+after,typing,1024 start backspace,submitted_ms,30,19.392,23.271,23.368
+after,typing,1024 start backspace,view_ms,30,8.95,12.654,13.209
+after,typing,1024 start ime-commit,callback_ms,3,19.355,20.267,20.267
+after,typing,1024 start ime-commit,composition_ms,3,1278.064,1284.649,1284.649
+after,typing,1024 start ime-commit,external_ms,3,22.857,23.895,23.895
+after,typing,1024 start ime-commit,queue_ms,3,0.661,0.871,0.871
+after,typing,1024 start ime-commit,submitted_ms,3,23.728,24.556,24.556
+after,typing,1024 start paste,callback_ms,3,12.722,14.014,14.014
+after,typing,1024 start paste,external_ms,3,80.788,100.554,100.554
+after,typing,1024 start paste,queue_ms,3,0.348,0.546,0.546
+after,typing,1024 start paste,submitted_ms,3,81.136,101.1,101.1
+after,typing,1024 start save-ime,external_ms,3,80.696,84.743,84.743
+after,typing,1024 start save-paste,external_ms,3,86.223,91.723,91.723
+after,typing,1024 start save-x,external_ms,1,88.139,88.139,88.139
+after,typing,1024 start undo-ime,external_ms,3,80.606,82.84,82.84
+after,typing,1024 start undo-ime,queue_ms,3,0.421,0.423,0.423
+after,typing,1024 start undo-ime,submitted_ms,3,81.027,83.263,83.263
+after,typing,1024 start undo-paste,external_ms,3,84.339,90.83,90.83
+after,typing,1024 start undo-paste,queue_ms,3,0.345,0.363,0.363
+after,typing,1024 start undo-paste,submitted_ms,3,84.684,91.149,91.149
+after,typing,1024 start undo-x,external_ms,1,82.126,82.126,82.126
+after,typing,1024 start undo-x,queue_ms,1,0.471,0.471,0.471
+after,typing,1024 start undo-x,submitted_ms,1,82.597,82.597,82.597
+after,typing,1024 start x,callback_ms,30,17.321,18.914,19.071
+after,typing,1024 start x,delivery_ms,30,1.383,9.016,65.059
+after,typing,1024 start x,dispatch_ms,30,0.1725,5.06,5.169
+after,typing,1024 start x,external_ms,30,19.0395,27.95,75.229
+after,typing,1024 start x,mutation_ms,30,1.513,1.854,2.048
+after,typing,1024 start x,paint_ms,30,5.264,6.8,6.929
+after,typing,1024 start x,queue_ms,30,0.56,0.789,0.828
+after,typing,1024 start x,submitted_ms,30,19.592,28.537,75.753
+after,typing,1024 start x,view_ms,30,9.81,11.675,11.857
+base,cycles,both,footprint_mib,3,199.860497,199.907372,199.907372
+base,cycles,both,rss_mib,3,278.25,278.328125,278.328125
+base,cycles,closed,footprint_mib,3,199.891747,199.907372,199.907372
+base,cycles,closed,rss_mib,3,278.296875,278.328125,278.328125
+base,cycles,image,footprint_mib,3,199.844872,202.141747,202.141747
+base,cycles,image,rss_mib,3,278.25,278.328125,278.328125
+base,cycles,settled,footprint_mib,1,198.485497,198.485497,198.485497
+base,cycles,settled,rss_mib,1,273.6875,273.6875,273.6875
+base,cycles,start,footprint_mib,1,42.844734,42.844734,42.844734
+base,cycles,start,rss_mib,1,106.875,106.875,106.875
+base,display,100 end backspace,callback_ms,30,2.216,10.923,11.074
+base,display,100 end backspace,changed_pixels,30,711.0,711.0,711.0
+base,display,100 end backspace,external_ms,30,4.7305,13.412,14.005
+base,display,100 end backspace,window_ms,30,22.107,29.645,30.218
+base,display,100 end x,callback_ms,30,2.35,3.027,7.753
+base,display,100 end x,changed_pixels,30,711.0,711.0,6071.0
+base,display,100 end x,external_ms,30,3.692,11.59,105.688
+base,display,100 end x,window_ms,30,19.8225,29.556,121.655
+base,display,100 middle backspace,callback_ms,30,2.513,10.518,11.957
+base,display,100 middle backspace,changed_pixels,30,83925.0,83925.0,83925.0
+base,display,100 middle backspace,external_ms,30,4.4115,12.708,13.62
+base,display,100 middle backspace,window_ms,30,20.213,27.565,32.818
+base,display,100 middle x,callback_ms,30,2.517,11.381,11.556
+base,display,100 middle x,changed_pixels,30,187743.0,187743.0,193292.0
+base,display,100 middle x,external_ms,30,4.355,12.901,81.402
+base,display,100 middle x,window_ms,30,23.633,32.729,102.964
+base,display,100 start backspace,callback_ms,30,2.9825,9.874,12.014
+base,display,100 start backspace,changed_pixels,30,83142.0,83142.0,83142.0
+base,display,100 start backspace,external_ms,30,4.8105,12.092,13.935
+base,display,100 start backspace,window_ms,30,21.8385,30.728,34.155
+base,display,100 start x,callback_ms,30,2.6245,10.437,11.315
+base,display,100 start x,changed_pixels,30,240022.0,240022.0,245440.0
+base,display,100 start x,external_ms,30,4.661,13.515,78.506
+base,display,100 start x,window_ms,30,25.331,29.943,103.267
+base,display,1024 end backspace,callback_ms,30,9.4695,12.146,15.137
+base,display,1024 end backspace,changed_pixels,30,732.0,732.0,732.0
+base,display,1024 end backspace,external_ms,30,13.1325,18.3,19.294
+base,display,1024 end backspace,window_ms,30,28.1865,43.311,43.936
+base,display,1024 end x,callback_ms,30,9.1175,14.324,19.367
+base,display,1024 end x,changed_pixels,30,732.0,732.0,6289.0
+base,display,1024 end x,external_ms,30,10.5285,20.548,104.531
+base,display,1024 end x,window_ms,30,31.7035,48.658,130.683
+base,display,1024 middle backspace,callback_ms,30,14.006,19.835,20.311
+base,display,1024 middle backspace,changed_pixels,30,84328.0,84328.0,84328.0
+base,display,1024 middle backspace,external_ms,30,16.3195,24.867,25.89
+base,display,1024 middle backspace,window_ms,30,35.229,44.994,45.235
+base,display,1024 middle x,callback_ms,30,12.8195,17.116,17.451
+base,display,1024 middle x,changed_pixels,30,188186.0,188186.0,193958.0
+base,display,1024 middle x,external_ms,30,14.968,19.176,86.978
+base,display,1024 middle x,window_ms,30,35.513,42.601,98.499
+base,display,1024 start backspace,callback_ms,30,14.8785,20.797,24.174
+base,display,1024 start backspace,changed_pixels,30,83167.0,83167.0,83167.0
+base,display,1024 start backspace,external_ms,30,17.0405,27.105,28.733
+base,display,1024 start backspace,window_ms,30,35.986,45.681,47.773
+base,display,1024 start x,callback_ms,30,15.9325,19.697,21.188
+base,display,1024 start x,changed_pixels,30,240047.0,240047.0,245669.0
+base,display,1024 start x,external_ms,30,18.5465,23.671,93.964
+base,display,1024 start x,window_ms,30,35.8805,46.732,117.255
+base,distinct,both,footprint_mib,3,240.563644,284.65744,284.65744
+base,distinct,both,graphics_dirty_mib,3,38.046875,54.65625,54.65625
+base,distinct,both,malloc_dirty_mib,3,185.171875,212.640625,212.640625
+base,distinct,both,private_mib,3,193.703125,221.15625,221.15625
+base,distinct,both,raster_mib,3,32.0,48.0,48.0
+base,distinct,both,rss_mib,3,322.59375,366.71875,366.71875
+base,distinct,closed,footprint_mib,3,240.501144,284.65744,284.65744
+base,distinct,closed,graphics_dirty_mib,3,38.046875,54.65625,54.65625
+base,distinct,closed,malloc_dirty_mib,3,185.171875,212.640625,212.640625
+base,distinct,closed,private_mib,3,193.640625,221.15625,221.15625
+base,distinct,closed,raster_mib,3,32.0,48.0,48.0
+base,distinct,closed,rss_mib,3,322.59375,366.71875,366.71875
+base,distinct,image,footprint_mib,3,239.766769,283.93869,283.93869
+base,distinct,image,graphics_dirty_mib,3,37.5625,54.171875,54.171875
+base,distinct,image,malloc_dirty_mib,3,184.890625,212.421875,212.421875
+base,distinct,image,private_mib,3,193.390625,220.921875,220.921875
+base,distinct,image,raster_mib,3,32.0,48.0,48.0
+base,distinct,image,rss_mib,3,321.796875,366.0,366.0
+base,distinct,settled,footprint_mib,1,185.094894,185.094894,185.094894
+base,distinct,settled,graphics_dirty_mib,1,53.953125,53.953125,53.953125
+base,distinct,settled,malloc_dirty_mib,1,115.265625,115.265625,115.265625
+base,distinct,settled,private_mib,1,123.703125,123.703125,123.703125
+base,distinct,settled,raster_mib,1,48.0,48.0,48.0
+base,distinct,settled,rss_mib,1,265.4375,265.4375,265.4375
+base,distinct,start,footprint_mib,1,39.235382,39.235382,39.235382
+base,distinct,start,graphics_dirty_mib,1,4.828125,4.828125,4.828125
+base,distinct,start,malloc_dirty_mib,1,17.25,17.25,17.25
+base,distinct,start,private_mib,1,25.6875,25.6875,25.6875
+base,distinct,start,raster_mib,1,0.0,0.0,0.0
+base,distinct,start,rss_mib,1,106.75,106.75,106.75
+base,idle,1 background,cpu_pct,60,0.007916,0.015742,0.026694
+base,idle,1 background,energy_mj,60,0.020297,0.042529,0.234036
+base,idle,1 background,footprint_mib,60,50.28228,50.391655,50.40728
+base,idle,1 background,idle_wakeups,60,1.0,2.0,4.0
+base,idle,1 background,interrupts,60,2.0,4.0,4.0
+base,idle,1 background,renders,60,0.0,0.0,0.0
+base,idle,1 background,rss_mib,60,124.0,124.09375,124.140625
+base,idle,1 background,seconds,60,4.99982,5.004868,5.035571
+base,idle,1 foreground,cpu_pct,60,0.026289,0.187998,0.208516
+base,idle,1 foreground,energy_mj,60,0.071354,4.046036,4.367649
+base,idle,1 foreground,footprint_mib,60,49.547928,51.891701,101.172928
+base,idle,1 foreground,idle_wakeups,60,3.0,6.0,9.0
+base,idle,1 foreground,interrupts,60,4.0,16.0,19.0
+base,idle,1 foreground,renders,60,0.0,1.0,1.0
+base,idle,1 foreground,rss_mib,60,124.0625,124.09375,124.15625
+base,idle,1 foreground,seconds,60,4.999987,5.005299,5.03565
+base,idle,10 background,cpu_pct,60,0.007259,0.019125,0.025188
+base,idle,10 background,energy_mj,60,0.019879,0.056862,0.218302
+base,idle,10 background,footprint_mib,60,54.31353,54.43853,54.454155
+base,idle,10 background,idle_wakeups,60,1.0,2.0,2.0
+base,idle,10 background,interrupts,60,2.0,4.0,4.0
+base,idle,10 background,renders,60,0.0,0.0,0.0
+base,idle,10 background,rss_mib,60,128.09375,128.1875,128.234375
+base,idle,10 background,seconds,60,5.000204,5.001538,5.034835
+base,idle,10 foreground,cpu_pct,60,0.030296,0.202837,0.221353
+base,idle,10 foreground,energy_mj,60,0.097812,4.252595,4.657161
+base,idle,10 foreground,footprint_mib,60,58.016678,59.407303,106.407303
+base,idle,10 foreground,idle_wakeups,60,3.0,6.0,7.0
+base,idle,10 foreground,interrupts,60,4.0,18.0,21.0
+base,idle,10 foreground,renders,60,0.0,1.0,1.0
+base,idle,10 foreground,rss_mib,60,128.1875,128.296875,128.375
+base,idle,10 foreground,seconds,60,5.000056,5.00269,5.035812
+base,idle,30 background,cpu_pct,60,0.007372,0.025431,0.035081
+base,idle,30 background,energy_mj,60,0.020197,0.088088,0.294709
+base,idle,30 background,footprint_mib,60,57.719803,57.782303,57.891678
+base,idle,30 background,idle_wakeups,60,2.0,3.0,4.0
+base,idle,30 background,interrupts,60,2.0,4.0,4.0
+base,idle,30 background,renders,60,0.0,0.0,0.0
+base,idle,30 background,rss_mib,60,131.53125,131.625,131.75
+base,idle,30 background,seconds,60,5.000231,5.003908,5.034653
+base,idle,30 foreground,cpu_pct,60,0.03859,0.2092,0.247456
+base,idle,30 foreground,energy_mj,60,0.177002,3.613398,4.742212
+base,idle,30 foreground,footprint_mib,60,61.344826,62.751076,112.954201
+base,idle,30 foreground,idle_wakeups,60,2.0,7.0,9.0
+base,idle,30 foreground,interrupts,60,4.0,18.0,20.0
+base,idle,30 foreground,renders,60,0.0,1.0,1.0
+base,idle,30 foreground,rss_mib,60,131.484375,131.578125,131.65625
+base,idle,30 foreground,seconds,60,4.999968,5.004595,5.033775
+base,model,102400 end backspace,candidates,100,1.0,1.0,1.0
+base,model,102400 end backspace,identity_us,100,9.0,12.0,18.0
+base,model,102400 end backspace,mutation_us,100,0.0,0.0,1.0
+base,model,102400 end backspace,rebuilt,100,1.0,1.0,1.0
+base,model,102400 end backspace,reused,100,682.0,682.0,682.0
+base,model,102400 end backspace,semantic_us,100,57.0,65.0,71.0
+base,model,102400 end backspace,total_us,100,112.0,125.0,134.0
+base,model,102400 end backspace,visual_us,100,39.0,45.0,47.0
+base,model,102400 end insert,candidates,100,1.0,1.0,1.0
+base,model,102400 end insert,identity_us,100,9.0,12.0,15.0
+base,model,102400 end insert,mutation_us,100,0.0,0.0,1.0
+base,model,102400 end insert,rebuilt,100,1.0,1.0,1.0
+base,model,102400 end insert,reused,100,682.0,682.0,682.0
+base,model,102400 end insert,semantic_us,100,57.0,63.0,69.0
+base,model,102400 end insert,total_us,100,112.0,121.0,133.0
+base,model,102400 end insert,visual_us,100,39.0,44.0,54.0
+base,model,102400 middle backspace,candidates,100,2.0,2.0,2.0
+base,model,102400 middle backspace,identity_us,100,9.0,11.0,11.0
+base,model,102400 middle backspace,mutation_us,100,1.0,1.0,3.0
+base,model,102400 middle backspace,rebuilt,100,2.0,2.0,2.0
+base,model,102400 middle backspace,reused,100,681.0,681.0,681.0
+base,model,102400 middle backspace,semantic_us,100,55.0,61.0,114.0
+base,model,102400 middle backspace,total_us,100,218.0,236.0,322.0
+base,model,102400 middle backspace,visual_us,100,121.0,133.0,157.0
+base,model,102400 middle insert,candidates,100,2.0,2.0,2.0
+base,model,102400 middle insert,identity_us,100,9.0,12.0,18.0
+base,model,102400 middle insert,mutation_us,100,1.0,1.0,1.0
+base,model,102400 middle insert,rebuilt,100,2.0,2.0,2.0
+base,model,102400 middle insert,reused,100,681.0,681.0,681.0
+base,model,102400 middle insert,semantic_us,100,55.0,60.0,167.0
+base,model,102400 middle insert,total_us,100,219.0,239.0,443.0
+base,model,102400 middle insert,visual_us,100,123.0,133.0,211.0
+base,model,102400 start backspace,candidates,100,2.0,2.0,2.0
+base,model,102400 start backspace,identity_us,100,9.0,12.0,13.0
+base,model,102400 start backspace,mutation_us,100,2.0,3.0,3.0
+base,model,102400 start backspace,rebuilt,100,2.0,2.0,2.0
+base,model,102400 start backspace,reused,100,681.0,681.0,681.0
+base,model,102400 start backspace,semantic_us,100,58.0,74.0,81.0
+base,model,102400 start backspace,total_us,100,350.0,439.0,469.0
+base,model,102400 start backspace,visual_us,100,218.0,276.0,306.0
+base,model,102400 start insert,candidates,100,2.0,2.0,2.0
+base,model,102400 start insert,identity_us,100,9.0,12.0,16.0
+base,model,102400 start insert,mutation_us,100,2.0,2.0,3.0
+base,model,102400 start insert,rebuilt,100,2.0,2.0,2.0
+base,model,102400 start insert,reused,100,681.0,681.0,681.0
+base,model,102400 start insert,semantic_us,100,59.0,72.0,78.0
+base,model,102400 start insert,total_us,100,354.5,442.0,457.0
+base,model,102400 start insert,visual_us,100,220.5,276.0,288.0
+base,model,1048576 end backspace,candidates,100,1.0,1.0,1.0
+base,model,1048576 end backspace,identity_us,100,134.0,147.0,160.0
+base,model,1048576 end backspace,mutation_us,100,5.0,6.0,10.0
+base,model,1048576 end backspace,rebuilt,100,1.0,1.0,1.0
+base,model,1048576 end backspace,reused,100,7006.0,7006.0,7006.0
+base,model,1048576 end backspace,semantic_us,100,559.5,601.0,679.0
+base,model,1048576 end backspace,total_us,100,1139.0,1300.0,1506.0
+base,model,1048576 end backspace,visual_us,100,400.5,518.0,628.0
+base,model,1048576 end insert,candidates,100,1.0,1.0,1.0
+base,model,1048576 end insert,identity_us,100,134.0,145.0,162.0
+base,model,1048576 end insert,mutation_us,100,5.0,6.0,6.0
+base,model,1048576 end insert,rebuilt,100,1.0,1.0,1.0
+base,model,1048576 end insert,reused,100,7006.0,7006.0,7006.0
+base,model,1048576 end insert,semantic_us,100,724.0,773.0,879.0
+base,model,1048576 end insert,total_us,100,1306.0,1505.0,1739.0
+base,model,1048576 end insert,visual_us,100,403.0,531.0,657.0
+base,model,1048576 middle backspace,candidates,100,2.0,2.0,2.0
+base,model,1048576 middle backspace,identity_us,100,119.5,134.0,148.0
+base,model,1048576 middle backspace,mutation_us,100,16.0,20.0,30.0
+base,model,1048576 middle backspace,rebuilt,100,2.0,2.0,2.0
+base,model,1048576 middle backspace,reused,100,7005.0,7005.0,7005.0
+base,model,1048576 middle backspace,semantic_us,100,589.5,643.0,702.0
+base,model,1048576 middle backspace,total_us,100,3059.5,3532.0,3679.0
+base,model,1048576 middle backspace,visual_us,100,1811.5,2109.0,2179.0
+base,model,1048576 middle insert,candidates,100,2.0,2.0,2.0
+base,model,1048576 middle insert,identity_us,100,120.0,136.0,145.0
+base,model,1048576 middle insert,mutation_us,100,15.0,18.0,23.0
+base,model,1048576 middle insert,rebuilt,100,2.0,2.0,2.0
+base,model,1048576 middle insert,reused,100,7005.0,7005.0,7005.0
+base,model,1048576 middle insert,semantic_us,100,749.0,796.0,849.0
+base,model,1048576 middle insert,total_us,100,3229.5,3653.0,3727.0
+base,model,1048576 middle insert,visual_us,100,1821.5,2122.0,2207.0
+base,model,1048576 start backspace,candidates,100,2.0,2.0,2.0
+base,model,1048576 start backspace,identity_us,100,118.0,134.0,143.0
+base,model,1048576 start backspace,mutation_us,100,26.0,32.0,56.0
+base,model,1048576 start backspace,rebuilt,100,2.0,2.0,2.0
+base,model,1048576 start backspace,reused,100,7005.0,7005.0,7005.0
+base,model,1048576 start backspace,semantic_us,100,594.0,637.0,654.0
+base,model,1048576 start backspace,total_us,100,4635.0,5219.0,5681.0
+base,model,1048576 start backspace,visual_us,100,2963.0,3339.0,3588.0
+base,model,1048576 start insert,candidates,100,2.0,2.0,2.0
+base,model,1048576 start insert,identity_us,100,118.0,133.0,178.0
+base,model,1048576 start insert,mutation_us,100,24.0,29.0,34.0
+base,model,1048576 start insert,rebuilt,100,2.0,2.0,2.0
+base,model,1048576 start insert,reused,100,7005.0,7005.0,7005.0
+base,model,1048576 start insert,semantic_us,100,753.5,805.0,853.0
+base,model,1048576 start insert,total_us,100,4767.5,5395.0,5738.0
+base,model,1048576 start insert,visual_us,100,2969.0,3389.0,3552.0
+base,startup,0 first-process,accepted_ms,1,360.113,360.113,360.113
+base,startup,0 first-process,edited_ms,1,361.093,361.093,361.093
+base,startup,0 first-process,file_paint_ms,1,284.289,284.289,284.289
+base,startup,0 first-process,first_paint_ms,1,199.956,199.956,199.956
+base,startup,0 first-process,length_paint_ms,1,361.114,361.114,361.114
+base,startup,0 first-process,queue_ms,1,0.342,0.342,0.342
+base,startup,0 first-process,scan_ms,1,277.243,277.243,277.243
+base,startup,0 first-process,sent_ms,1,318.696,318.696,318.696
+base,startup,0 first-process,submitted_ms,1,42.76,42.76,42.76
+base,startup,0 first-process,transport_ms,1,41.417,41.417,41.417
+base,startup,0 in-window,accepted_ms,31,163.786,180.912,182.214
+base,startup,0 in-window,edited_ms,31,168.345,188.1,190.172
+base,startup,0 in-window,first_paint_ms,31,89.959,101.889,103.418
+base,startup,0 in-window,length_paint_ms,31,168.367,188.117,190.199
+base,startup,0 in-window,queue_ms,31,0.153,0.268,0.326
+base,startup,0 in-window,sent_ms,31,101.542,115.288,115.584
+base,startup,0 in-window,submitted_ms,31,67.819,74.43,74.883
+base,startup,0 in-window,transport_ms,31,62.236,66.872,67.514
+base,startup,0 warm-process,accepted_ms,30,373.3465,387.182,387.617
+base,startup,0 warm-process,edited_ms,30,374.345,388.692,388.948
+base,startup,0 warm-process,file_paint_ms,30,296.961,316.183,336.865
+base,startup,0 warm-process,first_paint_ms,30,212.886,226.407,226.903
+base,startup,0 warm-process,length_paint_ms,30,374.369,388.709,388.969
+base,startup,0 warm-process,queue_ms,30,0.3265,0.371,0.381
+base,startup,0 warm-process,scan_ms,30,292.3755,306.44,306.905
+base,startup,0 warm-process,sent_ms,30,337.686,353.327,354.061
+base,startup,0 warm-process,submitted_ms,30,35.866,42.824,47.267
+base,startup,0 warm-process,transport_ms,30,34.3,41.481,45.918
+base,startup,15000 first-process,accepted_ms,1,379.065,379.065,379.065
+base,startup,15000 first-process,edited_ms,1,380.456,380.456,380.456
+base,startup,15000 first-process,file_paint_ms,1,302.304,302.304,302.304
+base,startup,15000 first-process,first_paint_ms,1,216.99,216.99,216.99
+base,startup,15000 first-process,length_paint_ms,1,380.477,380.477,380.477
+base,startup,15000 first-process,queue_ms,1,0.316,0.316,0.316
+base,startup,15000 first-process,scan_ms,1,307.843,307.843,307.843
+base,startup,15000 first-process,sent_ms,1,344.903,344.903,344.903
+base,startup,15000 first-process,submitted_ms,1,35.89,35.89,35.89
+base,startup,15000 first-process,transport_ms,1,34.162,34.162,34.162
+base,startup,15000 in-window,accepted_ms,31,162.846,173.824,174.339
+base,startup,15000 in-window,edited_ms,31,168.503,181.783,182.925
+base,startup,15000 in-window,first_paint_ms,31,88.952,98.229,99.856
+base,startup,15000 in-window,length_paint_ms,31,168.519,181.802,182.941
+base,startup,15000 in-window,queue_ms,31,0.15,0.225,0.331
+base,startup,15000 in-window,sent_ms,31,99.127,113.608,114.43
+base,startup,15000 in-window,submitted_ms,31,69.314,86.639,89.562
+base,startup,15000 in-window,transport_ms,31,61.748,77.871,81.415
+base,startup,15000 warm-process,accepted_ms,30,374.1005,390.522,391.901
+base,startup,15000 warm-process,edited_ms,30,375.1255,391.541,392.877
+base,startup,15000 warm-process,file_paint_ms,30,298.626,315.44,315.536
+base,startup,15000 warm-process,first_paint_ms,30,214.513,229.741,230.609
+base,startup,15000 warm-process,length_paint_ms,30,375.1455,391.568,392.897
+base,startup,15000 warm-process,queue_ms,30,0.337,0.363,0.363
+base,startup,15000 warm-process,scan_ms,30,304.2445,318.118,318.38
+base,startup,15000 warm-process,sent_ms,30,341.2215,355.849,356.643
+base,startup,15000 warm-process,submitted_ms,30,34.296,40.823,45.486
+base,startup,15000 warm-process,transport_ms,30,32.895,39.606,44.186
+base,typing,100 end backspace,callback_ms,30,2.2125,7.638,9.662
+base,typing,100 end backspace,delivery_ms,30,1.288,9.703,14.926
+base,typing,100 end backspace,dispatch_ms,30,0.1815,6.181,8.054
+base,typing,100 end backspace,external_ms,30,3.6865,11.475,24.615
+base,typing,100 end backspace,mutation_ms,30,0.2345,0.493,0.495
+base,typing,100 end backspace,paint_ms,30,1.1335,1.524,1.554
+base,typing,100 end backspace,queue_ms,30,0.3895,0.518,0.563
+base,typing,100 end backspace,submitted_ms,30,4.1395,11.899,24.974
+base,typing,100 end backspace,view_ms,30,0.425,0.668,0.713
+base,typing,100 end ime-commit,callback_ms,3,4.666,5.158,5.158
+base,typing,100 end ime-commit,composition_ms,3,1260.126,1280.538,1280.538
+base,typing,100 end ime-commit,external_ms,3,8.568,14.0,14.0
+base,typing,100 end ime-commit,queue_ms,3,0.461,0.507,0.507
+base,typing,100 end ime-commit,submitted_ms,3,9.029,14.507,14.507
+base,typing,100 end paste,callback_ms,3,1.94,2.11,2.11
+base,typing,100 end paste,external_ms,3,66.137,89.63,89.63
+base,typing,100 end paste,queue_ms,3,0.299,0.399,0.399
+base,typing,100 end paste,submitted_ms,3,66.393,90.029,90.029
+base,typing,100 end save-ime,external_ms,3,81.033,101.057,101.057
+base,typing,100 end save-paste,external_ms,3,84.157,99.529,99.529
+base,typing,100 end save-x,external_ms,1,75.478,75.478,75.478
+base,typing,100 end undo-ime,external_ms,3,75.068,76.487,76.487
+base,typing,100 end undo-ime,queue_ms,3,0.202,0.283,0.283
+base,typing,100 end undo-ime,submitted_ms,3,75.351,76.689,76.689
+base,typing,100 end undo-paste,external_ms,3,66.002,75.285,75.285
+base,typing,100 end undo-paste,queue_ms,3,0.256,0.263,0.263
+base,typing,100 end undo-paste,submitted_ms,3,66.258,75.548,75.548
+base,typing,100 end undo-x,external_ms,1,65.45,65.45,65.45
+base,typing,100 end undo-x,queue_ms,1,0.344,0.344,0.344
+base,typing,100 end undo-x,submitted_ms,1,65.794,65.794,65.794
+base,typing,100 end x,callback_ms,30,2.0405,2.971,7.354
+base,typing,100 end x,delivery_ms,30,2.5765,9.447,66.787
+base,typing,100 end x,dispatch_ms,30,0.177,0.465,5.979
+base,typing,100 end x,external_ms,30,5.129,12.039,68.201
+base,typing,100 end x,mutation_ms,30,0.2125,0.399,0.403
+base,typing,100 end x,paint_ms,30,1.0755,1.533,1.644
+base,typing,100 end x,queue_ms,30,0.3765,0.551,0.581
+base,typing,100 end x,submitted_ms,30,5.476,12.59,68.468
+base,typing,100 end x,view_ms,30,0.4475,0.675,0.762
+base,typing,100 middle backspace,callback_ms,30,2.514,3.391,8.332
+base,typing,100 middle backspace,delivery_ms,30,1.41,5.737,11.168
+base,typing,100 middle backspace,dispatch_ms,30,0.197,0.495,6.09
+base,typing,100 middle backspace,external_ms,30,4.3075,10.085,14.163
+base,typing,100 middle backspace,mutation_ms,30,0.278,0.478,0.492
+base,typing,100 middle backspace,paint_ms,30,1.285,1.711,1.743
+base,typing,100 middle backspace,queue_ms,30,0.578,0.746,0.757
+base,typing,100 middle backspace,submitted_ms,30,4.8695,10.564,14.92
+base,typing,100 middle backspace,view_ms,30,0.8435,1.091,1.093
+base,typing,100 middle ime-commit,callback_ms,3,3.966,4.013,4.013
+base,typing,100 middle ime-commit,composition_ms,3,1260.641,1265.653,1265.653
+base,typing,100 middle ime-commit,external_ms,3,9.339,10.751,10.751
+base,typing,100 middle ime-commit,queue_ms,3,0.637,0.895,0.895
+base,typing,100 middle ime-commit,submitted_ms,3,9.976,11.646,11.646
+base,typing,100 middle paste,callback_ms,3,2.31,8.342,8.342
+base,typing,100 middle paste,external_ms,3,68.168,86.929,86.929
+base,typing,100 middle paste,queue_ms,3,0.362,0.556,0.556
+base,typing,100 middle paste,submitted_ms,3,68.513,87.291,87.291
+base,typing,100 middle save-ime,external_ms,3,89.171,94.791,94.791
+base,typing,100 middle save-paste,external_ms,3,93.17,94.029,94.029
+base,typing,100 middle save-x,external_ms,1,88.451,88.451,88.451
+base,typing,100 middle undo-ime,external_ms,3,79.82,84.693,84.693
+base,typing,100 middle undo-ime,queue_ms,3,0.345,0.374,0.374
+base,typing,100 middle undo-ime,submitted_ms,3,80.194,85.038,85.038
+base,typing,100 middle undo-paste,external_ms,3,63.397,72.629,72.629
+base,typing,100 middle undo-paste,queue_ms,3,0.396,0.411,0.411
+base,typing,100 middle undo-paste,submitted_ms,3,63.754,73.025,73.025
+base,typing,100 middle undo-x,external_ms,1,86.798,86.798,86.798
+base,typing,100 middle undo-x,queue_ms,1,0.48,0.48,0.48
+base,typing,100 middle undo-x,submitted_ms,1,87.278,87.278,87.278
+base,typing,100 middle x,callback_ms,30,2.3045,3.686,10.279
+base,typing,100 middle x,delivery_ms,30,2.6095,9.49,72.246
+base,typing,100 middle x,dispatch_ms,30,0.206,0.441,7.916
+base,typing,100 middle x,external_ms,30,6.154,12.074,74.074
+base,typing,100 middle x,mutation_ms,30,0.237,0.455,0.457
+base,typing,100 middle x,paint_ms,30,1.2385,1.827,1.921
+base,typing,100 middle x,queue_ms,30,0.553,0.713,0.777
+base,typing,100 middle x,submitted_ms,30,6.707,12.644,74.455
+base,typing,100 middle x,view_ms,30,0.752,1.297,1.31
+base,typing,100 start backspace,callback_ms,30,2.9565,3.728,11.114
+base,typing,100 start backspace,delivery_ms,30,1.467,9.465,9.479
+base,typing,100 start backspace,dispatch_ms,30,0.1895,0.424,8.08
+base,typing,100 start backspace,external_ms,30,5.031,12.574,13.553
+base,typing,100 start backspace,mutation_ms,30,0.2815,0.504,0.557
+base,typing,100 start backspace,paint_ms,30,1.4295,1.733,1.76
+base,typing,100 start backspace,queue_ms,30,0.5905,0.697,0.725
+base,typing,100 start backspace,submitted_ms,30,5.609,13.271,14.142
+base,typing,100 start backspace,view_ms,30,1.227,1.706,1.715
+base,typing,100 start ime-commit,callback_ms,3,5.346,5.383,5.383
+base,typing,100 start ime-commit,composition_ms,3,1265.126,1266.248,1266.248
+base,typing,100 start ime-commit,external_ms,3,8.98,12.823,12.823
+base,typing,100 start ime-commit,queue_ms,3,0.582,0.921,0.921
+base,typing,100 start ime-commit,submitted_ms,3,9.562,13.744,13.744
+base,typing,100 start paste,callback_ms,3,2.399,2.469,2.469
+base,typing,100 start paste,external_ms,3,65.502,86.102,86.102
+base,typing,100 start paste,queue_ms,3,0.381,0.559,0.559
+base,typing,100 start paste,submitted_ms,3,65.873,86.661,86.661
+base,typing,100 start save-ime,external_ms,3,87.608,99.408,99.408
+base,typing,100 start save-paste,external_ms,3,96.91,112.743,112.743
+base,typing,100 start save-x,external_ms,1,75.883,75.883,75.883
+base,typing,100 start undo-ime,external_ms,3,73.551,77.83,77.83
+base,typing,100 start undo-ime,queue_ms,3,0.309,0.324,0.324
+base,typing,100 start undo-ime,submitted_ms,3,73.86,78.126,78.126
+base,typing,100 start undo-paste,external_ms,3,83.291,85.355,85.355
+base,typing,100 start undo-paste,queue_ms,3,0.361,0.366,0.366
+base,typing,100 start undo-paste,submitted_ms,3,83.631,85.721,85.721
+base,typing,100 start undo-x,external_ms,1,83.972,83.972,83.972
+base,typing,100 start undo-x,queue_ms,1,0.505,0.505,0.505
+base,typing,100 start undo-x,submitted_ms,1,84.477,84.477,84.477
+base,typing,100 start x,callback_ms,30,2.923,8.438,9.308
+base,typing,100 start x,delivery_ms,30,1.267,8.084,75.667
+base,typing,100 start x,dispatch_ms,30,0.188,6.362,7.063
+base,typing,100 start x,external_ms,30,4.5605,12.625,77.702
+base,typing,100 start x,mutation_ms,30,0.2565,0.495,0.539
+base,typing,100 start x,paint_ms,30,1.301,1.691,1.773
+base,typing,100 start x,queue_ms,30,0.5715,0.725,0.728
+base,typing,100 start x,submitted_ms,30,5.188,13.108,78.088
+base,typing,100 start x,view_ms,30,1.1625,1.735,1.917
+base,typing,1024 end backspace,callback_ms,30,9.8685,14.907,14.942
+base,typing,1024 end backspace,delivery_ms,30,1.2915,9.081,9.765
+base,typing,1024 end backspace,dispatch_ms,30,0.188,6.507,7.38
+base,typing,1024 end backspace,external_ms,30,12.799,19.407,19.916
+base,typing,1024 end backspace,mutation_ms,30,1.454,1.869,1.899
+base,typing,1024 end backspace,paint_ms,30,4.5265,7.584,8.046
+base,typing,1024 end backspace,queue_ms,30,0.505,0.666,0.931
+base,typing,1024 end backspace,submitted_ms,30,13.398,20.004,20.379
+base,typing,1024 end backspace,view_ms,30,3.183,3.972,4.407
+base,typing,1024 end ime-commit,callback_ms,3,12.209,14.156,14.156
+base,typing,1024 end ime-commit,composition_ms,3,1276.292,1276.398,1276.398
+base,typing,1024 end ime-commit,external_ms,3,20.213,21.778,21.778
+base,typing,1024 end ime-commit,queue_ms,3,0.382,0.95,0.95
+base,typing,1024 end ime-commit,submitted_ms,3,20.595,22.728,22.728
+base,typing,1024 end paste,callback_ms,3,8.443,8.887,8.887
+base,typing,1024 end paste,external_ms,3,67.807,75.901,75.901
+base,typing,1024 end paste,queue_ms,3,0.334,0.429,0.429
+base,typing,1024 end paste,submitted_ms,3,68.141,76.33,76.33
+base,typing,1024 end save-ime,external_ms,3,83.623,101.18,101.18
+base,typing,1024 end save-paste,external_ms,3,88.406,88.87,88.87
+base,typing,1024 end save-x,external_ms,1,84.499,84.499,84.499
+base,typing,1024 end undo-ime,external_ms,3,80.226,80.415,80.415
+base,typing,1024 end undo-ime,queue_ms,3,0.307,0.335,0.335
+base,typing,1024 end undo-ime,submitted_ms,3,80.533,80.709,80.709
+base,typing,1024 end undo-paste,external_ms,3,88.342,109.128,109.128
+base,typing,1024 end undo-paste,queue_ms,3,0.294,0.327,0.327
+base,typing,1024 end undo-paste,submitted_ms,3,88.62,109.455,109.455
+base,typing,1024 end undo-x,external_ms,1,87.759,87.759,87.759
+base,typing,1024 end undo-x,queue_ms,1,0.391,0.391,0.391
+base,typing,1024 end undo-x,submitted_ms,1,88.15,88.15,88.15
+base,typing,1024 end x,callback_ms,30,9.944,14.058,18.376
+base,typing,1024 end x,delivery_ms,30,1.4425,7.036,102.754
+base,typing,1024 end x,dispatch_ms,30,0.1845,5.96,7.661
+base,typing,1024 end x,external_ms,30,12.3225,21.459,108.804
+base,typing,1024 end x,mutation_ms,30,0.879,1.392,1.596
+base,typing,1024 end x,paint_ms,30,5.0725,8.604,9.065
+base,typing,1024 end x,queue_ms,30,0.507,0.894,0.934
+base,typing,1024 end x,submitted_ms,30,12.887,22.073,109.098
+base,typing,1024 end x,view_ms,30,3.284,4.098,4.276
+base,typing,1024 middle backspace,callback_ms,30,13.989,18.031,20.445
+base,typing,1024 middle backspace,delivery_ms,30,1.0525,4.197,5.711
+base,typing,1024 middle backspace,dispatch_ms,30,0.186,6.325,7.635
+base,typing,1024 middle backspace,external_ms,30,16.12,19.477,22.496
+base,typing,1024 middle backspace,mutation_ms,30,1.4155,1.875,2.011
+base,typing,1024 middle backspace,paint_ms,30,5.873,7.115,8.603
+base,typing,1024 middle backspace,queue_ms,30,0.578,0.995,1.037
+base,typing,1024 middle backspace,submitted_ms,30,16.686,19.992,23.259
+base,typing,1024 middle backspace,view_ms,30,6.854,8.85,8.876
+base,typing,1024 middle ime-commit,callback_ms,3,17.906,18.375,18.375
+base,typing,1024 middle ime-commit,composition_ms,3,1270.746,1272.796,1272.796
+base,typing,1024 middle ime-commit,external_ms,3,22.701,28.362,28.362
+base,typing,1024 middle ime-commit,queue_ms,3,1.263,1.508,1.508
+base,typing,1024 middle ime-commit,submitted_ms,3,23.964,29.87,29.87
+base,typing,1024 middle paste,callback_ms,3,11.546,11.654,11.654
+base,typing,1024 middle paste,external_ms,3,77.236,85.999,85.999
+base,typing,1024 middle paste,queue_ms,3,0.373,0.586,0.586
+base,typing,1024 middle paste,submitted_ms,3,77.822,86.372,86.372
+base,typing,1024 middle save-ime,external_ms,3,82.414,92.656,92.656
+base,typing,1024 middle save-paste,external_ms,3,81.041,91.23,91.23
+base,typing,1024 middle save-x,external_ms,1,93.347,93.347,93.347
+base,typing,1024 middle undo-ime,external_ms,3,77.715,80.309,80.309
+base,typing,1024 middle undo-ime,queue_ms,3,0.345,0.415,0.415
+base,typing,1024 middle undo-ime,submitted_ms,3,78.06,80.632,80.632
+base,typing,1024 middle undo-paste,external_ms,3,81.933,92.211,92.211
+base,typing,1024 middle undo-paste,queue_ms,3,0.411,0.582,0.582
+base,typing,1024 middle undo-paste,submitted_ms,3,82.344,92.58,92.58
+base,typing,1024 middle undo-x,external_ms,1,67.413,67.413,67.413
+base,typing,1024 middle undo-x,queue_ms,1,0.566,0.566,0.566
+base,typing,1024 middle undo-x,submitted_ms,1,67.979,67.979,67.979
+base,typing,1024 middle x,callback_ms,30,14.689,17.009,17.472
+base,typing,1024 middle x,delivery_ms,30,1.409,9.208,72.587
+base,typing,1024 middle x,dispatch_ms,30,0.2075,0.264,0.268
+base,typing,1024 middle x,external_ms,30,16.909,23.308,80.782
+base,typing,1024 middle x,mutation_ms,30,1.2465,1.735,2.066
+base,typing,1024 middle x,paint_ms,30,5.555,8.109,8.131
+base,typing,1024 middle x,queue_ms,30,0.5575,0.929,0.945
+base,typing,1024 middle x,submitted_ms,30,17.5905,24.253,81.226
+base,typing,1024 middle x,view_ms,30,7.2385,8.636,8.717
+base,typing,1024 start backspace,callback_ms,30,16.7205,22.849,28.042
+base,typing,1024 start backspace,delivery_ms,30,1.5295,9.029,10.71
+base,typing,1024 start backspace,dispatch_ms,30,0.1825,6.463,9.282
+base,typing,1024 start backspace,external_ms,30,19.9405,26.381,30.113
+base,typing,1024 start backspace,mutation_ms,30,1.3895,2.103,2.147
+base,typing,1024 start backspace,paint_ms,30,4.747,6.357,7.345
+base,typing,1024 start backspace,queue_ms,30,0.553,1.133,1.201
+base,typing,1024 start backspace,submitted_ms,30,20.5145,26.951,30.881
+base,typing,1024 start backspace,view_ms,30,9.495,14.659,14.712
+base,typing,1024 start ime-commit,callback_ms,3,13.249,14.416,14.416
+base,typing,1024 start ime-commit,composition_ms,3,1275.619,1275.965,1275.965
+base,typing,1024 start ime-commit,external_ms,3,15.593,16.675,16.675
+base,typing,1024 start ime-commit,queue_ms,3,0.482,0.659,0.659
+base,typing,1024 start ime-commit,submitted_ms,3,16.252,17.157,17.157
+base,typing,1024 start paste,callback_ms,3,13.29,13.788,13.788
+base,typing,1024 start paste,external_ms,3,83.435,85.062,85.062
+base,typing,1024 start paste,queue_ms,3,0.385,0.609,0.609
+base,typing,1024 start paste,submitted_ms,3,84.044,85.447,85.447
+base,typing,1024 start save-ime,external_ms,3,82.496,84.436,84.436
+base,typing,1024 start save-paste,external_ms,3,91.279,92.045,92.045
+base,typing,1024 start save-x,external_ms,1,89.369,89.369,89.369
+base,typing,1024 start undo-ime,external_ms,3,83.665,94.903,94.903
+base,typing,1024 start undo-ime,queue_ms,3,0.328,0.374,0.374
+base,typing,1024 start undo-ime,submitted_ms,3,83.993,95.2,95.2
+base,typing,1024 start undo-paste,external_ms,3,95.795,97.871,97.871
+base,typing,1024 start undo-paste,queue_ms,3,0.39,0.565,0.565
+base,typing,1024 start undo-paste,submitted_ms,3,96.17,98.436,98.436
+base,typing,1024 start undo-x,external_ms,1,81.14,81.14,81.14
+base,typing,1024 start undo-x,queue_ms,1,0.444,0.444,0.444
+base,typing,1024 start undo-x,submitted_ms,1,81.584,81.584,81.584
+base,typing,1024 start x,callback_ms,30,18.208,20.718,22.423
+base,typing,1024 start x,delivery_ms,30,1.2115,5.894,78.543
+base,typing,1024 start x,dispatch_ms,30,0.17,0.312,5.501
+base,typing,1024 start x,external_ms,30,19.8595,24.978,89.135
+base,typing,1024 start x,mutation_ms,30,1.469,1.993,2.022
+base,typing,1024 start x,paint_ms,30,4.872,6.862,7.192
+base,typing,1024 start x,queue_ms,30,0.5075,0.687,0.94
+base,typing,1024 start x,submitted_ms,30,20.3815,25.762,89.502
+base,typing,1024 start x,view_ms,30,11.283,13.699,14.45

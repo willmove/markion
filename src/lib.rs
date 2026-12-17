@@ -20,6 +20,7 @@ pub mod change_set;
 pub mod code_format;
 pub mod code_format_i18n;
 pub use code_format_i18n::{CodeFormatMsg, code_format_t, code_format_tf};
+pub mod delivery;
 mod diagram;
 mod document_memory;
 mod editing;
@@ -43,6 +44,7 @@ mod math;
 pub mod model;
 mod parse;
 mod paths;
+pub use paths::LOCAL_PREVIEW;
 mod publishing;
 mod render;
 pub mod selection;
@@ -85,8 +87,8 @@ pub use model::{
     MIN_IMAGE_TRANSFER_TIMEOUT_SECS, MIN_LINE_SPACING, MIN_PARAGRAPH_SPACING,
     MIN_RENDERED_FONT_SIZE, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, MarkdownFormat, MathDelimiter,
     MathExpression, MathLayoutStyle, MathSource, OutlinePosition, PdfExportOptions, PdfPageSize,
-    PicGoCorePreferences, PicGoHttpPreferences, PreviewBlock, RecoveryDocument, RemoteImagePolicy,
-    RenderedMath, ReplaceResult, RichText, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
+    PicGoCorePreferences, PicGoHttpPreferences, PreviewBlock, ReadingPosition, RecoveryDocument,
+    RemoteImagePolicy, RenderedMath, ReplaceResult, RichText, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH,
     SYSTEM_UI_FONT_FAMILY, SearchError, SearchMatch, SearchMatchRange, SearchOptions,
     SessionLayout, SessionState, SidebarTab, StartupBehavior, TableAlignment, TableEdit,
     TableEditResult, TableStructureEdit, ThemeColors, ThemeDefinition, ThemeFonts, ViewMode,
@@ -1074,6 +1076,9 @@ impl MarkdownDocument {
         remote_images: &HashMap<String, Vec<u8>>,
     ) -> io::Result<ExportOutcome> {
         let path = path.as_ref();
+        if matches!(format, ExportFormat::Docx | ExportFormat::Pdf) {
+            delivery::check_destination(self, path)?;
+        }
         let engine_ok = || ExportOutcome {
             backend: ExportBackend::PandocEngine,
             engine_failure: None,
@@ -1102,7 +1107,7 @@ impl MarkdownDocument {
                     Err(EngineFailureCategory::BinaryMissing)
                 } {
                     Ok(bytes) => {
-                        fs::write(path, bytes)?;
+                        atomic_write(path, bytes)?;
                         Ok(engine_ok())
                     }
                     Err(failure) => {
@@ -1114,7 +1119,7 @@ impl MarkdownDocument {
                         );
                         let bytes = markion_pdf::render(&ir)
                             .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
-                        fs::write(path, bytes)?;
+                        atomic_write(path, bytes)?;
                         // Only the pandoc preference attempted the engine, so
                         // only it reports a real failure category.
                         Ok(builtin(
@@ -1135,7 +1140,7 @@ impl MarkdownDocument {
                     Err(EngineFailureCategory::BinaryMissing)
                 } {
                     Ok(bytes) => {
-                        fs::write(path, bytes)?;
+                        atomic_write(path, bytes)?;
                         Ok(engine_ok())
                     }
                     Err(failure) => {
@@ -1899,7 +1904,18 @@ impl MarkdownDocument {
     /// Return the one-based logical line and Unicode-scalar column for a byte
     /// offset, clamping invalid UTF-8 positions to the preceding boundary.
     pub fn line_column_at(&self, offset: usize) -> (usize, usize) {
-        crate::text_util::line_column_at(&self.text, offset)
+        // The status bar asks for this every frame. Edits already maintain a
+        // versioned logical line count, so scan the shorter side near EOF.
+        let offset = clamp_to_char_boundary(&self.text, offset);
+        if offset <= self.text.len() / 2 {
+            return crate::text_util::line_column_at(&self.text, offset);
+        }
+        let remaining = self.text[offset..].bytes().filter(|&b| b == b'\n').count();
+        let column = self.text[self.line_start_at(offset)..offset]
+            .chars()
+            .count()
+            + 1;
+        (self.line_count() - remaining, column)
     }
 
     pub fn line_start_at(&self, byte_index: usize) -> usize {
@@ -3098,8 +3114,8 @@ impl MarkdownDocument {
 
         let blocks = self.visual_blocks_shared();
         let active_block = blocks.iter().find(|block| {
-            block.source_range.contains(&cursor)
-                || (cursor == self.text.len() && cursor == block.source_range.end)
+            let span = block.source_span();
+            span.contains(&cursor) || (cursor == self.text.len() && cursor == span.end)
         })?;
         let supported_block = matches!(
             active_block.kind,
@@ -3160,8 +3176,8 @@ impl MarkdownDocument {
         let cursor = clamp_to_char_boundary(&self.text, byte_index);
         let blocks = self.visual_blocks_shared();
         let active_block = blocks.iter().find(|block| {
-            block.source_range.contains(&cursor)
-                || (cursor == self.text.len() && cursor == block.source_range.end)
+            let span = block.source_span();
+            span.contains(&cursor) || (cursor == self.text.len() && cursor == span.end)
         })?;
         if !matches!(
             active_block.kind,
@@ -3754,13 +3770,16 @@ impl MarkdownDocument {
             return None;
         }
         let blocks = self.visual_blocks_shared();
-        let (block, field) = blocks.iter().find_map(|block| {
-            block
-                .editor
-                .as_ref()?
-                .field_containing(&range)
-                .map(|field| (block, field))
-        })?;
+        let (block, field) = blocks
+            .iter()
+            .filter(|b| b.touches_offset(range.start))
+            .find_map(|block| {
+                block
+                    .editor
+                    .as_ref()?
+                    .field_containing(&range)
+                    .map(|field| (block, field))
+            })?;
         let mut replacement = sanitize_visual_field_replacement(
             &self.text,
             field.kind,
@@ -3882,9 +3901,9 @@ impl MarkdownDocument {
         forward: bool,
     ) -> Option<Range<usize>> {
         let blocks = self.visual_blocks_shared();
-        let block = blocks.iter().find(|block| {
-            block.source_range.start <= byte_index && byte_index <= block.source_range.end
-        })?;
+        let block = blocks
+            .iter()
+            .find(|block| block.touches_offset(byte_index))?;
         let VisualBlockEditor::Table { cells } = block.editor.as_ref()? else {
             return None;
         };
@@ -3921,16 +3940,18 @@ impl MarkdownDocument {
                 selection_after: range.start..range.start,
             });
         }
-        let payload_range = blocks.iter().find_map(|block| {
-            let editor = block.editor.as_ref()?;
-            let payload = match editor {
-                VisualBlockEditor::Image { payload, .. } | VisualBlockEditor::Html { payload } => {
-                    payload
-                }
-                _ => return None,
-            };
-            (payload.source_range.contains(&offset)).then(|| payload.source_range.clone())
-        })?;
+        let payload_range = blocks
+            .iter()
+            .filter(|b| b.touches_offset(offset))
+            .find_map(|block| {
+                let editor = block.editor.as_ref()?;
+                let payload = match editor {
+                    VisualBlockEditor::Image { payload, .. }
+                    | VisualBlockEditor::Html { payload } => payload,
+                    _ => return None,
+                };
+                (payload.source_range.contains(&offset)).then(|| payload.source_range.clone())
+            })?;
         let token = visual::data_uri_payload_ranges(&self.text, payload_range)
             .into_iter()
             .find(|token| {
@@ -3981,6 +4002,7 @@ impl MarkdownDocument {
     pub fn visual_editor_field_at(&self, range: &Range<usize>) -> Option<VisualEditorField> {
         self.visual_blocks_shared()
             .iter()
+            .filter(|b| b.touches_offset(range.start))
             .find_map(|block| block.editor.as_ref()?.field_containing(range).cloned())
     }
 
@@ -3992,8 +4014,11 @@ impl MarkdownDocument {
         forward: bool,
     ) -> Option<Range<usize>> {
         let blocks = self.visual_blocks_shared();
-        let (block_index, editor, field_index) =
-            blocks.iter().enumerate().find_map(|(block_index, block)| {
+        let (block_index, editor, field_index) = blocks
+            .iter()
+            .enumerate()
+            .filter(|(_, block)| block.touches_offset(range.start))
+            .find_map(|(block_index, block)| {
                 let editor = block.editor.as_ref()?;
                 if !matches!(editor, VisualBlockEditor::Table { .. }) {
                     return None;
@@ -4036,8 +4061,11 @@ impl MarkdownDocument {
     pub fn visual_editor_edge_target(&self, offset: usize, forward: bool) -> Option<usize> {
         let range = offset..offset;
         let blocks = self.visual_blocks_shared();
-        let (block_index, fields, field_index) =
-            blocks.iter().enumerate().find_map(|(block_index, block)| {
+        let (block_index, fields, field_index) = blocks
+            .iter()
+            .enumerate()
+            .filter(|(_, block)| block.touches_offset(range.start))
+            .find_map(|(block_index, block)| {
                 let editor = block.editor.as_ref()?;
                 // The language info token is not a mounted sibling editor: for
                 // code fences only the payload participates in edge handoff,
@@ -10821,6 +10849,7 @@ Intro.
             visual_code_folding: true,
             code_font_size: Some(16),
             preview_adaptive_width: true,
+            reading_measure: Some(44),
             editor_font_size: 18,
             rendered_font_size: 20,
             paragraph_spacing: 16,
@@ -12335,6 +12364,29 @@ Intro.
         assert!(doc.cached_basic_stats.borrow().is_none());
         assert!(doc.cached_line_count.get().is_none());
         assert_eq!(doc.line_count(), 2);
+    }
+
+    #[test]
+    fn caret_coordinates_match_a_full_scan_across_edits_and_invalid_offsets() {
+        fn check(doc: &MarkdownDocument) {
+            for offset in (0..=doc.text().len() + 2).rev().chain([usize::MAX]) {
+                assert_eq!(
+                    doc.line_column_at(offset),
+                    crate::text_util::line_column_at(doc.text(), offset),
+                    "at {offset}"
+                );
+            }
+        }
+        let mut doc = MarkdownDocument::from_text("A\r\n中文😀\nB\r\n");
+        check(&doc);
+        doc.replace_range(0..3, "💡\nΔ\n");
+        check(&doc);
+        doc.insert(doc.text().len(), "尾");
+        check(&doc);
+        doc.set_text("x\n\n");
+        check(&doc);
+        doc.set_text("");
+        check(&doc);
     }
 
     #[test]

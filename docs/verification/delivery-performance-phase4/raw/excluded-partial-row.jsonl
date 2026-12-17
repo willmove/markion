@@ -1,0 +1,74 @@
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-x", "iteration": 0, "external_ms": 66.827, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-x", "iteration": 0, "external_ms": 89.975, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 0, "external_ms": 71.207, "callback_ms": 5.884}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 0, "external_ms": 11.338, "callback_ms": 9.983}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 1, "external_ms": 19.995, "callback_ms": 16.879}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 1, "external_ms": 23.669, "callback_ms": 14.711}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 2, "external_ms": 14.593, "callback_ms": 13.375}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 2, "external_ms": 17.23, "callback_ms": 15.503}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 3, "external_ms": 19.151, "callback_ms": 12.444}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 3, "external_ms": 18.029, "callback_ms": 12.431}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 4, "external_ms": 12.908, "callback_ms": 11.609}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 4, "external_ms": 13.587, "callback_ms": 12.135}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 5, "external_ms": 20.196, "callback_ms": 13.518}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 5, "external_ms": 15.811, "callback_ms": 13.645}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 6, "external_ms": 19.678, "callback_ms": 18.438}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 6, "external_ms": 21.472, "callback_ms": 19.562}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 7, "external_ms": 21.241, "callback_ms": 15.894}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 7, "external_ms": 19.709, "callback_ms": 18.19}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 8, "external_ms": 18.209, "callback_ms": 16.936}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 8, "external_ms": 23.961, "callback_ms": 17.771}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 9, "external_ms": 14.56, "callback_ms": 13.107}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 9, "external_ms": 12.995, "callback_ms": 11.439}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 10, "external_ms": 16.298, "callback_ms": 15.36}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 10, "external_ms": 19.421, "callback_ms": 11.484}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 11, "external_ms": 13.875, "callback_ms": 12.6}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 11, "external_ms": 14.973, "callback_ms": 12.713}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 12, "external_ms": 15.35, "callback_ms": 14.165}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 12, "external_ms": 17.64, "callback_ms": 15.418}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 13, "external_ms": 18.61, "callback_ms": 14.957}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 13, "external_ms": 17.557, "callback_ms": 15.535}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 14, "external_ms": 15.95, "callback_ms": 15.106}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 14, "external_ms": 17.547, "callback_ms": 11.075}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 15, "external_ms": 18.775, "callback_ms": 17.524}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 15, "external_ms": 20.163, "callback_ms": 17.659}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 16, "external_ms": 20.967, "callback_ms": 12.517}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 16, "external_ms": 12.935, "callback_ms": 11.392}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 17, "external_ms": 14.459, "callback_ms": 12.997}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 17, "external_ms": 17.758, "callback_ms": 15.622}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 18, "external_ms": 14.385, "callback_ms": 10.594}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 18, "external_ms": 14.302, "callback_ms": 12.169}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 19, "external_ms": 8.179, "callback_ms": 7.194}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 19, "external_ms": 7.129, "callback_ms": 4.9}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 20, "external_ms": 10.062, "callback_ms": 9.256}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 20, "external_ms": 14.119, "callback_ms": 12.285}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 21, "external_ms": 14.522, "callback_ms": 13.143}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 21, "external_ms": 13.981, "callback_ms": 11.915}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 22, "external_ms": 21.586, "callback_ms": 18.027}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 22, "external_ms": 17.207, "callback_ms": 15.717}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 23, "external_ms": 16.949, "callback_ms": 12.21}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 23, "external_ms": 11.593, "callback_ms": 10.086}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 24, "external_ms": 18.436, "callback_ms": 11.183}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 24, "external_ms": 20.761, "callback_ms": 16.308}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 25, "external_ms": 20.29, "callback_ms": 18.94}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 25, "external_ms": 17.283, "callback_ms": 15.155}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 26, "external_ms": 14.862, "callback_ms": 12.93}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 26, "external_ms": 15.729, "callback_ms": 12.037}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 27, "external_ms": 19.292, "callback_ms": 17.778}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 27, "external_ms": 15.825, "callback_ms": 11.977}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 28, "external_ms": 14.171, "callback_ms": 12.957}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 28, "external_ms": 14.179, "callback_ms": 12.406}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "x", "iteration": 29, "external_ms": 16.613, "callback_ms": 15.668}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "backspace", "iteration": 29, "external_ms": 18.314, "callback_ms": 11.994}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-paste", "iteration": 0, "external_ms": 75.551, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-paste", "iteration": 0, "external_ms": 94.145, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "paste", "iteration": 0, "external_ms": 79.606, "callback_ms": 8.707}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-ime", "iteration": 0, "external_ms": 83.447, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-ime", "iteration": 0, "external_ms": 68.166, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "ime-commit", "iteration": 0, "external_ms": 32.575, "callback_ms": 18.416, "composition_ms": 1275.657}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-paste", "iteration": 1, "external_ms": 79.789, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-paste", "iteration": 1, "external_ms": 90.119, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "paste", "iteration": 1, "external_ms": 63.004, "callback_ms": 8.463}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "undo-ime", "iteration": 1, "external_ms": 87.239, "callback_ms": null, "restored": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "save-ime", "iteration": 1, "external_ms": 78.908, "verified": true}
+{"kib": 1024, "position": "end", "offset": 1048576, "operation": "ime-commit", "iteration": 1, "external_ms": 32.476, "callback_ms": 18.096, "composition_ms": 1282.249}

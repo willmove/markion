@@ -290,6 +290,12 @@ Markion SHALL periodically compare every named open tab with its last known on-d
 - **THEN** the older result SHALL leave the newer conflict and local history intact
 - **AND** cancelling and undoing back to the saved text SHALL still allow redo after later disk checks
 
+#### Scenario: Quiet background observation
+- **WHEN** disk checks find no visible change
+- **THEN** the checks SHALL NOT trigger redundant redraws or overwrite newer operation feedback
+- **AND** an inactive window uses slower periodic checks and requests a fresh check on activation
+- **AND** pre-save verification and stale-result rejection remain in force
+
 ### Requirement: Folder expansion reveals one level
 
 When a folder is expanded interactively (by clicking it while collapsed), the file tree SHALL reveal only that folder's immediate children — its direct subfolders and the supported Markdown, plain-text, and image files it directly contains. Deeper subfolders SHALL remain collapsed until individually expanded, so each click drills down exactly one further level rather than opening the whole subtree at once. Collapsing a folder SHALL hide its entire subtree. This requirement governs interactive expansion only; the initial workspace-open collapse policy and filename filtering are unaffected.
@@ -614,9 +620,10 @@ The Files sidebar list SHALL provide a visible, right-side vertical scrollbar wh
 - **AND** the scrollbar thumb, when shown, moves to reflect the new scroll offset
 
 #### Scenario: File tree bounded rendering is unchanged
-- **WHEN** a workspace scan yields more matching entries than the per-frame row cap
-- **THEN** the file tree still renders only that bounded number of rows plus the existing overflow hint
-- **AND** the scrollbar extent tracks those rendered rows rather than forcing a full uncapped tree
+- **WHEN** a folder or query yields more than 300 entries
+- **THEN** scrolling reaches every match, including the last, with bounded per-frame row construction
+- **AND** inline editing, selection, drop targets and horizontal scrolling remain available
+- **AND** unrelated document edits SHALL reuse the unchanged filter and expansion result
 
 ### Requirement: Watched file-tree refreshes SHALL ignore events that cannot change the tree
 While the workspace root is being watched, the editor SHALL refresh the file tree only for change events that can alter the visible tree: creating, deleting, or renaming an entry that the tree could show, events of unknown kind, and watcher signals that events were lost. It SHALL NOT refresh for content-only or metadata-only modifications of existing entries. It SHALL NOT refresh for events whose every affected path lies inside a directory the tree always excludes. While hidden entries are not shown, it SHALL NOT refresh for events whose every affected path is a dot-named entry or lies inside one. Manual Refresh and the periodic fallback refresh used when watching cannot start SHALL be unaffected.
@@ -682,3 +689,43 @@ Markion SHALL route supported external document paths to a running window when S
 #### Scenario: Handoff unavailable
 - **WHEN** the destination has exited or its endpoint cannot accept a request
 - **THEN** Markion launches normally with the requested files
+
+### Requirement: Quick file and heading navigation
+Quick Open SHALL search open tabs, recent documents and scanned workspace file paths, including mixed-script names and distinguishing parent paths. The `#` prefix SHALL search the active document outline. All matches SHALL be keyboard accessible without scanning disk or rebuilding a directory on each keystroke.
+
+#### Scenario: Last of many similar names
+- **WHEN** the user filters a ten-thousand-file workspace and selects the last matching file by keyboard
+- **THEN** the selected file opens through normal tab handling without overwriting dirty work
+
+#### Scenario: Jump after an update
+- **WHEN** a heading search is confirmed after a document change
+- **THEN** only a current heading can be used and no stale source offset is applied
+
+### Requirement: Local reading continuity
+Markion SHALL remember reading locations for saved documents across orderly restarts, allow disabling and clearing them and preserve the source and recovery state. It SHALL prefer the original paragraph when surrounding content changes, handle missing paths safely and follow in-app file moves.
+
+#### Scenario: Paragraph moves after external editing
+- **WHEN** a previously read paragraph is shifted by new preceding text before reopening
+- **THEN** the saved location resumes at the matching paragraph within viewport constraints
+
+#### Scenario: User clears reading memory
+- **WHEN** the user disables reading memory and clears its entries
+- **THEN** later launches do not restore those positions or write new ones while disabled
+
+### Requirement: Pinned workspaces
+The editor SHALL allow pinning a workspace independently of its recent rank, switching through normal workspace handling and removing a pin even when its folder is missing.
+
+#### Scenario: Missing favorite
+- **WHEN** a pinned directory disappears and the user removes its entry
+- **THEN** it stays removed across restart and no file or unsaved tab is deleted
+
+#### Scenario: Empty folder
+- **WHEN** a user switches to a pinned empty workspace
+- **THEN** the selected folder becomes current and dirty tabs remain intact
+
+### Requirement: Current document in the file tree
+The Files list SHALL indicate the visible row for the current document independently of hover, and preserve explicit file operations, keyboard selection and bounded virtualization.
+
+#### Scenario: Open outside the tree
+- **WHEN** the writer opens a file by another route and reveals its folder in Files
+- **THEN** the row for that file is visually distinguished without changing the file selection or scrolling to another row

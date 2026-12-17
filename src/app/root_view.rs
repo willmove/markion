@@ -1,7 +1,8 @@
 use super::compact_chrome::{COMPACT_BAR_HEIGHT, COMPACT_MENU_LEFT};
+use super::tree_projection::{TREE_ROW_HEIGHT, TreeProjection, TreeRow, tree_row_at};
 use super::window_controls;
 use super::*;
-use crate::ui::icon::IconKind;
+use crate::ui::icon::{Icon, IconKind, icon};
 
 impl Focusable for MarkionApp {
     fn focus_handle(&self, _: &App) -> FocusHandle {
@@ -12,6 +13,7 @@ impl Focusable for MarkionApp {
 impl Render for MarkionApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.finish_diagram_viewport_after_draw(cx);
+        self.refresh_picker_if_needed();
         if self.update_state.installing {
             // Remove editor input/action handlers during the final handoff.
             let palette = self.palette();
@@ -45,12 +47,15 @@ impl Render for MarkionApp {
         } else {
             self.resolved_font_families.editor.clone()
         };
-        #[cfg(test)]
         if matches!(view_mode, ViewMode::VisualEdit)
             && let Some(tab) = self.active_tab_mut().document_tab_mut()
         {
-            tab.visual_frame_generation = tab.visual_frame_generation.wrapping_add(1);
-            tab.visual_last_caret_paint = None;
+            tab.visual_caret_painted = false;
+            #[cfg(test)]
+            {
+                tab.visual_frame_generation = tab.visual_frame_generation.wrapping_add(1);
+                tab.visual_last_caret_paint = None;
+            }
         }
         let active_is_image = self.active_tab().is_image();
         let connected_to_tab_strip =
@@ -145,6 +150,7 @@ impl Render for MarkionApp {
             } else {
                 std::sync::Arc::new(Vec::new())
             };
+        self.restore_reading_once(view_mode);
         self.note_visual_input_stage("visual_model_ready");
         let document_dir = self
             .active_tab()
@@ -231,30 +237,66 @@ impl Render for MarkionApp {
             (None, None)
         };
         let is_dirty = self.active_tab().is_dirty();
-        let save_state = t(
-            self.language,
-            if is_dirty {
-                Msg::TitleModified
-            } else {
-                Msg::TitleSaved
-            },
-        );
+        let viewport = window_controls::content_viewport_size(window);
+        let inline_details = inline_status_details(self.compact_interface, viewport.width);
+        if active_is_image || inline_details {
+            self.status_details_open = false;
+        }
+        let show_details = self.status_details_open;
         let status_feedback = if active_is_image {
             self.status.to_string()
         } else {
-            status_bar_feedback(save_state, self.status.as_ref())
+            let save_state = save_state_label(
+                self.language,
+                self.active_tab().path().is_some(),
+                is_dirty,
+                self.active_tab().external_conflict,
+            );
+            let feedback = self.status.as_ref();
+            if self.routine_document_feedback(feedback) {
+                save_state
+            } else {
+                status_bar_feedback(&save_state, feedback)
+            }
         };
         let LocalizedStatusBarContext {
             characters: status_characters,
             words: status_words,
             caret: status_caret,
             branch: status_branch,
-        } = self.current_status_bar_context().localized(self.language);
-        let has_status_branch = status_branch.is_some();
+        } = self
+            .status_context_for_display(inline_details || show_details)
+            .localized(self.language);
+        let status_popup = show_details.then(|| {
+            div()
+                .id("status-details")
+                .debug_selector(|| "status-details".into())
+                .absolute()
+                .right(px(12.))
+                .bottom(px(32.))
+                .max_w((viewport.width - px(24.)).max(px(1.)))
+                .px_3()
+                .py_2()
+                .rounded_md()
+                .shadow_md()
+                .bg(palette.panel_bg)
+                .border_1()
+                .border_color(palette.border)
+                .text_color(palette.text)
+                .text_size(px(13.))
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(status_words.clone())
+                .children(status_caret.clone())
+                .children(status_branch.clone())
+        });
+        let has_status_branch = inline_details && status_branch.is_some();
         let (editor_width, preview_width) =
             view_mode_pane_widths(view_mode, self.editor_split_ratio);
         let constrain_read_preview =
-            read_mode_preview_is_constrained(view_mode, self.preview_adaptive_width);
+            read_mode_preview_is_constrained(view_mode, self.preview_adaptive_width)
+                .then(|| self.reading_width());
         // Captured by value into the virtualized preview `list`'s per-item
         // render closure, which must be `'static` and cannot borrow `self`.
         let preview_items = preview_blocks.clone();
@@ -289,7 +331,6 @@ impl Render for MarkionApp {
             } else {
                 px(0.)
             };
-        let viewport = window_controls::content_viewport_size(window);
         let docked_ai_width = self.docked_ai_width(viewport.width);
         let workspace_width = viewport.width - docked_ai_width.unwrap_or(px(0.));
         let sidebar_layout = self.sidebar_layout(workspace_width);
@@ -390,6 +431,8 @@ impl Render for MarkionApp {
             .on_action(cx.listener(Self::sync_now))
             .on_action(cx.listener(Self::resolve_git_conflict))
             .on_action(cx.listener(Self::clear_recent_files))
+            .on_action(cx.listener(Self::quick_open))
+            .on_action(cx.listener(Self::toggle_immersion))
             .on_action(cx.listener(Self::toggle_sidebar))
             .on_action(cx.listener(Self::toggle_ai_panel))
             .on_action(cx.listener(Self::toggle_file_tree))
@@ -524,7 +567,9 @@ impl Render for MarkionApp {
             })
             .flex()
             .flex_col()
-            .child(if self.compact_interface {
+            .child(if self.immersion.is_some() {
+                writing::exit_row(self,csd_drag,csd_controls,cx)
+            } else if self.compact_interface {
                 self.compact_row(csd_radii, csd_drag, csd_controls, window, cx)
             } else {
                 div().h(px(28.)).child(
@@ -603,7 +648,7 @@ impl Render for MarkionApp {
                             .flex()
                             .flex_col()
                             .when(self.compact_interface, |column| column.bg(palette.app_bg))
-                            .when(!self.compact_interface, |column| {
+                            .when(!self.compact_interface && self.immersion.is_none(), |column| {
                                 column.child(self.tab_bar_view(false, cx))
                             })
                             // A tab-bar Rename reuses the file-tree name
@@ -667,7 +712,7 @@ impl Render for MarkionApp {
                                     constrain_read_preview,
                                     selection_toolbar,
                                     self.language,
-                                    self.active_tab().path().is_none() && !is_dirty && self.active_tab().document.text().is_empty(),
+                                    self.immersion.is_none() && !self.typewriter_mode && self.active_tab().path().is_none() && self.active_tab().marked_range.is_none() && self.active_tab().document.text().is_empty(),
                                     cx,
                                 )
                             } else {
@@ -924,6 +969,18 @@ impl Render for MarkionApp {
                     .flex()
                     .items_center()
                     .gap_3()
+                    .when(!active_is_image, |row| {
+                        let (glyph, color) = if self.active_tab().external_conflict.is_some() {
+                            (Icon::TriangleAlert, palette.destructive_text)
+                        } else if is_dirty {
+                            (Icon::FileText, palette.active_text)
+                        } else if self.active_tab().path().is_some() {
+                            (Icon::Check, palette.active_text)
+                        } else {
+                            (Icon::File, palette.muted)
+                        };
+                        row.child(icon(glyph, 15., color))
+                    })
                     .child(
                         div()
                             .debug_selector(|| "status-bar-feedback".to_string())
@@ -931,11 +988,12 @@ impl Render for MarkionApp {
                             .min_w_0()
                             .overflow_hidden()
                             .whitespace_nowrap()
+                            .text_color(palette.text)
                             .child(status_feedback),
                     )
-                    .child(git_panel::workspace_entry(self, cx))
-                    .child(ai_panel::entry_view(self, cx))
-                    .when(!self.compact_interface, |row| row.child(self.outline_toggle_button(window, cx)))
+                    .children(git_panel::workspace_entry(self, cx))
+                    .when(self.ai_preferences.enabled || self.ai_ui.open || self.ai_ui.running(), |row| row.child(ai_panel::entry_view(self, cx)))
+                    .when(!self.compact_interface && self.immersion.is_none(), |row| row.child(self.quick_open_button(window, cx)).child(self.outline_toggle_button(window, cx)))
                     .child(
                         div()
                             .debug_selector(|| "status-bar-context".to_string())
@@ -944,7 +1002,7 @@ impl Render for MarkionApp {
                             .items_center()
                             .gap_2()
                             .whitespace_nowrap()
-                            .when_some(status_branch, |row, branch| {
+                            .when_some(status_branch.filter(|_| inline_details), |row, branch| {
                                 row.child(
                                     div()
                                         .debug_selector(|| "status-bar-branch".to_string())
@@ -955,6 +1013,9 @@ impl Render for MarkionApp {
                                 )
                             })
                             .when(!active_is_image, |row| {
+                                if !inline_details {
+                                    return row.child(status_count_button(self, status_characters, cx));
+                                }
                                 row.when(has_status_branch, |row| row.child("|"))
                                     .child(status_characters)
                                     .child("|")
@@ -965,6 +1026,7 @@ impl Render for MarkionApp {
                             }),
                     ),
             )
+            .children(status_popup)
             .when_some(
                 compact_menu_viewport.filter(|_| self.active_menu.is_some()),
                 |root, viewport| root.child(compact_menu_categories(self, viewport, cx)),
@@ -1086,7 +1148,7 @@ impl Render for MarkionApp {
             .when(self.preferences_panel_open, |root| {
                 root.child(preferences_panel_view(self, window, cx))
             })
-            .when(self.ai_ui.open && !self.preferences_panel_open, |root| {
+            .when(self.ai_ui.open && self.immersion.is_none() && !self.preferences_panel_open, |root| {
                 root.child(ai_panel::panel_view(self, window, cx))
             })
             .when(self.link_editor.is_some(), |root| {
@@ -1131,6 +1193,7 @@ impl Render for MarkionApp {
                 )
             })
             )
+            .when(self.picker.open, |outer| outer.child(quick_open::overlay(self,window,cx)))
             .into_any_element()
     }
 }
@@ -2824,8 +2887,8 @@ fn link_editor_view(
         )
 }
 
-fn rendered_document_column(row: Div, constrain_width: bool) -> Div {
-    if constrain_width {
+fn rendered_document_column(row: Div, constrain_width: Option<f32>) -> Div {
+    if let Some(width) = constrain_width {
         // Center the wide column as before, with a minimum leading margin
         // so the grip fits even when there is little or no space to center.
         div()
@@ -2837,7 +2900,7 @@ fn rendered_document_column(row: Div, constrain_width: bool) -> Div {
                     .flex_1()
                     .min_w(px(VISUAL_BLOCK_GRIP_GUTTER - PANE_INNER_PADDING)),
             )
-            .child(row.min_w_0().max_w(px(READ_MODE_PREVIEW_MAX_WIDTH)))
+            .child(row.min_w_0().max_w(px(width)))
             .child(div().flex_1())
     } else {
         div().w_full().pl(px(VISUAL_BLOCK_GRIP_GUTTER)).child(row)
@@ -2853,7 +2916,7 @@ pub(super) fn visual_edit_surface_view(
     typography: DocumentTypographyMetrics,
     rendered_font_family: SharedString,
     connected_to_tab_band: bool,
-    constrain_width: bool,
+    constrain_width: Option<f32>,
     selection_toolbar: Option<(usize, VisualSelectionFormatTarget)>,
     language: Language,
     show_examples: bool,
@@ -2988,24 +3051,73 @@ pub(super) fn visual_edit_surface_view(
                 .child(input_bridge),
         )
         .when(show_examples, |surface| {
+            // Only the buttons capture input. The insertion row remains a
+            // normal Visual Edit row, independent of the helper's layout.
+            let actions = div().w_full().flex().flex_wrap().gap_2().children(
+                [
+                    ("blank-draft-open", Icon::FolderOpen, Msg::ItemOpen),
+                    (
+                        "blank-draft-examples",
+                        Icon::FileText,
+                        Msg::ItemExamplesTemplates,
+                    ),
+                    ("blank-draft-quick", Icon::Search, Msg::QuickOpen),
+                ]
+                .into_iter()
+                .map(|(id, glyph, msg)| {
+                    let label = t(language, msg);
+                    let run = move |app: &mut MarkionApp,
+                                    _: &(),
+                                    w: &mut Window,
+                                    cx: &mut Context<MarkionApp>| {
+                        match msg {
+                            Msg::ItemOpen => app.open_document(&OpenDocument, w, cx),
+                            Msg::ItemExamplesTemplates => {
+                                app.show_examples_templates(&ShowExamplesTemplates, w, cx)
+                            }
+                            _ => app.quick_open(&QuickOpen, w, cx),
+                        }
+                    };
+                    let accessible = cx.listener(run);
+                    div()
+                        .id(id)
+                        .debug_selector(move || id.into())
+                        .role(gpui::Role::Button)
+                        .aria_label(label)
+                        .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
+                            accessible(&(), w, cx)
+                        })
+                        .flex()
+                        .items_center()
+                        .gap_2()
+                        .px_3()
+                        .h(px(32.))
+                        .rounded_md()
+                        .bg(palette.panel_bg)
+                        .border_1()
+                        .border_color(palette.border)
+                        .text_color(palette.text)
+                        .text_size(px(12.))
+                        .cursor_pointer()
+                        .hover(move |s| {
+                            s.bg(palette.active_bg)
+                                .border_color(palette.active_text)
+                                .text_color(palette.active_text)
+                        })
+                        .child(icon(glyph, 15., palette.active_text))
+                        .child(label)
+                        .on_click(
+                            cx.listener(move |app, _: &ClickEvent, w, cx| run(app, &(), w, cx)),
+                        )
+                }),
+            );
             surface.child(
                 div()
-                    .id("blank-draft-examples")
-                    .debug_selector(|| "blank-draft-examples".into())
                     .absolute()
-                    .bottom_3()
-                    .left_3()
-                    .rounded_md()
-                    .px_2()
-                    .py_1()
-                    .text_size(px(12.))
-                    .text_color(palette.muted)
-                    .cursor_pointer()
-                    .hover(move |style| style.bg(palette.active_bg).text_color(palette.text))
-                    .child(t(language, Msg::ItemExamplesTemplates))
-                    .on_click(cx.listener(|app, _: &ClickEvent, window, cx| {
-                        app.show_examples_templates(&ShowExamplesTemplates, window, cx);
-                    })),
+                    .left(px(1.))
+                    .right(px(PREVIEW_SCROLLBAR_SAFE_RIGHT_PADDING + 1.))
+                    .top(px(38. + typography.paragraph_line_height))
+                    .child(rendered_document_column(actions, constrain_width)),
             )
         })
         .child(list_pane_scrollbar_view(
@@ -3689,21 +3801,18 @@ pub(super) fn pending_name_prompt_view(app: &MarkionApp, cx: &mut Context<Markio
         .child(name_editor_text_view(app, cx))
 }
 
-/// Whether the open inline name editor targets a row that is among the visible
-/// tree `entries`. When false, the editor renders at the top of the panel as a
-/// fallback so it always stays visible.
-fn editor_renders_in_row(app: &MarkionApp, entries: &[FileTreeEntry]) -> bool {
-    let Some(pending) = &app.pending_name_input else {
-        return false;
+/// Locate an inline editor only when a name operation is pending.
+pub(super) fn tree_editor_target(app: &MarkionApp, projection: &TreeProjection) -> Option<usize> {
+    let pending = app.pending_name_input.as_ref()?;
+    let target = match pending.kind {
+        PendingNameKind::Rename => pending.target.as_ref()?,
+        _ => &pending.parent,
     };
-    match pending.kind {
-        PendingNameKind::Rename => pending.target.as_ref().map_or(false, |target| {
-            entries.iter().any(|entry| entry.path == *target)
-        }),
-        PendingNameKind::CreateFile | PendingNameKind::CreateFolder => {
-            entries.iter().any(|entry| entry.path == pending.parent)
-        }
-    }
+    let tree = app.file_tree.as_ref()?;
+    projection
+        .indices
+        .iter()
+        .position(|&index| tree.entries[index].path == *target)
 }
 
 /// Map a click's x-offset (relative to the text's left edge) to a byte offset
@@ -3748,6 +3857,7 @@ fn name_editor_text_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Stat
 
     div()
         .id("name-editor-text")
+        .debug_selector(|| "name-editor-text".into())
         .relative()
         .flex_1()
         .min_w_0()
@@ -3882,47 +3992,45 @@ impl Render for FileTreeDragPreview {
     }
 }
 
-/// Build the visible tree rows, interleaving the inline name editor in place of
-/// the renamed row (rename) or directly after the parent folder row (create).
+/// Build only the measured row and the viewport requested by GPUI.
 fn file_tree_rows(
     app: &MarkionApp,
     cx: &mut Context<MarkionApp>,
-    entries: &[FileTreeEntry],
-    active_path: &Option<PathBuf>,
-    selected_path: &Option<PathBuf>,
-    tree_content_width: f32,
+    projection: &TreeProjection,
+    range: Range<usize>,
+    create_after: Option<usize>,
 ) -> Vec<AnyElement> {
+    let Some(tree) = &app.file_tree else {
+        return Vec::new();
+    };
     let palette = app.chrome_item_palette(app.palette());
-    let app_entity = cx.entity();
+    let entity = cx.entity();
+    let active = app.active_tab().tree_path().map(Path::to_path_buf);
     let pending = app.pending_name_input.as_ref();
-    let drag_enabled = pending.is_none();
-    let mut rows: Vec<AnyElement> = Vec::with_capacity(entries.len() + 1);
-
-    for entry in entries {
-        let is_rename_target = pending.map_or(false, |p| {
-            p.kind == PendingNameKind::Rename && p.target.as_deref() == Some(entry.path.as_path())
-        });
-        if is_rename_target {
-            let icon_kind =
-                crate::ui::icon::icon_for(&entry.path, entry.kind == FileTreeEntryKind::Directory);
-            rows.push(
-                name_editor_row_view(app, cx, entry.depth, icon_kind, tree_content_width)
-                    .into_any_element(),
-            );
-            continue;
-        }
-
-        rows.push(
-            file_tree_entry_row(
-                &app_entity,
-                &palette,
-                entry,
-                active_path,
-                selected_path,
-                &app.collapsed_tree_paths,
-                tree_content_width,
-                drag_enabled,
-                app.git_ui
+    let width = projection.width;
+    range
+        .map(|row| {
+            let kind = tree_row_at(row, create_after);
+            let (TreeRow::Entry(index) | TreeRow::CreateAfter(index)) = kind;
+            let entry = &tree.entries[projection.indices[index]];
+            let content = if let TreeRow::CreateAfter(_) = kind {
+                let input = pending.expect("create editor is open");
+                let icon = match input.kind {
+                    PendingNameKind::CreateFolder => IconKind::Folder,
+                    _ => crate::ui::icon::icon_for(&input.parent.join(&input.buffer), false),
+                };
+                name_editor_row_view(app, cx, entry.depth + 1, icon, width).into_any_element()
+            } else if pending.is_some_and(|p| {
+                p.kind == PendingNameKind::Rename && p.target.as_ref() == Some(&entry.path)
+            }) {
+                let icon = crate::ui::icon::icon_for(
+                    &entry.path,
+                    entry.kind == FileTreeEntryKind::Directory,
+                );
+                name_editor_row_view(app, cx, entry.depth, icon, width).into_any_element()
+            } else {
+                let decoration = app
+                    .git_ui
                     .snapshot
                     .as_ref()
                     .filter(|details| details.workspace == app.workspace_root)
@@ -3931,34 +4039,30 @@ fn file_tree_rows(
                             .path
                             .strip_prefix(&details.identity.worktree_root)
                             .ok()
-                            .and_then(|relative| details.decorations.get(relative))
+                            .and_then(|path| details.decorations.get(path))
                     })
-                    .cloned(),
-            )
-            .into_any_element(),
-        );
-
-        // Place the create editor directly after the parent folder row.
-        let create_here = pending.map_or(false, |p| {
-            matches!(
-                p.kind,
-                PendingNameKind::CreateFile | PendingNameKind::CreateFolder
-            ) && entry.path == p.parent
-        });
-        if create_here {
-            let pending = pending.expect("create prompt open");
-            let icon_kind = match pending.kind {
-                PendingNameKind::CreateFolder => IconKind::Folder,
-                _ => crate::ui::icon::icon_for(&pending.parent.join(&pending.buffer), false),
+                    .cloned();
+                file_tree_entry_row(
+                    &entity,
+                    &palette,
+                    entry,
+                    &active,
+                    &app.selected_tree_path,
+                    &app.collapsed_tree_paths,
+                    width,
+                    pending.is_none(),
+                    decoration,
+                )
+                .into_any_element()
             };
-            rows.push(
-                name_editor_row_view(app, cx, entry.depth + 1, icon_kind, tree_content_width)
-                    .into_any_element(),
-            );
-        }
-    }
-
-    rows
+            div()
+                .h(px(TREE_ROW_HEIGHT))
+                .min_w(px(width))
+                .w_full()
+                .child(content)
+                .into_any_element()
+        })
+        .collect()
 }
 
 /// One normal (non-editing) file-tree row: indentation, icon, label, and the
@@ -4023,12 +4127,26 @@ fn file_tree_entry_row(
         .w_full()
         .min_w(px(tree_content_width))
         .px_2()
-        .py(px(1.))
+        .h(px(TREE_ROW_HEIGHT - 2.))
+        .flex()
+        .items_center()
         .rounded_md()
         .bg(bg)
-        .text_size(px(12.))
+        .text_size(px(13.))
         .line_height(px(17.))
         .text_color(text_color)
+        .when(is_active, |row| {
+            row.font_weight(gpui::FontWeight::SEMIBOLD).child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top_1()
+                    .bottom_1()
+                    .w(px(3.))
+                    .rounded_full()
+                    .bg(palette.active_text),
+            )
+        })
         .cursor_pointer()
         .hover(move |style| {
             if clickable || entry_kind == FileTreeEntryKind::Directory {
@@ -4042,11 +4160,12 @@ fn file_tree_entry_row(
                 .flex()
                 .items_center()
                 .gap_2()
+                .flex_1()
                 .min_w_0()
                 .child(crate::ui::icon::file_tree_icon(
                     icon_kind,
                     !is_collapsed,
-                    text_color,
+                    if is_active { text_color } else { palette.muted },
                     palette.active_text,
                 ))
                 .child(
@@ -4140,31 +4259,30 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
 
     // Empty state: until a workspace root is established the tree has no chosen
     // root. Prefer listing recent workspaces when available.
-    if app.file_tree.is_none() {
+    let Some(projection) = app.visible_tree() else {
         return file_tree_empty_state(app, palette, cx);
-    }
+    };
 
     let app_entity = cx.entity();
-    let active_path = app.active_tab().path().map(Path::to_path_buf);
-    let selected_path = app.selected_tree_path.clone();
-    // Cap how many rows the panel builds per frame: this view is rebuilt on
-    // every keystroke, and an uncapped workspace scan can hold thousands of
-    // entries.
-    const MAX_VISIBLE_TREE_ENTRIES: usize = 300;
-    let (entries, total_entries) = app
-        .file_tree
-        .as_ref()
-        .map(|tree| {
-            filtered_visible_file_tree_entries(
-                tree,
-                &app.file_tree_query,
-                &app.collapsed_tree_paths,
-                MAX_VISIBLE_TREE_ENTRIES,
-            )
+    let tree_content_width = projection.width;
+    let editor_target = tree_editor_target(app, &projection);
+    let create_after = editor_target.filter(|_| {
+        app.pending_name_input
+            .as_ref()
+            .is_some_and(|input| input.kind != PendingNameKind::Rename)
+    });
+    let row_count = projection.indices.len() + usize::from(create_after.is_some());
+    let rows_entity = app_entity.clone();
+    let rows = gpui::uniform_list("file-tree-scroll", row_count, move |range, _, cx| {
+        rows_entity.update(cx, |app, cx| {
+            file_tree_rows(app, cx, &projection, range, create_after)
         })
-        .unwrap_or_default();
-    let hidden_entries = total_entries.saturating_sub(entries.len());
-    let tree_content_width = file_tree_content_width(&entries);
+    })
+    .track_scroll(&app.file_tree_list)
+    .with_horizontal_sizing_behavior(gpui::ListHorizontalSizingBehavior::Unconstrained)
+    .w_full()
+    .min_h_0()
+    .h(px(TREE_ROW_HEIGHT * row_count as f32));
     let background_app_entity = app_entity.clone();
     let header_drop_entity = app_entity.clone();
     let pad_drop_entity = app_entity.clone();
@@ -4296,7 +4414,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
         // it is always visible (rename target filtered out or inside a
         // collapsed folder, or create against the root / a hidden parent).
         .when(
-            app.pending_name_input.is_some() && !editor_renders_in_row(app, &entries),
+            app.pending_name_input.is_some() && editor_target.is_none(),
             |panel| panel.child(name_editor_fallback_row_view(app, cx, tree_content_width)),
         )
         .child(
@@ -4306,12 +4424,10 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                 .min_h_0()
                 .child(
                     div()
-                        .id("file-tree-scroll")
+                        .id("file-tree-body")
                         .size_full()
-                        .overflow_x_scroll()
-                        .overflow_y_scroll()
-                        .scrollbar_width(px(PANE_SCROLLBAR_RESERVED_WIDTH))
-                        .track_scroll(&app.file_tree_scroll)
+                        .flex()
+                        .flex_col()
                         .on_mouse_up(MouseButton::Right, move |event, _, cx| {
                             background_app_entity.update(cx, |app, cx| {
                                 app.show_file_tree_context_menu(
@@ -4321,14 +4437,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                                 );
                             });
                         })
-                        .children(file_tree_rows(
-                            app,
-                            cx,
-                            &entries,
-                            &active_path,
-                            &selected_path,
-                            tree_content_width,
-                        ))
+                        .child(rows)
                         .child(
                             div()
                                 .id("file-tree-workspace-drop-pad")
@@ -4364,20 +4473,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                                         );
                                     });
                                 }),
-                        )
-                        .children((hidden_entries > 0).then(|| {
-                            div()
-                                .mt_1()
-                                .px_2()
-                                .text_size(px(11.))
-                                .text_color(palette.muted)
-                                .child(
-                                    app.trf(
-                                        Msg::FileTreeMoreHidden,
-                                        &[&hidden_entries.to_string()],
-                                    ),
-                                )
-                        })),
+                        ),
                 )
                 .child(pane_scrollbar_view(
                     PaneScrollTarget::FileTree,
@@ -4388,40 +4484,21 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
         )
 }
 
+#[cfg(test)]
 pub(super) fn filtered_visible_file_tree_entries(
     tree: &FileTree,
     query: &str,
     collapsed_paths: &HashSet<PathBuf>,
     limit: usize,
 ) -> (Vec<FileTreeEntry>, usize) {
-    let query = query.trim().to_ascii_lowercase();
-    let mut entries = Vec::new();
-    let mut matched = 0usize;
-    let mut collapsed_depth = None;
-
-    'entries: for entry in &tree.entries {
-        if let Some(depth) = collapsed_depth {
-            if entry.depth > depth {
-                continue 'entries;
-            }
-            collapsed_depth = None;
-        }
-
-        let collapsed = query.is_empty()
-            && entry.kind == FileTreeEntryKind::Directory
-            && collapsed_paths.contains(&entry.path);
-        if file_tree_entry_matches_query(entry, &tree.root, &query) {
-            if matched < limit {
-                entries.push(entry.clone());
-            }
-            matched += 1;
-        }
-        if collapsed {
-            collapsed_depth = Some(entry.depth);
-        }
-    }
-
-    (entries, matched)
+    let projection = TreeProjection::build(tree, query, collapsed_paths);
+    let entries = projection
+        .indices
+        .iter()
+        .take(limit)
+        .map(|&index| tree.entries[index].clone())
+        .collect();
+    (entries, projection.indices.len())
 }
 
 pub(super) fn file_tree_entry_matches_query(
@@ -4440,10 +4517,11 @@ pub(super) fn file_tree_entry_matches_query(
             .unwrap_or(false)
 }
 
+#[cfg(test)]
 pub(super) fn file_tree_content_width(entries: &[FileTreeEntry]) -> f32 {
     entries
         .iter()
-        .map(|entry| entry.depth as f32 * 12. + 34. + estimate_file_tree_text_width(&entry.name))
+        .map(tree_projection::entry_width)
         .fold(1., f32::max)
         + PANE_SCROLLBAR_RESERVED_WIDTH
 }
@@ -5883,6 +5961,12 @@ pub(super) fn active_menu_dropdown(
                 menu_shortcuts::SELECT_ALL
             )),
         AppMenu::View if !document_actions_enabled => panel
+            .child(action_item!(
+                Msg::QuickOpen,
+                quick_open,
+                QuickOpen,
+                menu_shortcuts::QUICK_OPEN
+            ))
             .child(menu_action_button(
                 markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
                 Some(
@@ -5916,6 +6000,12 @@ pub(super) fn active_menu_dropdown(
         AppMenu::View => panel
             .role(gpui::Role::Menu)
             .aria_label(t(language, Msg::MenuView))
+            .child(action_item!(
+                Msg::QuickOpen,
+                quick_open,
+                QuickOpen,
+                menu_shortcuts::QUICK_OPEN
+            ))
             .child(menu_action_button(
                 markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
                 Some(
@@ -5971,6 +6061,11 @@ pub(super) fn active_menu_dropdown(
                 toggle_outline,
                 ToggleOutline,
                 menu_shortcuts::TOGGLE_OUTLINE
+            ))
+            .child(action_item!(
+                Msg::Immersive,
+                toggle_immersion,
+                ToggleImmersion
             ))
             .child(action_item!(
                 Msg::ItemFocusMode,
@@ -6415,6 +6510,7 @@ pub(super) fn workspace_switcher_overlay_view(
     anchored().position(anchor).child(workspace_switcher_menu(
         &app.workspace_root,
         &app.session.workspaces,
+        &app.session.pinned_workspaces,
         app.language,
         palette,
         cx,
@@ -6424,6 +6520,7 @@ pub(super) fn workspace_switcher_overlay_view(
 pub(super) fn workspace_switcher_menu(
     current_root: &Path,
     workspaces: &[WorkspaceSnapshot],
+    pins: &[PathBuf],
     language: Language,
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
@@ -6432,6 +6529,8 @@ pub(super) fn workspace_switcher_menu(
     let current = comparable_document_path(current_root);
     let panel = div()
         .id("file-tree-workspace-switcher")
+        .max_h(px(360.))
+        .overflow_y_scroll()
         .min_w(px(200.))
         .max_w(px(320.))
         .occlude()
@@ -6445,24 +6544,93 @@ pub(super) fn workspace_switcher_menu(
         .flex()
         .flex_col();
 
-    let panel = panel.children(workspaces.iter().map(|snapshot| {
-        let is_current = snapshot.root == current;
-        let label = workspace_display_name(&snapshot.root, &fallback);
-        let label = if is_current {
-            format!("✓ {label}")
-        } else {
-            label
-        };
-        let root = snapshot.root.clone();
-        menu_action_button(
-            label,
-            None,
-            palette,
-            cx.listener(move |app, _: &MouseUpEvent, _window, cx| {
-                app.switch_to_workspace(root.clone(), cx);
-            }),
+    let add = !pins.contains(&current);
+    let root = current.clone();
+    let panel = panel
+        .child(
+            menu_action_button(
+                t(language, if add { Msg::QuickPin } else { Msg::QuickUnpin }),
+                Some(if add { "☆" } else { "★" }.into()),
+                palette,
+                cx.listener(move |app, _: &MouseUpEvent, _, cx| {
+                    app.pin_workspace(root.clone(), add, cx)
+                }),
+            )
+            .flex_none(),
         )
-    }));
+        .children(pins.iter().map(|path| {
+            let root = path.clone();
+            let remove = root.clone();
+            div()
+                .flex()
+                .items_center()
+                .w_full()
+                .flex_none()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .px_3()
+                        .py_1()
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(palette.surface_bg))
+                        .on_mouse_up(
+                            MouseButton::Left,
+                            cx.listener(move |app, _, _, cx| {
+                                app.switch_to_workspace(root.clone(), cx)
+                            }),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(12.))
+                                .truncate()
+                                .child(format!("★ {}", workspace_display_name(path, &fallback))),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.))
+                                .text_color(palette.muted)
+                                .truncate()
+                                .child(path.display().to_string()),
+                        ),
+                )
+                .child(
+                    div()
+                        .px_3()
+                        .py_1()
+                        .cursor_pointer()
+                        .text_color(palette.muted)
+                        .hover(move |s| s.bg(palette.surface_bg))
+                        .on_mouse_up(
+                            MouseButton::Left,
+                            cx.listener(move |app, _, _, cx| {
+                                app.pin_workspace(remove.clone(), false, cx)
+                            }),
+                        )
+                        .child("×"),
+                )
+        }))
+        .child(menu_separator(palette));
+    let panel = panel.children(workspaces.iter().filter(|s| !pins.contains(&s.root)).map(
+        |snapshot| {
+            let is_current = snapshot.root == current;
+            let label = workspace_display_name(&snapshot.root, &fallback);
+            let label = if is_current {
+                format!("✓ {label}")
+            } else {
+                label
+            };
+            let root = snapshot.root.clone();
+            menu_action_button(
+                label,
+                None,
+                palette,
+                cx.listener(move |app, _: &MouseUpEvent, _window, cx| {
+                    app.switch_to_workspace(root.clone(), cx);
+                }),
+            )
+        },
+    ));
 
     panel
         .child(menu_separator(palette))
@@ -6879,6 +7047,20 @@ pub(super) fn preferences_panel_view(
                 .role(gpui::Role::Dialog)
                 .aria_label(app.tr(Msg::ItemPreferences))
                 .track_focus(&app.preferences_panel_focus)
+                .on_action(cx.listener(|app, _: &Indent, window, cx| {
+                    app.preference_tab_key(true, window, cx);
+                }))
+                .on_action(cx.listener(|app, _: &Outdent, window, cx| {
+                    app.preference_tab_key(false, window, cx);
+                }))
+                .on_action(cx.listener(|app, _: &Left, _, cx| {
+                    app.step_preference_tab(false, cx);
+                    cx.stop_propagation();
+                }))
+                .on_action(cx.listener(|app, _: &Right, _, cx| {
+                    app.step_preference_tab(true, cx);
+                    cx.stop_propagation();
+                }))
                 .on_key_down(cx.listener(|app, event: &KeyDownEvent, window, cx| {
                     app.handle_shortcut_capture_key(event, window, cx);
                 }))
@@ -6909,6 +7091,7 @@ pub(super) fn preferences_panel_view(
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .child(app.tr(Msg::PrefPanelTitle)),
                         )
+                        .child(preference_search::field(app, window, cx))
                         .child(
                             div()
                                 .px_2()
@@ -6926,6 +7109,8 @@ pub(super) fn preferences_panel_view(
                                 ),
                         ),
                 )
+                .when(app.preference_search.is_active(), |panel| panel.child(preference_search::results(app, cx)))
+                .when(!app.preference_search.is_active(), |panel| panel
                 .child(preferences_tab_strip(app, palette, cx))
                 // Scrollable body.
                 .when(active_tab == PreferencesTab::General, |panel| {
@@ -6990,7 +7175,7 @@ pub(super) fn preferences_panel_view(
                                                     .text_color(palette.muted)
                                                     .child(app.tr(Msg::PrefPanelOtherSection)),
                                             )
-                                            .child(
+                                            .child(app.locate_preference(Msg::PrefPanelCompactInterface,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelCompactInterface),
                                                     app.compact_interface,
@@ -7003,9 +7188,9 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-compact-interface".to_string()
                                                 }),
-                                            )
+                                            ))
                                             .when(app.compact_interface, |section| {
-                                                section.child(
+                                                section.child(app.locate_preference(Msg::PrefPanelCompactTranslucency,
                                                     preference_boolean_row(
                                                         app.tr(Msg::PrefPanelCompactTranslucency),
                                                         app.compact_translucency,
@@ -7021,9 +7206,9 @@ pub(super) fn preferences_panel_view(
                                                         "preference-compact-translucency"
                                                             .to_string()
                                                     }),
-                                                )
+                                                ))
                                             })
-                                            .child(preference_boolean_row(
+                                            .child(app.locate_preference(Msg::PrefPanelFocusMode, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelFocusMode),
                                                 app.focus_mode,
                                                 app.language,
@@ -7035,8 +7220,8 @@ pub(super) fn preferences_panel_view(
                                                         cx,
                                                     );
                                                 }),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelTypewriterMode, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelTypewriterMode),
                                                 app.typewriter_mode,
                                                 app.language,
@@ -7048,8 +7233,8 @@ pub(super) fn preferences_panel_view(
                                                         cx,
                                                     );
                                                 }),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelPreviewAdaptiveWidth, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelPreviewAdaptiveWidth),
                                                 app.preview_adaptive_width,
                                                 app.language,
@@ -7059,9 +7244,9 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_preview_adaptive_width(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_heading_menu_row(app, palette, cx))
-                                            .child(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelHeadingMenu, preference_heading_menu_row(app, palette, cx)))
+                                            .child(app.locate_preference(Msg::PrefPanelPunctuationAdjacentBold,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelPunctuationAdjacentBold),
                                                     app.punctuation_adjacent_bold,
@@ -7075,8 +7260,8 @@ pub(super) fn preferences_panel_view(
                                                     "preference-punctuation-adjacent-bold"
                                                         .to_string()
                                                 }),
-                                            )
-                                            .child(preference_boolean_row(
+                                            ))
+                                            .child(app.locate_preference(Msg::PrefPanelSyncScroll, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelSyncScroll),
                                                 app.sync_scroll,
                                                 app.language,
@@ -7086,8 +7271,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_sync_scroll(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelShowHiddenFiles, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelShowHiddenFiles),
                                                 app.show_hidden_files,
                                                 app.language,
@@ -7097,8 +7282,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_show_hidden_files(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelShowCodeFiles,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelShowCodeFiles),
                                                     app.show_code_files,
@@ -7113,8 +7298,8 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-show-code-files".to_string()
                                                 }),
-                                            )
-                                            .child(preference_boolean_row(
+                                            ))
+                                            .child(app.locate_preference(Msg::PrefPanelStableVisualInline, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelStableVisualInline),
                                                 app.stable_visual_inline,
                                                 app.language,
@@ -7124,8 +7309,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_stable_visual_inline(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelSelectionToolbar,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelSelectionToolbar),
                                                     app.selection_toolbar_enabled,
@@ -7138,7 +7323,7 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-selection-toolbar".to_string()
                                                 }),
-                                            )
+                                            ))
                                             .child(preference_boolean_row(
                                                 block_grip_t(app.language, BlockGripMsg::ShowMenu),
                                                 app.block_handle_menu,
@@ -7148,7 +7333,7 @@ pub(super) fn preferences_panel_view(
                                                     app.toggle_block_handle_menu(cx);
                                                 }),
                                             ))
-                                            .child(
+                                            .child(app.locate_preference(Msg::PrefPanelSlashCommands,
                                                 preference_boolean_row(
                                                     app.tr(Msg::PrefPanelSlashCommands),
                                                     app.slash_commands_enabled,
@@ -7161,8 +7346,8 @@ pub(super) fn preferences_panel_view(
                                                 .debug_selector(|| {
                                                     "preference-slash-commands".to_string()
                                                 }),
-                                            )
-                                            .child(preference_boolean_row(
+                                            ))
+                                            .child(app.locate_preference(Msg::PrefPanelSingleInstance, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelSingleInstance),
                                                 app.single_instance,
                                                 app.language,
@@ -7170,8 +7355,8 @@ pub(super) fn preferences_panel_view(
                                                 cx.listener(|app, _: &MouseUpEvent, _, cx| {
                                                     app.toggle_single_instance(cx);
                                                 }),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelOpenInCurrentTab, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelOpenInCurrentTab),
                                                 app.open_in_current_tab,
                                                 app.language,
@@ -7181,8 +7366,8 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_open_in_current_tab(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_boolean_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelMarkdownAutoPair, preference_boolean_row(
                                                 app.tr(Msg::PrefPanelMarkdownAutoPair),
                                                 app.markdown_auto_pair,
                                                 app.language,
@@ -7192,11 +7377,11 @@ pub(super) fn preferences_panel_view(
                                                         app.toggle_markdown_auto_pair(cx);
                                                     },
                                                 ),
-                                            ))
-                                            .child(preference_sidebar_row(app, palette, cx))
-                                            .child(preference_outline_position_row(
+                                            )))
+                                            .child(app.locate_preference(Msg::PrefPanelSidebar, preference_sidebar_row(app, palette, cx)))
+                                            .child(app.locate_preference(Msg::PrefPanelOutlinePosition, preference_outline_position_row(
                                                 app, palette, cx,
-                                            )),
+                                            ))),
                                     )
                                     // Auto-save (silent write-back + delay).
                                     .child(
@@ -7324,7 +7509,7 @@ pub(super) fn preferences_panel_view(
                 })
                 .when(active_tab == PreferencesTab::Ai, |panel| {
                     panel.child(ai_panel::settings_view(app, cx))
-                }),
+                })),
         )
 }
 
@@ -7433,6 +7618,7 @@ fn preferences_tab_strip(
 ) -> Stateful<Div> {
     div()
         .id("preferences-tab-strip")
+        .track_scroll(&app.preference_search.tabs)
         .px_4()
         .pb_3()
         .flex_none()
@@ -8188,6 +8374,7 @@ fn preferences_appearance_body(
                 .flex()
                 .flex_col()
                 .gap_4()
+                .child(writing::style_preview(app, palette, cx))
                 .child(
                     div()
                         .flex()
@@ -8336,120 +8523,138 @@ fn preferences_appearance_body(
                                 .text_color(palette.muted)
                                 .child(app.tr(Msg::PrefPanelTypographySection)),
                         )
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelEditorFontSize),
-                            app.editor_font_size,
-                            MIN_EDITOR_FONT_SIZE,
-                            MAX_EDITOR_FONT_SIZE,
-                            "px",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.editor_font_size,
-                                    MIN_EDITOR_FONT_SIZE,
-                                    MAX_EDITOR_FONT_SIZE,
-                                    -1,
-                                ) {
-                                    app.set_editor_font_size(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.editor_font_size,
-                                    MIN_EDITOR_FONT_SIZE,
-                                    MAX_EDITOR_FONT_SIZE,
-                                    1,
-                                ) {
-                                    app.set_editor_font_size(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelEditorFontSize,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelEditorFontSize),
+                                app.editor_font_size,
+                                MIN_EDITOR_FONT_SIZE,
+                                MAX_EDITOR_FONT_SIZE,
+                                "px",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.editor_font_size,
+                                        MIN_EDITOR_FONT_SIZE,
+                                        MAX_EDITOR_FONT_SIZE,
+                                        -1,
+                                    ) {
+                                        app.set_editor_font_size(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.editor_font_size,
+                                        MIN_EDITOR_FONT_SIZE,
+                                        MAX_EDITOR_FONT_SIZE,
+                                        1,
+                                    ) {
+                                        app.set_editor_font_size(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelRenderedFontSize),
-                            app.rendered_font_size,
-                            MIN_RENDERED_FONT_SIZE,
-                            MAX_RENDERED_FONT_SIZE,
-                            "px",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.rendered_font_size,
-                                    MIN_RENDERED_FONT_SIZE,
-                                    MAX_RENDERED_FONT_SIZE,
-                                    -1,
-                                ) {
-                                    app.set_rendered_font_size(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.rendered_font_size,
-                                    MIN_RENDERED_FONT_SIZE,
-                                    MAX_RENDERED_FONT_SIZE,
-                                    1,
-                                ) {
-                                    app.set_rendered_font_size(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelRenderedFontSize,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelRenderedFontSize),
+                                app.rendered_font_size,
+                                MIN_RENDERED_FONT_SIZE,
+                                MAX_RENDERED_FONT_SIZE,
+                                "px",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.rendered_font_size,
+                                        MIN_RENDERED_FONT_SIZE,
+                                        MAX_RENDERED_FONT_SIZE,
+                                        -1,
+                                    ) {
+                                        app.set_rendered_font_size(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.rendered_font_size,
+                                        MIN_RENDERED_FONT_SIZE,
+                                        MAX_RENDERED_FONT_SIZE,
+                                        1,
+                                    ) {
+                                        app.set_rendered_font_size(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelParagraphSpacing),
-                            app.paragraph_spacing,
-                            MIN_PARAGRAPH_SPACING,
-                            MAX_PARAGRAPH_SPACING,
-                            "px",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.paragraph_spacing,
-                                    MIN_PARAGRAPH_SPACING,
-                                    MAX_PARAGRAPH_SPACING,
-                                    -1,
-                                ) {
-                                    app.set_paragraph_spacing(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.paragraph_spacing,
-                                    MIN_PARAGRAPH_SPACING,
-                                    MAX_PARAGRAPH_SPACING,
-                                    1,
-                                ) {
-                                    app.set_paragraph_spacing(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelParagraphSpacing,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelParagraphSpacing),
+                                app.paragraph_spacing,
+                                MIN_PARAGRAPH_SPACING,
+                                MAX_PARAGRAPH_SPACING,
+                                "px",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.paragraph_spacing,
+                                        MIN_PARAGRAPH_SPACING,
+                                        MAX_PARAGRAPH_SPACING,
+                                        -1,
+                                    ) {
+                                        app.set_paragraph_spacing(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.paragraph_spacing,
+                                        MIN_PARAGRAPH_SPACING,
+                                        MAX_PARAGRAPH_SPACING,
+                                        1,
+                                    ) {
+                                        app.set_paragraph_spacing(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_numeric_row(
-                            app.tr(Msg::PrefPanelLineSpacing),
-                            app.line_spacing,
-                            MIN_LINE_SPACING,
-                            MAX_LINE_SPACING,
-                            "%",
-                            palette,
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.line_spacing,
-                                    MIN_LINE_SPACING,
-                                    MAX_LINE_SPACING,
-                                    -5,
-                                ) {
-                                    app.set_line_spacing(value as i64, cx);
-                                }
-                            }),
-                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
-                                if let Some(value) = preference_step_value(
-                                    app.line_spacing,
-                                    MIN_LINE_SPACING,
-                                    MAX_LINE_SPACING,
-                                    5,
-                                ) {
-                                    app.set_line_spacing(value as i64, cx);
-                                }
-                            }),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelLineSpacing,
+                            preference_numeric_row(
+                                app.tr(Msg::PrefPanelLineSpacing),
+                                app.line_spacing,
+                                MIN_LINE_SPACING,
+                                MAX_LINE_SPACING,
+                                "%",
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.line_spacing,
+                                        MIN_LINE_SPACING,
+                                        MAX_LINE_SPACING,
+                                        -5,
+                                    ) {
+                                        app.set_line_spacing(value as i64, cx);
+                                    }
+                                }),
+                                cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                    if let Some(value) = preference_step_value(
+                                        app.line_spacing,
+                                        MIN_LINE_SPACING,
+                                        MAX_LINE_SPACING,
+                                        5,
+                                    ) {
+                                        app.set_line_spacing(value as i64, cx);
+                                    }
+                                }),
+                            ),
                         ))
-                        .child(preference_font_row(app, FontSlot::Editor, cx))
-                        .child(preference_font_row(app, FontSlot::Rendered, cx)),
+                        .child(app.locate_preference(
+                            Msg::PrefPanelEditorFontFamily,
+                            preference_font_row(app, FontSlot::Editor, cx),
+                        ))
+                        .child(app.locate_preference(
+                            Msg::PrefPanelRenderedFontFamily,
+                            preference_font_row(app, FontSlot::Rendered, cx),
+                        )),
                 )
                 .child(
                     div()
@@ -9784,6 +9989,7 @@ pub(super) fn preference_numeric_button(
         .items_center()
         .justify_center()
         .child(label)
+        .when(!enabled, |button| button.opacity(0.55))
         .when(enabled, |button| {
             button
                 .cursor_pointer()

@@ -148,6 +148,14 @@ fn visual_reveal_bytes(group: &VisualRevealGroup) -> usize {
 }
 
 pub(crate) fn visual_block_bytes(block: &VisualBlock) -> usize {
+    std::mem::size_of::<VisualBlock>()
+        + block
+            .retained_contents()
+            .map(|content| visual_content_bytes(content) / std::sync::Arc::strong_count(content))
+            .sum::<usize>()
+}
+
+fn visual_content_bytes(block: &crate::model::VisualBlockContent) -> usize {
     let mut total = std::mem::size_of::<crate::model::VisualBlockContent>();
     total += block
         .editable_runs
@@ -195,14 +203,11 @@ pub(crate) fn visual_block_bytes(block: &VisualBlock) -> usize {
         }
         _ => {}
     }
-    std::mem::size_of::<VisualBlock>() + total / block.shared_owners().max(1)
+    total
 }
 
 pub(crate) fn visual_blocks_bytes(blocks: &[VisualBlock]) -> usize {
-    blocks.iter().map(visual_block_bytes).sum::<usize>()
-        + blocks
-            .len()
-            .saturating_mul(std::mem::size_of::<VisualBlock>())
+    blocks.iter().map(visual_block_bytes).sum()
 }
 
 pub(crate) fn headings_bytes(headings: &[Heading]) -> usize {
@@ -245,7 +250,7 @@ pub(crate) fn image_refs_from_preview(blocks: &[PreviewBlock], out: &mut Vec<Str
 }
 
 pub(crate) fn image_refs_from_visual(blocks: &[VisualBlock], out: &mut Vec<String>) {
-    for block in blocks {
+    for block in blocks.iter().filter(|b| b.may_contain_images()) {
         if let VisualBlockKind::Image { url, .. } = &block.kind {
             out.push(url.clone());
         }

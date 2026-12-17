@@ -29,6 +29,7 @@ pub(super) fn install_window_close_guard(
         if allow_close || !is_dirty {
             let _ = app_entity.update(cx, |app, _| {
                 app.capture_window_layout(window);
+                app.remember_reading();
                 app.flush_layout();
             });
             return true;
@@ -47,7 +48,11 @@ pub(super) fn install_window_close_guard(
 }
 
 pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: &mut App) {
-    cx.set_menus(vec![
+    cx.set_menus(application_menus(language, heading_menu_max_level));
+}
+
+pub(super) fn application_menus(language: Language, heading_menu_max_level: u8) -> Vec<Menu> {
+    vec![
         Menu::new(t(language, Msg::MenuFile)).items(vec![
             MenuItem::action(t(language, Msg::ItemNew), NewDocument),
             MenuItem::action(t(language, Msg::ItemOpen), OpenDocument),
@@ -96,6 +101,8 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             MenuItem::os_action(t(language, Msg::ItemUndo), Undo, gpui::OsAction::Undo),
             MenuItem::os_action(t(language, Msg::ItemRedo), Redo, gpui::OsAction::Redo),
             MenuItem::separator(),
+            // Let native field editors (including Go to Folder in a file sheet)
+            // handle clipboard commands before AppKit falls back to GPUI.
             MenuItem::os_action(t(language, Msg::ItemCopy), Copy, gpui::OsAction::Copy),
             MenuItem::os_action(t(language, Msg::ItemCut), Cut, gpui::OsAction::Cut),
             MenuItem::os_action(t(language, Msg::ItemPaste), Paste, gpui::OsAction::Paste),
@@ -112,6 +119,7 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             ),
         ]),
         Menu::new(t(language, Msg::MenuView)).items(vec![
+            MenuItem::action(t(language, Msg::QuickOpen), QuickOpen),
             MenuItem::action(t(language, Msg::ItemToggleView), ToggleViewMode),
             MenuItem::action(
                 t(language, Msg::ItemSourceSplitPreview),
@@ -127,6 +135,7 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             ),
             MenuItem::action(t(language, Msg::ItemFiles), ToggleFileTree),
             MenuItem::action(t(language, Msg::ItemOutline), ToggleOutline),
+            MenuItem::action(t(language, Msg::Immersive), ToggleImmersion),
             MenuItem::action(t(language, Msg::ItemFocusMode), ToggleFocusMode),
             MenuItem::action(t(language, Msg::ItemTypewriterMode), ToggleTypewriterMode),
             MenuItem::action(t(language, Msg::ItemCodeLineNumbers), ToggleCodeLineNumbers),
@@ -231,7 +240,7 @@ pub(super) fn install_menus(language: Language, heading_menu_max_level: u8, cx: 
             MenuItem::separator(),
             MenuItem::action(t(language, Msg::ItemAboutMarkion), AboutMarkion),
         ]),
-    ]);
+    ]
 }
 
 /// Build one registry/override keybinding through the platform keyboard
@@ -453,6 +462,9 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
         KeyBinding::new("ctrl-shift-alt-m", ReportMemory, None),
     ];
     cx.bind_keys(bindings);
+    if let Some(binding) = menu_shortcuts::QUICK_OPEN.effective_binding(overrides) {
+        cx.bind_keys([registry_binding(cx, binding, QuickOpen)]);
+    }
     // Factory-unbound: install only when the user has assigned an override.
     if let Some(binding) = menu_shortcuts::SHOW_GIT_SYNC.effective_binding(overrides) {
         cx.bind_keys([registry_binding(cx, binding, ShowGitSync)]);
@@ -480,6 +492,7 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
     }
     // Install input bindings after editor defaults and customized bindings.
     ai_input::bind(cx);
+    quick_open::bind(cx);
 }
 
 pub(super) fn run() {
@@ -767,13 +780,13 @@ fn run_application(
                 }
                 app.restore_session_on_startup(&startup_intent, cx);
                 app.check_recovery_on_startup(window, cx);
-                app.arm_external_file_poll(cx);
                 app.arm_ai_local_data(cx);
                 app.arm_file_tree_watch(cx);
                 app.arm_git_branch_poll(cx);
                 app.arm_git_recovery(cx);
                 app.arm_git_background_checks(cx);
                 app.arm_git_details_refresh(window, cx);
+                app.arm_external_file_poll(cx);
                 app.start_native_visual_smoke(window, cx);
                 app.arm_update_checks(window, cx);
                 // File-tree scanning starts when a workspace or document opens.

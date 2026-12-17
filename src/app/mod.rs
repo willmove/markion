@@ -26,8 +26,6 @@ use gpui::{
     WindowBounds, WindowOptions, WrappedLine, actions, anchored, canvas, div, fill, font, img,
     list, point, px, rgb, rgba, size,
 };
-#[cfg(test)]
-use markion::OrganizeCandidate;
 use markion::i18n::{
     BlockGripMsg, ContextMenuMsg, GitMsg, ImageMsg, ImageRecoveryMsg, ImageStatusMsg, TableMsg,
     block_grip_t, context_menu_t, git_t, git_tf, image_recovery_t, image_status_tf, image_t,
@@ -37,47 +35,47 @@ use markion::{
     AlertKind, AppPreferences, AutoPairAction, AutoSavePreferences, BlockEdit, BlockEditError,
     BlockPlacement, BlockTarget, BlockTransform, CheckedMutation, CodeTheme,
     DEFAULT_CODE_FONT_FAMILY, DEFAULT_EDITOR_FONT_SIZE, DEFAULT_EDITOR_SPLIT_RATIO,
-    DEFAULT_HEADING_MENU_MAX_LEVEL, DEFAULT_RENDERED_FONT_SIZE, DEFAULT_SIDEBAR_WIDTH,
-    DEFAULT_SYSTEM_DARK_THEME, DEFAULT_SYSTEM_LIGHT_THEME, DiskIdentity, DiskState,
-    DocumentInstanceId, DocumentKind, DocxImagePolicy, DocxPageSize,
-    EXTENDED_HEADING_MENU_MAX_LEVEL, EmojiQuery, ExportBackendPreference, ExportFormat,
-    ExportPreferences, ExternalCheckOutcome, FileTree, FileTreeEntry, FileTreeEntryKind,
-    GitPreferences, HighlightKind, HighlightedSpan, HtmlAlign, HtmlImageDescriptor, HtmlImgLength,
-    HtmlListMarker, HtmlPreviewPart, HtmlTableGrid, ImageAlignment, ImageOccurrenceId,
-    ImageOperationController, ImageOperationId, ImagePreferences, ImagePresentation,
-    ImageSourceIdentity, InlineSpan, InlineStyle, Language, MAX_AUTO_SAVE_DELAY_SECS,
-    MAX_CODE_FONT_SIZE, MAX_EDITOR_FONT_SIZE, MAX_PARAGRAPH_SPACING, MAX_RENDERED_FONT_SIZE,
-    MIN_AUTO_SAVE_DELAY_SECS, MIN_CODE_FONT_SIZE, MIN_EDITOR_FONT_SIZE, MIN_PARAGRAPH_SPACING,
-    MIN_RENDERED_FONT_SIZE, MarkdownDocument, MarkdownFormat, MathLayoutStyle, MathSource, Msg,
-    MutationOrigin, MutationReceipt, OutlinePosition, P0Msg, P1Msg, PdfPageSize, PreviewBlock,
-    RecoveryInventoryEntry, RecoverySourceState, RichText, SYSTEM_UI_FONT_FAMILY, SearchMatchRange,
-    SearchOptions, SearchPattern, SessionLayout, SessionState, ShortcutCategory, ShortcutPlatform,
-    SidebarTab, SlashCommand, SlashQuery, StartupBehavior, TableAlignment, TableEdit,
-    TableStructureEdit, ThemeColors, ThemeDefinition, ThemeFonts, ViewMode, VisualBlock,
-    VisualBlockEditor, VisualBlockId, VisualBlockKind, VisualCaretAffinity, VisualEditorField,
-    VisualEditorFieldKind, VisualHtmlImage, VisualNavigationTarget, VisualProjection,
-    VisualQuoteGroupEdge, VisualSourceIslandKind, WorkspaceSnapshot, adjacent_reorder_target,
-    authored_table_column_percents, auto_pair_action, backend_status_msg, block_can_reorder_at,
-    block_can_transform_at, build_image_application_plan, build_publishing_snapshot,
-    build_visual_projection, build_visual_projection_with_marked_range, builtin_diagram_registry,
-    builtin_theme_definitions, bundled_resource_path, check_path_state, clamp_image_width_percent,
-    data_uri_payload_ranges, default_git_sync_policy_path, default_preferences_path,
-    default_recovery_dir, default_session_path, default_themes_dir, delete_block,
-    delete_recovery_file, diagram_backend_id, document_kind_for_path, duplicate_block,
-    elided_payload_token, emoji_confirm_replacement, emoji_query_at, emoji_shortcodes_matching,
-    equal_column_percents, highlight_code, highlight_source_document, html_preview_parts,
-    html_preview_plain_text, html_table_column_weights, html_table_grid_line_end,
-    html_table_row_has_visible_header, image_extension_supported, inline_image_at, inline_link_at,
-    inspect_recovery_files, is_auto_pair_restricted_field, is_openable_text_path,
-    layout_rect_is_visible, list_theme_definitions, load_app_preferences, load_recovery_file,
-    load_session_state, markdown_reference, next_word_boundary, normalize_auto_save_delay_secs,
-    normalize_code_font_size, normalize_editor_font_size, normalize_heading_menu_max_level,
-    normalize_paragraph_spacing, normalize_rendered_font_size, normalize_system_theme_name,
-    organize_candidates, p0_t, p0_tf, p1_t, p1_tf, pandoc_available, percents_from_flex_weights,
-    previous_word_boundary, read_document_source, redistribute_adjacent_column_percents,
-    reorder_block, resolve_font_family, resolve_html_img_display_size, save_app_preferences,
-    save_session_state, save_text_snapshot, save_theme_definition, serialize_html_anchor,
-    serialize_inline_image, serialize_inline_image_with_authored_label, serialize_inline_link,
+    DEFAULT_HEADING_MENU_MAX_LEVEL, DEFAULT_SIDEBAR_WIDTH, DEFAULT_SYSTEM_DARK_THEME,
+    DEFAULT_SYSTEM_LIGHT_THEME, DiskIdentity, DiskState, DocumentInstanceId, DocumentKind,
+    DocxImagePolicy, DocxPageSize, EXTENDED_HEADING_MENU_MAX_LEVEL, EmojiQuery,
+    ExportBackendPreference, ExportFormat, ExportPreferences, ExternalCheckOutcome, FileTree,
+    FileTreeEntry, FileTreeEntryKind, GitPreferences, HighlightKind, HighlightedSpan, HtmlAlign,
+    HtmlImageDescriptor, HtmlImgLength, HtmlListMarker, HtmlPreviewPart, HtmlTableGrid,
+    ImageAlignment, ImageOccurrenceId, ImageOperationController, ImageOperationId,
+    ImagePreferences, ImagePresentation, ImageSourceIdentity, InlineSpan, InlineStyle, Language,
+    MAX_AUTO_SAVE_DELAY_SECS, MAX_CODE_FONT_SIZE, MAX_EDITOR_FONT_SIZE, MAX_PARAGRAPH_SPACING,
+    MAX_RENDERED_FONT_SIZE, MIN_AUTO_SAVE_DELAY_SECS, MIN_CODE_FONT_SIZE, MIN_EDITOR_FONT_SIZE,
+    MIN_PARAGRAPH_SPACING, MIN_RENDERED_FONT_SIZE, MarkdownDocument, MarkdownFormat,
+    MathLayoutStyle, MathSource, Msg, MutationOrigin, MutationReceipt, OutlinePosition, P0Msg,
+    P1Msg, PdfPageSize, PreviewBlock, RecoveryInventoryEntry, RecoverySourceState, RichText,
+    SYSTEM_UI_FONT_FAMILY, SearchMatchRange, SearchOptions, SearchPattern, SessionLayout,
+    SessionState, ShortcutCategory, ShortcutPlatform, SidebarTab, SlashCommand, SlashQuery,
+    StartupBehavior, TableAlignment, TableEdit, TableStructureEdit, ThemeColors, ThemeDefinition,
+    ThemeFonts, ViewMode, VisualBlock, VisualBlockEditor, VisualBlockId, VisualBlockKind,
+    VisualCaretAffinity, VisualEditorField, VisualEditorFieldKind, VisualHtmlImage,
+    VisualNavigationTarget, VisualProjection, VisualQuoteGroupEdge, VisualSourceIslandKind,
+    WorkspaceSnapshot, adjacent_reorder_target, authored_table_column_percents, auto_pair_action,
+    backend_status_msg, block_can_reorder_at, block_can_transform_at, build_image_application_plan,
+    build_publishing_snapshot, build_visual_projection, build_visual_projection_with_marked_range,
+    builtin_diagram_registry, builtin_theme_definitions, bundled_resource_path, check_path_state,
+    clamp_image_width_percent, data_uri_payload_ranges, default_git_sync_policy_path,
+    default_preferences_path, default_recovery_dir, default_session_path, default_themes_dir,
+    delete_block, delete_recovery_file, diagram_backend_id, document_kind_for_path,
+    duplicate_block, elided_payload_token, emoji_confirm_replacement, emoji_query_at,
+    emoji_shortcodes_matching, equal_column_percents, highlight_code, highlight_source_document,
+    html_preview_parts, html_preview_plain_text, html_table_column_weights,
+    html_table_grid_line_end, html_table_row_has_visible_header, image_extension_supported,
+    inline_image_at, inline_link_at, inspect_recovery_files, is_auto_pair_restricted_field,
+    is_openable_text_path, layout_rect_is_visible, list_theme_definitions, load_app_preferences,
+    load_recovery_file, load_session_state, markdown_reference, next_word_boundary,
+    normalize_auto_save_delay_secs, normalize_code_font_size, normalize_editor_font_size,
+    normalize_heading_menu_max_level, normalize_paragraph_spacing, normalize_rendered_font_size,
+    normalize_system_theme_name, organize_candidates, p0_t, p0_tf, p1_t, p1_tf, pandoc_available,
+    percents_from_flex_weights, previous_word_boundary, read_document_source,
+    redistribute_adjacent_column_percents, reorder_block, resolve_font_family,
+    resolve_html_img_display_size, save_app_preferences, save_session_state, save_text_snapshot,
+    save_theme_definition, serialize_html_anchor, serialize_inline_image,
+    serialize_inline_image_with_authored_label, serialize_inline_link,
     serialize_inline_link_with_authored_label, shortcut_catalog, sidebar_tab_label,
     simple_html_anchor_at, slash_command_edit, slash_query_at, snap_image_width_percent, t,
     table_column_flex_weights, table_column_flex_weights_with_authored,
@@ -85,6 +83,8 @@ use markion::{
     url_auto_link_action, validate_block_target, workspace_relative_path,
 };
 use markion::{DEFAULT_LINE_SPACING, MAX_LINE_SPACING, MIN_LINE_SPACING, normalize_line_spacing};
+#[cfg(test)]
+use markion::{DEFAULT_RENDERED_FONT_SIZE, OrganizeCandidate};
 use markion_git_sync::{
     BackgroundFetchScheduler, ConflictClaim, GitOperationRegistry, PolicyStore, ReadEpoch,
     WriteAdmission,
@@ -216,6 +216,8 @@ actions!(
         ConfirmPendingName,
         CycleTheme,
         ToggleFocusMode,
+        QuickOpen,
+        ToggleImmersion,
         ToggleTypewriterMode,
         ToggleCodeLineNumbers,
         ShowFind,
@@ -248,12 +250,18 @@ actions!(
 );
 
 // On Linux cargo-packager names the desktop entry after the executable.
-const MARKION_APP_ID: &str = if cfg!(target_os = "linux") {
+const MARKION_APP_ID: &str = if markion::LOCAL_PREVIEW {
+    "dev.markion.preview"
+} else if cfg!(target_os = "linux") {
     "markion"
 } else {
     "dev.markion.app"
 };
-const MARKION_WINDOW_TITLE: &str = "Markion";
+const MARKION_WINDOW_TITLE: &str = if markion::LOCAL_PREVIEW {
+    "Markion Preview"
+} else {
+    "Markion"
+};
 
 const MAX_HISTORY_LEN: usize = 200;
 const MARKION_PROJECT_WEBSITE_URL: &str = "https://markion.app";
@@ -388,6 +396,11 @@ impl MenuShortcut {
         }) {
             return Some(binding.as_str());
         }
+        if self.id == menu_shortcuts::QUICK_OPEN.id
+            && shortcuts::quick_key_taken(overrides, ShortcutPlatform::current())
+        {
+            return None;
+        }
         self.binding
     }
 
@@ -404,6 +417,11 @@ impl MenuShortcut {
         }) {
             markion::keystroke::format_keystroke_label(binding, platform)
         } else {
+            if self.id == menu_shortcuts::QUICK_OPEN.id
+                && shortcuts::quick_key_taken(overrides, platform)
+            {
+                return String::new();
+            }
             self.label(platform).to_string()
         }
     }
@@ -477,6 +495,8 @@ mod menu_shortcuts {
     pub const SELECT_ALL: MenuShortcut =
         MenuShortcut::new("select-all", "secondary-a", "Ctrl+A", "Cmd+A");
 
+    pub const QUICK_OPEN: MenuShortcut =
+        MenuShortcut::new("quick-open", "secondary-p", "Ctrl+P", "Cmd+P");
     pub const TOGGLE_VIEW_MODE: MenuShortcut = MenuShortcut::new(
         "toggle-view-mode",
         "secondary-shift-v",
@@ -731,6 +751,7 @@ mod menu_shortcuts {
         PASTE,
         PASTE_PLAIN,
         SELECT_ALL,
+        QUICK_OPEN,
         TOGGLE_VIEW_MODE,
         SOURCE_SPLIT_MODE,
         SET_VISUAL_EDIT_MODE,
@@ -2526,7 +2547,10 @@ const OUTLINE_ROW_LINE_HEIGHT: f32 = 17.;
 const OUTLINE_ROW_GAP: f32 = 0.;
 const OUTLINE_DISCLOSURE_SLOT_SIZE: f32 = 16.;
 const OUTLINE_DISCLOSURE_ICON_SIZE: f32 = 12.;
-const READ_MODE_PREVIEW_MAX_WIDTH: f32 = 860.;
+const READ_MODE_PREVIEW_MAX_WIDTH: f32 = 800.;
+// Design units for headings, math and line heights predate the reading
+// default. Preserve the geometry of every explicitly configured size.
+const RENDERED_REFERENCE_SIZE: f32 = 14.;
 const PANE_SCROLLBAR_RESERVED_WIDTH: f32 = 15.;
 const PANE_SCROLLBAR_HIDDEN_WIDTH: f32 = 3.;
 const PANE_SCROLLBAR_IDLE_WIDTH: f32 = 4.;
@@ -2618,7 +2642,7 @@ impl DocumentTypographyMetrics {
         let rendered_font_size = normalize_rendered_font_size(rendered_font_size as i64) as f32;
         let paragraph_spacing = normalize_paragraph_spacing(paragraph_spacing as i64) as f32;
         let line_spacing_scale = f32::from(normalize_line_spacing(line_spacing as i64)) / 100.;
-        let rendered_scale = rendered_font_size / DEFAULT_RENDERED_FONT_SIZE as f32;
+        let rendered_scale = rendered_font_size / RENDERED_REFERENCE_SIZE;
         let code_font_size = match code_font_size {
             Some(size) => normalize_code_font_size(size as i64) as f32,
             None => 12. * rendered_scale,
@@ -2655,7 +2679,7 @@ impl DocumentTypographyMetrics {
             3 => 18.,
             _ => 16.,
         };
-        default * (self.rendered_font_size / DEFAULT_RENDERED_FONT_SIZE as f32)
+        default * (self.rendered_font_size / RENDERED_REFERENCE_SIZE)
     }
 
     pub(super) fn text_line_height(self, font_size: f32) -> f32 {
@@ -3266,6 +3290,7 @@ mod application;
 mod bootstrap;
 mod code_format_prefs;
 mod compact_chrome;
+mod delivery;
 mod diagram;
 mod doc_import;
 mod documents;
@@ -3289,10 +3314,13 @@ mod network;
 mod overlay;
 mod palette_controls;
 mod performance;
+mod preference_search;
 mod preview;
 mod preview_image;
 mod process_memory;
 mod publishing;
+mod quick_open;
+mod reading_place;
 mod renderer_fallback;
 mod root_view;
 mod save_dialog;
@@ -3305,10 +3333,12 @@ mod state;
 mod status_bar;
 mod structured_editing;
 mod themed_dialog;
+mod tree_projection;
 mod update;
 mod window_controls;
 mod word_prefs;
 mod workspace;
+mod writing;
 
 use workspace::OpenPathIntent;
 #[cfg(test)]
@@ -3413,6 +3443,7 @@ struct MarkionApp {
     browser_launcher: Arc<dyn publishing::BrowserLauncher>,
     /// Filesystem-derived Git context is cached separately from documents so
     /// render/input never perform repository I/O and undo snapshots stay pure.
+    status_details_open: bool,
     git_branch_state: GitBranchState,
     /// Repository-wide admission and reload epochs shared by app writes and
     /// local Git mutations.
@@ -3453,6 +3484,9 @@ struct MarkionApp {
     /// deliberately not persisted with editor preferences.
     preferences_tab: PreferencesTab,
     preferences_panel_focus: FocusHandle,
+    preference_search: preference_search::PreferenceSearch,
+    picker: quick_open::Picker,
+    reading_history: Vec<(TabContextTarget, markion::ReadingPosition)>,
     /// Scroll handles for the Preferences panel's scrollable regions, so each
     /// region can show a draggable overlay scrollbar and keep its position.
     preferences_general_scroll: ScrollHandle,
@@ -3487,6 +3521,9 @@ struct MarkionApp {
     visual_code_folding: bool,
     code_font_size: Option<u16>,
     preview_adaptive_width: bool,
+    reading_measure: Option<u16>,
+    writing_draft: Option<writing::WritingDraft>,
+    immersion: Option<writing::Immersion>,
     editor_font_size: u16,
     rendered_font_size: u16,
     paragraph_spacing: u16,
@@ -3569,6 +3606,8 @@ struct MarkionApp {
     sidebar_overlay: Option<SidebarPane>,
     file_tree_query: String,
     file_tree_query_focused: bool,
+    tree_projection: RefCell<Option<Rc<tree_projection::TreeProjection>>>,
+    file_tree_list: gpui::UniformListScrollHandle,
     file_tree_scroll: ScrollHandle,
     outline_scroll: ScrollHandle,
     /// Horizontal scroll position of the document tab strip. Window-
@@ -3694,6 +3733,8 @@ struct MarkionApp {
     /// `check_external_changes` is in flight, further poll ticks are skipped
     /// so a stalled filesystem cannot pile up blocked background tasks.
     external_check_in_flight: bool,
+    external_poll: Option<gpui::Task<()>>,
+    file_tree_watch: Option<gpui::Task<()>>,
     /// Memoized heavy-slot classification for preview-image decode
     /// scheduling. The probe opens the image header on disk, so it runs on
     /// the background executor and the result is cached here; keys are image

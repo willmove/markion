@@ -218,3 +218,66 @@ The repository SHALL declare one stable Rust toolchain compatible with its locke
 - **WHEN** a quality or native build job installs Rust from the checkout
 - **THEN** it selects the compiler declared by the repository
 - **AND** a native build job installs the standard library for its matrix target
+
+### Requirement: Comparable native workload evidence
+Native performance reports SHALL distinguish fresh processes, warm launches, running-instance reuse and actual cache state. They SHALL record first input reliability, document sizes and edit positions, source preservation, observed process counters and measurement endpoints with sample counts, median, P95 and maximum. Missing counters or platform runs SHALL be identified explicitly.
+
+#### Scenario: Compare native editing runs
+- **WHEN** a contributor measures mixed documents on one host
+- **THEN** raw samples identify the build and workload and separate callback, model and external input timing
+
+#### Scenario: Check retention after warmup
+- **WHEN** a contributor measures foreground and background windows with multiple tab counts
+- **THEN** the report records elapsed observation windows, repeated image and diagram cycles and distinguishes unavailable counters from zero
+
+### Requirement: Stage attribution and distinct resource evidence
+Performance evidence SHALL distinguish source mutation, semantic derivation, visual construction, identity matching, native key delivery and paint. A desktop retention experiment SHALL compare repeated and distinct resource identities across at least three open and close cycles. It SHALL disclose unavailable sensors and distinguish physical display presentation from application paint.
+
+#### Scenario: Compare edits
+- **WHEN** an author profiles head, middle and tail changes in a mixed document
+- **THEN** timing distributions include sample counts, isolated inputs and post-undo byte verification
+
+#### Scenario: Identify persistent allocations
+- **WHEN** large resources are opened and closed repeatedly
+- **THEN** the results record path reuse, open and closed state, warmup and post-close observations separately
+
+### Requirement: Bounded repeated Markdown context checks
+For the same source-mapped version the editor SHALL reuse global Markdown context classification between derivation and visual assembly. Edits affecting global context SHALL retain full-parse fallback. The result MUST preserve canonical byte ranges and identity reconciliation.
+
+#### Scenario: Local edit between cached versions
+- **WHEN** a local insertion or deletion reuses an existing source-mapped version
+- **THEN** the previous version's global-context scan is not repeated and the resulting visual projection agrees with a fresh full parse
+
+#### Scenario: A local edit introduces global syntax
+- **WHEN** the new source contains a reference definition or an unclosed fence
+- **THEN** the full derivation fallback applies even when the prior version was locally parseable
+
+### Requirement: Observable writing responsiveness
+Changes targeting visible typing performance SHALL avoid unnecessary document-wide work on the critical path and include matched desktop evidence separating in-process timings from observed window updates. An opt-in local comparison build SHALL use independent settings, session and cache storage without replacing an installed application.
+
+#### Scenario: Compare long drafts on macOS
+- **WHEN** recording a local before and after comparison
+- **THEN** the report identifies builds, environment, fixture, editing positions, sample counts, latency distributions, correctness checks, regressions and limits on interpreting window timestamps
+
+#### Scenario: Launch the local comparison build
+- **WHEN** the comparison build is opened with no prior preview state
+- **THEN** it starts with independent preferences and does not reuse the installed application's session
+
+### Requirement: Sustained writing evidence
+The editor SHALL preserve versioned derived state and avoid repeating unchanged calculations during continuous editing. Native acceptance SHALL distinguish single events, bursts, delayed work and save timing.
+
+#### Scenario: Edit then navigate through a long draft
+- **WHEN** a series of edits precedes a jump to previously offscreen rows
+- **THEN** the final source and displayed positions agree with the current version and obsolete work cannot change the view
+
+#### Scenario: Review evidence
+- **WHEN** a burst reaches the native editor
+- **THEN** measurements distinguish event delivery, application activity, frame submission, observable coalescing and missing observations with final source verification
+
+#### Scenario: Traverse many virtual rows without another edit
+- **WHEN** scrolling a long document across repeated paints of the same version
+- **THEN** shaped navigation geometry is limited to recently painted rows and active caret or requested targets, and linked identity entries expire with it
+
+#### Scenario: Scroll past a standalone Markdown image
+- **WHEN** a versioned image block is painted repeatedly
+- **THEN** caption, sizing and resize eligibility use derived block data without parsing the document again, while mutations still check the current source

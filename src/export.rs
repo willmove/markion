@@ -625,7 +625,7 @@ fn pdf_image_block(
 /// the fetch failed, so the caller keeps the text fallback), `data:` URIs
 /// decode inline with no network access, and anything else reads a local
 /// file against the document directory.
-fn resolve_image_bytes(
+pub(crate) fn resolve_image_bytes(
     url: &str,
     base_dir: &Option<PathBuf>,
     remote_images: &HashMap<String, Vec<u8>>,
@@ -1119,7 +1119,7 @@ pub(crate) fn write_docx(
     options: &DocxExportOptions,
     remote_images: &HashMap<String, Vec<u8>>,
 ) -> io::Result<()> {
-    fs::write(path, build_docx_bytes(document, options, remote_images)?)
+    crate::storage::atomic_write(path, build_docx_bytes(document, options, remote_images)?)
 }
 
 pub(crate) fn build_docx_bytes(

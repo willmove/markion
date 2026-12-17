@@ -217,6 +217,8 @@ impl MarkionApp {
             self.rebind_keys(cx);
         }
         self.reload_single_instance_preference();
+        self.preference_search.reset(cx);
+        self.preference_tab_changed();
         self.preferences_panel_open = true;
         self.detect_git_executable(cx);
         self.active_menu = None;
@@ -377,6 +379,8 @@ impl MarkionApp {
                     app.set_visual_code_folding(preferences.visual_code_folding);
                     app.code_font_size = preferences.code_font_size;
                     app.preview_adaptive_width = preferences.preview_adaptive_width;
+                    app.reading_measure = preferences.reading_measure;
+                    app.writing_draft = None;
                     app.editor_font_size = preferences.editor_font_size;
                     app.rendered_font_size = preferences.rendered_font_size;
                     app.paragraph_spacing = preferences.paragraph_spacing;

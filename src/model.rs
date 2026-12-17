@@ -92,7 +92,7 @@ pub const MIN_EDITOR_FONT_SIZE: u16 = 10;
 pub const MAX_EDITOR_FONT_SIZE: u16 = 32;
 
 /// Default rendered-document body font size in logical pixels.
-pub const DEFAULT_RENDERED_FONT_SIZE: u16 = 14;
+pub const DEFAULT_RENDERED_FONT_SIZE: u16 = 16;
 /// Smallest supported rendered-document body font size in logical pixels.
 pub const MIN_RENDERED_FONT_SIZE: u16 = 10;
 /// Largest supported rendered-document body font size in logical pixels.
@@ -366,10 +366,35 @@ pub struct SessionState {
     pub open_files: Vec<PathBuf>,
     pub active_file: Option<PathBuf>,
     pub recent_files: Vec<PathBuf>,
+    pub pinned_workspaces: Vec<PathBuf>,
+    pub reading_positions: Vec<ReadingPosition>,
+    pub reading_disabled: bool,
     pub layout: SessionLayout,
 }
 
+/// Session-local anchor. Line and heading fingerprints never contain source text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReadingPosition {
+    pub path: PathBuf,
+    pub offset: usize,
+    pub column: usize,
+    pub fingerprint: String,
+    pub heading: String,
+    pub inset: u32,
+}
+
 impl SessionState {
+    pub const MAX_POSITIONS: usize = 128;
+
+    pub fn remember_position(&mut self, position: ReadingPosition) {
+        if self.reading_disabled {
+            return;
+        }
+        self.reading_positions.retain(|p| p.path != position.path);
+        self.reading_positions.insert(0, position);
+        self.reading_positions.truncate(Self::MAX_POSITIONS);
+    }
+
     /// Copy the current workspace snapshot into the top-level alias fields.
     pub fn sync_aliases_from_current(&mut self) {
         if let Some(current) = self.workspaces.first() {
@@ -476,6 +501,8 @@ pub struct AppPreferences {
     /// size from the rendered body size (the historical behavior).
     pub code_font_size: Option<u16>,
     pub preview_adaptive_width: bool,
+    /// Optional rendered column cap in body ems. None retains the 860 px cap.
+    pub reading_measure: Option<u16>,
     /// Source-editor font size in logical pixels.
     pub editor_font_size: u16,
     /// Visual Edit and preview/read body font size in logical pixels.
@@ -601,6 +628,7 @@ impl Default for AppPreferences {
             visual_code_folding: false,
             code_font_size: None,
             preview_adaptive_width: false,
+            reading_measure: None,
             editor_font_size: DEFAULT_EDITOR_FONT_SIZE,
             rendered_font_size: DEFAULT_RENDERED_FONT_SIZE,
             paragraph_spacing: DEFAULT_PARAGRAPH_SPACING,
@@ -1833,12 +1861,17 @@ impl std::ops::DerefMut for RichText {
 /// Source-backed block rendered by Visual Edit. Unlike [`PreviewBlock`], this
 /// representation keeps the byte ranges needed to send edits back to the
 /// canonical Markdown text.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct VisualBlock {
     /// Ephemeral identity used to retain row-local UI state across source
     /// versions when this block is proven to be unchanged.
     pub id: VisualBlockId,
     content: Arc<VisualBlockContent>,
+    // A reused suffix shares the original payload and accumulates a single
+    // displacement. Never retain a chain of previous document versions.
+    displacement: isize,
+    relocated: std::sync::OnceLock<Arc<VisualBlockContent>>,
+    has_images: std::sync::OnceLock<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1879,19 +1912,122 @@ impl VisualBlock {
         Self {
             id,
             content: Arc::new(content),
+            displacement: 0,
+            relocated: Default::default(),
+            has_images: Default::default(),
         }
     }
+
+    /// Only for intact regions whose entire source moved together.
+    pub(crate) fn relocated_by(&self, delta: isize) -> Self {
+        let displacement = self
+            .displacement
+            .checked_add(delta)
+            .expect("region displacement");
+        Self {
+            id: self.id,
+            content: self.content.clone(),
+            displacement,
+            relocated: Default::default(),
+            has_images: self.has_images.clone(),
+        }
+    }
+
+    /// Range-only lookups must not allocate a shifted copy of inline runs.
+    pub fn source_span(&self) -> Range<usize> {
+        let range = &self.content.source_range;
+        range
+            .start
+            .checked_add_signed(self.displacement)
+            .expect("region start")
+            ..range
+                .end
+                .checked_add_signed(self.displacement)
+                .expect("region end")
+    }
+
+    /// Candidate for caret-sensitive lookups including fields at row ends.
+    pub fn touches_offset(&self, offset: usize) -> bool {
+        let span = self.source_span();
+        span.start <= offset && offset <= span.end
+    }
+
+    pub fn row_height_signature(&self) -> Option<u32> {
+        self.content.height_signature
+    }
+
+    pub fn is_math_block(&self) -> bool {
+        matches!(self.content.kind, VisualBlockKind::MathBlock { .. })
+    }
+
+    /// Image identities and URLs are independent of source offsets.
+    pub fn may_contain_images(&self) -> bool {
+        *self.has_images.get_or_init(|| match &self.content.kind {
+            VisualBlockKind::Image { .. } => true,
+            VisualBlockKind::Table { rows, .. } => rows
+                .iter()
+                .flatten()
+                .any(|cell| cell.spans.iter().any(|span| span.image.is_some())),
+            VisualBlockKind::Html { images, .. } => !images.is_empty(),
+            _ => self
+                .content
+                .editable_runs
+                .iter()
+                .any(|run| run.html_image.is_some()),
+        })
+    }
+
+    fn absolute_content(&self) -> &Arc<VisualBlockContent> {
+        if self.displacement == 0 {
+            return &self.content;
+        }
+        self.relocated.get_or_init(|| {
+            let mut content = (*self.content).clone();
+            crate::source_mapped::shift_visual_content(&mut content, self.displacement)
+                .expect("intact region relocation");
+            Arc::new(content)
+        })
+    }
+
     pub(crate) fn content_mut(&mut self) -> &mut VisualBlockContent {
+        self.has_images.take();
+        if self.displacement != 0 {
+            self.content = self.absolute_content().clone();
+            self.relocated.take();
+            self.displacement = 0;
+        }
         Arc::make_mut(&mut self.content)
     }
-    pub(crate) fn shared_owners(&self) -> usize {
-        Arc::strong_count(&self.content)
+
+    pub(crate) fn retained_contents(&self) -> impl Iterator<Item = &Arc<VisualBlockContent>> {
+        std::iter::once(&self.content).chain(self.relocated.get())
     }
 }
+
+impl Clone for VisualBlock {
+    fn clone(&self) -> Self {
+        Self {
+            id: self.id,
+            content: self.content.clone(),
+            displacement: self.displacement,
+            relocated: self.relocated.clone(),
+            has_images: self.has_images.clone(),
+        }
+    }
+}
+
+impl PartialEq for VisualBlock {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id && self.absolute_content() == other.absolute_content()
+    }
+}
+
+impl Eq for VisualBlock {}
+
 impl std::ops::Deref for VisualBlock {
     type Target = VisualBlockContent;
     fn deref(&self) -> &Self::Target {
-        &self.content
+        self.absolute_content()
     }
 }
 impl std::ops::DerefMut for VisualBlock {
@@ -1937,6 +2073,8 @@ pub enum VisualBlockKind {
         title: Option<String>,
         presentation: Option<ImagePresentation>,
         identity: ImageSourceIdentity,
+        /// A direct destination, eligible for the inline resize controls.
+        inline: bool,
     },
     /// Raw HTML block rendered read-only through the shared HTML-parts pipeline
     /// (so `<table>` blocks, text, and images appear). No editable runs and no

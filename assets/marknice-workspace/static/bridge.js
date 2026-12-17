@@ -154,6 +154,19 @@ for (const [language, localized] of Object.entries(markdownFormatMessages)) {
   }
 }
 
+// Keep provenance in the page even when status messages change.
+const handoffLabels = {
+  en: ['Snapshot', 'Includes unsaved changes', 'Saved version', 'Excluded from rich copy'],
+  'zh-hans': ['快照', '含未保存的修改', '已保存版本', '复制到公众号时会略过'],
+  'zh-hant': ['快照', '含未儲存的修改', '已儲存版本', '複製到公眾號時會略過'],
+  ja: ['スナップショット', '未保存の変更を含む', '保存済み', 'コピー対象外'],
+  fr: ['Instantané', 'Modifications non enregistrées incluses', 'Version enregistrée', 'Exclues de la copie'],
+  de: ['Momentaufnahme', 'Mit ungespeicherten Änderungen', 'Gespeichert', 'Beim Kopieren ausgelassen'],
+  es: ['Instantánea', 'Incluye cambios sin guardar', 'Versión guardada', 'Imágenes excluidas al copiar'],
+  ko: ['스냅샷', '저장하지 않은 변경 사항 포함', '저장된 버전', '복사에서 제외'],
+};
+let handoff = handoffLabels.en;
+
 const localeMessageKeys = Object.keys(messages.en).sort().join('\u0000');
 const requiredExportMessageKeys = [
   'copyMarkdown', 'downloadHtml', 'downloadDocx', 'markdownCopied',
@@ -193,14 +206,26 @@ function imageSrcIsLocalCandidate(value) {
 }
 function applyLocalImages(root) {
   resolvedCount = 0;
+  unresolvedCount = 0;
+  const names = [];
   root.querySelectorAll('img').forEach(img => {
     const authored = img.getAttribute('src') || '';
     const resource = protectedImages.get(normalizeImageReference(authored));
-    if (!resource) return;
+    if (!resource && !imageSrcIsLocalCandidate(authored) && !/^(blob:|file:)/i.test(authored)) return;
+    names.push(authored.split(/[?#]/)[0].split(/[/\\]/).pop().slice(0, 48));
+    if (!resource) {
+      unresolvedCount++;
+      return;
+    }
     img.setAttribute('src', resource.objectUrl);
     img.setAttribute('data-mn-local-image-id', resource.id);
     resolvedCount++;
   });
+  const warning = document.getElementById('warning');
+  warning.hidden = names.length === 0;
+  warning.textContent = [handoff[3], names.length, names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : ''),
+    unresolvedCount ? locale.unresolved(unresolvedCount) : ''].filter(Boolean).join(' · ');
+
 }
 function localImageStatusSuffix() {
   if (unresolvedCount) return ` · ${locale.unresolved(unresolvedCount)}`;
@@ -254,16 +279,15 @@ function localImagesRemovedFromCopy(html) {
 }
 
 async function copyCurrentPreview() {
+  // Include edits made during the preview debounce interval.
+  clearTimeout(window.__markionRenderTimer);
+  render();
   await MarkionRendering.ready(previewEl.firstElementChild);
   const html = previewEl.dataset.html || '';
   if (!html.trim()) { statusEl.textContent = locale.empty; return; }
-  const localCount = previewEl.querySelectorAll('img[data-mn-local-image-id]').length + unresolvedCount;
   try {
-    let payload = { html, omitted: 0 };
-    if (localCount) {
-      if (!window.confirm(locale.omitPrompt(localCount))) return;
-      payload = localImagesRemovedFromCopy(html);
-    }
+    const payload = localImagesRemovedFromCopy(html);
+    if (payload.omitted && !window.confirm(locale.omitPrompt(payload.omitted))) return;
     await copyRichHtml(payload.html);
     statusEl.textContent = payload.omitted ? locale.partial(payload.omitted) : locale.copied;
   } catch (error) {
@@ -360,17 +384,16 @@ async function bootstrapWorkspace() {
     const payload = await (await api('/api/document')).json();
     localize(payload.language);
     marked.setOptions({ punctuationAdjacentBold: payload.punctuation_adjacent_bold !== false });
-    unresolvedCount = payload.unresolved_local_images.length;
+    handoff = handoffLabels[payload.language] || handoffLabels.en;
+    const captured = new Date(payload.captured_at_ms);
+    const stamp = document.getElementById('snapshotDisclosure');
+    stamp.textContent = [handoff[0], captured.toLocaleString(), handoff[payload.includes_unsaved ? 1 : 2]].join(' · ');
+    stamp.title = captured.toISOString();
     await loadProtectedImages(payload.resources);
     document.getElementById('documentName').textContent = payload.display_name;
     markdownEl.value = payload.markdown;
     render();
     statusEl.textContent = `${locale.opened}${localImageStatusSuffix()}`;
-    if (unresolvedCount) {
-      const warning = document.getElementById('warning');
-      warning.hidden = false;
-      warning.textContent = locale.unresolved(unresolvedCount);
-    }
     setInterval(() => api('/api/heartbeat', { method: 'POST' }).catch(() => {}), 60_000);
   } catch (error) {
     console.error(error);

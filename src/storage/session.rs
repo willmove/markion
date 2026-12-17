@@ -11,7 +11,8 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::model::{
-    MAX_RECENT_FILES, MAX_RECENT_WORKSPACES, SessionLayout, SessionState, WorkspaceSnapshot,
+    MAX_RECENT_FILES, MAX_RECENT_WORKSPACES, ReadingPosition, SessionLayout, SessionState,
+    WorkspaceSnapshot,
 };
 use crate::storage::atomic_write;
 
@@ -30,8 +31,24 @@ struct SessionFile {
     active_file: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     recent_files: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pinned_workspaces: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    reading_positions: Vec<PositionFile>,
+    reading_disabled: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     layout: Option<LayoutFile>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Default)]
+#[serde(default)]
+struct PositionFile {
+    path: String,
+    offset: usize,
+    column: usize,
+    fingerprint: String,
+    heading: String,
+    inset: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize, Default)]
@@ -207,6 +224,27 @@ impl From<&SessionState> for SessionFile {
                 .iter()
                 .map(|path| path.display().to_string())
                 .collect(),
+            pinned_workspaces: session
+                .pinned_workspaces
+                .iter()
+                .filter_map(|p| Some(p.to_str()?.to_owned()))
+                .collect(),
+            reading_disabled: session.reading_disabled,
+            reading_positions: session
+                .reading_positions
+                .iter()
+                .take(SessionState::MAX_POSITIONS)
+                .filter_map(|p| {
+                    Some(PositionFile {
+                        path: p.path.to_str()?.to_owned(),
+                        offset: p.offset,
+                        column: p.column,
+                        fingerprint: p.fingerprint.clone(),
+                        heading: p.heading.clone(),
+                        inset: p.inset,
+                    })
+                })
+                .collect(),
             layout: (!session.layout.is_empty()).then(|| LayoutFile::from(&session.layout)),
         }
     }
@@ -284,7 +322,35 @@ impl From<SessionFile> for SessionState {
             }
         }
 
+        let mut seen = std::collections::HashSet::new();
+        let pinned_workspaces = parse_path_list(file.pinned_workspaces)
+            .into_iter()
+            .filter(|p| seen.insert(p.clone()))
+            .collect();
+        seen.clear();
+        let reading_positions = file
+            .reading_positions
+            .into_iter()
+            .filter_map(|p| {
+                let path = parse_path_string(p.path)?;
+                if !seen.insert(path.clone()) {
+                    return None;
+                }
+                Some(ReadingPosition {
+                    path,
+                    offset: p.offset,
+                    column: p.column,
+                    fingerprint: p.fingerprint,
+                    heading: p.heading,
+                    inset: p.inset,
+                })
+            })
+            .take(SessionState::MAX_POSITIONS)
+            .collect();
         let mut session = SessionState {
+            pinned_workspaces,
+            reading_positions,
+            reading_disabled: file.reading_disabled,
             workspaces,
             workspace_root: None,
             open_files: Vec::new(),
@@ -399,6 +465,16 @@ mod tests {
                 outline_width: Some(250.0),
                 editor_split_ratio: Some(0.42),
             },
+            reading_disabled: true,
+            pinned_workspaces: vec!["D:/测试".into()],
+            reading_positions: vec![ReadingPosition {
+                path: "D:/测试/a.md".into(),
+                offset: 10,
+                column: 2,
+                fingerprint: "f".into(),
+                heading: "h".into(),
+                inset: 3,
+            }],
         };
         session.sync_aliases_from_current();
 
@@ -449,6 +525,9 @@ recent_files = ["D:/Notes/b.md"]
         assert!(parsed.open_files.is_empty());
         assert!(parsed.active_file.is_none());
         assert!(parsed.recent_files.is_empty());
+        assert!(parsed.pinned_workspaces.is_empty());
+        assert!(parsed.reading_positions.is_empty());
+        assert!(!parsed.reading_disabled);
         assert!(parsed.layout.is_empty());
         assert_eq!(parsed.workspaces.len(), 1);
     }

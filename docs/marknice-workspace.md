@@ -4,9 +4,19 @@
 
 Open a Markdown document and choose **Export → Publish & Export (MarkNice)**.
 Markion takes one immutable snapshot of the active in-memory text—including
-unsaved edits—and opens a private loopback URL in the default browser. The URL
+unsaved edits—and shows the UTC capture time, saved state and affected
+image locations. Walk the issues to return to the source or cancel. Continuing
+opens a private loopback URL in the default browser. The URL
 contains a one-time capability in its fragment; the page removes it immediately
 and exchanges it for a token kept in that browser tab's `sessionStorage`.
+
+The page shows local time (hover for UTC) and the saved state at capture.
+Browser edits stay in this tab and reload returns to the original snapshot.
+The warning shows the number and first three filenames excluded from rich
+copy. It follows edits, including edits just before copying. Cancel keeps the
+clipboard unchanged. On confirmation only the filtered content is copied.
+Copy Markdown still copies the literal references. Reinsert images in the
+destination. Markion does not upload them or write browser changes to disk.
 
 The editor, all 15 pinned MarkNice themes, marked, MathJax, Mermaid, and CSS are
 packaged with Markion and load without external networking. The workspace
