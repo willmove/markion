@@ -242,6 +242,11 @@ def idle():
                     ),
                 )
                 previous[phase] = cur
+            if os.environ.get("MARKION_ABORT_IDLE_ON_BLUR") and (
+                previous["foreground"][7] != 1 or previous["background"][7] != 0
+            ):
+                # Never salvage part of an interrupted run as a complete pair.
+                break
         for app in reversed(list(processes.values())):
             app.close()
 

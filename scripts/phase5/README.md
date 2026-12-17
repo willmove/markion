@@ -85,3 +85,8 @@ matrix can be split by `--sizes` and `--positions` and combined in that order.
 Discard a failed key sequence and rerun the complete position. The optional
 `MARKION_PROBE_FOCUS` check can reactivate a window before a command. It never
 activates during idle sampling or sends keys through a mid-command focus loss.
+
+With one tab count per invocation, set `MARKION_ABORT_IDLE_ON_BLUR=1` to stop
+collecting a pair early when a focus sample fails. Save the incomplete rows for
+the exclusions log and repeat that tab count in a fresh directory. Never combine
+partial time spans to make up five minutes.

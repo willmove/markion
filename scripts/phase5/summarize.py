@@ -80,7 +80,13 @@ for label in ["base", "after"]:
                 assert len(groups[(label, "typing", key, "external_ms")]) == count, key
                 if count == 30:
                     assert len(groups[(label, "display", key, "external_ms")]) == count, key
-                    for field in ("delivery_ms", "mutation_ms", "dispatch_ms", "view_ms", "paint_ms"):
+                    for field in (
+                        "delivery_ms",
+                        "mutation_ms",
+                        "dispatch_ms",
+                        "view_ms",
+                        "paint_ms",
+                    ):
                         assert len(groups[(label, "typing", key, field)]) == count, key
     for entries in [0, 15000]:
         for mode, count in [("first-process", 1), ("warm-process", 30), ("in-window", 31)]:

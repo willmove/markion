@@ -29,6 +29,13 @@ def joined(folder, kind, row):
     frames, events = trace(path)
     origin = row.pop("origin_us", sent)
     assert origin <= sent <= paint
+    if kind == "startup":
+        # The startup sender times the caret callback. Its very next length
+        # marker (hello plus x and LF) belongs to this frame, not the undo.
+        marker, length = next((t, v) for t, k, v in events if t >= paint and k == "changed_paint")
+        assert length == 7
+        row["length_paint_ms"] = (marker - origin) / 1000
+        paint = marker
     # No later change may occur before the attributed submission. A missing
     # presentation is not imputed from paint or from the refresh rate.
     stop = next((t for t, k, _ in events if t > paint and k == "changed_paint"), None)
