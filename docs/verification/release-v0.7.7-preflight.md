@@ -28,3 +28,21 @@ macOS 27.2.1 (26B131)，Apple M4，Metal 4，1920 × 1080，60 Hz，1180 × 760 
 Rust 1.100.1。Cargo metadata、清单及锁文件的 11 个工作区包和打包配置均为 0.7.7。cargo check、fmt、Clippy 通过，保留既有警告。默认 TMPDIR 下六个路径相关断言失败，四个直接显示 /var 与 /private/var 的区别。仅将 TMPDIR 解析为同一目录的物理路径，完整重跑 `cargo test --workspace` 通过 2606 项，0 失败，默认忽略三项导出和两项联网测试。原始日志保留在本地 evidence 目录。
 
 OpenSpec 1.14.1 严格检查将警告计为失败（54 通过、80 失败，394 条警告，无 ERROR），doctor 根目录正常。按 quality.yml 固定的 1.13.0 执行 `openspec validate --all --strict --no-interactive`，134 项全部通过。MarkNice 固定资源 29 项、PowerShell 7.7.1 示例 144 篇与包内 146 个文件、62 组验收素材及工作副本检查通过。
+
+## 正式签名包复测
+
+[标签提交 09ec2409](https://github.com/willmove/markion/commit/09ec24094bd1c3415e6551df4cdb7e8def2b037d) 的 [main 质量](https://github.com/willmove/markion/actions/runs/50031739383)和 [main 打包](https://github.com/willmove/markion/actions/runs/50031739402)均通过。标签运行的 [arm64 构建首次尝试](https://github.com/willmove/markion/actions/runs/50031739324/job/154231009975)因 GitHub 托管构建机容量不足被取消，未执行构建步骤。保留原标签、提交和已成功的作业，重试该作业及其下游步骤。
+
+- [正式 Mac 实机证据](release-v0.7.7/final.json)对应 Apple Silicon DMG，SHA-256 为 `2e48b498271f67eb76ca36aa75c0d6966c5891c6a8d3e3244674667dbc06ae04`。Gatekeeper 开启，DMG 与应用的签名和公证均通过。以同样步骤使用独立的 final 目录，231 项资源的有序哈希表与候选一致。命令行启动复制出的应用，未覆盖 /Applications，也未执行浏览器下载后的 Finder 首启。
+- PID 57192 在注册锁被占用时于 5.503 秒内打开指定文档，后续 9 次打开的活动路径更新时间为 0.218–0.278 秒。PID 57560 只连接 13 个无响应端点中最新的三个，3.548 秒后会话指向指定文件。两进程均正常退出。
+- 正式包的 [31 条专项记录](release-v0.7.7/results.csv)均通过。候选包 34 条通过、1 次首次点击未命中，已保留重试过程。正式包首次快速点击直接到达 LAST-3000。极端跨度下的相邻单元格可读性限制仍在。拼音上屏、正文、表格保存及撤销均逐字节一致，LaTeX 导出也与候选一致。复核了图库、模板链接、图文顺序、HTML、数学公式、Mermaid 和高亮代码。桌面控制会话曾中断，重新连接后按实际窗口和文件状态继续验证。
+- [Windows 便携包检查](release-v0.7.7/windows.json)只覆盖 ZIP 完整性、x86_64 程序架构和资源。与 macOS 检出对比，176 项资源中 31 项字节相同，145 篇 Markdown 只差 CRLF 换行。未在本机运行 Windows 程序。
+- 从候选应用资源运行 preview-workspace，在 Codex 内置浏览器（引擎版本未提供）打开自测页，显示 `PASS (15 themes + formatting + exports + skin + word + pdf)`。这是打包资源的浏览器自测，默认浏览器、微信和 Office 真实互操作仍归入上述例外。
+
+## 发布与公开下载校验
+
+[Markion v0.7.7](https://github.com/willmove/markion/releases/tag/v0.7.7) 于北京时间 2026-12-17 19:31 发布为正式版。重试后[标签工作流](https://github.com/willmove/markion/actions/runs/50031739324)的 11 个作业全部成功，包括四个平台构建、质量检查、两种架构的 macOS 安装后窗口启动、无 GPU 的 AppImage 启动、更新签名、发布与 OSS 镜像。已复核最新正式版指向、双语说明及完整版本对比链接。
+
+- [公开资产记录](release-v0.7.7/public-verification.json)列出实际下载的 GitHub 18 个附件和阿里云 OSS 21 个对象。GitHub 全部附件的大小与 SHA-256 符合发布元数据。两端 10 个包和 7 份签名逐一相同，10 个包的哈希与镜像校验表一致。镜像中的打包配置与标签提交一致。
+- 两份 `update.json` 的版本均为 0.7.7，4 个平台与 3 个系统包的链接指向各自渠道，签名与对应附件及签名作业结果一致，签名密钥 ID 与上一版一致。七条从上一版安装并升级的路径仍列入 V077-EX-01。
+- 从 GitHub 下载的 Apple Silicon 和 Intel DMG 均与相应原生启动作业的 SHA-256 一致。两者分别通过本机 `scripts/verify-macos-release.sh` 的架构、签名、公证和 Gatekeeper 检查。公开的 Apple Silicon DMG 与本次实机复测的正式包逐字节一致。浏览器下载后的 Finder 首启仍待验证。

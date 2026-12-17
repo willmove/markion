@@ -32,17 +32,17 @@
 
 ## Téléchargez et commencez à écrire
 
-| Plateforme | Téléchargements v0.7.6 |
+| Plateforme | Téléchargements v0.7.7 |
 | --- | --- |
-| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.6/markion-0.7.6-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.7/Markion_0.7.7_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.7/Markion_0.7.7_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.7/markion-0.7.7-1-x86_64.pkg.tar.zst) |
 
 [Toutes les versions et vérifications](https://github.com/willmove/markion/releases)
 
 - **Windows :** lancez l’installateur ou décompressez le ZIP. Pas encore de signature Authenticode ; SmartScreen peut demander **Informations complémentaires → Exécuter quand même**.
 - **macOS :** ouvrez le DMG Apple Silicon ou Intel adapté à votre Mac, glissez Markion dans Applications puis double-cliquez dessus. Les deux DMG sont signés avec Developer ID et notarisés par Apple. [Premier lancement](docs/user-guide.md#install).
-- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
+- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.7.7-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
 
 Ouvrez un fichier ou dossier Markdown, ou parcourez **Aide → Exemples et modèles** directement dans l’application. Avant de modifier le dossier d’exemples sur disque, **copiez tout le dossier examples, images comprises**. [Premiers pas et modèles](assets/examples/README.md).
 
@@ -95,16 +95,15 @@ Lors d’un essai distinct de **1080 événements clavier système** sur 1 MiB, 
 
 ## Mises à jour récentes
 
-Points forts de la dernière version publiée (**v0.7.6**) :
+Points forts de la dernière version publiée (**v0.7.7**)
 
 | Nouveauté | Pour votre écriture |
 | --- | --- |
-| **Mises en page Word personnalisables** | Les préréglages Standard, Rapport et Compact offrent typographie ajustable, couvertures, sommaire et champs de page, pagination des tableaux, Office Math et sections paysage pour les diagrammes larges. |
-| **Exports plus fiables** | Word intégré et les sorties MarkNice (aperçu, HTML, impression et Word) préservent mieux métadonnées, notes, tableaux, équations et diagrammes. |
-| **Édition et récupération plus sûres** | Corrigent le rétablissement après conflit, la position de lecture, les liens relatifs, la sélection multiclic, la saisie CRLF, le code imbriqué et les plantages de blocs non fermés. |
-| **Presse-papiers et IME améliorés** | Le gras Word survit au collage enrichi, les panneaux natifs protègent les documents en arrière-plan et X11 XIM synchronise focus, position des candidats et nettoyage. |
+| **Démarrage plus fiable** | Si une instance ne répond plus, Markion ouvre les fichiers dans une nouvelle fenêtre après une courte attente. |
+| **Documents complexes** | Le traitement des grands blocs HTML, des titres répétés et des paragraphes illustrés est plus efficace. Une limite sur le nombre de lignes et de colonnes couvertes par une cellule évite les plantages liés aux valeurs extrêmes. |
+| **Export LaTeX** | Les listes profondément imbriquées s’exportent sans saturer la pile d’appels. |
 
-[Notes de version v0.7.6](docs/release-notes/release-notes-v0.7.6.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
+[Notes de version v0.7.7](docs/release-notes/release-notes-v0.7.7.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
 
 ## Compiler et contribuer
 

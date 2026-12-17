@@ -1,0 +1,12 @@
+{
+  "architecture": "PE x86_64",
+  "cli_check_only": true,
+  "exe_sha256": "e23c72f9367a1d74ea1f6a3b88363082afa6b9e40be6c651ecae5146cb38e579",
+  "examples_and_marknice_files": 176,
+  "identical_to_macos_checkout": 31,
+  "markdown_crlf_only": 145,
+  "packages": {
+    "markion_0.7.7_x64-portable.zip": "093ba7d04bbe307aaa1f90be7125286a3a3fd53515308dd3450022919c8015fd",
+    "markion_0.7.7_x64-setup.exe": "50789b1c10d282831b1876b217afa71bb96d08a039a8fe01d39b3d8bbd36e8e5"
+  }
+}

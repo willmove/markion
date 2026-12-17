@@ -34,17 +34,17 @@
 
 ## Download and start writing
 
-| Platform | v0.7.6 downloads |
+| Platform | v0.7.7 downloads |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.6/Markion_0.7.6_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.6/markion_0.7.6_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.6/markion-0.7.6-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.7/Markion_0.7.7_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.7/Markion_0.7.7_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.7/markion-0.7.7-1-x86_64.pkg.tar.zst) |
 
 [All releases and verification](https://github.com/willmove/markion/releases)
 
 - **Windows:** run the installer or extract the ZIP. No Authenticode signature yet; SmartScreen may require **More info → Run anyway**.
 - **macOS:** choose the Apple Silicon or Intel DMG for your Mac, drag Markion to Applications, then double-click to open. Both DMGs are Developer ID signed and Apple notarized. [First-launch details](docs/user-guide.md#install).
-- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.6-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
+- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.7.7-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
 
 Open any Markdown file or folder to begin, or explore **Help → Examples and Templates** right inside the app. When opening the bundled folder directly on disk, **copy the entire examples folder, including images, before editing**. [Getting started](assets/examples/README.md).
 
@@ -107,16 +107,15 @@ In a separate **1080-system-key-event** run on a 1 MiB document, application cal
 
 ## Recent updates
 
-Highlights from the latest published release (**v0.7.6**):
+Highlights from the latest published release (**v0.7.7**)
 
 | Highlight | What it means for your writing |
 | --- | --- |
-| **Custom Word publication layouts** | Standard, Report and Compact presets add adjustable typography, custom covers, contents and page fields, table pagination, Office Math, and landscape sections for wide diagrams. |
-| **More reliable exports** | Built-in Word and MarkNice preview, HTML, print and Word output preserve metadata, footnotes, tables, equations and diagrams more consistently. |
-| **Safer editing and recovery** | Fixes cover conflict redo, reading position, relative links, multi-click selection, CRLF input, nested code, and unclosed-fence crashes. |
-| **Clipboard and IME improvements** | Word bold survives rich-text paste, native panels protect background documents, and X11 XIM focus, candidate placement and cleanup are synchronized. |
+| **More reliable startup** | If a running instance stops responding, Markion limits the wait and opens your files locally. |
+| **Complex documents** | Markion scans large HTML blocks, repeated headings and paragraphs with images more efficiently. Limits on table spans prevent crashes caused by extreme values. |
+| **LaTeX export** | Deeply nested lists export without exhausting the call stack. |
 
-[v0.7.6 release notes](docs/release-notes/release-notes-v0.7.6.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
+[v0.7.7 release notes](docs/release-notes/release-notes-v0.7.7.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
 
 <a id="development"></a><a id="开发"></a>
 

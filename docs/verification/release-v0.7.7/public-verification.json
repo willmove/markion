@@ -1,0 +1,226 @@
+{
+  "verified_at": "2026-12-17T11:37:14.199630+00:00",
+  "release": {
+    "name": "Markion v0.7.7",
+    "id": 486266957,
+    "tag_name": "v0.7.7",
+    "html_url": "https://github.com/willmove/markion/releases/tag/v0.7.7",
+    "published_at": "2026-12-17T11:31:11Z",
+    "draft": false,
+    "prerelease": false
+  },
+  "commit": "09ec24094bd1c3415e6551df4cdb7e8def2b037d",
+  "tag_workflow": "https://github.com/willmove/markion/actions/runs/50031739324",
+  "jobs": [
+    {
+      "name": "Build & package (macos-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154254534078"
+    },
+    {
+      "name": "Build & package (ubuntu-22.04)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154254535708"
+    },
+    {
+      "name": "Build & package (windows-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154254536607"
+    },
+    {
+      "name": "Check tagged commit quality / Format, workspace tests, and specs",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154254536839"
+    },
+    {
+      "name": "Build & package (macos-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154254537346"
+    },
+    {
+      "name": "AppImage smoke test (no GPU, no Vulkan driver)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154265161520"
+    },
+    {
+      "name": "Sign updater installers and build metadata",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154265161536"
+    },
+    {
+      "name": "macOS installed-app smoke test (arm64)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154265161603"
+    },
+    {
+      "name": "macOS installed-app smoke test (x86_64)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154265161665"
+    },
+    {
+      "name": "Publish GitHub Release",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154268801268"
+    },
+    {
+      "name": "Mirror installers to Aliyun OSS",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50031739324/job/154268801662"
+    }
+  ],
+  "exception": "V077-EX-01",
+  "github_assets": {
+    "Markion_0.7.7_aarch64.app.tar.gz": {
+      "id": 895520772,
+      "size": 29470846,
+      "digest": "sha256:ff99483c3388d9f3e96157def951b2bade19104828c5c520bcee12d3f4a6094f"
+    },
+    "Markion_0.7.7_aarch64.app.tar.gz.sig": {
+      "id": 895520771,
+      "size": 436,
+      "digest": "sha256:2e05d898a44124e69a0960798d59ce5e89ac384a1e27f08095557c5918ee9799"
+    },
+    "Markion_0.7.7_aarch64.dmg": {
+      "id": 895520774,
+      "size": 29556727,
+      "digest": "sha256:2e48b498271f67eb76ca36aa75c0d6966c5891c6a8d3e3244674667dbc06ae04"
+    },
+    "Markion_0.7.7_x64.app.tar.gz": {
+      "id": 895520770,
+      "size": 31177817,
+      "digest": "sha256:d5beb6e71e723c5e7e051caca1def0b2be95ecb8bb531713e6e4c5abdce9c7a6"
+    },
+    "Markion_0.7.7_x64.app.tar.gz.sig": {
+      "id": 895520765,
+      "size": 432,
+      "digest": "sha256:f9586fd99dd8bec122a845db4430ca2cbf5e6edfe5eea4db8be97f79c7aa4a4c"
+    },
+    "Markion_0.7.7_x64.dmg": {
+      "id": 895520762,
+      "size": 31213836,
+      "digest": "sha256:0225c3aa7a6146135599fd49cff18194359293f1837a3a57bbeb58ee53974d03"
+    },
+    "markion-0.7.7-1-x86_64.pkg.tar.zst": {
+      "id": 895520769,
+      "size": 35559301,
+      "digest": "sha256:f47fba95045342cda2ff95364cf432efe507f87df45335ab2c10d95319bf3e2d"
+    },
+    "markion-0.7.7-1-x86_64.pkg.tar.zst.sig": {
+      "id": 895520768,
+      "size": 440,
+      "digest": "sha256:3efcb54cad28697af2e523be9e6246e4b8c51cff43407696f90a52bc892edfff"
+    },
+    "markion_0.7.7_amd64.deb": {
+      "id": 895520776,
+      "size": 37746738,
+      "digest": "sha256:841812f3ed803d20d09f7e8b073f1a9d37cc887181eb49b49bd4294d64690626"
+    },
+    "markion_0.7.7_amd64.deb.sig": {
+      "id": 895520775,
+      "size": 424,
+      "digest": "sha256:815109b0816dcf3f486449d39ccaa239128fcf3ad827c8f80625c62221dd2b33"
+    },
+    "markion_0.7.7_x64-portable.zip": {
+      "id": 895520764,
+      "size": 33705055,
+      "digest": "sha256:093ba7d04bbe307aaa1f90be7125286a3a3fd53515308dd3450022919c8015fd"
+    },
+    "markion_0.7.7_x64-setup.exe": {
+      "id": 895520761,
+      "size": 24181876,
+      "digest": "sha256:50789b1c10d282831b1876b217afa71bb96d08a039a8fe01d39b3d8bbd36e8e5"
+    },
+    "markion_0.7.7_x64-setup.exe.sig": {
+      "id": 895520758,
+      "size": 428,
+      "digest": "sha256:374dcb1177976b34b2bd2f2dca5685eb0d7b97b3430b31e884636c18c11f9da9"
+    },
+    "markion_0.7.7_x86_64.AppImage": {
+      "id": 895520763,
+      "size": 58660032,
+      "digest": "sha256:01443869cd428a2f932400618d8f857d43c0e56ec3c412ef48bc12da75727a20"
+    },
+    "markion_0.7.7_x86_64.AppImage.sig": {
+      "id": 895520773,
+      "size": 432,
+      "digest": "sha256:04affb4c37e3f49d5c0c18a12c8a9526eb7c87967d679d9d14594741e6e4eb58"
+    },
+    "markion_0.7.7_x86_64.rpm": {
+      "id": 895520766,
+      "size": 37574990,
+      "digest": "sha256:5cc6e937b7b44332205366db9d57c870a22da3ac163fb1d54b09d2e6fb1dd10b"
+    },
+    "markion_0.7.7_x86_64.rpm.sig": {
+      "id": 895520767,
+      "size": 424,
+      "digest": "sha256:d4bb9769fcab8ba650d12620e70e424ebce0112c48241d62a135c464137a952a"
+    },
+    "update.json": {
+      "id": 895520759,
+      "size": 4450,
+      "digest": "sha256:1773e0cbcb6aacde361ebe13a1606c9919726a9363d3386db7ab1ee49662150b"
+    }
+  },
+  "oss_base": "https://marknice.oss-cn-heyuan.aliyuncs.com/markion-releases/latest/",
+  "oss_sha256": {
+    "Markion_0.7.7_aarch64.app.tar.gz": "ff99483c3388d9f3e96157def951b2bade19104828c5c520bcee12d3f4a6094f",
+    "Markion_0.7.7_aarch64.app.tar.gz.sig": "2e05d898a44124e69a0960798d59ce5e89ac384a1e27f08095557c5918ee9799",
+    "Markion_0.7.7_aarch64.dmg": "2e48b498271f67eb76ca36aa75c0d6966c5891c6a8d3e3244674667dbc06ae04",
+    "Markion_0.7.7_x64.app.tar.gz": "d5beb6e71e723c5e7e051caca1def0b2be95ecb8bb531713e6e4c5abdce9c7a6",
+    "Markion_0.7.7_x64.app.tar.gz.sig": "f9586fd99dd8bec122a845db4430ca2cbf5e6edfe5eea4db8be97f79c7aa4a4c",
+    "Markion_0.7.7_x64.dmg": "0225c3aa7a6146135599fd49cff18194359293f1837a3a57bbeb58ee53974d03",
+    "manifest.json": "b84e3ff762d276935ad7eb6cf9123008a988a6b0ed5913012a5498d4a35a1ce9",
+    "markion-0.7.7-1-x86_64.pkg.tar.zst": "f47fba95045342cda2ff95364cf432efe507f87df45335ab2c10d95319bf3e2d",
+    "markion-0.7.7-1-x86_64.pkg.tar.zst.sig": "3efcb54cad28697af2e523be9e6246e4b8c51cff43407696f90a52bc892edfff",
+    "markion_0.7.7_amd64.deb": "841812f3ed803d20d09f7e8b073f1a9d37cc887181eb49b49bd4294d64690626",
+    "markion_0.7.7_amd64.deb.sig": "815109b0816dcf3f486449d39ccaa239128fcf3ad827c8f80625c62221dd2b33",
+    "markion_0.7.7_x64-portable.zip": "093ba7d04bbe307aaa1f90be7125286a3a3fd53515308dd3450022919c8015fd",
+    "markion_0.7.7_x64-setup.exe": "50789b1c10d282831b1876b217afa71bb96d08a039a8fe01d39b3d8bbd36e8e5",
+    "markion_0.7.7_x64-setup.exe.sig": "374dcb1177976b34b2bd2f2dca5685eb0d7b97b3430b31e884636c18c11f9da9",
+    "markion_0.7.7_x86_64.AppImage": "01443869cd428a2f932400618d8f857d43c0e56ec3c412ef48bc12da75727a20",
+    "markion_0.7.7_x86_64.AppImage.sig": "04affb4c37e3f49d5c0c18a12c8a9526eb7c87967d679d9d14594741e6e4eb58",
+    "markion_0.7.7_x86_64.rpm": "5cc6e937b7b44332205366db9d57c870a22da3ac163fb1d54b09d2e6fb1dd10b",
+    "markion_0.7.7_x86_64.rpm.sig": "d4bb9769fcab8ba650d12620e70e424ebce0112c48241d62a135c464137a952a",
+    "packager.toml": "67f623c8732492d4fc6976dbb255a8d54f43313f7e6153fe5da9844cef3fd16d",
+    "sha256sums.txt": "aa481e2375694de519988c042e4a41f27993aff0828b37b7f1b391779820f8eb",
+    "update.json": "9229433b398173d106082ce14f6be3df5a7f18ff12abcce49037f4ba1d0c8636"
+  },
+  "updater": {
+    "key_id_bytes_match_previous": [
+      "981f6569693dae41"
+    ],
+    "matching_signatures": [
+      "Markion_0.7.7_aarch64.app.tar.gz.sig",
+      "Markion_0.7.7_x64.app.tar.gz.sig",
+      "markion-0.7.7-1-x86_64.pkg.tar.zst.sig",
+      "markion_0.7.7_amd64.deb.sig",
+      "markion_0.7.7_x64-setup.exe.sig",
+      "markion_0.7.7_x86_64.AppImage.sig",
+      "markion_0.7.7_x86_64.rpm.sig"
+    ],
+    "platforms": [
+      "linux-x86_64",
+      "macos-aarch64",
+      "macos-x86_64",
+      "windows-x86_64"
+    ],
+    "system_packages": [
+      "linux-x86_64-deb",
+      "linux-x86_64-pacman",
+      "linux-x86_64-rpm"
+    ],
+    "matching_signing_job": true
+  },
+  "dmg_verification": {
+    "Markion_0.7.7_aarch64.dmg": {
+      "native": "https://github.com/willmove/markion/actions/runs/50031739324/job/154265161603",
+      "sha256": "2e48b498271f67eb76ca36aa75c0d6966c5891c6a8d3e3244674667dbc06ae04",
+      "local_verify_macos_release": "passed"
+    },
+    "Markion_0.7.7_x64.dmg": {
+      "native": "https://github.com/willmove/markion/actions/runs/50031739324/job/154265161665",
+      "sha256": "0225c3aa7a6146135599fd49cff18194359293f1837a3a57bbeb58ee53974d03",
+      "local_verify_macos_release": "passed"
+    }
+  }
+}
