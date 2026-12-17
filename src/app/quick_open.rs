@@ -10,24 +10,23 @@ const SCOPES: [(&str, Msg); 3] = [
     ("#", Msg::QuickHeadings),
 ];
 
-fn scope_key(event: &KeyDownEvent) -> Option<&'static str> {
-    let key = &event.keystroke;
-    let m = key.modifiers;
-    let primary_only = if cfg!(target_os = "macos") {
-        m.platform && !m.control
+actions!(quick_open, [FilesScope, CommandsScope, HeadingsScope]);
+
+pub(super) fn bind(cx: &mut App) {
+    let context = Some("QuickOpenPicker");
+    if cfg!(target_os = "macos") {
+        cx.bind_keys([
+            KeyBinding::new("cmd-1", FilesScope, context),
+            KeyBinding::new("cmd-2", CommandsScope, context),
+            KeyBinding::new("cmd-3", HeadingsScope, context),
+        ]);
     } else {
-        m.control && !m.platform
-    };
-    if !primary_only || m.shift || m.alt || m.function {
-        return None;
+        cx.bind_keys([
+            KeyBinding::new("ctrl-1", FilesScope, context),
+            KeyBinding::new("ctrl-2", CommandsScope, context),
+            KeyBinding::new("ctrl-3", HeadingsScope, context),
+        ]);
     }
-    let index = match key.key.as_str() {
-        "1" => 0,
-        "2" => 1,
-        "3" => 2,
-        _ => return None,
-    };
-    Some(SCOPES[index].0)
 }
 
 // Keep typed and clicked scopes in sync, including full-width IME input.
@@ -648,12 +647,18 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                 .border_1()
                 .border_color(p.border)
                 .text_color(p.text)
-                .capture_key_down(cx.listener(|app, event: &KeyDownEvent, w, cx| {
-                    if let Some(scope) = scope_key(event) {
-                        cx.stop_propagation();
-                        w.prevent_default();
-                        app.select_picker_scope(scope, w, cx);
-                    }
+                .key_context("QuickOpenPicker")
+                .capture_action(cx.listener(|app, _: &FilesScope, w, cx| {
+                    cx.stop_propagation();
+                    app.select_picker_scope("", w, cx);
+                }))
+                .capture_action(cx.listener(|app, _: &CommandsScope, w, cx| {
+                    cx.stop_propagation();
+                    app.select_picker_scope(">", w, cx);
+                }))
+                .capture_action(cx.listener(|app, _: &HeadingsScope, w, cx| {
+                    cx.stop_propagation();
+                    app.select_picker_scope("#", w, cx);
                 }))
                 .capture_action(cx.listener(|app, _: &InputDown, _, cx| app.picker_move(1, cx)))
                 .capture_action(cx.listener(|app, _: &InputUp, _, cx| app.picker_move(-1, cx)))

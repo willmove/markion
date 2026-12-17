@@ -492,6 +492,7 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
     }
     // Install input bindings after editor defaults and customized bindings.
     ai_input::bind(cx);
+    quick_open::bind(cx);
 }
 
 pub(super) fn run() {

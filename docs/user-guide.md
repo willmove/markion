@@ -73,7 +73,7 @@ Fresh profiles use 16 px rendered text and 14 px source text. Existing saved siz
 
 ### Jump between files and headings
 
-Click the magnifying glass in the compact toolbar or standard status bar. On a wide compact toolbar it shows the current shortcut. The file, command and heading buttons keep your query when you switch. Finish composing text first. You can also choose **View → Quick Open** (Cmd+P on macOS, Ctrl+P elsewhere). If an earlier shortcut owns this key, it keeps working. Assign a different key in Preferences. Type part of a file name or its parent path, for example `notes spec`. Open tabs, pins, recent files and the scanned workspace are searched locally. Use `#` to find a heading in this document and `>` to find a command. ↑ from the first result selects the last. Press Enter to open or Esc to keep your selection. Finish or cancel composition first.
+Click the magnifying glass in the compact toolbar or standard status bar. On a wide compact toolbar it shows the current shortcut. Press **⌘1**, **⌘2** or **⌘3** in the picker for files, commands or headings (**Ctrl+1**, **Ctrl+2**, **Ctrl+3** on Windows and Linux). The file, command and heading buttons keep your query when you switch. Finish composing text first. You can also choose **View → Quick Open** (Cmd+P on macOS, Ctrl+P elsewhere). If an earlier shortcut owns this key, it keeps working. Assign a different key in Preferences. Type part of a file name or its parent path, for example `notes spec`. Open tabs, pins, recent files and the scanned workspace are searched locally. Use `#` to find a heading in this document and `>` to find a command. ↑ from the first result selects the last. Press Enter to open or Esc to keep your selection. Finish or cancel composition first.
 
 After following a relative link or jumping to a heading, search `>Go back` while the original tab is open. **Remember reading positions** is on by default. On leaving a saved document or quitting normally, Markion keeps up to 128 paths with offsets and line and heading fingerprints in the local session. Reopening tries the same content first. A changed paragraph may fall back to a heading or a nearby offset. Use `>Remember reading positions` to toggle it and `>Forget reading positions` to clear saved positions and navigation history. Disable first to prevent new records. Unsaved edits stay under normal recovery and conflict handling.
 
@@ -385,7 +385,7 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 
 ### 在文件和标题间跳转
 
-点击紧凑工具栏或标准布局底栏的放大镜。空间充足时，紧凑工具栏会显示当前快捷键。在面板底部切换文件、命令、标题时会保留查询词，请先完成输入法组字。也可用「视图 → 快速打开」或 ⌘+P（Windows 和 Linux 用 Ctrl+P）打开面板。若自定义按键已占用该组合，原有操作继续生效，可在首选项另行改键。输入文件名或父目录片段，例如 `项目甲 spec`，检索已开标签、收藏、最近文件及已扫描的工作区。输入 `#` 查本篇标题，输入 `>` 查命令。用 ↑ ↓ 选中，第一项按 ↑ 可到最后一项。回车确认，Esc 取消并保留原选区。组字期间先确认或取消候选。
+点击紧凑工具栏或标准布局底栏的放大镜。空间充足时，紧凑工具栏会显示当前快捷键。在面板内用 **⌘1**、**⌘2**、**⌘3** 切换文件、命令、标题（Windows 和 Linux 用 **Ctrl+1**、**Ctrl+2**、**Ctrl+3**）。也可点击底部对应按钮。切换会保留查询词，请先完成输入法组字。也可用「视图 → 快速打开」或 ⌘+P（Windows 和 Linux 用 Ctrl+P）打开面板。若自定义按键已占用该组合，原有操作继续生效，可在首选项另行改键。输入文件名或父目录片段，例如 `项目甲 spec`，检索已开标签、收藏、最近文件及已扫描的工作区。输入 `#` 查本篇标题，输入 `>` 查命令。用 ↑ ↓ 选中，第一项按 ↑ 可到最后一项。回车确认，Esc 取消并保留原选区。组字期间先确认或取消候选。
 
 沿相对链接或标题跳转后，保留原标签，在面板中输入 `>返回上一位置` 即可返回。默认记住阅读位置，离开已保存文档或正常退出时，在本地会话中保留最近 128 个文件的路径、偏移和行及标题指纹。再打开时先尝试找回原段，段落变化时可回退到标题或附近位置。用 `>记住阅读位置` 切换开关，用 `>清除阅读位置` 清空记录和返回历史。若希望以后也不记录，请先关闭再清除。未保存的修改仍按原有恢复和冲突流程处理。
 
