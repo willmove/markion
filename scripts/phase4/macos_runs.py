@@ -59,6 +59,9 @@ enabled = false
         self.first = self.event("first_paint", self.born)
         if type_first:
             self.sent = int(self.key("front", "abc", "key:7"))
+        elif args.task == "idle":
+            # Idle pairs never type. Preserve the desktop's current input source.
+            self.key("front")
         else:
             self.key("front", "abc")
 
