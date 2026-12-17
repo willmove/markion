@@ -53,6 +53,7 @@ final class FrameLog: NSObject, SCStreamOutput {
 @main
 struct DisplayProbe {
     static func main() async throws {
+        _ = NSApplication.shared
         let pid = pid_t(CommandLine.arguments[1])!
         let content = try await SCShareableContent.excludingDesktopWindows(
             true, onScreenWindowsOnly: true)
