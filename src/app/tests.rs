@@ -6972,7 +6972,7 @@ fn preferences_scrollbar_targets_are_no_op_for_sync_scroll(cx: &mut TestAppConte
 
 #[test]
 fn read_mode_preview_width_cap_only_applies_without_adaptive_width() {
-    assert_eq!(READ_MODE_PREVIEW_MAX_WIDTH, 860.);
+    assert_eq!(READ_MODE_PREVIEW_MAX_WIDTH, 800.);
     // Read mode: constrained when adaptive width is off (default), full when on.
     assert!(read_mode_preview_is_constrained(ViewMode::Read, false));
     assert!(!read_mode_preview_is_constrained(ViewMode::Read, true));
@@ -18964,14 +18964,18 @@ fn document_typography_metrics_preserve_defaults_and_scale_boundaries() {
     );
     assert_eq!(defaults.editor_font_size, 14.);
     assert_eq!(defaults.editor_line_height, 22.4);
-    assert_eq!(defaults.rendered_font_size, 14.);
-    assert_eq!(defaults.preview_row_line_height, 23.);
-    assert_eq!(defaults.paragraph_line_height, 24.);
-    assert_eq!(defaults.paragraph_spacing, 12.);
-    assert_eq!(defaults.heading_font_size(1), 24.);
-    assert_eq!(defaults.code_font_size, 12.);
-    assert_eq!(defaults.inline_math_font_size, 16.);
-    assert_eq!(defaults.display_math_font_size, 20.);
+    assert_eq!(defaults.rendered_font_size, 16.);
+    assert_eq!(defaults.paragraph_line_height, 24. * (16. / 14.));
+    assert_eq!(defaults.heading_font_size(1), 24. * (16. / 14.));
+    let explicit = DocumentTypographyMetrics::new(14, 14, 12);
+    assert_eq!(explicit.rendered_font_size, 14.);
+    assert_eq!(explicit.preview_row_line_height, 23.);
+    assert_eq!(explicit.paragraph_line_height, 24.);
+    assert_eq!(explicit.paragraph_spacing, 12.);
+    assert_eq!(explicit.heading_font_size(1), 24.);
+    assert_eq!(explicit.code_font_size, 12.);
+    assert_eq!(explicit.inline_math_font_size, 16.);
+    assert_eq!(explicit.display_math_font_size, 20.);
 
     let bounded = DocumentTypographyMetrics::new(0, u16::MAX, u16::MAX);
     assert_eq!(bounded.editor_font_size, MIN_EDITOR_FONT_SIZE as f32);

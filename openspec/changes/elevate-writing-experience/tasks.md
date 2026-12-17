@@ -5,7 +5,7 @@
 - [x] 2.1 Identify expensive work and reduce long-document input-to-paint latency with regression coverage for correctness and invalidation.
 
 ## 3. Writing window
-- [ ] 3.1 Adjust typography and measure, preserving explicit preferences and legacy scale. Test defaults and overrides.
+- [x] 3.1 Adjust typography and measure, preserving explicit preferences and legacy scale. Test defaults and overrides.
 - [ ] 3.2 Expose responsive Quick Open and actionable modes. Verify bindings, keyboard, focus and composition.
 - [ ] 3.3 Improve active tab, sidebar, save state and blank document affordances. Test sizing and interactions.
 

@@ -256,7 +256,7 @@ mod tests {
                 assert_eq!(app.writing_draft.is_some(), step == "try-long-form");
                 assert_eq!(app.rendered_font_size, if applied { 16 } else { 19 });
                 assert_eq!(app.preview_adaptive_width, !applied);
-                assert_eq!(app.reading_width(), if applied { 704. } else { 860. });
+                assert_eq!(app.reading_width(), if applied { 704. } else { 800. });
                 assert_eq!(app.active_tab().selected_range, 0..6);
                 assert_eq!(app.active_tab().document.version(), version);
                 assert!(Arc::ptr_eq(

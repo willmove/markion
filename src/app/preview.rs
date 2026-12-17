@@ -4295,6 +4295,13 @@ fn callout_icon(kind: AlertKind) -> crate::ui::icon::Icon {
     }
 }
 
+fn quote_tint(palette: ThemePalette) -> Rgba {
+    Rgba {
+        a: 0.05,
+        ..palette.active_text
+    }
+}
+
 /// A faint left-to-right accent tint. Alpha-only, so it sits a few percent
 /// off the theme surface in both light and dark themes.
 fn callout_background(kind: AlertKind) -> gpui::Background {
@@ -5038,9 +5045,10 @@ fn visual_block_content_view(
         VisualBlockKind::BlockQuote => div()
             .mb_3()
             .pl_3()
-            .border_l_1()
-            .border_color(rgb(0x94a3b8))
-            .text_color(rgb(0x475569))
+            .border_l_2()
+            .border_color(app.palette().active_text)
+            .bg(quote_tint(app.palette()))
+            .text_color(app.palette().text)
             .text_size(px(typography.quote_font_size))
             .line_height(px(typography.quote_line_height))
             .child(visual_text_with_math_element(
@@ -5447,7 +5455,7 @@ fn visual_block_content_view(
             .pl_3()
             .pt(px(padding_top))
             .pb(px(padding_bottom))
-            .text_color(rgb(0x475569));
+            .text_color(app.palette().text);
         // Alert groups carry the callout accent rule and tint on every row so
         // the title and body read as one card, like the preview callout.
         match quote.alert {
@@ -5456,7 +5464,10 @@ fn visual_block_content_view(
                 .border_color(callout_accent_color(kind))
                 .bg(callout_background(kind))
                 .pr_2(),
-            None => quote_row.border_l_1().border_color(rgb(0x94a3b8)),
+            None => quote_row
+                .border_l_2()
+                .border_color(app.palette().active_text)
+                .bg(quote_tint(app.palette())),
         }
         .child(row)
     } else {
@@ -10113,14 +10124,15 @@ pub(super) fn preview_block_view(
             }
             let quote = div()
                 .mb_3()
-                .text_color(rgb(0x475569))
+                .text_color(app.palette().text)
                 .text_size(px(typography.quote_font_size))
                 .line_height(px(typography.quote_line_height));
             match alert {
                 None => quote
                     .pl_3()
-                    .border_l_1()
-                    .border_color(rgb(0x94a3b8))
+                    .border_l_2()
+                    .border_color(app.palette().active_text)
+                    .bg(quote_tint(app.palette()))
                     .child(container),
                 Some(kind) => {
                     let kind = *kind;

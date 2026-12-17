@@ -92,7 +92,7 @@ pub const MIN_EDITOR_FONT_SIZE: u16 = 10;
 pub const MAX_EDITOR_FONT_SIZE: u16 = 32;
 
 /// Default rendered-document body font size in logical pixels.
-pub const DEFAULT_RENDERED_FONT_SIZE: u16 = 14;
+pub const DEFAULT_RENDERED_FONT_SIZE: u16 = 16;
 /// Smallest supported rendered-document body font size in logical pixels.
 pub const MIN_RENDERED_FONT_SIZE: u16 = 10;
 /// Largest supported rendered-document body font size in logical pixels.
