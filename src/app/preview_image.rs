@@ -991,7 +991,7 @@ fn collect_preview_image_sources<'a>(
             _ => {}
         }
     }
-    for block in visual {
+    for block in visual.iter().filter(|block| block.may_contain_images()) {
         match &block.kind {
             VisualBlockKind::Image { url, identity, .. } => out.push(PreviewImageSource {
                 url: url.as_str(),

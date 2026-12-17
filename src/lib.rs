@@ -3769,13 +3769,16 @@ impl MarkdownDocument {
             return None;
         }
         let blocks = self.visual_blocks_shared();
-        let (block, field) = blocks.iter().find_map(|block| {
-            block
-                .editor
-                .as_ref()?
-                .field_containing(&range)
-                .map(|field| (block, field))
-        })?;
+        let (block, field) = blocks
+            .iter()
+            .filter(|b| b.touches_offset(range.start))
+            .find_map(|block| {
+                block
+                    .editor
+                    .as_ref()?
+                    .field_containing(&range)
+                    .map(|field| (block, field))
+            })?;
         let mut replacement = sanitize_visual_field_replacement(
             &self.text,
             field.kind,
@@ -3897,9 +3900,9 @@ impl MarkdownDocument {
         forward: bool,
     ) -> Option<Range<usize>> {
         let blocks = self.visual_blocks_shared();
-        let block = blocks.iter().find(|block| {
-            block.source_range.start <= byte_index && byte_index <= block.source_range.end
-        })?;
+        let block = blocks
+            .iter()
+            .find(|block| block.touches_offset(byte_index))?;
         let VisualBlockEditor::Table { cells } = block.editor.as_ref()? else {
             return None;
         };
@@ -3936,16 +3939,18 @@ impl MarkdownDocument {
                 selection_after: range.start..range.start,
             });
         }
-        let payload_range = blocks.iter().find_map(|block| {
-            let editor = block.editor.as_ref()?;
-            let payload = match editor {
-                VisualBlockEditor::Image { payload, .. } | VisualBlockEditor::Html { payload } => {
-                    payload
-                }
-                _ => return None,
-            };
-            (payload.source_range.contains(&offset)).then(|| payload.source_range.clone())
-        })?;
+        let payload_range = blocks
+            .iter()
+            .filter(|b| b.touches_offset(offset))
+            .find_map(|block| {
+                let editor = block.editor.as_ref()?;
+                let payload = match editor {
+                    VisualBlockEditor::Image { payload, .. }
+                    | VisualBlockEditor::Html { payload } => payload,
+                    _ => return None,
+                };
+                (payload.source_range.contains(&offset)).then(|| payload.source_range.clone())
+            })?;
         let token = visual::data_uri_payload_ranges(&self.text, payload_range)
             .into_iter()
             .find(|token| {
@@ -3996,6 +4001,7 @@ impl MarkdownDocument {
     pub fn visual_editor_field_at(&self, range: &Range<usize>) -> Option<VisualEditorField> {
         self.visual_blocks_shared()
             .iter()
+            .filter(|b| b.touches_offset(range.start))
             .find_map(|block| block.editor.as_ref()?.field_containing(range).cloned())
     }
 

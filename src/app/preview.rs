@@ -2933,26 +2933,32 @@ pub(super) fn visual_block_splice(
         (
             block.id,
             block
-                .height_signature
+                .row_height_signature()
                 .map(|lines| whitespace_clamped_line_count(lines as usize)),
         )
     };
-    let old_ids = old.iter().map(row_identity).collect::<Vec<_>>();
-    let new_ids = new.iter().map(row_identity).collect::<Vec<_>>();
-    block_splice(&old_ids, &new_ids)
+    block_splice_by(old, new, |a, b| row_identity(a) == row_identity(b))
 }
 
 pub(super) fn block_splice<T: PartialEq>(old: &[T], new: &[T]) -> (std::ops::Range<usize>, usize) {
+    block_splice_by(old, new, PartialEq::eq)
+}
+
+fn block_splice_by<T>(
+    old: &[T],
+    new: &[T],
+    same: impl Fn(&T, &T) -> bool,
+) -> (Range<usize>, usize) {
     let max_prefix = old.len().min(new.len());
     let mut prefix = 0;
-    while prefix < max_prefix && old[prefix] == new[prefix] {
+    while prefix < max_prefix && same(&old[prefix], &new[prefix]) {
         prefix += 1;
     }
     // Longest common suffix, bounded so it cannot overlap the shared prefix in
     // the shorter slice.
     let max_suffix = max_prefix - prefix;
     let mut suffix = 0;
-    while suffix < max_suffix && old[old.len() - 1 - suffix] == new[new.len() - 1 - suffix] {
+    while suffix < max_suffix && same(&old[old.len() - 1 - suffix], &new[new.len() - 1 - suffix]) {
         suffix += 1;
     }
     (prefix..(old.len() - suffix), new.len() - suffix - prefix)
@@ -4202,6 +4208,15 @@ pub(super) fn visual_block_owns_caret(app: &MarkionApp, block_index: usize) -> b
         return false;
     }
     let tab = app.active_tab();
+    // Most visible rows cannot own the caret. Only resolve precedence
+    // (including overlapping rows, math ends and EOF) for possible owners.
+    if !tab
+        .visual_list_blocks
+        .get(block_index)
+        .is_some_and(|b| b.touches_offset(tab.cursor_offset()))
+    {
+        return false;
+    }
     visual_block_index_for_offset(
         &tab.visual_list_blocks,
         tab.cursor_offset(),
@@ -4317,14 +4332,14 @@ pub(super) fn visual_block_index_for_offset(
     if cursor == document_len
         && let Some(index) = blocks
             .iter()
-            .position(|block| block.source_range.start == cursor && block.source_range.is_empty())
+            .position(|block| block.source_span() == (cursor..cursor))
     {
         return Some(index);
     }
     blocks.iter().position(|block| {
-        visual_source_range_is_focused(&block.source_range, cursor, document_len)
-            || (matches!(block.kind, VisualBlockKind::MathBlock { .. })
-                && cursor == block.source_range.end)
+        let span = block.source_span();
+        visual_source_range_is_focused(&span, cursor, document_len)
+            || (cursor == span.end && block.is_math_block())
     })
 }
 

@@ -1,8 +1,8 @@
 ## 1. Baseline
-- [ ] 1.1 Verify ancestry and PR state, inspect four fresh native views and collect matched baseline typing and window traces.
+- [x] 1.1 Verify ancestry and PR state, inspect four fresh native views and collect matched baseline typing and window traces.
 
 ## 2. Editing
-- [ ] 2.1 Identify expensive work and reduce long-document input-to-paint latency with regression coverage for correctness and invalidation.
+- [x] 2.1 Identify expensive work and reduce long-document input-to-paint latency with regression coverage for correctness and invalidation.
 
 ## 3. Writing window
 - [ ] 3.1 Adjust typography and measure, preserving explicit preferences and legacy scale. Test defaults and overrides.

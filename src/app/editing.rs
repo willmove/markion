@@ -53,15 +53,19 @@ fn non_simple_anchor_range(
     cursor: usize,
 ) -> Option<Range<usize>> {
     let blocks = document.visual_blocks_shared();
-    let range = blocks.iter().find_map(|block| {
-        block.reveal_groups.iter().find_map(|group| {
-            if group.kind != markion::VisualRevealKind::InlineHtml {
-                return None;
-            }
-            let contains = group.source_range.contains(&cursor) || cursor == group.source_range.end;
-            contains.then(|| group.source_range.clone())
-        })
-    })?;
+    let range = blocks
+        .iter()
+        .filter(|b| b.touches_offset(cursor))
+        .find_map(|block| {
+            block.reveal_groups.iter().find_map(|group| {
+                if group.kind != markion::VisualRevealKind::InlineHtml {
+                    return None;
+                }
+                let contains =
+                    group.source_range.contains(&cursor) || cursor == group.source_range.end;
+                contains.then(|| group.source_range.clone())
+            })
+        })?;
     let slice = text.get(range.clone())?;
     let trimmed = slice.trim_start();
     if trimmed.len() < 2 || !trimmed[..2].eq_ignore_ascii_case("<a") {
@@ -245,7 +249,7 @@ fn stable_opaque_token_range(
     forward: bool,
 ) -> Option<Range<usize>> {
     let blocks = document.visual_blocks_shared();
-    for block in blocks.iter() {
+    for block in blocks.iter().filter(|b| b.touches_offset(cursor)) {
         for group in &block.reveal_groups {
             let opaque = match group.kind {
                 markion::VisualRevealKind::Escape

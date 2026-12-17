@@ -1503,7 +1503,14 @@ impl DocumentTabState {
             self.visual_list.scroll_to(top);
         }
         self.visual_list_version = self.document.version();
-        let live_ids: HashSet<VisualBlockId> = blocks.iter().map(|block| block.id).collect();
+        // The common case has no per-row state. Build the membership
+        // index only if there is actually a row to validate.
+        let live_ids = std::cell::OnceCell::<HashSet<VisualBlockId>>::new();
+        let is_live = |id: &VisualBlockId| {
+            live_ids
+                .get_or_init(|| blocks.iter().map(|b| b.id).collect())
+                .contains(id)
+        };
         if let Some(dormant) = self.dormant_visual_state.take()
             && dormant.version == self.document.version()
         {
@@ -1520,30 +1527,28 @@ impl DocumentTabState {
                     .map(|block| block.id),
             );
         }
-        self.expanded_visual_source_blocks
-            .retain(|id| live_ids.contains(id));
-        self.folded_visual_code_blocks
-            .retain(|id| live_ids.contains(id));
+        self.expanded_visual_source_blocks.retain(|id| is_live(id));
+        self.folded_visual_code_blocks.retain(|id| is_live(id));
         if self
             .hovered_visual_source_block
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.hovered_visual_source_block = None;
         }
         if self
             .hovered_visual_table_block
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.hovered_visual_table_block = None;
         }
         if self
             .hovered_visual_table_cell
-            .is_some_and(|(id, _, _)| !live_ids.contains(&id))
+            .is_some_and(|(id, _, _)| !is_live(&id))
         {
             self.hovered_visual_table_cell = None;
         }
         if self.visual_table_column_drag.as_ref().is_some_and(|drag| {
-            drag.document_version != self.document.version() || !live_ids.contains(&drag.block_id)
+            drag.document_version != self.document.version() || !is_live(&drag.block_id)
         }) {
             self.visual_table_column_drag = None;
         }
@@ -1556,13 +1561,13 @@ impl DocumentTabState {
         }
         if self
             .hovered_visual_code_block
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.hovered_visual_code_block = None;
         }
         if self
             .retain_visual_source_expand
-            .is_some_and(|id| !live_ids.contains(&id))
+            .is_some_and(|id| !is_live(&id))
         {
             self.retain_visual_source_expand = None;
         }

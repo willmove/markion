@@ -503,10 +503,7 @@ impl SourceMappedCache {
                 };
                 let old_blocks = &visual[ranges[old_index].clone()];
                 for old in old_blocks {
-                    let mut block = old.clone();
-                    // Both offsets originate in valid source slices.
-                    shift_visual_block(&mut block, delta).expect("region relocation");
-                    blocks.push(block);
+                    blocks.push(old.relocated_by(delta));
                 }
                 reused += old_blocks.len();
             } else {
@@ -537,12 +534,14 @@ impl SourceMappedCache {
         // A region end is an artificial EOF. Whitespace height depends on
         // whether that endpoint is the real document end.
         for block in &mut blocks {
-            if matches!(block.kind, crate::VisualBlockKind::Whitespace) {
+            // Only whitespace rows carry a signature. Inspect metadata
+            // without resolving every intact paragraph's inline offsets.
+            if let Some(old) = block.row_height_signature() {
                 let signature = Some(crate::visual::whitespace_visible_line_count(
                     &self.source,
-                    block.source_range.clone(),
+                    block.source_span(),
                 ) as u32);
-                if block.height_signature != signature {
+                if Some(old) != signature {
                     block.height_signature = signature;
                 }
             }
@@ -561,7 +560,8 @@ impl SourceMappedCache {
                 && blocks.iter().zip(&full).all(|(block, expected)| {
                     let mut expected = expected.clone();
                     expected.id = block.id;
-                    block == &expected
+                    // The diagnostic oracle must not populate the live row cache.
+                    block.clone() == expected
                 });
             if !equivalent {
                 self.visual_regions.clear();
@@ -1168,7 +1168,13 @@ pub(crate) fn shift_visual_block(block: &mut VisualBlock, delta: isize) -> Optio
     if delta == 0 {
         return Some(());
     }
-    let block = block.content_mut();
+    shift_visual_content(block.content_mut(), delta)
+}
+
+pub(crate) fn shift_visual_content(
+    block: &mut crate::model::VisualBlockContent,
+    delta: isize,
+) -> Option<()> {
     block.source_range = shift_range(&block.source_range, delta)?;
     if let Some(end) = &mut block.list_subtree_end {
         *end = shift_offset(*end, delta)?;
@@ -1332,6 +1338,41 @@ mod tests {
             assert_eq!(block, expected);
         }
         assert!(document.source_mapped_derivation_counters().reused_regions > 0);
+    }
+
+    #[test]
+    fn intact_suffix_defers_relocation_and_keeps_snapshots_independent() {
+        let source = "first paragraph\n\n".to_string()
+            + &"正文 **bold** and `code`.\n\n".repeat(80)
+            + "tail **final**!";
+        let mut doc = MarkdownDocument::from_text(&source);
+        let before = doc.visual_blocks_shared();
+        let original = before.last().unwrap();
+        for edit in ["甲", "🙂", "乙"] {
+            doc.insert(1, edit);
+            let blocks = doc.visual_blocks_shared();
+            let last = blocks.last().unwrap();
+            let delta = doc.text().len() - source.len();
+            assert_eq!(original.id, last.id);
+            assert!(Arc::ptr_eq(
+                original.retained_contents().next().unwrap(),
+                last.retained_contents().next().unwrap()
+            ));
+            assert_eq!(last.source_span().end, original.source_range.end + delta);
+            assert!(last.touches_offset(last.source_span().start));
+            assert!(!last.may_contain_images());
+            assert_eq!(last.retained_contents().count(), 1);
+            let mut copy = last.clone();
+            copy.marker_ranges.clear();
+            assert_eq!(copy.source_span(), last.source_span());
+            assert_eq!(last.source_range, last.source_span());
+            assert_eq!(last.retained_contents().count(), 2);
+            assert_incremental_visual_matches_full(&doc);
+        }
+        doc.replace_range(1..1 + "乙🙂甲".len(), "");
+        assert_eq!(doc.text(), source);
+        assert_eq!(doc.visual_blocks_shared().last().unwrap(), original);
+        assert_eq!(original.retained_contents().count(), 1);
     }
 
     #[test]

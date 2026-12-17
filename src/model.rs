@@ -1861,12 +1861,16 @@ impl std::ops::DerefMut for RichText {
 /// Source-backed block rendered by Visual Edit. Unlike [`PreviewBlock`], this
 /// representation keeps the byte ranges needed to send edits back to the
 /// canonical Markdown text.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct VisualBlock {
     /// Ephemeral identity used to retain row-local UI state across source
     /// versions when this block is proven to be unchanged.
     pub id: VisualBlockId,
     content: Arc<VisualBlockContent>,
+    // A reused suffix shares the original payload and accumulates a single
+    // displacement. Never retain a chain of previous document versions.
+    displacement: isize,
+    relocated: std::sync::OnceLock<Arc<VisualBlockContent>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1907,19 +1911,114 @@ impl VisualBlock {
         Self {
             id,
             content: Arc::new(content),
+            displacement: 0,
+            relocated: Default::default(),
         }
     }
+
+    /// Only for intact regions whose entire source moved together.
+    pub(crate) fn relocated_by(&self, delta: isize) -> Self {
+        let displacement = self
+            .displacement
+            .checked_add(delta)
+            .expect("region displacement");
+        Self {
+            id: self.id,
+            content: self.content.clone(),
+            displacement,
+            relocated: Default::default(),
+        }
+    }
+
+    /// Range-only lookups must not allocate a shifted copy of inline runs.
+    pub fn source_span(&self) -> Range<usize> {
+        let range = &self.content.source_range;
+        range
+            .start
+            .checked_add_signed(self.displacement)
+            .expect("region start")
+            ..range
+                .end
+                .checked_add_signed(self.displacement)
+                .expect("region end")
+    }
+
+    /// Candidate for caret-sensitive lookups including fields at row ends.
+    pub fn touches_offset(&self, offset: usize) -> bool {
+        let span = self.source_span();
+        span.start <= offset && offset <= span.end
+    }
+
+    pub fn row_height_signature(&self) -> Option<u32> {
+        self.content.height_signature
+    }
+
+    pub fn is_math_block(&self) -> bool {
+        matches!(self.content.kind, VisualBlockKind::MathBlock { .. })
+    }
+
+    /// Image identities and URLs are independent of source offsets.
+    pub fn may_contain_images(&self) -> bool {
+        match &self.content.kind {
+            VisualBlockKind::Image { .. } | VisualBlockKind::Table { .. } => true,
+            VisualBlockKind::Html { images, .. } => !images.is_empty(),
+            _ => self
+                .content
+                .editable_runs
+                .iter()
+                .any(|run| run.html_image.is_some()),
+        }
+    }
+
+    fn absolute_content(&self) -> &Arc<VisualBlockContent> {
+        if self.displacement == 0 {
+            return &self.content;
+        }
+        self.relocated.get_or_init(|| {
+            let mut content = (*self.content).clone();
+            crate::source_mapped::shift_visual_content(&mut content, self.displacement)
+                .expect("intact region relocation");
+            Arc::new(content)
+        })
+    }
+
     pub(crate) fn content_mut(&mut self) -> &mut VisualBlockContent {
+        if self.displacement != 0 {
+            self.content = self.absolute_content().clone();
+            self.relocated.take();
+            self.displacement = 0;
+        }
         Arc::make_mut(&mut self.content)
     }
-    pub(crate) fn shared_owners(&self) -> usize {
-        Arc::strong_count(&self.content)
+
+    pub(crate) fn retained_contents(&self) -> impl Iterator<Item = &Arc<VisualBlockContent>> {
+        std::iter::once(&self.content).chain(self.relocated.get())
     }
 }
+
+impl Clone for VisualBlock {
+    fn clone(&self) -> Self {
+        Self {
+            id: self.id,
+            content: self.content.clone(),
+            displacement: self.displacement,
+            relocated: self.relocated.clone(),
+        }
+    }
+}
+
+impl PartialEq for VisualBlock {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id && self.absolute_content() == other.absolute_content()
+    }
+}
+
+impl Eq for VisualBlock {}
+
 impl std::ops::Deref for VisualBlock {
     type Target = VisualBlockContent;
     fn deref(&self) -> &Self::Target {
-        &self.content
+        self.absolute_content()
     }
 }
 impl std::ops::DerefMut for VisualBlock {
