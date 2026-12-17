@@ -56,10 +56,11 @@ source = source.replace(
   case "burst":
     for _ in 0..<Int(pair[1])! {
       guard foreground() else {exit(3)}
-      print(us())
+      let preparing = us()
       for down in [true,false] {
         let e=CGEvent(keyboardEventSource:nil,virtualKey:7,keyDown:down)!
         e.flags=[]
+        if down { stamp(start:preparing) }
         e.post(tap:.cghidEventTap)
         usleep(UInt32(pair[2])!/2)
       }
@@ -70,6 +71,47 @@ source = source.replace(
     'pb.setString("paste中",',
     'pb.setString(op == "bulk" ? String(repeating:"paste中\\n",count:2048) : "paste中",',
 )
+# First event construction may initialize system services. Report that cost
+# separately. Buffer event times until all key events have been posted.
+source = (
+    source.replace(
+        "func send(_ code:",
+        r"""
+var posts: [(Int64,Int64)] = []
+func stamp(start: Int64) {
+    let t = us()
+    posts.append((t,t-start))
+}
+func send(_ code:""",
+    )
+    .replace(
+        "  guard foreground() else { exit(3) }\n  for down",
+        "  let preparing = us()\n  guard foreground() else { exit(3) }\n  for down",
+    )
+    .replace(
+        "    e.flags = flags\n    e.post",
+        "    e.flags = flags\n    if down { stamp(start:preparing) }\n    e.post",
+    )
+    .replace("    let sent = us()\n", "")
+    .replace("    print(sent)", "    print(posts.last!.0)")
+    .replace(
+        "    print(us())\n    send(9, flags: .maskCommand)",
+        "    send(9, flags: .maskCommand)\n    print(posts.last!.0)",
+    )
+    .replace('  case "burst":', '  case "burst":\n    let first = posts.count')
+    .replace(
+        '  case "paste", "bulk":',
+        '    for (t,_) in posts.dropFirst(first) { print(t) }\n  case "paste", "bulk":',
+    )
+)
+source += r"""
+if !posts.isEmpty, let path=ProcessInfo.processInfo.environment["MARKION_SEND_TIMES"] {
+    let file = try FileHandle(forWritingTo:URL(fileURLWithPath:path))
+    try file.seekToEnd()
+    try file.write(contentsOf:Data(posts.map { "\($0.0),\($0.1)\n" }.joined().utf8))
+    try file.close()
+}
+"""
 (root / "probe.swift").write_text(source)
 subprocess.run(["swiftc", root / "probe.swift", "-o", root / "probe"], check=True)
 subprocess.run(

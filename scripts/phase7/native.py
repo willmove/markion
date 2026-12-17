@@ -4,6 +4,7 @@ import argparse
 import concurrent.futures
 import csv
 import json
+import os
 import subprocess
 import sys
 import time
@@ -60,6 +61,9 @@ def observe(kib, pos):
     mac.copy_fixture("tile.png", folder)
     old = path.read_bytes()
     n = len(old)
+    sender = folder / "sender.csv"
+    sender.touch(exist_ok=False)
+    os.environ["MARKION_SEND_TIMES"] = str(sender)
     app = Session(mac.args.binary, folder / "profile", [path])
     probe = mac.args.probe
     out = (folder / "records.jsonl").open("w")
@@ -98,6 +102,7 @@ def observe(kib, pos):
         record(
             "save",
             i=index,
+            prepare_ms=ms(dict(read_pairs(sender))[sent]),
             dispatch_ms=ms(begin - sent),
             file_ms=ms(ret - begin),
             app_ms=ms(done - begin),
@@ -204,6 +209,7 @@ def observe(kib, pos):
         rows = app.rows()
         submitted = sorted(t for t, v in read_pairs(app.log.with_suffix(".frames")) if v == -1)
         changes = sorted(t for t, v in read_pairs(display) if v > 0)
+        prep = dict(read_pairs(sender))
         for kind, i, times, first_length, stop in events:
             start = times[0]
             delivered = [
@@ -231,6 +237,7 @@ def observe(kib, pos):
                     paint_us=paint - start,
                     queued_us=queued - start,
                     pixel_us=seen - start if seen else None,
+                    prepare_ms=ms(prep[sent]),
                     delivery_ms=ms(accept - sent),
                     callback_ms=ms(paint - accept),
                     mutation_ms=ms(mutation - accept),
