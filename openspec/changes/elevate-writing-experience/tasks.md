@@ -10,7 +10,7 @@
 - [x] 3.3 Improve active tab, sidebar, save state and blank document affordances. Test sizing and interactions.
 
 ## 4. Verification and delivery
-- [ ] 4.1 Build and validate an isolated local macOS preview.
-- [ ] 4.2 Compare native screenshots and exercise the main actions, dark and constrained layouts. Fix issues.
+- [x] 4.1 Build and validate an isolated local macOS preview.
+- [x] 4.2 Compare native screenshots and exercise the main actions, dark and constrained layouts. Fix issues.
 - [ ] 4.3 Run matched native latency and correctness checks and record distributions and limits.
 - [ ] 4.4 Update user guidance, verification record and next-stage handoff. Run workspace gates and validate before archive.

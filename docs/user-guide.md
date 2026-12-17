@@ -57,7 +57,7 @@ Markion has four view modes. Visual Edit is the default.
 - **Edit** — a focused raw Markdown source editor.
 - **Visual Edit** — a WYSIWYG-first, source-backed surface. Prose stays rendered with progressive syntax reveal; ordinary fenced-code payloads, block math, registered diagrams (Mermaid), image Properties fields, and GFM table cells have exact direct editors. YAML front matter has a collapsible header editor, indented code has an indentation-preserving payload editor, and proven HTML entities render decoded text. Use whole-document Source mode for multiline/malformed images and byte-ambiguous image syntax; other unsupported syntax keeps conservative source-backed editing paths, tracked in the [Visual Edit WYSIWYG coverage matrix and roadmap](visual-editing-quality.md). A slash-command palette and a compact right-click block context menu offer exact block transforms (paragraph, headings, lists, quote, fenced code), content-preserving table/divider insertion below the current block, duplicate, move up/down, source-safe drag reorder, and delete; selection-contextual formatting commands and a visual link editor perform one exact source-backed mutation per action. Markdown delimiters auto-pair by default, `:shortcode` opens emoji completion, task-list boxes can be toggled directly, and leaving a heading, list, task, or quote row returns it immediately to its rendered form. This is not a separate rich-text document model—the underlying Markdown is always the source of truth.
 - **Split Preview** — source and rendered preview side by side, with an optional source-mapped Sync scroll setting that keeps both panes on the same document location rather than scrolling by whole-document percentage.
-- **Read** — a rendered, non-editing view centered at a readable 860 px maximum width by default; Preview adaptive width can use the full pane.
+- **Read** — a rendered, non-editing view centered at a readable 800 px maximum width by default; Preview adaptive width can use the full pane.
 
 Switching modes preserves the active document, cursor and selection, undo history, and per-tab scroll state.
 
@@ -65,9 +65,15 @@ The **View → Source/Split Preview** command (`Ctrl+/` on Windows/Linux, `Cmd+/
 
 ## Documents and workspace
 
+### Start writing
+
+An empty untitled document accepts the first keystroke immediately. In normal Visual Edit, the controls below the insertion line open a file, browse the example gallery or search with Quick Open. They disappear as soon as you type. The active tab has a colored top edge. In Files, the open document has a side marker and a heavier label. The bottom row shows save state and keeps warnings visible.
+
+Fresh profiles use 16 px rendered text and 14 px source text. Existing saved sizes are retained. To try the new size in an existing profile, set **Reading font size** to 16 in Appearance. Visual Edit and Read use an 800 px maximum unless you set a measure or enable adaptive width. The separate long-form preset uses 44 em.
+
 ### Jump between files and headings
 
-Choose **View → Quick Open** (Cmd+P on macOS, Ctrl+P elsewhere). If an earlier shortcut owns this key, it keeps working. Assign a different key in Preferences. Type part of a file name or its parent path, for example `notes spec`. Open tabs, pins, recent files and the scanned workspace are searched locally. Use `#` to find a heading in this document and `>` to find a command. ↑ from the first result selects the last. Press Enter to open or Esc to keep your selection. Finish or cancel composition first.
+Click the magnifying glass in the compact toolbar or standard status bar. On a wide compact toolbar it shows the current shortcut. The file, command and heading buttons keep your query when you switch. Finish composing text first. You can also choose **View → Quick Open** (Cmd+P on macOS, Ctrl+P elsewhere). If an earlier shortcut owns this key, it keeps working. Assign a different key in Preferences. Type part of a file name or its parent path, for example `notes spec`. Open tabs, pins, recent files and the scanned workspace are searched locally. Use `#` to find a heading in this document and `>` to find a command. ↑ from the first result selects the last. Press Enter to open or Esc to keep your selection. Finish or cancel composition first.
 
 After following a relative link or jumping to a heading, search `>Go back` while the original tab is open. **Remember reading positions** is on by default. On leaving a saved document or quitting normally, Markion keeps up to 128 paths with offsets and line and heading fingerprints in the local session. Reopening tries the same content first. A changed paragraph may fall back to a heading or a nearby offset. Use `>Remember reading positions` to toggle it and `>Forget reading positions` to clear saved positions and navigation history. Disable first to prevent new records. Unsaved edits stay under normal recovery and conflict handling.
 
@@ -126,7 +132,7 @@ Rendered preview supports:
 
 **Try a writing layout.** In **Appearance → Long-form writing → Try preset**, adjust the bilingual sample before applying. It starts at 16 px, 100% line spacing (about 27.4 px per line), a 12 px paragraph gap and 44 em (704 px). Cancel, switch tabs or close Preferences to discard the trial. Apply saves all four values and turns off adaptive width. Line spacing also applies to source text. Source font size and interface zoom stay unchanged.
 
-The optional `reading_measure` in `config.toml` accepts 32–60 em. Visual Edit and Read center the column and shrink to fit narrow windows. **Standard width** removes only this override and restores the 860 px cap. Adaptive width takes precedence. Source and Split keep their full pane widths.
+The optional `reading_measure` in `config.toml` accepts 32–60 em. Visual Edit and Read center the column and shrink to fit narrow windows. **Standard width** removes only this override and restores the 800 px cap. Adaptive width takes precedence. Source and Split keep their full pane widths.
 
 **Immersive Writing.** Use the four-corner button beside Preferences or the View menu. The exit button and Esc bring back the panels. Composition, popovers and Find get Esc first. On the same unchanged document and view, Markion restores the selection, scroll position and focus. Editing keeps your new caret. F7 and F8 remain independent. Automatic saving waits for active IME composition to end.
 
@@ -363,7 +369,7 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 - **编辑** — 专注的原始 Markdown 源码编辑器。
 - **可视化编辑** — 所见即所得优先、基于源码的编辑界面。正文保持渲染并渐进显示必要语法；普通围栏代码正文、块级数学公式、已注册的图表（Mermaid）、图片属性字段与 GFM 表格单元格提供精确的直接编辑器。YAML 前言已有可折叠文档头，缩进代码已有保留缩进的正文编辑器，已证明的 HTML 实体可显示解码文字。多行或畸形图片以及字节映射不明确的语法保留精确源码编辑路径，并登记在[可视化编辑 WYSIWYG 覆盖矩阵与路线图](visual-editing-quality.md)中等待逐步关闭。斜杠命令面板与紧凑的右键块级菜单提供精确的块级转换（段落、标题、列表、引用、围栏代码）、保留原内容的下方表格/分隔线插入、复制、上移/下移、源码安全的拖拽重排与删除；选区上下文格式命令与可视化链接编辑器对每次操作执行一次精确的源码变更。Markdown 分隔符默认自动配对，输入 `:shortcode` 会打开 emoji 补全，任务列表复选框可直接点击切换；光标离开标题、列表、任务或引用行后，该行会立即恢复为渲染形态。它不是独立的富文本文档模型——底层 Markdown 始终是唯一数据源。
 - **分栏预览** — 左右同时显示源码和渲染预览，可选择启用同步滚动：基于源码映射按文档位置对齐两个面板，而非按整篇滚动百分比同步。
-- **阅读** — 不可编辑的渲染视图，默认居中并限制为适合阅读的 860 px 最大宽度；启用“预览自适应宽度”后可使用整个面板。
+- **阅读** — 不可编辑的渲染视图，默认居中并限制为适合阅读的 800 px 最大宽度；启用“预览自适应宽度”后可使用整个面板。
 
 切换模式会保留当前文档、光标和选区、撤销历史以及每个标签页的滚动状态。
 
@@ -371,9 +377,15 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 
 ## 文档与工作区
 
+### 开始写作
+
+新建文档后可直接输入。普通可视化编辑模式下，空白草稿的第一行下方可以打开文件、浏览样例与模板，或快速打开其他文档。输入第一个字符后，这些入口会收起。当前标签顶部有强调线，文件栏用侧边标记和加粗文件名指示当前文档。底栏显示保存状态，保留错误和冲突提示。
+
+新配置默认正文 16 px，源码 14 px。已有配置会保留保存的字号。要在已有配置中体验新排版，在外观中把阅读字号改为 16 即可。可视化编辑和阅读默认最大行宽 800 px，自定义行宽和预览自适应宽度优先。长文预设仍为 44 em。
+
 ### 在文件和标题间跳转
 
-用「视图 → 快速打开」或 ⌘+P（Windows 和 Linux 用 Ctrl+P）打开面板。若自定义按键已占用该组合，原有操作继续生效，可在首选项另行改键。输入文件名或父目录片段，例如 `项目甲 spec`，检索已开标签、收藏、最近文件及已扫描的工作区。输入 `#` 查本篇标题，输入 `>` 查命令。用 ↑ ↓ 选中，第一项按 ↑ 可到最后一项。回车确认，Esc 取消并保留原选区。组字期间先确认或取消候选。
+点击紧凑工具栏或标准布局底栏的放大镜。空间充足时，紧凑工具栏会显示当前快捷键。在面板底部切换文件、命令、标题时会保留查询词，请先完成输入法组字。也可用「视图 → 快速打开」或 ⌘+P（Windows 和 Linux 用 Ctrl+P）打开面板。若自定义按键已占用该组合，原有操作继续生效，可在首选项另行改键。输入文件名或父目录片段，例如 `项目甲 spec`，检索已开标签、收藏、最近文件及已扫描的工作区。输入 `#` 查本篇标题，输入 `>` 查命令。用 ↑ ↓ 选中，第一项按 ↑ 可到最后一项。回车确认，Esc 取消并保留原选区。组字期间先确认或取消候选。
 
 沿相对链接或标题跳转后，保留原标签，在面板中输入 `>返回上一位置` 即可返回。默认记住阅读位置，离开已保存文档或正常退出时，在本地会话中保留最近 128 个文件的路径、偏移和行及标题指纹。再打开时先尝试找回原段，段落变化时可回退到标题或附近位置。用 `>记住阅读位置` 切换开关，用 `>清除阅读位置` 清空记录和返回历史。若希望以后也不记录，请先关闭再清除。未保存的修改仍按原有恢复和冲突流程处理。
 
@@ -432,7 +444,7 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 
 **试排长文。** 在**外观 → 中文长文 → 试用预设**中调整中英混排样文。起点为字号 16 px、行距 100%（行高约 27.4 px）、段距 12 px、行宽 44 em（704 px）。取消、切换设置页签或关闭面板会放弃试排。应用会保存这四项并关闭预览自适应宽度。行距也会影响源码，源码字号与界面缩放保持原值。
 
-`config.toml` 中的 `reading_measure` 可选，范围为 32–60 em。可视化编辑和阅读视图居中显示正文，窄窗按可用空间收窄。选择**标准行宽**仅移除自定义行宽，恢复 860 px 上限。开启自适应宽度会优先铺满可用空间。源码和分栏预览始终使用各自窗格的可用宽度。
+`config.toml` 中的 `reading_measure` 可选，范围为 32–60 em。可视化编辑和阅读视图居中显示正文，窄窗按可用空间收窄。选择**标准行宽**仅移除自定义行宽，恢复 800 px 上限。开启自适应宽度会优先铺满可用空间。源码和分栏预览始终使用各自窗格的可用宽度。
 
 **沉浸写作。** 点击偏好设置旁的四角按钮，或从视图菜单进入。点「退出沉浸写作」或按 Esc 恢复面板。输入法组字、弹层和查找优先处理 Esc。同一文档和视图未发生编辑时，退出会还原选区、滚动位置和焦点。编辑后保留新光标。F7 段落专注和 F8 打字机滚动仍可单独使用。输入法组字期间，自动保存会等待组字结束。
 
