@@ -1,5 +1,7 @@
 # Measured performance · 实测性能
 
+[Phase six · Native input and window updates / 原生按键到窗口更新](verification/experience-phase6/performance.md) compares the fresh writing defaults on one Apple Silicon desktop.
+
 The [phase-five report](verification/native-validation-phase5/performance.md) compares mixed documents by edit position and records the native key path separately from the release-mode model benchmark. Context classification and preview counts belong to the immutable source version. Matching region allocation identities establish the reusable prefix and suffix. The full-parse fallback still handles document-wide Markdown syntax.
 
 See the [phase-four comparison](verification/delivery-performance-phase4/performance.md) for the integrated and candidate Apple Silicon builds. It separates process launch, first visual paint, file discovery, first edit, mixed-document input, caret coordinates, and process resource counters. Keep earlier samples grouped by host and measurement boundary.

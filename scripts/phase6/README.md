@@ -51,8 +51,14 @@ for pair in base-typing base-display after-typing after-display base-startup aft
     python3 scripts/phase5/collect.py "$work/$pair" "$task" >"$work/raw/$pair.jsonl"
   fi
 done
+# Recheck in reverse order, with the identical two executables.
+for label in after base; do
+  run="$label-repeat-display"
+  caffeinate -di python3 scripts/phase5/display.py display "$work/$label" "$work/probe" "$work/fixture" "$work/$run" --samples 30
+  cp "$work/$run/display.jsonl" "$work/raw/$run.jsonl"
+done
 python3 scripts/phase6/summarize.py "$work"
 echo "$work/summary.csv"
 ```
 
-For a calculation-only check, copy the committed `docs/verification/experience-phase6/raw` folder under a temporary directory and pass its parent to `summarize.py`. Compare the resulting CSV byte for byte. Times are milliseconds. Nearest rank uses the observation at one-based position ceil(n × p). Negative changes mean lower latency. Missing screen evidence fails validation. The startup process groups include their initial launch with warm repetitions. Raw rows distinguish each. The 15,000 entries are the background fixture size. Same-window runs also include the small target files.
+For a calculation-only check, copy the committed `docs/verification/experience-phase6/raw` folder under a temporary directory and pass its parent to `summarize.py`. Compare the resulting CSV byte for byte. Times are milliseconds. Nearest rank uses the observation at one-based position ceil(n × p). Negative changes mean lower latency. The combined display group pools both runs before ranking. Each round is also retained separately. Missing screen evidence fails validation. The initial process launch is separated from 30 warm repetitions. No cache flush is assumed. The 15,000 entries are the background fixture size. Same-window runs also include the small target files.

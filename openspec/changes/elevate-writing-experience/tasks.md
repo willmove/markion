@@ -12,5 +12,5 @@
 ## 4. Verification and delivery
 - [x] 4.1 Build and validate an isolated local macOS preview.
 - [x] 4.2 Compare native screenshots and exercise the main actions, dark and constrained layouts. Fix issues.
-- [ ] 4.3 Run matched native latency and correctness checks and record distributions and limits.
-- [ ] 4.4 Update user guidance, verification record and next-stage handoff. Run workspace gates and validate before archive.
+- [x] 4.3 Run matched native latency and correctness checks and record distributions and limits.
+- [x] 4.4 Update user guidance, verification record and next-stage handoff. Run workspace gates and validate before archive.

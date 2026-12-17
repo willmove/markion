@@ -1,5 +1,7 @@
 # Markion 轻量化与写作体验改进建议
 
+[第六阶段验收](verification/experience-phase6.md) · [原生输入与窗口实测](verification/experience-phase6/performance.md) · [下一阶段交接](lightweight-workspace-phase7-handoff.md)
+
 **2026 年 12 月 16 日 · 产品与工程评估 · 基线 c6d2fbb**
 
 **双击一篇 Markdown 就能安心写，打开一个文件夹就能快速找，交稿时原文、图片与格式都有交代。**
