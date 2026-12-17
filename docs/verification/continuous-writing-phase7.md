@@ -47,3 +47,5 @@
 - [中断记录](continuous-writing-phase7/interruptions.csv) 保留了快捷键冲突和中文输入测试后两次未切回 ABC 的问题。关闭候选、核对前台输入源再复测，确认切回 ABC。更改图片绘制后重新捕获三套窗口、标题结果、点击、候选、表格及代码，逐文件与改动前的七期截图比较一致。
 - 按 [CI](../../.github/workflows/quality.yml) 的 OpenSpec 1.13.0 严格校验，归档前 132/132。本机全局 1.14.1 也验证了本轮增量。全局新版把历史长需求等警告计入严格失败，分别对交接原件与本轮运行，78 个项目、391 条警告排序后完全一致，错误为零。未修改无关的历史提案或手动改写稳定规范。
 - 旧发送器曾在创建事件前计时，有一轮首键未在观察窗内进入回调。[保留的试跑](continuous-writing-phase7/sender-pilot) 与正式样本分开归档。调整打点后从头重跑两版所有输入、保存和跳转场景，按完整匹配对统计。
+- [归档任务](../../openspec/changes/archive/2026-12-17-sustain-continuous-writing/tasks.md) 10/10。CLI 同步 chrome-platform、engineering-quality、reliable-file-persistence 三项规范。归档后按 CI 版本严格校验 131/131，1.14.1 的历史警告集仍与原始基线相同。重跑格式、构建、Clippy、默认与外部测试、MarkNice，结果同上。相对交接提交和主干的差异检查均通过。
+- 正式记录按两版各 2,279 条配对。重新生成 1,234 组分布与存档逐字节一致，独立校验按键与提交时序、72 组窗口分位数、文件完整性、80 项校验和及对照页 9 种选择组合。完整数据、观察窗和局限见 [性能对照报告](continuous-writing-phase7/performance.md)。

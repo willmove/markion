@@ -1386,3 +1386,14 @@ The active tab SHALL have a theme-derived marker independent of its title. Norma
 #### Scenario: Unsaved work
 - **WHEN** editing leaves pending changes
 - **THEN** a localized save-state label remains legible alongside its visual indication
+
+### Requirement: Local keyboard selection of navigation scopes
+Quick Open SHALL provide visible keyboard equivalents for choosing files, commands or headings while keeping the active query and text input focus.
+
+#### Scenario: Search in another scope
+- **WHEN** the focused picker receives a scope shortcut
+- **THEN** it selects the indicated scope with the search term preserved and leaves document content and selection untouched
+
+#### Scenario: Protect composition
+- **WHEN** an input method has marked text in Quick Open
+- **THEN** scope selection cannot replace the marked text or switch documents
