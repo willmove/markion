@@ -13,7 +13,7 @@ const SCOPES: [(&str, Msg); 3] = [
 actions!(quick_open, [FilesScope, CommandsScope, HeadingsScope]);
 
 pub(super) fn bind(cx: &mut App) {
-    let context = Some("QuickOpenPicker");
+    let context = Some("QuickOpenPicker > AiInput");
     if cfg!(target_os = "macos") {
         cx.bind_keys([
             KeyBinding::new("cmd-1", FilesScope, context),
