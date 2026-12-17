@@ -3113,8 +3113,8 @@ impl MarkdownDocument {
 
         let blocks = self.visual_blocks_shared();
         let active_block = blocks.iter().find(|block| {
-            block.source_range.contains(&cursor)
-                || (cursor == self.text.len() && cursor == block.source_range.end)
+            let span = block.source_span();
+            span.contains(&cursor) || (cursor == self.text.len() && cursor == span.end)
         })?;
         let supported_block = matches!(
             active_block.kind,
@@ -3175,8 +3175,8 @@ impl MarkdownDocument {
         let cursor = clamp_to_char_boundary(&self.text, byte_index);
         let blocks = self.visual_blocks_shared();
         let active_block = blocks.iter().find(|block| {
-            block.source_range.contains(&cursor)
-                || (cursor == self.text.len() && cursor == block.source_range.end)
+            let span = block.source_span();
+            span.contains(&cursor) || (cursor == self.text.len() && cursor == span.end)
         })?;
         if !matches!(
             active_block.kind,
@@ -4013,8 +4013,11 @@ impl MarkdownDocument {
         forward: bool,
     ) -> Option<Range<usize>> {
         let blocks = self.visual_blocks_shared();
-        let (block_index, editor, field_index) =
-            blocks.iter().enumerate().find_map(|(block_index, block)| {
+        let (block_index, editor, field_index) = blocks
+            .iter()
+            .enumerate()
+            .filter(|(_, block)| block.touches_offset(range.start))
+            .find_map(|(block_index, block)| {
                 let editor = block.editor.as_ref()?;
                 if !matches!(editor, VisualBlockEditor::Table { .. }) {
                     return None;
@@ -4057,8 +4060,11 @@ impl MarkdownDocument {
     pub fn visual_editor_edge_target(&self, offset: usize, forward: bool) -> Option<usize> {
         let range = offset..offset;
         let blocks = self.visual_blocks_shared();
-        let (block_index, fields, field_index) =
-            blocks.iter().enumerate().find_map(|(block_index, block)| {
+        let (block_index, fields, field_index) = blocks
+            .iter()
+            .enumerate()
+            .filter(|(_, block)| block.touches_offset(range.start))
+            .find_map(|(block_index, block)| {
                 let editor = block.editor.as_ref()?;
                 // The language info token is not a mounted sibling editor: for
                 // code fences only the payload participates in edge handoff,

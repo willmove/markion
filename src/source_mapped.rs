@@ -1361,6 +1361,12 @@ mod tests {
             assert_eq!(last.source_span().end, original.source_range.end + delta);
             assert!(last.touches_offset(last.source_span().start));
             assert!(!last.may_contain_images());
+            let caret = 1;
+            assert!(doc.visual_editor_edge_target(caret, false).is_none());
+            assert!(
+                doc.visual_editor_tab_target(&(caret..caret), true)
+                    .is_none()
+            );
             assert_eq!(last.retained_contents().count(), 1);
             let mut copy = last.clone();
             copy.marker_ranges.clear();

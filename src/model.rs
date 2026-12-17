@@ -1871,6 +1871,7 @@ pub struct VisualBlock {
     // displacement. Never retain a chain of previous document versions.
     displacement: isize,
     relocated: std::sync::OnceLock<Arc<VisualBlockContent>>,
+    has_images: std::sync::OnceLock<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1913,6 +1914,7 @@ impl VisualBlock {
             content: Arc::new(content),
             displacement: 0,
             relocated: Default::default(),
+            has_images: Default::default(),
         }
     }
 
@@ -1927,6 +1929,7 @@ impl VisualBlock {
             content: self.content.clone(),
             displacement,
             relocated: Default::default(),
+            has_images: self.has_images.clone(),
         }
     }
 
@@ -1959,15 +1962,19 @@ impl VisualBlock {
 
     /// Image identities and URLs are independent of source offsets.
     pub fn may_contain_images(&self) -> bool {
-        match &self.content.kind {
-            VisualBlockKind::Image { .. } | VisualBlockKind::Table { .. } => true,
+        *self.has_images.get_or_init(|| match &self.content.kind {
+            VisualBlockKind::Image { .. } => true,
+            VisualBlockKind::Table { rows, .. } => rows
+                .iter()
+                .flatten()
+                .any(|cell| cell.spans.iter().any(|span| span.image.is_some())),
             VisualBlockKind::Html { images, .. } => !images.is_empty(),
             _ => self
                 .content
                 .editable_runs
                 .iter()
                 .any(|run| run.html_image.is_some()),
-        }
+        })
     }
 
     fn absolute_content(&self) -> &Arc<VisualBlockContent> {
@@ -1983,6 +1990,7 @@ impl VisualBlock {
     }
 
     pub(crate) fn content_mut(&mut self) -> &mut VisualBlockContent {
+        self.has_images.take();
         if self.displacement != 0 {
             self.content = self.absolute_content().clone();
             self.relocated.take();
@@ -2003,6 +2011,7 @@ impl Clone for VisualBlock {
             content: self.content.clone(),
             displacement: self.displacement,
             relocated: self.relocated.clone(),
+            has_images: self.has_images.clone(),
         }
     }
 }
