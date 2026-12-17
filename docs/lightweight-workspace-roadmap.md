@@ -212,6 +212,10 @@
 
 `feat/delivery-performance-phase4` 从第三阶段 `4294704` 接续，在独立分支集成主干至 `ac27f07`，随后接收 `8abecce` 的发布验证文档。交付验证覆盖同稿 Word、PDF、MarkNice 和只读目标重试。参见[结果、截图与命令](verification/delivery-performance-phase4.md)。本阶段未合入主干或发布。
 
-### 建议的下一阶段 · 跨平台验证与长文性能
+### 第五阶段 · 跨平台验证与长文性能
 
-按[第五阶段接续提示词](lightweight-workspace-phase5-handoff.md)在 Linux 和 Windows 复用同一组输入。用同机数据决定后续优化范围，单独安排真实读屏、物理输入设备和作者试用。
+`feat/native-validation-phase5` 接续 `386d23f`。在同一台 Apple Silicon 主机分开测量编辑、绘制、窗口显示和大图关闭后的占用。优化了版本内重复扫描、区段匹配和大图释放。参见[验收记录](verification/native-validation-phase5.md)及[性能对照](verification/native-validation-phase5/performance.md)。
+
+### 建议的第六阶段 · 原生平台补验与输入尾延迟
+
+按[第六阶段交接](lightweight-workspace-phase6-handoff.md)在 Windows 和 Linux 原生桌面复用相同输入。优先区分系统按键投递、文首视觉区段迁移和图形分配器长期驻留。独立安排冷缓存、整机功耗、读屏、减弱动效和经授权的作者试用。

@@ -254,6 +254,8 @@ the two-hour session expires, allow the permission or relaunch from Markion.
 
 ## Performance
 
+- Closing the last tab using a large image releases its decoded preview when it occupies at least 8 MiB. Reopening it can take another decode. This limit applies to pixels in memory, regardless of the file size on disk. The original file is unchanged.
+- In long documents, local edits reuse the unchanged regions at both ends. Changes involving reference links, footnotes or an unclosed code fence may still require parsing the whole document.
 - Preview blocks, Visual Edit blocks, outline, statistics, and line counts are cached per document version and shared via `Arc`.
 - Syntax highlighting is memoized across edits, and grammar loading is warmed in the background.
 - Undo snapshots skip derived caches, while the editor reuses a cached text handle per version.
@@ -530,6 +532,8 @@ Windows 下内置导出默认使用微软雅黑。可独立调整字体、字号
 
 ## 性能
 
+- 关闭最后一个使用大图的标签后，编辑器会释放占用至少 8 MiB 的解码预览，再次打开可能需要重新解码。阈值按解码后的像素占用计算，与磁盘文件大小无关。原图保持不变。
+- 编辑长文时会复用首尾未变的区段。涉及引用式链接、脚注或未闭合代码围栏的修改仍可能触发全文解析。
 - 预览块、可视化编辑块、大纲、统计信息和行数均按文档版本缓存，并通过 `Arc` 共享。
 - 语法高亮会跨编辑复用，语法库在后台预热。
 - 撤销快照不包含派生缓存；编辑器按版本复用缓存的文本句柄。

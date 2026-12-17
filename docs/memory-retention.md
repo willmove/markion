@@ -1,5 +1,7 @@
 # Multi-tab memory retention
 
+The [phase-five experiment](verification/native-validation-phase5/performance.md) tracks decoded bytes, mapped private resident pages, process footprint and dirty allocation categories separately. Rasters at or above 8 MiB leave the preview cache on final release. Small unclaimed completions remain eligible for reuse. Capacity eviction also hands displaced images back to GPUI. A released handle does not imply that the allocator or graphics driver has returned its pages to the OS.
+
 See the [phase-four native comparison](verification/delivery-performance-phase4/performance.md) for paired visible and hidden processes and three image and diagram cycles. The macOS physical footprint includes more than private heap allocations. A short plateau cannot establish a leak-free steady state.
 
 Informational baseline for Markion's retained-memory attribution. Absolute
