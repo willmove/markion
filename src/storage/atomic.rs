@@ -56,6 +56,15 @@ pub(crate) fn atomic_create(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 fn atomic_write_with(path: &Path, bytes: &[u8], replace_existing: bool) -> io::Result<()> {
+    publish_with_sync(path, bytes, replace_existing, fs::File::sync_all)
+}
+
+fn publish_with_sync(
+    path: &Path,
+    bytes: &[u8],
+    replace_existing: bool,
+    sync: impl FnOnce(&fs::File) -> io::Result<()>,
+) -> io::Result<()> {
     let parent = path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -79,12 +88,11 @@ fn atomic_write_with(path: &Path, bytes: &[u8], replace_existing: bool) -> io::R
         .open(&temp)?;
     let result = (|| {
         file.write_all(bytes)?;
-        file.sync_all()?;
         if let Some(permissions) = destination_permissions {
             file.set_permissions(permissions)?;
-            // Persist the metadata update before the replacement becomes visible.
-            file.sync_all()?;
         }
+        // One durability barrier covers both bytes and metadata before publication.
+        sync(&file)?;
         drop(file);
         commit_file(&temp, path, replace_existing)?;
         sync_parent(parent);
@@ -198,6 +206,26 @@ mod tests {
         fs::create_dir(&target_dir).unwrap();
         atomic_write(&target_dir, b"replacement").unwrap_err();
         assert!(target_dir.is_dir());
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn failed_final_sync_keeps_previous_destination_and_cleans_up() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("draft.md");
+        fs::write(&path, b"old").unwrap();
+        let error = super::publish_with_sync(&path, b"new text", true, |temp| {
+            assert_eq!(temp.metadata()?.len(), 8);
+            assert_eq!(fs::read(&path)?, b"old");
+            assert_eq!(
+                temp.metadata()?.permissions(),
+                fs::metadata(&path)?.permissions()
+            );
+            Err(std::io::Error::other("sync failed"))
+        })
+        .unwrap_err();
+        assert_eq!(error.to_string(), "sync failed");
+        assert_eq!(fs::read(&path).unwrap(), b"old");
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
