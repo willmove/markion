@@ -44,3 +44,9 @@
 Rust 与 Cargo 1.100.1，OpenSpec 1.13.0。`cargo fmt --all --check`、`cargo clippy --workspace --locked`、`cargo build --locked --bin markion`、`git diff --check` 均通过。Clippy 有既有警告。`cargo test --workspace --locked --no-fail-fast` 在 54 组结果中通过 2,633 项，0 失败，5 项默认忽略。另用 Pandoc、XeLaTeX 和公开测试资源执行 `-- --ignored`，DOCX、PDF、引擎回退、远程图片、GitHub 更新检查共 5 项通过。`verify-bundle` 验证 MarkNice 29 个文件、6,800,543 字节。验证工具见[复测说明](../../scripts/phase5/README.md)。
 
 缺少可用的 Windows 和 Linux 原生桌面，无跨平台实测结论。[UOS 既有归因](release-v0.7.6/8af60ff/linux-uos-x11-lnx-076-02-04.md)将 LNX-076-07 跨进程组字归入 OS/IME 行为，保持解除阻断，独立的 XIM 修复仍需在对应环境回归。未获得冷缓存环境、外接功率计、光学输入延迟装置、实际读屏及减弱动效试用条件。未联系外部作者。没有把模拟、代码断言或旧主机数据计作本轮原生测试。
+
+## 归档与交接核对
+
+OpenSpec 1.13.0 对全部项目严格验证，归档前 134/134，归档后 131/131。三个变更经 CLI 归档并同步规范，见 [测量](../../openspec/changes/archive/2026-12-17-trace-native-workloads/tasks.md)、[图像](../../openspec/changes/archive/2026-12-17-bound-unclaimed-image-retention/tasks.md)和[长文](../../openspec/changes/archive/2026-12-17-reduce-local-edit-work/tasks.md)。保留其余提案。
+
+归档提交 `a59b008` 后重新执行格式、构建、Clippy、工作区测试、外部检查及资源包校验，结果与集成后相同。以归档后的脚本重新生成汇总，1,044 项分布与提交中的 CSV 逐字节相同，原始文件及截图校验通过。推送前核查主干 `90d962d` 已是本分支祖先，没有开放 PR，也没有第四、五阶段同名来源 PR。最终开发分支 SHA 和远端回读结果以交接消息为准。
