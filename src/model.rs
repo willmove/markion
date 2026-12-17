@@ -2073,6 +2073,8 @@ pub enum VisualBlockKind {
         title: Option<String>,
         presentation: Option<ImagePresentation>,
         identity: ImageSourceIdentity,
+        /// A direct destination, eligible for the inline resize controls.
+        inline: bool,
     },
     /// Raw HTML block rendered read-only through the shared HTML-parts pipeline
     /// (so `<table>` blocks, text, and images appear). No editable runs and no

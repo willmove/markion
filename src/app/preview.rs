@@ -5066,15 +5066,12 @@ fn visual_block_content_view(
             url,
             title: image_title,
             identity,
-            ..
+            presentation,
+            inline,
         } => {
             let offset = block.source_range.start;
             let document_version = app.active_tab().document.version();
-            let exact_image = inline_image_at(app.active_tab().document.text(), offset);
-            let image_presentation = exact_image
-                .as_ref()
-                .and_then(|image| image.presentation)
-                .unwrap_or_default();
+            let image_presentation = presentation.unwrap_or_default();
             let display_percent = app
                 .active_tab()
                 .visual_image_resize_drag
@@ -5082,10 +5079,8 @@ fn visual_block_content_view(
                 .filter(|drag| drag.offset == offset && drag.document_version == document_version)
                 .map(|drag| drag.live_percent)
                 .unwrap_or(image_presentation.width_percent);
-            let caption = exact_image
-                .as_ref()
-                .map(|image| image.title.as_deref())
-                .unwrap_or(image_title.as_deref())
+            let caption = image_title
+                .as_deref()
                 .filter(|title| !title.is_empty())
                 .or_else(|| (!image_alt.is_empty()).then_some(image_alt.as_str()));
             let selected = &app.active_tab().selected_range;
@@ -5096,7 +5091,7 @@ fn visual_block_content_view(
                     Some(markion::selection::SelectionState::Blocks(selection))
                     if selection.indices(&app.active_tab().document, &app.active_tab().visual_list_blocks)
                         .is_ok_and(|indices| indices.start == block_index && indices.end == block_index + 1));
-            let can_resize = (owns_caret || image_selected) && exact_image.is_some();
+            let can_resize = (owns_caret || image_selected) && *inline;
             let image = div()
                 .debug_selector(move || format!("visual-markdown-image-content-{offset}"))
                 .relative()
