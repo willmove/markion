@@ -10,3 +10,7 @@ The editor SHALL preserve versioned derived state and avoid repeating unchanged 
 #### Scenario: Review evidence
 - **WHEN** a burst reaches the native editor
 - **THEN** measurements distinguish event delivery, application activity, frame submission, observable coalescing and missing observations with final source verification
+
+#### Scenario: Traverse many virtual rows without another edit
+- **WHEN** scrolling a long document across repeated paints of the same version
+- **THEN** shaped navigation geometry is limited to recently painted rows and active caret or requested targets, and linked identity entries expire with it

@@ -16,3 +16,7 @@ Improve measured repeated work, retain recoverable source and expose navigation 
 ## Risks / Trade-offs
 
 Display sampling can coalesce edits. It cannot measure photons. Fixed and fresh settings and machine coverage are reported separately. Exercise errors before replacement, IME, layout limits, external modifications, hidden tabs, memory and deferred row work. No automatic system permission grants or use of personal sessions.
+
+## Scroll follow-up
+
+A development trace showed private resident growth during a long scroll after typing. The existing navigation tables retain each shaped line in the current document version and recheck the entire history on each row. At the start of list paint, retain the last paint's rows, caret and pending navigation targets with matching identity and version. Expire geometry and IDs together. Rebuild tables each frame as before. Test that continued scrolling without edits has a bounded working set. Recheck memory independently of application counters.
