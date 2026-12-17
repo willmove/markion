@@ -6308,7 +6308,7 @@ fn updated_default_shortcuts_and_markdown_reference_are_registered() {
     );
 
     let mut legacy_overrides = BTreeMap::new();
-    legacy_overrides.insert("set-edit-mode".to_string(), "ctrl-alt-v".to_string());
+    legacy_overrides.insert("set-edit-mode".to_string(), "ctrl-alt-b".to_string());
     legacy_overrides.insert(
         "set-split-preview-mode".to_string(),
         "ctrl-alt-p".to_string(),
@@ -6316,7 +6316,7 @@ fn updated_default_shortcuts_and_markdown_reference_are_registered() {
     let sanitized = sanitized_shortcut_overrides(&legacy_overrides);
     assert_eq!(
         sanitized.get("set-edit-mode").map(String::as_str),
-        Some("ctrl-alt-v"),
+        Some("ctrl-alt-b"),
         "existing Source overrides must transfer to the combined action"
     );
     assert!(!sanitized.contains_key("set-split-preview-mode"));
@@ -6517,7 +6517,7 @@ fn source_split_action_transitions_all_modes_and_preserves_tab_state(cx: &mut Te
 fn source_split_shortcut_preserves_the_legacy_override_id(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
     let mut overrides = BTreeMap::new();
-    overrides.insert("set-edit-mode".to_string(), "ctrl-alt-v".to_string());
+    overrides.insert("set-edit-mode".to_string(), "ctrl-alt-b".to_string());
     cx.update(|window, cx| {
         cx.clear_key_bindings();
         bind_app_keys(cx, &overrides);
@@ -6529,7 +6529,7 @@ fn source_split_shortcut_preserves_the_legacy_override_id(cx: &mut TestAppContex
     cx.simulate_keystrokes(menu_shortcuts::SOURCE_SPLIT_MODE.binding.expect("bound"));
     app.update(cx, |app, _| assert_eq!(app.view_mode, ViewMode::Edit));
 
-    cx.simulate_keystrokes("ctrl-alt-v");
+    cx.simulate_keystrokes("ctrl-alt-b");
     app.update(cx, |app, _| assert_eq!(app.view_mode, ViewMode::Split));
 }
 
