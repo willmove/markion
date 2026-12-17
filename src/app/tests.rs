@@ -1178,13 +1178,15 @@ fn full_rebind_restores_fixed_keys_and_every_registry_action() {
         );
     }
     assert!(bind.contains("registry_binding(cx, \"secondary-shift-delete\", DeleteTreeEntry)"));
+    // These factory defaults can yield to a legacy owner. Each needs
+    // exactly one conditional install, in addition to the fixed defaults.
+    let conditional = ["QUICK_OPEN", "PASTE_PLAIN"];
+    for name in conditional {
+        let pattern = format!("menu_shortcuts::{name}.effective_binding(overrides)");
+        assert_eq!(bind.matches(&pattern).count(), 1, "{name}");
+    }
     assert_eq!(
-        // Quick Open has a default but must remain unbound when a legacy
-        // profile assigns that key to another action. Count both install paths.
-        bind.matches("eff(&menu_shortcuts::").count()
-            + bind
-                .matches("menu_shortcuts::QUICK_OPEN.effective_binding(overrides)")
-                .count(),
+        bind.matches("eff(&menu_shortcuts::").count() + conditional.len(),
         menu_shortcuts::ALL
             .iter()
             .filter(|shortcut| shortcut.binding.is_some())
@@ -6511,6 +6513,59 @@ fn source_split_action_transitions_all_modes_and_preserves_tab_state(cx: &mut Te
             ));
         });
     }
+}
+
+#[gpui::test]
+fn migrated_source_key_survives_rebind_and_reset_restores_plain_paste(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.toml");
+    let source = menu_shortcuts::SOURCE_SPLIT_MODE.id;
+    let paste = menu_shortcuts::PASTE_PLAIN.id;
+    let key = if cfg!(target_os = "macos") {
+        "cmd-alt-v"
+    } else {
+        "ctrl-alt-v"
+    };
+    let legacy = BTreeMap::from([(source.to_string(), key.to_string())]);
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    app.update(cx, |app, cx| {
+        app.preferences_path = path.clone();
+        app.shortcut_overrides.clear();
+        assert!(matches!(
+            app.shortcut_assignment_error(source, key),
+            Some(ShortcutCaptureError::Conflict(_))
+        ));
+        app.shortcut_overrides = sanitized_shortcut_overrides(&legacy);
+        app.shortcut_overrides
+            .insert(paste.into(), "secondary-alt-b".into());
+        app.reset_shortcut(paste, cx);
+        app.view_mode = ViewMode::Edit;
+    });
+    assert_eq!(
+        load_app_preferences(&path).unwrap().shortcut_overrides,
+        legacy
+    );
+    cx.update(|w, cx| {
+        let focus = app.read(cx).focus_handle.clone();
+        w.focus(&focus, cx);
+        w.activate_window();
+        assert!(w.bindings_for_action_in(&PastePlainText, &focus).is_empty());
+    });
+    cx.simulate_keystrokes(key);
+    app.update(cx, |app, cx| {
+        assert_eq!(app.view_mode, ViewMode::Split);
+        app.reset_shortcut(source, cx);
+    });
+    cx.update(|w, cx| {
+        let focus = app.read(cx).focus_handle.clone();
+        assert_eq!(w.bindings_for_action_in(&PastePlainText, &focus).len(), 1);
+    });
+    assert!(
+        load_app_preferences(&path)
+            .unwrap()
+            .shortcut_overrides
+            .is_empty()
+    );
 }
 
 #[gpui::test]

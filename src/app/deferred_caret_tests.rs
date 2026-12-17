@@ -240,6 +240,42 @@ fn visual_blank_line_is_one_immediately_painted_navigation_stop(cx: &mut TestApp
 }
 
 #[gpui::test]
+fn revisiting_a_measured_tail_keeps_layout_near_the_caret(cx: &mut TestAppContext) {
+    let source = format!("{}tail", "A line of prose.\n\n".repeat(500));
+    let (app, cx) = visual_test_app(cx, &source, 0);
+    // Visit a few islands of rows. Cached heights exist for the tail,
+    // but the list has never measured most of the rows preceding it.
+    for offset in [
+        source.len(),
+        source.len() / 3,
+        source.len() / 2,
+        0,
+        source.len(),
+    ] {
+        app.update(cx, |app, cx| app.move_to(offset, cx));
+        cx.run_until_parked();
+    }
+    for i in 0..=4 {
+        if i > 0 {
+            cx.simulate_input("x");
+            cx.run_until_parked();
+        }
+        cx.update(|_, cx| assert_current_visual_caret(&app, cx, "revisited tail"));
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let top = tab.visual_list.logical_scroll_top();
+            assert!(top.item_ix > tab.visual_list_blocks.len() / 2, "{top:?}");
+            assert_eq!(tab.document.text(), format!("{source}{}", "x".repeat(i)));
+        });
+    }
+    cx.dispatch_action(Undo);
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source)
+    });
+}
+
+#[gpui::test]
 fn visual_virtualized_navigation_paints_without_a_follow_up_input(cx: &mut TestAppContext) {
     let first = (0..260).map(|_| "wide ").collect::<String>();
     let source = format!("{first}\n\nsecond block");

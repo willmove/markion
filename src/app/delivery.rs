@@ -132,7 +132,7 @@ impl MarkionApp {
         cx.spawn_in(window, async move |this, cx| {
             let mut index = 0;
             loop {
-                let mut buttons = vec![PromptButton::ok(d(Ready))];
+                let mut buttons = vec![("review-continue", PromptButton::ok(d(Ready)))];
                 let mut detail = sheet.summary.clone();
                 if let Some((offset, issue)) = sheet.locations.get(index) {
                     let line = doc.text()[..*offset]
@@ -145,18 +145,47 @@ impl MarkionApp {
                         index + 1,
                         sheet.locations.len()
                     ));
-                    buttons.push(PromptButton::new(d(Locate)));
+                    buttons.push(("review-locate", PromptButton::new(d(Locate))));
                     if sheet.locations.len() > 1 {
-                        buttons.push(PromptButton::new(d(Next)));
+                        buttons.push(("review-next", PromptButton::new(d(Next))));
                     }
                 }
-                buttons.push(PromptButton::cancel(t(l, Msg::DialogButtonCancel)));
-                let Ok(answer) = this.update_in(cx, |_, w, cx| {
-                    w.prompt(PromptLevel::Info, &sheet.title, Some(&detail), &buttons, cx)
+                buttons.push((
+                    "review-cancel",
+                    PromptButton::cancel(t(l, Msg::DialogButtonCancel)),
+                ));
+                // The fixed-width Linux fallback clips long localized review
+                // text. Keep the choices outside the scrolling details.
+                let Ok(answer) = this.update_in(cx, |app, w, cx| {
+                    #[cfg(target_os = "linux")]
+                    {
+                        app.show_labeled_prompt(
+                            "delivery-review",
+                            sheet.title.clone().into(),
+                            detail.into(),
+                            buttons
+                                .into_iter()
+                                .map(|(id, button)| (id, button.label().clone()))
+                                .collect(),
+                            w,
+                            cx,
+                        )
+                    }
+                    #[cfg(not(target_os = "linux"))]
+                    {
+                        let _ = app;
+                        let buttons = buttons
+                            .into_iter()
+                            .map(|(_, button)| button)
+                            .collect::<Vec<_>>();
+                        let response =
+                            w.prompt(PromptLevel::Info, &sheet.title, Some(&detail), &buttons, cx);
+                        async move { response.await.ok() }
+                    }
                 }) else {
                     return;
                 };
-                let Ok(answer) = answer.await else { return };
+                let Some(answer) = answer.await else { return };
                 if answer == 2 && sheet.locations.len() > 1 {
                     index = (index + 1) % sheet.locations.len();
                     continue;
@@ -293,12 +322,37 @@ mod tests {
             ))];
             app
         });
+        #[cfg(target_os = "linux")]
+        cx.simulate_resize(gpui::size(px(360.), px(300.)));
+        let answer = |cx: &mut gpui::VisualTestContext, label: &str| {
+            #[cfg(not(target_os = "linux"))]
+            cx.simulate_prompt_answer(label);
+            #[cfg(target_os = "linux")]
+            {
+                let id = match label {
+                    "Cancel" => "review-cancel",
+                    "Go to source" => "review-locate",
+                    "Next issue" => "review-next",
+                    "Continue" => "review-continue",
+                    _ => unreachable!(),
+                };
+                let dialog = cx.debug_bounds("delivery-review").unwrap();
+                let viewport = cx.debug_bounds("themed-dialog-detail-scroll").unwrap();
+                let detail = cx.debug_bounds("themed-dialog-detail").unwrap();
+                assert!(detail.size.width <= viewport.size.width && viewport.size.height > px(0.));
+                assert!(detail.size.height > viewport.size.height);
+                let button = cx.debug_bounds(id).unwrap();
+                assert!(button.left() >= dialog.left() && button.right() <= dialog.right());
+                assert!(button.top() >= viewport.bottom() && button.bottom() <= dialog.bottom());
+                cx.simulate_click(button.center(), gpui::Modifiers::none());
+            }
+        };
         for action in ["Cancel", "Go to source", "Continue"] {
             cx.update(|w, cx| {
                 app.update(cx, |app, cx| {
                     let sheet = Sheet {
                         title: "Test".into(),
-                        summary: "Snapshot".into(),
+                        summary: "Snapshot · 导出摘要与排版检查\n".repeat(16),
                         locations: vec![(4, "II".into()), (11, "III".into())],
                     };
                     let doc = app.active_tab().document.clone();
@@ -309,7 +363,7 @@ mod tests {
             });
             cx.run_until_parked();
             if action == "Go to source" {
-                cx.simulate_prompt_answer("Next issue");
+                answer(cx, "Next issue");
                 cx.run_until_parked();
             }
             if action == "Continue" {
@@ -317,7 +371,7 @@ mod tests {
                     app.active_tab_mut().document.insert(0, "draft ");
                 });
             }
-            cx.simulate_prompt_answer(action);
+            answer(cx, action);
             cx.run_until_parked();
             app.update(cx, |app, _| {
                 let tab = app.active_tab();

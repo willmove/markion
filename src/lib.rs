@@ -1181,6 +1181,17 @@ impl MarkdownDocument {
         self.dirty
     }
 
+    /// A draft has no disk identity to compare against. Only a history
+    /// entry captured as a clean untitled document can make it clean again.
+    /// A subsequent Save As takes precedence over that earlier state.
+    pub fn refresh_dirty_after_history(&mut self, was_clean_untitled: bool) {
+        if self.path.is_none() {
+            self.dirty = !was_clean_untitled;
+        } else {
+            self.refresh_dirty_against_known_disk();
+        }
+    }
+
     /// Recomputes `dirty` against the last-known destination identity without
     /// touching the filesystem. The identity's digest describes the bytes last
     /// read from or written to the destination, and the external-change poll

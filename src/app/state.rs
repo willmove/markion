@@ -588,6 +588,7 @@ pub(super) enum UndoEntry {
 pub(super) struct UndoDiff {
     pub(super) range: Range<usize>,
     pub(super) insert: String,
+    pub(super) was_clean_untitled: bool,
     pub(super) selected_range: Range<usize>,
     pub(super) selection_reversed: bool,
     pub(super) structured_selection: Option<markion::selection::SelectionBookmark>,
@@ -646,6 +647,7 @@ pub(super) fn compact_history_entry(older: &EditorSnapshot, newer_text: &str) ->
     UndoDiff {
         range: prefix..newer_text.len() - suffix,
         insert: old_text[prefix..old_text.len() - suffix].to_string(),
+        was_clean_untitled: older.document.path().is_none() && !older.document.is_dirty(),
         selected_range: older.selected_range.clone(),
         selection_reversed: older.selection_reversed,
         structured_selection: older.structured_selection.clone(),
@@ -2310,6 +2312,7 @@ impl DocumentTabState {
         let inverse = UndoDiff {
             range: diff.range.start..diff.range.start + diff.insert.len(),
             insert: expected,
+            was_clean_untitled: self.document.path().is_none() && !self.document.is_dirty(),
             selected_range: self.selected_range.clone(),
             selection_reversed: self.selection_reversed,
             structured_selection: self
@@ -2321,7 +2324,8 @@ impl DocumentTabState {
             .document
             .prepare_range_mutation(origin, diff.range, diff.insert);
         self.document.apply_checked_mutation(mutation).ok()?;
-        self.document.refresh_dirty_against_known_disk();
+        self.document
+            .refresh_dirty_after_history(diff.was_clean_untitled);
         self.selected_range = diff.selected_range;
         self.selection_reversed = diff.selection_reversed;
         self.structured_selection = diff

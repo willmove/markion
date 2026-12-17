@@ -396,9 +396,7 @@ impl MenuShortcut {
         }) {
             return Some(binding.as_str());
         }
-        if self.id == menu_shortcuts::QUICK_OPEN.id
-            && shortcuts::quick_key_taken(overrides, ShortcutPlatform::current())
-        {
+        if self.default_claimed(overrides, ShortcutPlatform::current()) {
             return None;
         }
         self.binding
@@ -417,9 +415,7 @@ impl MenuShortcut {
         }) {
             markion::keystroke::format_keystroke_label(binding, platform)
         } else {
-            if self.id == menu_shortcuts::QUICK_OPEN.id
-                && shortcuts::quick_key_taken(overrides, platform)
-            {
+            if self.default_claimed(overrides, platform) {
                 return String::new();
             }
             self.label(platform).to_string()

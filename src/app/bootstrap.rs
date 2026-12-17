@@ -343,7 +343,6 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
         // so shortcuts match each platform's convention.
         registry_binding(cx, eff(&menu_shortcuts::SELECT_ALL), SelectAll),
         registry_binding(cx, eff(&menu_shortcuts::PASTE), Paste),
-        registry_binding(cx, eff(&menu_shortcuts::PASTE_PLAIN), PastePlainText),
         registry_binding(cx, eff(&menu_shortcuts::COPY), Copy),
         registry_binding(cx, eff(&menu_shortcuts::CUT), Cut),
         registry_binding(cx, eff(&menu_shortcuts::UNDO), Undo),
@@ -464,6 +463,9 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
     cx.bind_keys(bindings);
     if let Some(binding) = menu_shortcuts::QUICK_OPEN.effective_binding(overrides) {
         cx.bind_keys([registry_binding(cx, binding, QuickOpen)]);
+    }
+    if let Some(binding) = menu_shortcuts::PASTE_PLAIN.effective_binding(overrides) {
+        cx.bind_keys([registry_binding(cx, binding, PastePlainText)]);
     }
     // Factory-unbound: install only when the user has assigned an override.
     if let Some(binding) = menu_shortcuts::SHOW_GIT_SYNC.effective_binding(overrides) {

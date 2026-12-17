@@ -3491,3 +3491,14 @@ The X11 client SHALL manage a valid XIM InputContext bound to a real X11 window 
 #### Scenario: Window disposal and same-process window switch clean up prior contexts
 - **WHEN** focus moves to another X11 window in the same process or the window owning the InputContext is closed
 - **THEN** the X11 client releases focus if held and sends `DestroyIc` for the previous window's InputContext so no orphaned InputContexts remain in the IM server
+
+### Requirement: Untitled history restores modification state
+Undo and redo for untitled drafts SHALL restore the modification state of the corresponding history entry. Named documents SHALL continue comparing content to their live disk identity.
+
+#### Scenario: Undo the first edit of a blank draft
+- **WHEN** the writer types into a new blank document and undoes the change
+- **THEN** the blank draft is clean and can close without a save prompt, and redoing the edit makes the draft dirty again
+
+#### Scenario: Return to unsaved work
+- **WHEN** undo returns to a dirty untitled draft, including a recovered draft
+- **THEN** unsaved work remains protected

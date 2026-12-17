@@ -73,17 +73,29 @@ fn reserved(parts: &KeystrokeParts, platform: ShortcutPlatform) -> Option<&'stat
         .find(|key| KeystrokeParts::parse(key, platform).as_ref() == Some(parts))
 }
 
-// Older profiles could freely assign Ctrl/Cmd+P. Yield the new default
-// without inventing an override or changing the existing action.
-pub(super) fn quick_key_taken(
-    overrides: &BTreeMap<String, String>,
-    platform: ShortcutPlatform,
-) -> bool {
-    overrides.iter().any(|(id, key)| {
-        id != menu_shortcuts::QUICK_OPEN.id
-            && shortcut_by_id(id).is_some()
-            && bindings_equivalent(key, "secondary-p", platform)
-    })
+impl MenuShortcut {
+    // Only migrated assignments can displace these defaults. New captures
+    // still check every effective binding before adding an override.
+    pub(super) fn default_claimed(
+        &self,
+        overrides: &BTreeMap<String, String>,
+        platform: ShortcutPlatform,
+    ) -> bool {
+        let Some(default) = self.binding else {
+            return false;
+        };
+        if self.id == menu_shortcuts::PASTE_PLAIN.id {
+            return overrides
+                .get(menu_shortcuts::SOURCE_SPLIT_MODE.id)
+                .is_some_and(|key| bindings_equivalent(key, default, platform));
+        }
+        self.id == menu_shortcuts::QUICK_OPEN.id
+            && overrides.iter().any(|(id, key)| {
+                id != self.id
+                    && shortcut_by_id(id).is_some()
+                    && bindings_equivalent(key, default, platform)
+            })
+    }
 }
 
 pub(super) fn shortcut_keystroke_is_valid(binding: &str) -> bool {
@@ -366,7 +378,7 @@ impl MarkionApp {
         }
         let platform = ShortcutPlatform::current();
         let default_binding = shortcut_by_id(action_id)
-            .filter(|s| s.id != menu_shortcuts::QUICK_OPEN.id)
+            .filter(|s| !s.default_claimed(&self.shortcut_overrides, platform))
             .and_then(|shortcut| shortcut.binding);
         let conflicts = default_binding.map(|default| {
             menu_shortcuts::ALL
@@ -437,6 +449,30 @@ mod tests {
     }
 
     #[test]
+    fn legacy_source_owns_only_the_platform_plain_paste_default() {
+        let source = menu_shortcuts::SOURCE_SPLIT_MODE;
+        let paste = menu_shortcuts::PASTE_PLAIN;
+        let platform = ShortcutPlatform::current();
+        let mut old = BTreeMap::from([(source.id.into(), "secondary-alt-v".into())]);
+        assert_eq!(sanitized_shortcut_overrides(&old), old);
+        assert_eq!(paste.effective_binding(&old), None);
+        assert!(paste.effective_label(&old, platform).is_empty());
+        assert_eq!(
+            source.effective_label(&old, platform),
+            paste.label(platform)
+        );
+        old.insert(paste.id.into(), "secondary-alt-b".into());
+        assert_eq!(sanitized_shortcut_overrides(&old), old);
+        assert_eq!(paste.effective_binding(&old), Some("secondary-alt-b"));
+
+        let linux = BTreeMap::from([(source.id.into(), "ctrl-alt-v".into())]);
+        assert!(paste.default_claimed(&linux, ShortcutPlatform::WindowsLinux));
+        assert!(!paste.default_claimed(&linux, ShortcutPlatform::MacOS));
+        let unrelated = BTreeMap::from([("bold".into(), "secondary-alt-v".into())]);
+        assert!(sanitized_shortcut_overrides(&unrelated).is_empty());
+    }
+
+    #[test]
     fn quick_open_yields_to_legacy_bindings_and_filters_fixed_aliases() {
         for platform in ShortcutPlatform::ALL {
             let key = if platform == ShortcutPlatform::MacOS {
@@ -445,7 +481,7 @@ mod tests {
                 "ctrl-p"
             };
             let old = BTreeMap::from([("bold".into(), key.into())]);
-            assert!(quick_key_taken(&old, platform));
+            assert!(menu_shortcuts::QUICK_OPEN.default_claimed(&old, platform));
             assert!(
                 menu_shortcuts::QUICK_OPEN
                     .effective_label(&old, platform)

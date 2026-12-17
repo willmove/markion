@@ -4576,7 +4576,7 @@ pub(super) const VISUAL_CARET_VIEWPORT_INSET: f32 = PREVIEW_LINE_HEIGHT;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) enum VisualCaretScrollAction {
     None,
-    /// Target row has no measured height and sits below the measured window.
+    /// Target row is too far away to reveal using local pixel geometry.
     PinItem,
     /// Item is known but has no usable bounds (typically above the scroll top).
     RevealItem,
@@ -4592,6 +4592,15 @@ pub(super) fn visual_caret_scroll_action(
     inset: Pixels,
     unmeasured_below: bool,
 ) -> VisualCaretScrollAction {
+    // Heights of unvisited rows are absent from the list's pixel sum. A
+    // previously measured distant row can have bounds even across such a
+    // gap. Anchor there directly and refine with the next painted caret.
+    if caret.is_none()
+        && viewport.size.height > px(0.)
+        && item_bounds.is_some_and(|row| row.top() >= viewport.bottom() + viewport.size.height)
+    {
+        return VisualCaretScrollAction::PinItem;
+    }
     let target = caret
         .filter(|bounds| bounds.size.height > px(0.))
         .or(item_bounds.filter(|bounds| bounds.size.height > px(0.)));
@@ -4664,10 +4673,10 @@ pub(super) fn apply_visual_caret_reveal(
             if delta == px(0.) {
                 return false;
             }
-            list.scroll_to(gpui::ListOffset {
-                item_ix: top.item_ix,
-                offset_in_item: top.offset_in_item + delta,
-            });
+            // scroll_by advances the anchor across measured rows. Keeping
+            // the old index with a multi-row offset lays out every skipped
+            // row again on each subsequent frame.
+            list.scroll_by(delta);
             true
         }
     }
@@ -4686,11 +4695,7 @@ pub(super) fn follow_visual_caret_in_list(
     if delta == px(0.) {
         return false;
     }
-    let top = list.logical_scroll_top();
-    list.scroll_to(gpui::ListOffset {
-        item_ix: top.item_ix,
-        offset_in_item: top.offset_in_item + delta,
-    });
+    list.scroll_by(delta);
     true
 }
 

@@ -1022,3 +1022,45 @@ fn verify_and_resync(
         machine_tab.text = text;
     }
 }
+
+#[test]
+fn untitled_history_restores_clean_and_recovered_states() {
+    let edit = |tab: &mut EditorTab, text: &str| {
+        tab.push_undo_snapshot();
+        let change = tab.document.prepare_range_mutation(
+            MutationOrigin::PlatformTextInput,
+            0..tab.document.text().len(),
+            text,
+        );
+        tab.document.apply_checked_mutation(change).unwrap();
+    };
+    let mut tab = EditorTab::new(MarkdownDocument::new());
+    for text in ["one", "two"] {
+        edit(&mut tab, text);
+    }
+    assert!(tab.apply_undo() && tab.document.is_dirty());
+    assert!(tab.apply_undo());
+    assert_eq!(tab.document.text(), "");
+    assert!(
+        !tab.document.is_dirty(),
+        "compacted blank snapshot was pristine"
+    );
+    assert!(tab.apply_redo() && tab.document.is_dirty());
+    assert_eq!(tab.document.text(), "one");
+    assert!(tab.apply_undo() && !tab.document.is_dirty());
+
+    let mut recovered = EditorTab::new(MarkdownDocument::recovered("", None));
+    edit(&mut recovered, "draft");
+    assert!(recovered.apply_undo());
+    assert!(
+        recovered.document.is_dirty(),
+        "keep the recovered state protected"
+    );
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut named = EditorTab::new(MarkdownDocument::new());
+    edit(&mut named, "saved");
+    named.document.save_as(dir.path().join("saved.md")).unwrap();
+    assert!(named.apply_undo() && named.document.is_dirty());
+    assert!(named.apply_redo() && !named.document.is_dirty());
+}
