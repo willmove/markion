@@ -250,12 +250,18 @@ actions!(
 );
 
 // On Linux cargo-packager names the desktop entry after the executable.
-const MARKION_APP_ID: &str = if cfg!(target_os = "linux") {
+const MARKION_APP_ID: &str = if markion::LOCAL_PREVIEW {
+    "dev.markion.preview"
+} else if cfg!(target_os = "linux") {
     "markion"
 } else {
     "dev.markion.app"
 };
-const MARKION_WINDOW_TITLE: &str = "Markion";
+const MARKION_WINDOW_TITLE: &str = if markion::LOCAL_PREVIEW {
+    "Markion Preview"
+} else {
+    "Markion"
+};
 
 const MAX_HISTORY_LEN: usize = 200;
 const MARKION_PROJECT_WEBSITE_URL: &str = "https://markion.app";

@@ -44,6 +44,7 @@ mod math;
 pub mod model;
 mod parse;
 mod paths;
+pub use paths::LOCAL_PREVIEW;
 mod publishing;
 mod render;
 pub mod selection;
