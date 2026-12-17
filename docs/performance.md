@@ -1,5 +1,7 @@
 # Measured performance · 实测性能
 
+[Phase seven · Sustained typing, scrolling and saves / 连续输入、滚动与保存](verification/continuous-writing-phase7/performance.md) includes matched native runs, fresh settings, tail access, idle tabs and repeated image cycles. [Reproduce the measurements](../scripts/phase7/README.md).
+
 [Phase six · Native input and window updates / 原生按键到窗口更新](verification/experience-phase6/performance.md) compares the fresh writing defaults on one Apple Silicon desktop.
 
 The [phase-five report](verification/native-validation-phase5/performance.md) compares mixed documents by edit position and records the native key path separately from the release-mode model benchmark. Context classification and preview counts belong to the immutable source version. Matching region allocation identities establish the reusable prefix and suffix. The full-parse fallback still handles document-wide Markdown syntax.

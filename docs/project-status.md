@@ -12,6 +12,10 @@ On the phase-four development branch, review Word, PDF and MarkNice snapshots be
 
 The phase-six development branch improves the default writing column, active file feedback, Quick Open and long-document input. Compare both versions with the [local screenshot viewer](verification/experience-phase6/compare.html) or the [separate macOS Preview](../scripts/phase6/README.md). 第六阶段调整了默认排版、当前文件标记和快速打开，减少了编辑长文时的重复计算。可在本地打开截图对照页或构建独立 macOS 体验版。
 
+[Phase seven · 持续写作与跨平台体验](verification/continuous-writing-phase7.md) · [Window measurements · 实机测量](verification/continuous-writing-phase7/performance.md) · [Next steps · 未决验证](lightweight-workspace-phase8-handoff.md)
+
+The phase-seven branch adds local Quick Open scope shortcuts and avoids full-document parsing while drawing standalone Markdown images. It also updates caret tracking, navigation and durable saves. 本轮已在 Apple Silicon Mac 复核，其他平台和完整读屏流程仍待验证。
+
 ## Release state / 发布状态
 
 - [v0.7.6 public verification · 主干发布核验记录](verification/release-v0.7.6/public-verification.json) · [Release notes · 发行说明](release-notes/release-notes-v0.7.6.md)。该版本未包含第四至第六阶段的开发分支改动。
