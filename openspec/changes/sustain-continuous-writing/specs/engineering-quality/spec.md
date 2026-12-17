@@ -1,0 +1,12 @@
+## ADDED Requirements
+
+### Requirement: Sustained writing evidence
+The editor SHALL preserve versioned derived state and avoid repeating unchanged calculations during continuous editing. Native acceptance SHALL distinguish single events, bursts, delayed work and save timing.
+
+#### Scenario: Edit then navigate through a long draft
+- **WHEN** a series of edits precedes a jump to previously offscreen rows
+- **THEN** the final source and displayed positions agree with the current version and obsolete work cannot change the view
+
+#### Scenario: Review evidence
+- **WHEN** a burst reaches the native editor
+- **THEN** measurements distinguish event delivery, application activity, frame submission, observable coalescing and missing observations with final source verification
