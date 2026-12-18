@@ -857,17 +857,34 @@ pub(super) struct PrepaintState {
     lines: Vec<WrappedLine>,
     line_offsets: Vec<usize>,
     line_heights: Vec<Pixels>,
+    line_tops: Vec<Pixels>,
     cursors: Vec<PaintQuad>,
     search_highlights: Vec<PaintQuad>,
     selections: Vec<PaintQuad>,
 }
 
+// The final prefix is the bottom of the last row. Keep rows touching either
+// clip edge, matching the glyph paint pass even for partially wrapped lines.
+fn source_clip_lines(tops: &[Pixels], top: Pixels, bottom: Pixels) -> Range<usize> {
+    if tops.len() < 2 || bottom <= top {
+        return 0..0;
+    }
+    let start = tops[1..].partition_point(|y| *y < top);
+    let end = tops[..tops.len() - 1].partition_point(|y| *y <= bottom);
+    start..end
+}
+
+struct SourcePaintRows<'a> {
+    lines: &'a [WrappedLine],
+    offsets: &'a [usize],
+    tops: &'a [Pixels],
+    visible: Range<usize>,
+}
+
 fn editor_range_paint_quads(
     range: Range<usize>,
     color: Rgba,
-    lines: &[WrappedLine],
-    line_offsets: &[usize],
-    line_heights: &[Pixels],
+    rows: &SourcePaintRows<'_>,
     bounds: Bounds<Pixels>,
     line_height: Pixels,
     text_len: usize,
@@ -875,7 +892,9 @@ fn editor_range_paint_quads(
     let mut quads = Vec::new();
     let start = range.start.min(text_len);
     let end = range.end.min(text_len);
-    for (line_index, line) in lines.iter().enumerate() {
+    let line_offsets = rows.offsets;
+    for line_index in rows.visible.clone() {
+        let line = &rows.lines[line_index];
         let line_start = line_offsets.get(line_index).copied().unwrap_or(end);
         let line_end = line_offsets
             .get(line_index + 1)
@@ -896,12 +915,7 @@ fn editor_range_paint_quads(
         let end_pos = line
             .position_for_index(local_end, line_height)
             .unwrap_or(start_pos);
-        let y = bounds.top()
-            + line_heights
-                .iter()
-                .take(line_index)
-                .copied()
-                .fold(px(0.), |sum, height| sum + height);
+        let y = bounds.top() + rows.tops[line_index];
         if start_pos.y == end_pos.y {
             let width = (end_pos.x - start_pos.x).max(px(2.));
             quads.push(fill(
@@ -1206,6 +1220,22 @@ impl Element for EditorElement {
             .map(|line| line.size(line_height).height)
             .collect();
 
+        // Compute wrapped line positions once. A full selection used to sum
+        // every preceding height again for each highlighted line.
+        let mut line_tops = Vec::with_capacity(line_heights.len() + 1);
+        let mut top = px(0.);
+        line_tops.push(top);
+        for height in &line_heights {
+            top += *height;
+            line_tops.push(top);
+        }
+        let clip = window.content_mask().bounds;
+        let visible = source_clip_lines(
+            &line_tops,
+            clip.top() - bounds.top(),
+            clip.bottom() - bounds.top(),
+        );
+
         let mut cursors = Vec::new();
         let mut search_highlights = Vec::new();
         let mut selections = Vec::new();
@@ -1218,27 +1248,17 @@ impl Element for EditorElement {
                 return None;
             }
             let clamped = offset.min(text_len);
-            // Find the logical line whose [start, end) range contains `offset`.
-            let mut line_index = 0;
-            for (i, &start) in line_offsets.iter().enumerate() {
-                let end = line_offsets.get(i + 1).copied().unwrap_or(text_len + 1);
-                if clamped >= start && clamped < end {
-                    line_index = i;
-                    break;
-                }
-            }
+            let line_index = line_offsets
+                .partition_point(|start| *start <= clamped)
+                .saturating_sub(1);
             let line = lines.get(line_index)?;
             let local_offset = clamped - line_offsets.get(line_index)?;
             let local = line.position_for_index(local_offset, line_height)?;
-            let mut cumulative_y = px(0.);
-            for i in 0..line_index {
-                cumulative_y += line_heights.get(i).copied().unwrap_or(line_height);
-            }
             Some((
                 line_index,
                 point(
                     bounds.left() + local.x,
-                    bounds.top() + cumulative_y + local.y,
+                    bounds.top() + line_tops[line_index] + local.y,
                 ),
             ))
         };
@@ -1263,7 +1283,8 @@ impl Element for EditorElement {
             // range intersects.
             let start = selected_range.start;
             let end = selected_range.end;
-            for (line_index, line) in lines.iter().enumerate() {
+            for line_index in visible.clone() {
+                let line = &lines[line_index];
                 let line_start = line_offsets.get(line_index).copied().unwrap_or(end);
                 let line_end = line_offsets
                     .get(line_index + 1)
@@ -1282,7 +1303,7 @@ impl Element for EditorElement {
 
                 let start_pos = line
                     .position_for_index(sel_start, line_height)
-                    .unwrap_or(Point::default());
+                    .unwrap_or_default();
                 let mut end_pos = line
                     .position_for_index(sel_end, line_height)
                     .unwrap_or(start_pos);
@@ -1290,11 +1311,7 @@ impl Element for EditorElement {
                     end_pos.x += px(5.);
                 }
 
-                let mut cumulative_y = px(0.);
-                for i in 0..line_index {
-                    cumulative_y += line_heights.get(i).copied().unwrap_or(line_height);
-                }
-                let line_top = bounds.top() + cumulative_y;
+                let line_top = bounds.top() + line_tops[line_index];
                 let selection_color = rgba(0x2563eb30);
                 if start_pos.y == end_pos.y {
                     // Selection stays on one wrap row: a single quad from the
@@ -1342,6 +1359,12 @@ impl Element for EditorElement {
 
         if app.search_visible && !matches!(app.view_mode, ViewMode::Read) {
             let palette = app.palette();
+            let rows = SourcePaintRows {
+                lines: &lines,
+                offsets: &line_offsets,
+                tops: &line_tops,
+                visible,
+            };
             for (index, target) in app.search_matches.iter().enumerate() {
                 let SearchTarget::Source(found) = target else {
                     continue;
@@ -1354,9 +1377,7 @@ impl Element for EditorElement {
                 search_highlights.extend(editor_range_paint_quads(
                     found.range.clone(),
                     color,
-                    &lines,
-                    &line_offsets,
-                    &line_heights,
+                    &rows,
                     bounds,
                     line_height,
                     text_len,
@@ -1368,6 +1389,7 @@ impl Element for EditorElement {
             lines,
             line_offsets,
             line_heights,
+            line_tops,
             cursors,
             search_highlights,
             selections,
@@ -1397,30 +1419,23 @@ impl Element for EditorElement {
         // the off-screen lines of a large document costs a full walk of the
         // whole text every frame; skipping them makes paint O(visible lines).
         let visible = window.content_mask().bounds;
-        let mut cumulative_y = px(0.);
-        for (index, line) in prepaint.lines.iter().enumerate() {
-            let top = bounds.top() + cumulative_y;
-            let height = prepaint
-                .line_heights
-                .get(index)
-                .copied()
-                .unwrap_or(line_height);
-            cumulative_y += height;
-            if top > visible.bottom() {
-                break;
-            }
-            if top + height < visible.top() {
-                continue;
-            }
-            line.paint(
-                point(bounds.left(), top),
-                line_height,
-                gpui::TextAlign::Left,
-                None,
-                window,
-                cx,
-            )
-            .ok();
+        let indices = source_clip_lines(
+            &prepaint.line_tops,
+            visible.top() - bounds.top(),
+            visible.bottom() - bounds.top(),
+        );
+        for index in indices {
+            let top = bounds.top() + prepaint.line_tops[index];
+            prepaint.lines[index]
+                .paint(
+                    point(bounds.left(), top),
+                    line_height,
+                    gpui::TextAlign::Left,
+                    None,
+                    window,
+                    cx,
+                )
+                .ok();
         }
         for highlight in prepaint.search_highlights.drain(..) {
             window.paint_quad(highlight);
@@ -1436,6 +1451,7 @@ impl Element for EditorElement {
         let lines = std::mem::take(&mut prepaint.lines);
         let line_offsets = std::mem::take(&mut prepaint.line_offsets);
         let line_heights = std::mem::take(&mut prepaint.line_heights);
+        let line_tops = std::mem::take(&mut prepaint.line_tops);
         let typewriter_boundary_space = self.typewriter_boundary_space;
         self.app.update(cx, |app, cx| {
             let typewriter_source_active =
@@ -1448,13 +1464,6 @@ impl Element for EditorElement {
                 line_height,
             };
             let layout_changed = tab.source_layout_key != Some(source_layout_key);
-            let mut line_tops = Vec::with_capacity(line_heights.len() + 1);
-            let mut top = px(0.);
-            line_tops.push(top);
-            for height in &line_heights {
-                top += *height;
-                line_tops.push(top);
-            }
             tab.last_lines = lines;
             tab.line_offsets = line_offsets;
             tab.line_heights = line_heights;
@@ -1495,6 +1504,27 @@ impl Element for EditorElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn source_clip_lines_keeps_partial_wraps_and_clip_edges() {
+        let tops = [0., 20., 100., 120., 140.].map(px);
+        assert_eq!(source_clip_lines(&tops, px(32.), px(78.)), 1..2);
+        assert_eq!(source_clip_lines(&tops, px(20.), px(100.)), 0..3);
+        assert_eq!(source_clip_lines(&tops, px(101.), px(123.)), 2..4);
+        assert!(source_clip_lines(&tops, px(150.), px(200.)).is_empty());
+        assert!(source_clip_lines(&tops, px(-30.), px(-1.)).is_empty());
+        assert!(source_clip_lines(&[], px(0.), px(40.)).is_empty());
+        assert!(source_clip_lines(&[px(0.)], px(0.), px(40.)).is_empty());
+    }
+
+    #[test]
+    fn source_clip_lines_bounds_a_large_selection_near_the_document_end() {
+        let tops: Vec<_> = (0..=100_000).map(|i| px(i as f32 * 20.)).collect();
+        assert_eq!(
+            source_clip_lines(&tops, px(1_999_601.), px(2_000_000.)),
+            99_980..100_000
+        );
+    }
 
     fn span(text: &str, kind: HighlightKind) -> HighlightedSpan {
         HighlightedSpan {
