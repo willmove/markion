@@ -16617,6 +16617,64 @@ fn image_tabs_share_path_identity_without_dirty_document_state() {
 }
 
 #[gpui::test]
+fn mixed_tab_preview_lands_on_the_document_after_an_image_and_an_index_shift(
+    cx: &mut TestAppContext,
+) {
+    let app = cx.new(MarkionApp::new);
+    app.update(cx, |app, cx| {
+        app.view_mode = ViewMode::Split;
+        let path = PathBuf::from("checker.png");
+        app.tabs.push(EditorTab::new_image(
+            path.clone(),
+            PreviewImageKey::from_local_path(&path),
+        ));
+        app.tabs
+            .push(EditorTab::new(MarkdownDocument::from_text("# Note")));
+        app.active_tab = 2;
+        app.active_tab_mut().document.insert(0, "x");
+        app.spawn_preview_parse(app.active_tab().document.version(), cx);
+        // Closing an unrelated tab shifts the target before the task can land.
+        app.tabs.remove(0);
+        app.active_tab = 1;
+    });
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        assert!(app.tabs[0].is_image());
+        let tab = app.active_tab();
+        assert_eq!(tab.document.text(), "x# Note");
+        assert!(tab.preview_parse_inflight.is_none());
+        assert_eq!(tab.preview_reflects_version, Some(tab.document.version()));
+        assert!(!tab.preview_list_blocks.is_empty());
+        assert!(Arc::ptr_eq(
+            &tab.preview_list_blocks,
+            &tab.document.preview_blocks_shared()
+        ));
+    });
+}
+
+#[gpui::test]
+fn mixed_tab_preview_ignores_an_image_replacing_a_pending_document(cx: &mut TestAppContext) {
+    let app = cx.new(MarkionApp::new);
+    app.update(cx, |app, cx| {
+        app.arm_preview_debounce(cx);
+        app.spawn_preview_parse(app.active_tab().document.version(), cx);
+        let path = PathBuf::from("checker.png");
+        app.tabs[0] = EditorTab::new_image(path.clone(), PreviewImageKey::from_local_path(&path));
+        app.tabs
+            .push(EditorTab::new(MarkdownDocument::from_text("other")));
+    });
+    cx.run_until_parked();
+    cx.executor().advance_clock(PREVIEW_DEBOUNCE);
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        assert!(app.active_tab().is_image());
+        assert!(!app.active_tab().is_dirty());
+        assert_eq!(app.tabs[1].document.text(), "other");
+        assert!(app.tabs[1].preview_reflects_version.is_none());
+    });
+}
+
+#[gpui::test]
 fn git_image_only_reconciliation_releases_image_bytes_without_rebuilding_markdown(
     cx: &mut TestAppContext,
 ) {

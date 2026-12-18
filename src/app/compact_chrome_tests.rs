@@ -418,7 +418,6 @@ fn exit_is_below_help_only_in_compact_mode_and_preserves_unsaved_changes(cx: &mu
             let mut app = MarkionApp::new(cx);
             app.compact_interface = compact;
             app.language = Language::ZhHans;
-            app.active_tab_mut().document.set_text("draft");
             app
         });
         cx.simulate_resize(size(px(900.), px(800.)));
@@ -427,6 +426,9 @@ fn exit_is_below_help_only_in_compact_mode_and_preserves_unsaved_changes(cx: &mu
             window.activate_window();
         });
         cx.run_until_parked();
+        cx.simulate_input("draft");
+        cx.run_until_parked();
+        assert!(app.read_with(cx, |app, _| app.active_tab().is_dirty()));
 
         if compact {
             click(cx, "compact-menu-button");

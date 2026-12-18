@@ -2092,6 +2092,7 @@ impl MarkionApp {
                 let Some(tab) = app
                     .tabs
                     .iter_mut()
+                    .filter_map(EditorTab::document_tab_mut)
                     .find(|tab| tab.preview_parse_inflight == Some(task_id))
                 else {
                     return;
@@ -2118,15 +2119,23 @@ impl MarkionApp {
     /// in flight only the one armed by the *latest* edit survives its
     /// generation check — earlier ones fire and do nothing.
     pub(super) fn arm_preview_debounce(&mut self, cx: &mut Context<Self>) {
-        let active_index = self.active_tab;
+        let instance = self.active_tab().document.instance_id();
         let generation = self.active_tab().preview_debounce_generation;
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(PREVIEW_DEBOUNCE).await;
             let _ = this.update(cx, |app, cx| {
-                let Some(tab) = app.tabs.get(active_index) else {
+                // Closing another tab can shift the index, and an image can
+                // replace the document while the timer is pending.
+                let Some(tab) = app
+                    .tabs
+                    .get(app.active_tab)
+                    .and_then(EditorTab::document_tab)
+                else {
                     return;
                 };
-                if tab.preview_debounce_generation != generation {
+                if tab.document.instance_id() != instance
+                    || tab.preview_debounce_generation != generation
+                {
                     return;
                 }
                 cx.notify();
