@@ -7871,6 +7871,14 @@ impl MarkionApp {
             self.active_tab_mut().clear_typewriter_recenter();
             return;
         }
+        self.follow_caret_after_input();
+    }
+
+    pub(super) fn follow_caret_after_input(&mut self) {
+        let reveal = !self.typewriter_mode
+            && matches!(self.view_mode, ViewMode::Edit | ViewMode::Split)
+            && !self.active_tab().is_selecting();
+        self.active_tab_mut().source_caret_reveal_pending = reveal;
         self.center_cursor_if_typewriter();
     }
 

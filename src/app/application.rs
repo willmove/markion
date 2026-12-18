@@ -1233,7 +1233,7 @@ impl MarkionApp {
             tab.visual_last_projection_styles = None;
         }
         self.schedule_edit_search_refresh(cx);
-        self.center_cursor_if_typewriter();
+        self.follow_caret_after_input();
         self.schedule_autosave(cx);
         self.note_visual_input_stage("mutation_ready");
     }

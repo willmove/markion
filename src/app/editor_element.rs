@@ -1468,21 +1468,24 @@ impl Element for EditorElement {
             if typewriter_source_active && (layout_changed || boundary_space_changed) {
                 tab.request_typewriter_recenter(TypewriterSurface::Source);
             }
-            let (typewriter_scrolled, typewriter_following) = if typewriter_source_active {
+            let reveal = std::mem::take(&mut tab.source_caret_reveal_pending);
+            let (scrolled, typewriter_following) = if typewriter_source_active {
                 tab.reconcile_source_typewriter()
             } else {
-                (false, false)
+                (reveal && tab.reveal_source_caret(bounds), false)
             };
             if layout_changed {
                 tab.sync_scroll_state.invalidate_geometry();
             }
-            if completion_open && bounds_changed {
+            // The scroll handle changed after this frame's bounds were computed.
+            // Invalidate after paint so the next frame uses the new origin.
+            if scrolled || (completion_open && bounds_changed) {
                 cx.defer_in(window, |_, _, cx| cx.notify());
             }
             if layout_changed || typewriter_following {
                 cx.notify();
             }
-            if typewriter_scrolled && sync_scroll_is_active(app.view_mode, app.sync_scroll) {
+            if scrolled && sync_scroll_is_active(app.view_mode, app.sync_scroll) {
                 app.reconcile_sync_scroll(cx);
             }
         });

@@ -19759,6 +19759,93 @@ fn typewriter_requests_follow_view_tab_and_typography_transitions(cx: &mut TestA
 }
 
 #[gpui::test]
+fn source_caret_reveal_tracks_wrapping_and_respects_manual_scroll(cx: &mut TestAppContext) {
+    let source = "start\n".repeat(90) + &"trailing words ".repeat(150);
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+        app.view_mode = ViewMode::Edit;
+        app.typewriter_mode = false;
+        app
+    });
+    cx.simulate_resize(size(px(540.), px(400.)));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    let visible = |app: &MarkionApp| {
+        let tab = app.active_tab();
+        let pos = tab
+            .layout_point_for_offset(
+                tab.cursor_offset(),
+                tab.last_bounds.unwrap(),
+                tab.line_height,
+            )
+            .expect("wrapped insertion point");
+        let viewport = tab.editor_scroll.bounds();
+        assert!(
+            pos.y >= viewport.top() && pos.y + tab.line_height <= viewport.bottom(),
+            "caret y={:?}, viewport={:?}, scroll={:?}, max={:?}, pending={}",
+            pos.y,
+            viewport,
+            tab.editor_scroll.offset(),
+            tab.editor_scroll.max_offset(),
+            tab.source_caret_reveal_pending
+        );
+    };
+    // GPUI publishes the scroll correction at paint time. Inspect a subsequent
+    // frame's actual text bounds, including the editor pane's padding.
+    let paint = |window: &mut Window, cx: &mut App| {
+        window.refresh();
+        let _ = window.draw(cx);
+    };
+    let version = app.update(cx, |app, cx| {
+        let version = app.active_tab().document.version();
+        app.move_to(source.len(), cx);
+        version
+    });
+    cx.run_until_parked();
+    cx.update(paint);
+    app.update(cx, |app, cx| {
+        visible(app);
+        let tab = app.active_tab();
+        assert_eq!(tab.document.version(), version);
+        tab.editor_scroll.set_offset(point(px(0.), px(-80.)));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    cx.update(paint);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().editor_scroll.offset().y, px(-80.))
+    });
+    cx.simulate_input(&"x".repeat(96));
+    cx.run_until_parked();
+    cx.update(paint);
+    app.update(cx, |app, cx| {
+        visible(app);
+        assert_eq!(
+            app.active_tab().document.text(),
+            format!("{source}{}", "x".repeat(96))
+        );
+        app.move_to(0, cx);
+    });
+    cx.run_until_parked();
+    cx.update(paint);
+    let top = app.update(cx, |app, cx| {
+        visible(app);
+        let top = app.active_tab().editor_scroll.offset();
+        app.move_to(6, cx);
+        top
+    });
+    cx.run_until_parked();
+    cx.update(paint);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().editor_scroll.offset(), top)
+    });
+}
+
+#[gpui::test]
 fn source_typewriter_centers_soft_wraps_tail_and_preserves_document_state(cx: &mut TestAppContext) {
     let source = "wrapped source words ".repeat(260);
     let (app, cx) = cx.add_window_view(|_, cx| {
@@ -19843,10 +19930,23 @@ fn source_typewriter_centers_soft_wraps_tail_and_preserves_document_state(cx: &m
         app.move_to(middle, cx);
     });
     cx.run_until_parked();
+    cx.update(|window, cx| {
+        window.refresh();
+        let _ = window.draw(cx);
+    });
     app.update(cx, |app, _| {
-        assert_eq!(app.active_tab().editor_scroll.offset().y, px(0.));
-        assert_eq!(app.active_tab().source_typewriter_inset, px(0.));
-        assert!(app.active_tab().typewriter_recenter.is_none());
+        let tab = app.active_tab();
+        assert_eq!(tab.source_typewriter_inset, px(0.));
+        assert!(tab.typewriter_recenter.is_none());
+        // With centering off, an offscreen row is revealed at the near edge.
+        let caret = tab
+            .layout_point_for_offset(middle, tab.last_bounds.unwrap(), tab.line_height)
+            .unwrap();
+        let gap = tab.editor_scroll.bounds().bottom() - (caret.y + tab.line_height);
+        assert!(
+            gap >= px(0.) && gap <= px(PANE_INNER_PADDING + 1.),
+            "ordinary reveal left {gap:?} below the caret"
+        );
     });
 }
 

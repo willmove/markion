@@ -877,6 +877,8 @@ pub(super) struct DocumentTabState {
     ime_history: Option<ImeHistory>,
     pub(super) pending_text_edit_intent: Option<UndoCaptureKind>,
     pub(super) editor_scroll: ScrollHandle,
+    /// Consumed once after shaping, so scrolling by hand can leave the caret offscreen.
+    pub(super) source_caret_reveal_pending: bool,
     /// Presentation-only leading inset used while source typewriter mode is
     /// active. Source layout coordinates remain document-relative; centering
     /// adds this value when mapping them into scroll-content coordinates.
@@ -1381,6 +1383,7 @@ impl DocumentTabState {
             ime_history: None,
             pending_text_edit_intent: None,
             editor_scroll: ScrollHandle::new(),
+            source_caret_reveal_pending: false,
             source_typewriter_inset: px(0.),
             typewriter_recenter: None,
             outline_folding: RefCell::new(OutlineFoldingState::default()),
@@ -1822,6 +1825,7 @@ impl DocumentTabState {
         self.visual_caret_bounds = None;
         self.visual_marked_range_bounds = None;
         self.visual_caret_follow_frames = 0;
+        self.source_caret_reveal_pending = false;
         self.typewriter_recenter = None;
         self.clear_visual_caret_affinity();
         self.clear_visual_navigation_intent();
@@ -1881,6 +1885,7 @@ impl DocumentTabState {
         self.visual_typewriter_viewport = None;
         self.visual_cursor_reveal_pending = true;
         self.visual_caret_follow_frames = 2;
+        self.source_caret_reveal_pending = false;
         self.typewriter_recenter = None;
         self.source_typewriter_inset = px(0.);
         self.visual_caret_bounds = None;
@@ -2122,6 +2127,31 @@ impl DocumentTabState {
                 && request.version == self.document.version()
                 && request.offset == self.cursor_offset()
         })
+    }
+
+    /// Use the current wrapped row in screen coordinates, including pane padding.
+    /// A source byte offset can be far below its logical line after soft wraps.
+    pub(super) fn reveal_source_caret(&mut self, bounds: Bounds<Pixels>) -> bool {
+        let Some(y) = self.source_content_y_for_offset(self.cursor_offset()) else {
+            return false;
+        };
+        let caret = Bounds::new(
+            point(bounds.left(), bounds.top() + px(y)),
+            size(px(1.), self.line_height),
+        );
+        let scroll = &self.editor_scroll;
+        let Some(delta) = visual_caret_pixel_delta(scroll.bounds(), caret, px(PANE_INNER_PADDING))
+        else {
+            return false;
+        };
+        let current = scroll.offset();
+        let target = (current.y - delta).clamp(-scroll.max_offset().y.max(px(0.)), px(0.));
+        if target == current.y {
+            return false;
+        }
+        scroll.set_offset(point(current.x, target));
+        self.sync_scroll_state.mark_driver(PaneScrollTarget::Editor);
+        true
     }
 
     /// Reconcile one source-editor request after current wrapped geometry has
