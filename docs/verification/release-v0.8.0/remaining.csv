@@ -1,0 +1,63 @@
+case_id,title,priority,unverified_scope,status
+D01,新建、保存与另存为,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D02,保存取消、覆盖确认与不可写错误,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D03,自动保存设置与多标签写入,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D04,外部修改、删除与冲突选择,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D05,脏文档离开保护,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D06,标签休眠后的历史与选区,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D07,强制中断后的文档恢复,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D08,恢复管理器逐项处理与再次中断,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D09,UTF-8、行尾与 EOF 保真,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+D10,纯文本与数据文件,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E01,四模式往返与只读边界,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E02,键鼠选择与导航,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E03,自动配对与即时输入规则,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E04,空结构与连续 Enter／Backspace,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E05,真实 IME 组合、停顿与撤销,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E06,真实剪贴板与富文本粘贴,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E07,多块、列表子树与重排分隔,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E08,选区格式与捕获目标,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E09,斜杠面板及开关,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E10,emoji 补全完整可达,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E11,紧凑菜单、空段落插入与提示块,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E12,菜单生命周期、子菜单与焦点,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+E13,查找替换与过期搜索,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R01,表格光标、空格与列导航,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R02,表格换行、遍历与末格加行,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R03,矩形、行列选择与矩阵剪贴板,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R04,完整行列工具与列宽,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R05,代码正文、语言与折叠,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R06,公式与异步图表,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R07,前言、TOC、脚注、锚点和 HTML,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+R08,图片对象、属性与源保真,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+W01,文件树层级、筛选与隐藏,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+W02,文件创建、改名、移动、复制和删除,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+W03,外部文件变化与旧监听,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+W04,打开入口与当前标签偏好,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+W05,标签溢出与长名称,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+W06,只读图片标签,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X01,内置导出逐格式检查,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X02,Pandoc 与工具失败,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X03,真实 Office 来源导入资格,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X04,导入取消、目标与资源发布,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X05,MarkNice 正常流程和查看器,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X06,MarkNice 权限、会话与资源失败,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X07,图片资源策略、路径与取消,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+X08,外部上传与失败恢复,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+G01,同步配置与本地 remote,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+G02,双端同步与暂存区所有权,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+G03,冲突、远程删除和重命名,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+G04,中断与陈旧 checkpoint,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+G05,局部版本、历史比较与恢复,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+A01,无密钥配置与工具能力,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+A02,输入隔离、流式与停止,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+A03,显式上下文、预算与来源,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+A04,写作审阅与失效目标,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+A05,授权、文件提案与恢复,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+P01,逐包安装、启动与用户数据保留,P0,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+P02,离线样例库与安装资源,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+P03,偏好、语言、主题与真实缩放,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+P04,窗口边角、首帧与输入可见性,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+P05,真实连续输入与内存观察,P1,仅列入 results.csv 的具体子项有结果。其余适用变体待验收。,NOT_RUN
+P06,真实上一版本升级与失败回退,P0,正式标签包与上版升级待发布后核验。,NOT_RUN
+P07,最终标签包与公开元数据,P0,正式标签包与上版升级待发布后核验。,NOT_RUN

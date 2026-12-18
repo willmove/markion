@@ -1,0 +1,145 @@
+{
+  "candidate": "89c0a89ca647063860e98ab17b8e9f625a2b53e3",
+  "ci_run": 50091042459,
+  "packages": [
+    {
+      "artifact": "markion-macos-arm64",
+      "name": "Markion_0.7.7_aarch64.app.tar.gz",
+      "bytes": 29667859,
+      "sha256": "da051449d638c26cefcb23c5c8048dee1b10bdab24991a39633f33872080c9ef"
+    },
+    {
+      "artifact": "markion-macos-arm64",
+      "name": "Markion_0.7.7_aarch64.dmg",
+      "bytes": 29729160,
+      "sha256": "3dbe4bba7f3ffb13edc66372e8c49ba93606b09f427ffcfe7f8beb7b4c878d38"
+    },
+    {
+      "artifact": "markion-macos-x86_64",
+      "name": "Markion_0.7.7_x64.app.tar.gz",
+      "bytes": 31366940,
+      "sha256": "f02568d0755d1a5b9393e7ee8baf592ca086a740fab8bd313beb6cadc30c9749"
+    },
+    {
+      "artifact": "markion-macos-x86_64",
+      "name": "Markion_0.7.7_x64.dmg",
+      "bytes": 31398032,
+      "sha256": "9722b0933f8243c519b9c9741d2e29cbdc0651651b56b6843752170ba5d6ce5e"
+    },
+    {
+      "artifact": "markion-linux-x86_64",
+      "name": "markion-0.7.7-1-x86_64.pkg.tar.zst",
+      "bytes": 35363410,
+      "sha256": "b4612054a9c5a33b3fb05b0bdf91179f32292243a57d09dcb9ca2ff08b57c5f7"
+    },
+    {
+      "artifact": "markion-linux-x86_64",
+      "name": "markion_0.7.7_x86_64.AppImage",
+      "bytes": 58447040,
+      "sha256": "1eb0d3065509ab5b8bef43acd836b4c9039f7b44dade2b6cfd69421e36dac0fe"
+    },
+    {
+      "artifact": "markion-linux-x86_64",
+      "name": "markion_0.7.7_amd64.deb",
+      "bytes": 37540160,
+      "sha256": "b7a5219417a4df64c0c9a9ddb1ff7b216f79fae68cb44f6cf31ef90787ac4782"
+    },
+    {
+      "artifact": "markion-linux-x86_64",
+      "name": "markion_0.7.7_x86_64.rpm",
+      "bytes": 37370848,
+      "sha256": "bb7aff4c1facc814da43601fc0b2661ff4fb7491b5e9639c352eae25e08f4990"
+    },
+    {
+      "artifact": "markion-windows-x86_64",
+      "name": "markion_0.7.7_x64-portable.zip",
+      "bytes": 33537782,
+      "sha256": "5a33a0ccf63e75c8cbb39ee13633439f2c432ddb75cabac857857f8ecb60d111"
+    },
+    {
+      "artifact": "markion-windows-x86_64",
+      "name": "markion_0.7.7_x64-setup.exe",
+      "bytes": 24125682,
+      "sha256": "ebe55818061e9bf91ad22fd88666afc31d7a0e025f179835f622676fd2a03c18"
+    }
+  ],
+  "linux": {
+    "deb": {
+      "package": "markion_0.7.7_amd64.deb",
+      "sha256": "b7a5219417a4df64c0c9a9ddb1ff7b216f79fae68cb44f6cf31ef90787ac4782",
+      "binary": "usr/bin/markion",
+      "executable_sha256": "91a27563e39f50f34bd1906e4db978c4b61285e664bb78c1fb343c94ca410800",
+      "asset_count": 233,
+      "resources": "usr/lib/markion/assets",
+      "asset_manifest_sha256": "1f7f5ad6a873f7ae908284ffec81d0ba15164eb9b348259e251cabbafdc428b3",
+      "build_id": "13fed2a120c2929eedf7f33973cb06229ddeb57e",
+      "text": "ac4fe67c759efdbdd5e0db73002808253f1003f51d9f859ca58182c400f229e3",
+      "rodata": "ada80d362d8c2026fa1d354eefb71763ee45a0813f53d4b1ee343fc16b2e648e"
+    },
+    "appimage": {
+      "package": "markion_0.7.7_x86_64.AppImage",
+      "sha256": "1eb0d3065509ab5b8bef43acd836b4c9039f7b44dade2b6cfd69421e36dac0fe",
+      "binary": "usr/bin/markion",
+      "executable_sha256": "7776c5f9254ce0cd03dc332f48c73c2dc98e68fbf96f9ce5b63848315f0611ea",
+      "asset_count": 233,
+      "resources": "usr/lib/markion/assets",
+      "asset_manifest_sha256": "1f7f5ad6a873f7ae908284ffec81d0ba15164eb9b348259e251cabbafdc428b3",
+      "build_id": "13fed2a120c2929eedf7f33973cb06229ddeb57e",
+      "text": "ac4fe67c759efdbdd5e0db73002808253f1003f51d9f859ca58182c400f229e3",
+      "rodata": "ada80d362d8c2026fa1d354eefb71763ee45a0813f53d4b1ee343fc16b2e648e"
+    },
+    "rpm": {
+      "package": "markion_0.7.7_x86_64.rpm",
+      "sha256": "bb7aff4c1facc814da43601fc0b2661ff4fb7491b5e9639c352eae25e08f4990",
+      "binary": "usr/bin/markion",
+      "executable_sha256": "e93ec84193e6c40507e4336bbfef4ee6a060fe7cf5a90f3cfb0ef85ec66e399c",
+      "asset_count": 233,
+      "resources": "usr/lib/markion/assets",
+      "asset_manifest_sha256": "1f7f5ad6a873f7ae908284ffec81d0ba15164eb9b348259e251cabbafdc428b3",
+      "build_id": "13fed2a120c2929eedf7f33973cb06229ddeb57e",
+      "text": "ac4fe67c759efdbdd5e0db73002808253f1003f51d9f859ca58182c400f229e3",
+      "rodata": "ada80d362d8c2026fa1d354eefb71763ee45a0813f53d4b1ee343fc16b2e648e"
+    },
+    "arch": {
+      "package": "markion-0.7.7-1-x86_64.pkg.tar.zst",
+      "sha256": "b4612054a9c5a33b3fb05b0bdf91179f32292243a57d09dcb9ca2ff08b57c5f7",
+      "binary": "usr/lib/markion/markion",
+      "executable_sha256": "91a27563e39f50f34bd1906e4db978c4b61285e664bb78c1fb343c94ca410800",
+      "asset_count": 233,
+      "resources": "usr/lib/markion/assets",
+      "asset_manifest_sha256": "1f7f5ad6a873f7ae908284ffec81d0ba15164eb9b348259e251cabbafdc428b3",
+      "build_id": "13fed2a120c2929eedf7f33973cb06229ddeb57e",
+      "text": "ac4fe67c759efdbdd5e0db73002808253f1003f51d9f859ca58182c400f229e3",
+      "rodata": "ada80d362d8c2026fa1d354eefb71763ee45a0813f53d4b1ee343fc16b2e648e"
+    }
+  },
+  "other_packages": {
+    "x86_64": {
+      "format": "Mach-O 64-bit x86_64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>",
+      "app_sha256": "d2f239c16babe57ac0a8125dd6e477a0480a1a814bda5a94bcbbda91971cee3a",
+      "dmg_and_tar_exe_assets_match": true,
+      "all_assets": 233,
+      "checked_files": 176,
+      "exact": 176,
+      "markdown_crlf_only": 0
+    },
+    "arm64": {
+      "format": "Mach-O 64-bit arm64 executable, flags:<NOUNDEFS|DYLDLINK|TWOLEVEL|PIE|HAS_TLV_DESCRIPTORS>",
+      "app_sha256": "12c88f4d1ce2af9a91fde2a8abf09c79edfbdd667b7596b8a7dd71dd9c5cf7c8",
+      "dmg_and_tar_exe_assets_match": true,
+      "all_assets": 233,
+      "checked_files": 176,
+      "exact": 176,
+      "markdown_crlf_only": 0
+    },
+    "windows": {
+      "format": "PE32+ executable (GUI) x86-64, for MS Windows, 6 sections",
+      "app_sha256": "bf98d16e8d8aede9b02e07ccccc47e617c68c90da8d465bf6345a426e44f7c1c",
+      "nsis_and_zip_exe_assets_match": true,
+      "all_assets": 233,
+      "checked_files": 176,
+      "exact": 31,
+      "markdown_crlf_only": 145
+    }
+  }
+}
