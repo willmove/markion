@@ -9780,6 +9780,62 @@ fn source_ime_bounds_are_caret_sized_for_collapsed_and_cross_row_ranges() {
 }
 
 #[gpui::test]
+fn source_ime_line_end_has_a_candidate_rect_before_repaint(cx: &mut TestAppContext) {
+    let source = "first line\n中文😀End";
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.active_tab_mut().selected_range = source.len()..source.len();
+        app.view_mode = ViewMode::Edit;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+
+    let cursor = source.encode_utf16().count();
+    for preedit in ["n", "ni", "ni hao"] {
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                let bounds = app.active_tab().last_bounds.expect("painted source");
+                let caret =
+                    EntityInputHandler::bounds_for_range(app, cursor..cursor, bounds, window, cx)
+                        .unwrap();
+                let other =
+                    EntityInputHandler::bounds_for_range(app, 0..5, bounds, window, cx).unwrap();
+                EntityInputHandler::replace_and_mark_text_in_range(
+                    app, None, preedit, None, window, cx,
+                );
+
+                // AppKit can ask synchronously, while the last painted line
+                // still ends before the new marked text's trailing edge.
+                let end = cursor + preedit.encode_utf16().count();
+                for query in [cursor..end, end..end] {
+                    assert_eq!(
+                        EntityInputHandler::bounds_for_range(
+                            app,
+                            query.clone(),
+                            bounds,
+                            window,
+                            cx
+                        ),
+                        Some(caret),
+                        "preedit={preedit:?} query={query:?}"
+                    );
+                }
+                assert_eq!(
+                    EntityInputHandler::bounds_for_range(app, 0..5, bounds, window, cx),
+                    Some(other)
+                );
+            });
+        });
+        cx.run_until_parked();
+    }
+}
+
+#[gpui::test]
 fn source_ime_candidate_bounds_are_non_empty_for_a_collapsed_range(cx: &mut TestAppContext) {
     let source = "alpha beta";
     let cursor = source.find("beta").unwrap();

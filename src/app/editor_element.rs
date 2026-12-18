@@ -789,6 +789,17 @@ impl EntityInputHandler for MarkionApp {
         }
         let range = tab.range_from_utf16(&range_utf16)?;
         let line_height = tab.line_height;
+        // AppKit may ask for a first rect before the new preedit has
+        // been painted. The old line still maps the insertion point, but
+        // it cannot map glyphs beyond its previous end. Anchor queries
+        // within the active mark to that insertion point across frames.
+        if let Some(marked) = &tab.marked_range
+            && range.start >= marked.start
+            && range.end <= marked.end
+        {
+            let anchor = tab.layout_point_for_offset(marked.start, bounds, line_height)?;
+            return Some(source_ime_bounds(anchor, anchor, line_height));
+        }
         let start = tab.layout_point_for_offset(range.start, bounds, line_height)?;
         let end = tab.layout_point_for_offset(range.end, bounds, line_height)?;
         Some(source_ime_bounds(start, end, line_height))
