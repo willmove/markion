@@ -454,7 +454,9 @@ pub(crate) mod tests {
             tokio::spawn(async move {
                 let (mut socket, _) = listener.accept().await.unwrap();
                 let mut b = [0u8; 8192];
-                socket.read(&mut b).await.unwrap();
+                if socket.read(&mut b).await.unwrap() == 0 {
+                    return;
+                }
                 socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n").await.unwrap();
                 tokio::time::sleep(Duration::from_secs(3)).await;
             });
