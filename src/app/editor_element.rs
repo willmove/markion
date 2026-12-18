@@ -428,7 +428,11 @@ impl MarkionApp {
         };
         tab.marked_range.take();
         if committing_ime {
-            tab.finish_undo_capture();
+            if new_text.is_empty() {
+                tab.finish_empty_ime_update();
+            } else {
+                tab.finish_undo_capture();
+            }
             self.ime_input_target = None;
         }
         self.status = t(
@@ -721,14 +725,17 @@ impl EntityInputHandler for MarkionApp {
         // The composition (if any remains) now owns the chain through the
         // current version; a commit or later update is validated against it.
         let composition_continues = tab.marked_range.is_some();
-        if composition_continues {
-            let target = self.active_document_target();
-            self.ime_input_target = Some(target);
-            self.document_input_target = Some(target);
-        } else {
-            self.ime_input_target = None;
+        if !composition_continues {
+            tab.finish_empty_ime_update();
         }
-        self.status = t(self.language, Msg::StatusComposing).into();
+        let target = self.active_document_target();
+        self.ime_input_target = composition_continues.then_some(target);
+        self.document_input_target = Some(target);
+        self.status = if composition_continues {
+            t(self.language, Msg::StatusComposing).into()
+        } else {
+            SharedString::default()
+        };
         if applied {
             self.after_document_changed(cx);
         }

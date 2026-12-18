@@ -553,6 +553,13 @@ pub(super) struct UndoCapture {
     pub(super) next_cursor: usize,
 }
 
+// History displaced by a tentative IME edit belongs to the tab until
+// commit. Move it back if the marked text is cancelled without a change.
+struct ImeHistory {
+    redo: Vec<UndoEntry>,
+    evicted: Option<Box<UndoEntry>>,
+}
+
 #[derive(Clone)]
 pub(super) struct EditorSnapshot {
     pub(super) document: MarkdownDocument,
@@ -867,6 +874,7 @@ pub(super) struct DocumentTabState {
     pub(super) undo_stack: Vec<UndoEntry>,
     pub(super) redo_stack: Vec<UndoEntry>,
     pub(super) undo_capture: Option<UndoCapture>,
+    ime_history: Option<ImeHistory>,
     pub(super) pending_text_edit_intent: Option<UndoCaptureKind>,
     pub(super) editor_scroll: ScrollHandle,
     /// Presentation-only leading inset used while source typewriter mode is
@@ -1370,6 +1378,7 @@ impl DocumentTabState {
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),
             undo_capture: None,
+            ime_history: None,
             pending_text_edit_intent: None,
             editor_scroll: ScrollHandle::new(),
             source_typewriter_inset: px(0.),
@@ -2227,7 +2236,26 @@ impl DocumentTabState {
         self.redo_stack.clear();
     }
 
+    pub(super) fn finish_empty_ime_update(&mut self) {
+        if let Some(history) = self.ime_history.take()
+            && let Some(UndoEntry::Full(before)) = self.undo_stack.last()
+            && before.document.text() == self.document.text()
+        {
+            // Only the original bytes prove a no-op. Cancelling a preedit
+            // over a selection can leave a real deletion to undo.
+            let clean_draft = before.document.path().is_none() && !before.document.is_dirty();
+            self.document.refresh_dirty_after_history(clean_draft);
+            self.undo_stack.pop();
+            if let Some(entry) = history.evicted {
+                self.undo_stack.insert(0, *entry);
+            }
+            self.redo_stack = history.redo;
+        }
+        self.finish_undo_capture();
+    }
+
     pub(super) fn finish_undo_capture(&mut self) {
+        self.ime_history = None;
         self.undo_capture = None;
         self.pending_text_edit_intent = None;
     }
@@ -2264,8 +2292,16 @@ impl DocumentTabState {
         if !compatible {
             self.finish_undo_capture();
             let snapshot = self.snapshot();
+            if kind == UndoCaptureKind::Ime {
+                self.ime_history = Some(ImeHistory {
+                    redo: std::mem::take(&mut self.redo_stack),
+                    evicted: (self.undo_stack.len() == MAX_HISTORY_LEN)
+                        .then(|| Box::new(self.undo_stack.remove(0))),
+                });
+            } else {
+                self.redo_stack.clear();
+            }
             push_history_entry(&mut self.undo_stack, UndoEntry::Full(snapshot));
-            self.redo_stack.clear();
         }
         if matches!(kind, UndoCaptureKind::Atomic) {
             self.undo_capture = None;

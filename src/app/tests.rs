@@ -10133,6 +10133,49 @@ fn visual_edit_platform_input_replaces_selection_and_supports_ime(cx: &mut TestA
 }
 
 #[gpui::test]
+fn cancelling_ime_preserves_saved_state_and_prior_history(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("qa.md");
+    std::fs::write(&path, "中文\r\n").unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            for document in [
+                MarkdownDocument::open(&path).unwrap(),
+                MarkdownDocument::new(),
+            ] {
+                let original = document.text().to_owned();
+                app.tabs = vec![EditorTab::new(document)];
+                let cancel =
+                    |app: &mut MarkionApp, window: &mut Window, cx: &mut Context<MarkionApp>| {
+                        for text in ["n", "ni hao", ""] {
+                            EntityInputHandler::replace_and_mark_text_in_range(
+                                app, None, text, None, window, cx,
+                            );
+                        }
+                        assert!(app.active_tab().marked_range.is_none());
+                        assert!(app.ime_input_target.is_none());
+                        assert_ne!(app.status.as_ref(), t(app.language, Msg::StatusComposing));
+                    };
+                cancel(app, window, cx);
+                assert_eq!(app.active_tab().document.text(), original);
+                assert!(!app.active_tab().is_dirty());
+                assert!(app.active_tab().undo_stack.is_empty());
+                EntityInputHandler::replace_text_in_range(app, None, "q", window, cx);
+                cancel(app, window, cx);
+                assert!(app.active_tab().is_dirty());
+                assert_eq!(app.active_tab().undo_stack.len(), 1);
+                app.undo(&Undo, window, cx);
+                assert_eq!(app.active_tab().document.text(), original);
+                cancel(app, window, cx);
+                app.redo(&Redo, window, cx);
+                assert_eq!(app.active_tab().document.text(), format!("q{original}"));
+            }
+        });
+    });
+}
+
+#[gpui::test]
 fn visual_edit_ime_updates_share_one_undo_and_expose_exact_bounds(cx: &mut TestAppContext) {
     let source = "a **bold** z";
     let cursor = source.find("bold").unwrap() + 1;

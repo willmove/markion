@@ -1594,8 +1594,7 @@ impl MarkionApp {
                     document.set_punctuation_adjacent_bold(self.punctuation_adjacent_bold);
                     tab.undo_stack.clear();
                     tab.redo_stack.clear();
-                    tab.undo_capture = None;
-                    tab.pending_text_edit_intent = None;
+                    tab.finish_undo_capture();
                     tab.document = document;
                 }
             }
