@@ -31,3 +31,8 @@
 - [x] 6.1 Continue the backdrop through Files and Outline rows, tabs, and their highlights. Verify a subtler tint with a Windows window over contrasting colors.
 - [x] 6.2 Default to Compact while preserving an explicit Standard choice. Verify fresh, saved, and reset preferences.
 - [x] 6.3 Run workspace tests, formatting checks, and strict OpenSpec validation.
+
+## 7. Exit command placement
+
+- [x] 7.1 Move Exit and its separator below Help in the Compact menu, retaining the existing shortcut and quit flow. Keep Standard and native menus unchanged.
+- [x] 7.2 Test Exit placement in both layouts and confirm that clicking the Compact command protects unsaved changes.

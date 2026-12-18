@@ -5598,6 +5598,10 @@ fn compact_menu_categories(
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
     let palette = app.palette();
+    let exit = |app: &mut MarkionApp, window: &mut Window, cx: &mut Context<MarkionApp>| {
+        app.dismiss_application_menu();
+        app.quit(&Quit, window, cx);
+    };
     application_menu_panel(
         "compact-menu-categories".into(),
         px(0.),
@@ -5646,6 +5650,29 @@ fn compact_menu_categories(
         })
         .debug_selector(move || format!("compact-menu-category-{}", category.index()))
     }))
+    .child(menu_separator(palette))
+    .child(
+        menu_action_button(
+            app.tr(Msg::ItemExit),
+            Some(
+                menu_shortcuts::QUIT
+                    .effective_label(&app.shortcut_overrides, ShortcutPlatform::current()),
+            ),
+            palette,
+            cx.listener(move |app, _: &MouseUpEvent, window, cx| exit(app, window, cx)),
+        )
+        .id("compact-menu-exit")
+        .role(gpui::Role::MenuItem)
+        .aria_label(app.tr(Msg::ItemExit))
+        .on_mouse_move(cx.listener(|app, _: &MouseMoveEvent, _, cx| {
+            app.hover_menu(AppMenu::All, cx);
+        }))
+        .on_a11y_action(gpui::AccessibleAction::Click, {
+            let listener = cx.listener(move |app, _, window, cx| exit(app, window, cx));
+            move |_, window, cx| listener(&(), window, cx)
+        })
+        .debug_selector(|| "compact-menu-exit".to_string()),
+    )
 }
 
 fn compact_menu_back_row(
@@ -5910,13 +5937,12 @@ pub(super) fn active_menu_dropdown(
                 reset_preferences,
                 ResetPreferences
             ))
-            .child(menu_separator(palette))
-            .child(file_action_item!(
-                Msg::ItemExit,
-                quit,
-                Quit,
-                menu_shortcuts::QUIT
-            )),
+            .when(!compact, |panel| {
+                panel.child(menu_separator(palette)).child(
+                    file_action_item!(Msg::ItemExit, quit, Quit, menu_shortcuts::QUIT)
+                        .debug_selector(|| "file-menu-exit".to_string()),
+                )
+            }),
         AppMenu::Edit if !document_actions_enabled => {
             panel.child(image_action_unavailable_menu_row(language, palette))
         }

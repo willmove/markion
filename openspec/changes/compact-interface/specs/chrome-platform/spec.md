@@ -148,7 +148,17 @@ Compact mode SHALL render a single full-width in-window row with a menu icon, a 
 - **THEN** the normal Preferences panel opens
 
 ### Requirement: Compact menus retain all application commands
-The Compact menu icon SHALL open a menu of application categories. Hovering over or clicking a category SHALL expose the same commands and shortcut labels as the corresponding Standard menu. Hovering another category SHALL switch the active command panel while the category list remains reachable. The user SHALL be able to return to the categories, reach nested menus in a narrow window, and dismiss the menu with an outside click or Escape. Native OS application menus and title bars SHALL follow their existing platform conventions.
+The Compact menu icon SHALL open a menu of application categories followed by a direct Exit command below Help. Hovering over or clicking a category SHALL expose the same commands and shortcut labels as the corresponding Standard menu, except that Compact File SHALL omit Exit. Exit SHALL retain its localized label, effective shortcut and existing quit flow. Hovering another category SHALL switch the active command panel while the category list remains reachable. The user SHALL be able to return to the categories, reach nested menus in a narrow window, and dismiss the menu with an outside click or Escape. Native OS application menus and title bars SHALL follow their existing platform conventions.
+
+#### Scenario: Exit is the final Compact command
+- **WHEN** the user opens the Compact application menu and expands File
+- **THEN** Exit appears only once, at the bottom of the first column below Help
+- **AND** hovering Exit closes the command panel without quitting
+- **AND** clicking Exit dismisses the menu and prompts for any unsaved changes before quitting
+
+#### Scenario: Standard mode keeps Exit in File
+- **WHEN** the user opens File in Standard mode
+- **THEN** Exit remains the last command in File and the menu bar still ends with Help
 
 #### Scenario: Categories open without a second click
 - **WHEN** the user opens the Compact menu and moves the pointer over Paragraph or Format

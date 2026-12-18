@@ -412,6 +412,59 @@ fn compact_menus_fit_the_viewport_and_keep_nested_actions_reachable(cx: &mut Tes
 }
 
 #[gpui::test]
+fn exit_is_below_help_only_in_compact_mode_and_preserves_unsaved_changes(cx: &mut TestAppContext) {
+    for compact in [true, false] {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.compact_interface = compact;
+            app.language = Language::ZhHans;
+            app.active_tab_mut().document.set_text("draft");
+            app
+        });
+        cx.simulate_resize(size(px(900.), px(800.)));
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
+            window.activate_window();
+        });
+        cx.run_until_parked();
+
+        if compact {
+            click(cx, "compact-menu-button");
+            let help = cx.debug_bounds("compact-menu-category-6").unwrap();
+            let exit = cx.debug_bounds("compact-menu-exit").unwrap();
+            assert_eq!(exit.left(), help.left());
+            assert!(exit.top() >= help.bottom());
+
+            hover(cx, "compact-menu-category-0");
+            assert_eq!(
+                app.read_with(cx, |app, _| app.active_menu),
+                Some(AppMenu::File)
+            );
+            assert!(cx.debug_bounds("file-menu-exit").is_none());
+            hover(cx, "compact-menu-exit");
+            assert!(cx.debug_bounds("application-menu-panel").is_none());
+            assert!(!cx.update(|window, _| window.has_active_prompt()));
+            click(cx, "compact-menu-exit");
+        } else {
+            click(cx, "standard-menu-title-0");
+            assert!(cx.debug_bounds("compact-menu-exit").is_none());
+            click(cx, "file-menu-exit");
+        }
+
+        assert!(app.read_with(cx, |app, _| app.active_menu.is_none()
+            && app.confirming_close));
+        assert!(cx.update(|window, _| window.has_active_prompt()));
+        cx.simulate_keystrokes("escape");
+        cx.run_until_parked();
+        app.read_with(cx, |app, _| {
+            assert!(!app.confirming_close);
+            assert!(app.active_tab().is_dirty());
+            assert_eq!(app.active_tab().document.text(), "draft");
+        });
+    }
+}
+
+#[gpui::test]
 fn format_actions_use_the_document_undo_history(cx: &mut TestAppContext) {
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
