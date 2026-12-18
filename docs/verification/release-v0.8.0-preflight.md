@@ -1,4 +1,23 @@
-# Markion v0.8.0 候选验收记录
+# Markion v0.8.0 验收记录
+
+## v0.8.0 发布决定 · 2026-12-19
+
+维护者明确指定发布 v0.8.0，授权本次验收例外 **V080-EX-01**。此前各候选的结论与失败记录保留。上一稳定版为 [v0.7.7](https://github.com/willmove/markion/releases/tag/v0.7.7)。[版本提交](https://github.com/willmove/markion/commit/3cd566a9101ba65f1f6c24df0bff9fdd76dde26c)之后的输入、预览和长文修复均计入本版。
+
+- 本次按已完成的三平台候选检查和自动化结果放行。未发现未修复的 P0 失败。本机无法覆盖所有桌面和干净升级环境。Apple Silicon 的 Safari 剪贴板拒绝、覆盖日用安装、缺少受信任更新源时的脏稿保护 3 项 P0 仍为受阻。文末定位与全选性能修复仍需 macOS 新包实测，旧候选 P1 失败未改为通过。
+- Windows、两种 Mac、Linux X11 和 Wayland 剩余的安装、输入法、保存与表格等手动分支，[MarkNice 浏览器、微信和 Office 互操作](../marknice-workspace-release-evidence.md)、[真实 DOCX 来源资格](../docx-import-compatibility.md)、正式包人工启动及七条旧版签名升级路径保留未验证状态。安装、交互、升级和格式兼容性仍有风险。此例外只用于本版，质量、原生打包、自动启动、签名、公证、发布和镜像检查仍须通过。
+- Linux 候选见 [89c0a89 制品清单](release-v0.8.0/package-manifest.json)、[实测记录](release-v0.8.0/results.csv)与[待测范围](release-v0.8.0/remaining.csv)。UOS 25 X11 的 92 条记录中 89 条通过，3 条受阻。保留 FUSE 拒绝挂载、输入法切换失焦及浏览器无头进程退出记录。[Linux 写作回归](linux-writing-regressions-2026-12-17.md) · [持续写作测量](continuous-writing-phase7.md)
+
+### 发布前补测
+
+[干净的 main 8065488c](https://github.com/willmove/markion/commit/8065488ce3ac279191b9ed940980dfb2d9dff791)与发布提交的应用代码和资源相同。[质量检查](https://github.com/willmove/markion/actions/runs/50330077080)通过。[分支打包](https://github.com/willmove/markion/actions/runs/50330077273)的 Windows、Linux 和一个 macOS 构建通过，另一个 macOS 作业两次均因托管运行器容量不足未开工。标签工作流独立核验两种架构。
+
+Windows 11 x86_64，Rust 1.100.1，PowerShell 7.7.0，Python 3.14.7。本机工作区 2,667 项通过，0 失败，6 项默认忽略。另行通过 5 项，含 Pandoc 3.11 的两项 DOCX 检查、远程图片、GitHub 更新检查与 Windows 合成透明度的两种模式。缺 XeLaTeX，未运行 Pandoc PDF 用例。MarkNice 29 个文件、144 个 Markdown 示例、62 组用例资料和 OpenSpec 严格校验 136 项通过。[测试摘要](release-v0.8.0/workspace.txt)
+
+[Windows 候选制品](https://github.com/willmove/markion/actions/runs/50330077273/job/155255296574) SHA-256 为 `8aa33e9cd518289468614b52171448e838d9deeab7ceb8627de2f0d8706bbbfd`。[两包身份](release-v0.8.0/windows-8065488c.json)一致，核对程序与 233 个资源。首次对照本地源码发现 143 个示例只有换行符差异。改用相同提交的 Windows Git 导出后，两个包的 146 个示例文件均逐字节一致。
+
+- 便携版 PID 3984 使用独立配置、日志和合成文档，已正常退出。源码模式单按 Ctrl+End 未跳尾，未发现该键的明确绑定。连续两次 Ctrl+A 后按右方向键，1 MiB 文档末行和光标均可见，未观察到长时间停顿。末尾追加数字后保存为 1,048,577 字节，单次撤销后保存为 1,048,576 字节。
+- 可视表格在第一格追加数字，保存和一次撤销后分别读回 614 和 613 字节。四次全文比对均与独立预期一致。[补测结果](release-v0.8.0/windows-8065488c.csv)中的证据路径相对于本机 `target/tmp/release-qa/publish-8065488c-01`，截图与原始日志仅本地保留。NSIS 仅解包。
 
 ## Windows x86_64 · 2026-12-18
 
