@@ -17370,6 +17370,43 @@ fn discard_all_recovery_files_covers_every_dirty_tab(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn external_file_drop_after_keyboard_input(cx: &mut TestAppContext) {
+    use gpui::{ExternalPaths, FileDropEvent};
+
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("sample.json");
+    fs::write(&file, "{}").unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = dir.path().join("config.toml");
+        app.open_in_current_tab = false;
+        app
+    });
+    let position = gpui::point(px(400.), px(300.));
+    let enter = || FileDropEvent::Entered {
+        position,
+        paths: ExternalPaths([file.clone()].into_iter().collect()),
+    };
+
+    cx.simulate_keystrokes("escape");
+    cx.simulate_event(enter());
+    cx.simulate_event(FileDropEvent::Exited);
+    app.update(cx, |app, _| assert_eq!(app.tabs.len(), 1));
+
+    // No mouse move inside the window between the key and the native drag.
+    cx.simulate_keystrokes("escape");
+    cx.simulate_event(enter());
+    cx.simulate_event(FileDropEvent::Pending { position });
+    cx.simulate_event(FileDropEvent::Submit { position });
+    app.update(cx, |app, _| {
+        assert_eq!(app.tabs.len(), 2);
+        assert_eq!(app.active_tab().path(), Some(file.as_path()));
+        assert!(app.active_document_kind().is_source_only());
+        assert!(!app.tabs[0].is_dirty());
+    });
+}
+
+#[gpui::test]
 fn multi_file_drop_replaces_once_then_appends(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let config_dir = tempfile::tempdir().unwrap();

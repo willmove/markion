@@ -10,7 +10,7 @@ The source overrides in this directory come from the published 0.3.0 crates at u
 | `gpui_platform_windows` | `95287a8a84146797f782a341fabb59650cb433cb24c5b02711406c3a5b30b700` |
 | `gpui_renderer_wgpu` | `4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60` |
 
-- **Core** carries native HTML clipboard representations, interface zoom and IME coordinate translation, in-window prompt lifecycle, whole-list scrollbar estimates, weighted table columns, and the closing-punctuation wrap guard. Test support exposes native move requests, painted colors, and accessibility action simulation.
+- **Core** carries native HTML clipboard representations, pointer hit testing for external file drops after keyboard use, interface zoom and IME coordinate translation, in-window prompt lifecycle, whole-list scrollbar estimates, weighted table columns, and the closing-punctuation wrap guard. Test support exposes native move requests, painted colors, and accessibility action simulation.
 - **Windows** carries CF_HTML, bounded clipboard retries with an owning window, input-driven frame requests, native grab cursors, and Desktop Acrylic synchronized with the D3D11 clear color through a GPUI window hook.
 - **macOS** carries HTML on the pasteboard, restores minimized windows on activation, and exposes title-bar geometry for Compact chrome.
 - **Linux** carries HTML under X11 and Wayland, X11 XIM InputContext reuse with explicit focus/unfocus/destroy lifecycle and caret positioning before key forwarding, composition cleanup and the patched XIM decoder, X11 backdrop blur and Deepin title-bar integration, Wayland launch activation tokens, and Wayland blur capability updates and rounded blur regions.
