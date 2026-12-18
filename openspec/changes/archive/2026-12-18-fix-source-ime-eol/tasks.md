@@ -6,4 +6,4 @@
 ## 2. Verification
 
 - [x] 2.1 Validate the change and run formatting and focused regressions.
-- [ ] 2.2 Verify the macOS candidate with system Pinyin, including save and undo.
+- [x] 2.2 Verify the macOS candidate with system Pinyin, including save and undo.

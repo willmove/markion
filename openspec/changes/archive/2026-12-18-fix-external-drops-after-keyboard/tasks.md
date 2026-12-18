@@ -6,4 +6,4 @@
 ## 2. Verification
 
 - [x] 2.1 Verify the regression, formatting and OpenSpec.
-- [ ] 2.2 Verify a native candidate with single and mixed file drops after keyboard input.
+- [x] 2.2 Verify a native candidate with single and mixed file drops after keyboard input.

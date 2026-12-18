@@ -39,3 +39,50 @@ Windows 11 专业版 26H2（10.0.26300.10251），Intel Core Ultra 9 285H，Inte
 | 交付存档 `Windows-x86_64-2026-12-18-89c0a89.zip` | `a7667a3700cdd022418280c67fd329dc1863bcc70e0225fdf9db3db47451fa90` |
 
 完整报告、逐项结果、脱敏日志、进程记录、原始字节对照及 194 张截图随验收存档单独交付。字节比对摘要中的 `tag` 可对应存档内 `evidence/native/compare.csv` 的同名记录。
+
+## macOS Apple Silicon · 2026-12-18
+
+**未发现仍能复现的 P0 崩溃或数据丢失。仍有 3 项 P0 受阻、两项 P1 修复待新包复测，未放行。** 混合图片标签分栏崩溃、拼音候选窗错位、同步面板输入穿透、取消拼音后残留修改状态已有修复后候选实测。正式版和升级另行验收。
+
+- 上轮 308 项中 305 项通过，3 项受阻。Safari 未给出剪贴板拒绝提示、覆盖日用安装、缺少受信任更新源时的脏稿保护均未获通过。
+- 最后实测的 Actions 制品为 9fad38d7。1 MiB 文档跳尾后视口未跟随，保存与撤销完整字节正确。9ae2fabe 的本地候选已见末行，但全选后出现长时间停顿。独立对照不叠加到表内。
+- [279429c3](https://github.com/willmove/markion/commit/279429c3bd68871aed6689c312527fc515e08696) 已优化选区及搜索高亮。本地工作区 2670 通过、0 失败，默认忽略 5 项另测通过。2026-12-18 23:41 UTC+8 停止时，[构建](https://github.com/willmove/markion/actions/runs/50328462710) 和 [门禁](https://github.com/willmove/markion/actions/runs/50328462785) 尚无最终结果，新包未实测。
+
+[范围汇总](release-v0.8.0/macos-arm64-candidate-summary.csv) · [全文比较](release-v0.8.0/macos-arm64-byte-checks.csv)
+
+| 范围 | 记录 | PASS | FAIL | BLOCKED | NOT_RUN | SKIP | N/A |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| macOS arm64 · 各行最后实测，跨候选 | 559 | 548 | 1 | 10 | 0 | 0 | 0 |
+| 上轮 308 项未执行 | 308 | 305 | 0 | 3 | 0 | 0 | 0 |
+| 仅末次实测 DMG 9fad38d7 · 未继承旧包通过结果 | 559 | 60 | 1 | 10 | 488 | 0 | 0 |
+| 上一轮补测后的快照 · 修复前 | 559 | 424 | 2 | 9 | 124 | 0 | 0 |
+| 本轮 3cd566a9 实测及阻塞记录 | 216 | 213 | 2 | 1 | 0 | 0 | 0 |
+| faf2b616 实测及阻塞记录 | 130 | 127 | 2 | 1 | 0 | 0 | 0 |
+| 4b5833fa 实测及阻塞记录 | 111 | 108 | 2 | 1 | 0 | 0 | 0 |
+| 78ae0267 实测及阻塞记录 | 55 | 53 | 2 | 0 | 0 | 0 | 0 |
+| 末次实测 DMG 9fad38d7 实测及阻塞记录 | 61 | 60 | 1 | 0 | 0 | 0 | 0 |
+| 其他平台本机不可执行 | 52 | 0 | 0 | 52 | 0 | 0 | 0 |
+| 正式包和升级后置 | 99 | 0 | 0 | 0 | 99 | 0 | 0 |
+| 独立 GPUI 对照 | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 全部记录 | 711 | 549 | 1 | 62 | 99 | 0 | 0 |
+| macOS P0 | 358 | 355 | 0 | 3 | 0 | 0 | 0 |
+| macOS P1 | 201 | 193 | 1 | 7 | 0 | 0 | 0 |
+
+各行最后一次实测按包摘要归档。单独计算末次实测 DMG时不沿用旧包通过项。非本机与正式阶段行不影响其他系统维护者提交的实测结果。
+
+macOS 27.2.1 (26B131)，M4，24 GiB，Metal 4，1920 × 1080 1×。独立配置与合成副本，脚本通过 CGEvent 投递系统键鼠事件，使用系统简体拼音。临时签名严格校验通过，Gatekeeper 开启，spctl 拒绝临时签名。正式包、正式升级、公证、签名发布均后置。
+
+[末次实测 DMG 所属提交](https://github.com/willmove/markion/commit/9fad38d7d6bd30ea56404e0050b8047c8f990880) · [候选构建](https://github.com/willmove/markion/actions/runs/50317169115) 通过 · [质量门禁](https://github.com/willmove/markion/actions/runs/50317169059) 通过
+
+| 对象 | SHA-256 |
+|---|---|
+| markion-macos-arm64.zip | `54d811ddcd17136341d6ce998dd4838439dd2dccea95ca5a3f73b3f9d443f7f3` |
+| Markion_0.8.0_aarch64.app.tar.gz | `8ab9a101ec714ef6d1220d0de85181c7a9ce2e8b24968c65618744d17add421b` |
+| Markion_0.8.0_aarch64.dmg | `5399c475f91a497f28771fa48be2eaf17e909ab120838b8723f9af949ad67f15` |
+| markion | `56a0ab40b1decfbf17b61bfe1d486c735e22c823eed9d02a5c8c0f07ae429bc6` |
+| latest-bundle.sha256 | `2ec69942187a8798dbd718107660377478c3671865be6968295fbb8336976eed` |
+| latest-resources.sha256 | `e5878178251d0bf5ae5f8d6f3a754a3153e427b416f53c65978a11590ff82e84` |
+| markion（本地） | `b730d01370c9bd1501629f82529e5f4094528941fe4c2c8bc4aa9c1e2f4c3e44` |
+| `Markion-v0.8.0-macOS-arm64-2026-12-18-89c0a89-main-9fad38d7.zip` | `c5902acc0abc562da29603e07c6a459914989a73dee279d9f7e7b67f77c3d32a` |
+
+逐项结果、缺项明细、脱敏日志、截图和比较证据在本地 ZIP 单独交接。未对外上传。

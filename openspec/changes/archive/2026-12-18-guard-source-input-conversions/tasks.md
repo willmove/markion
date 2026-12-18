@@ -5,4 +5,4 @@
 
 ## 2. Acceptance
 
-- [ ] 2.1 Recheck the packaged macOS candidate through system keyboard events.
+- [x] 2.1 Recheck the packaged macOS candidate through system keyboard events.

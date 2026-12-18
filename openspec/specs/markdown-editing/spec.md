@@ -2230,6 +2230,11 @@ The source editor SHALL report a non-empty platform text-input rectangle at the 
 - **WHEN** typewriter mode is disabled and an IME composition starts or updates in the source editor
 - **THEN** the candidate rectangle remains non-empty and aligned with the requested source composition anchor
 
+#### Scenario: A source line grows before the next paint
+- **WHEN** the input service requests geometry inside the active composition at a line end before the new glyphs have been shaped
+- **THEN** the editor returns a non-empty rectangle anchored at the visible insertion point
+- **AND** unrelated source ranges retain their own geometry
+
 ### Requirement: Underlined inline HTML in Visual Edit
 
 Visual Edit SHALL render well-paired inline `<u>` and `<ins>` elements with underline and hidden tag syntax, including elements inside Markdown link labels, headings, lists, blockquotes, and table cells. Tag names SHALL be case-insensitive and existing supported ignorable attributes SHALL remain accepted. Underline SHALL compose with surrounding Markdown and HTML styles and SHALL end at the matching closing element. Link labels SHALL retain their exact destination and navigation metadata.
@@ -2891,6 +2896,11 @@ Auto-pairing SHALL repair the exact auto-paired `**` + Space sequence at a legal
 - **WHEN** the same input occurs during IME composition or in a restricted source field
 - **THEN** no pairing repair or URL conversion occurs
 
+#### Scenario: Literal whitespace inside source payloads
+- **WHEN** an author types a URL and then a separate space inside fenced code, math, or a diagram in Source or Split Preview
+- **THEN** the source retains the literal URL and trailing space
+- **AND** the same input in ordinary prose still creates one Markdown link
+
 ### Requirement: Slash trigger recognizes ASCII and Chinese markers
 Slash-command recognition SHALL accept `/` or `、` after line start or whitespace, require a whitespace-free query bounded by the caret, and reject URL-like or otherwise non-command prefixes and path syntax in the query. Content after the caret and LF or CRLF line endings SHALL NOT participate in query validation. Eligible Visual Edit contexts SHALL include editable prose, heading, list, quote, and blank-line blocks. Code, diagram, math, table-cell, HTML, image-source, front-matter, and other structured source fields SHALL retain literal slash input without opening this palette. Recognition SHALL remain disabled during IME composition and non-empty selections. Confirmation SHALL replace the complete marker and query through the existing exact block edit path.
 
@@ -3502,3 +3512,14 @@ Undo and redo for untitled drafts SHALL restore the modification state of the co
 #### Scenario: Return to unsaved work
 - **WHEN** undo returns to a dirty untitled draft, including a recovered draft
 - **THEN** unsaved work remains protected
+
+### Requirement: Cancelling unchanged marked input
+The editor SHALL finish composition feedback when the marked range becomes empty. When cancellation restores the exact pre-composition source, the editor SHALL reconcile unsaved state and retain the user's earlier undo and redo history.
+
+#### Scenario: Cancel in a saved document
+- **WHEN** the user starts Pinyin at a caret and cancels without committing
+- **THEN** the original saved text remains clean and the status stops reporting composition
+
+#### Scenario: Cancel after a genuine edit
+- **WHEN** the user cancels a composition that followed an unsaved edit
+- **THEN** the prior edit stays unsaved and one Undo reaches that edit
