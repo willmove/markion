@@ -439,6 +439,15 @@ impl MarkionApp {
         git_t(self.language, msg)
     }
 
+    pub(super) fn close_git_center(&mut self) {
+        self.git_ui.center_open = false;
+        self.git_ui.advanced_open = false;
+        if self.search_focus == Some(SearchField::GitCommit) {
+            self.search_focus = None;
+            self.input_marked_len = 0;
+        }
+    }
+
     pub(super) fn show_git_sync(
         &mut self,
         _: &ShowGitSync,
@@ -1283,6 +1292,9 @@ impl MarkionApp {
                 app.git_ui.inspection = None;
                 app.git_ui.inspection_pending = None;
                 app.git_ui.inspection_generation = app.git_ui.inspection_generation.wrapping_add(1);
+                // The reviewed target is current. Return to the editor before
+                // applying the explicitly requested, undoable replacement.
+                app.close_git_center();
                 if app.apply_git_restore_source(historical, cx) {
                     app.status = app.git_label(GitMsg::RestoreSuccess).into();
                     app.sync_and_persist_session();
@@ -1814,9 +1826,9 @@ pub(super) fn panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> impl
                     true,
                     palette,
                     cx,
-                    |app, _, cx| {
-                        app.git_ui.center_open = false;
-                        app.git_ui.advanced_open = false;
+                    |app, window, cx| {
+                        app.close_git_center();
+                        window.focus(&app.focus_handle, cx);
                         cx.notify();
                     },
                 )),

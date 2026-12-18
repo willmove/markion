@@ -546,6 +546,12 @@ impl MarkionApp {
             cx.notify();
             return;
         }
+        if self.git_ui.center_open {
+            self.close_git_center();
+            window.focus(&self.focus_handle, cx);
+            cx.notify();
+            return;
+        }
         if self
             .link_editor
             .as_ref()

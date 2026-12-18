@@ -316,6 +316,10 @@ impl MarkionApp {
         let Some(capture) = self.shortcut_capture.clone() else {
             return;
         };
+        // Clearing GPUI bindings leaves native menu equivalents active on macOS.
+        // Consume even a rejected binding before AppKit can run the command.
+        cx.stop_propagation();
+        window.prevent_default();
         if event.keystroke.key == "escape" {
             self.cancel_shortcut_capture(cx);
             return;

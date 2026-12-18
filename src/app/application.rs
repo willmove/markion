@@ -1250,7 +1250,11 @@ impl MarkionApp {
                 markion::ai_i18n::AiMsg::Running,
             ));
         }
-        if self.git_ui.settings.is_some() || self.git_ui.inspection.is_some() {
+        if self.git_ui.center_open
+            || self.git_ui.onboarding.is_some()
+            || self.git_ui.settings.is_some()
+            || self.git_ui.inspection.is_some()
+        {
             return Some(self.git_label(GitMsg::Busy));
         }
         let path = self.active_tab().path()?;

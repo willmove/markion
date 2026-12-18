@@ -2105,6 +2105,37 @@ fn conflict_resolution_uses_a_focused_plain_language_surface() {
 }
 
 #[gpui::test]
+fn sync_center_protects_note_from_typing_ime_and_undo(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            EntityInputHandler::replace_text_in_range(app, None, "note", window, cx);
+            let version = app.active_tab().document.version();
+            let selection = app.active_tab().selected_range.clone();
+            app.git_ui.center_open = true;
+            EntityInputHandler::replace_text_in_range(app, None, "probe", window, cx);
+            assert_eq!(app.active_tab().document.text(), "note");
+            EntityInputHandler::replace_and_mark_text_in_range(
+                app,
+                None,
+                "ni",
+                Some(2..2),
+                window,
+                cx,
+            );
+            assert!(app.active_tab().marked_range.is_none());
+            app.undo(&Undo, window, cx);
+            assert_eq!(app.active_tab().document.version(), version);
+            assert_eq!(app.active_tab().selected_range, selection);
+            app.clear_file_tree_search(&ClearFileTreeSearch, window, cx);
+            assert!(!app.git_ui.center_open);
+            EntityInputHandler::replace_text_in_range(app, None, "!", window, cx);
+            assert_eq!(app.active_tab().document.text(), "note!");
+        });
+    });
+}
+
+#[gpui::test]
 fn per_file_version_history_preserves_the_requested_workspace_path(cx: &mut TestAppContext) {
     let directory = tempfile::tempdir().unwrap();
     let note = directory.path().join("note.md");
@@ -5151,6 +5182,48 @@ fn issue_87_ctrl_left_is_reserved_for_word_navigation(cx: &mut TestAppContext) {
         ));
         assert_eq!(app.shortcut_assignment_error("bold", "ctrl-b"), None);
         assert!(app.shortcut_overrides.is_empty());
+    });
+}
+
+#[gpui::test]
+fn shortcut_capture_consumes_conflicts_before_native_menu_dispatch(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_panel_open = true;
+        app.preferences_tab = PreferencesTab::Shortcuts;
+        app
+    });
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            app.begin_shortcut_capture("new-document", window, cx);
+        });
+    });
+    cx.run_until_parked();
+    let key = if cfg!(target_os = "macos") {
+        "cmd-o"
+    } else {
+        "ctrl-o"
+    };
+    let result = cx.update(|window, cx| {
+        window.dispatch_event(
+            gpui::PlatformInput::KeyDown(KeyDownEvent {
+                keystroke: gpui::Keystroke::parse(key).unwrap(),
+                is_held: false,
+                prefer_character_input: false,
+            }),
+            cx,
+        )
+    });
+    assert!(!result.propagate);
+    assert!(result.default_prevented);
+    app.update(cx, |app, cx| {
+        assert!(matches!(
+            app.shortcut_capture
+                .as_ref()
+                .and_then(|capture| capture.error.as_ref()),
+            Some(ShortcutCaptureError::Conflict(_))
+        ));
+        app.cancel_shortcut_capture(cx);
     });
 }
 
