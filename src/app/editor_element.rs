@@ -267,42 +267,40 @@ impl MarkionApp {
         let mut pair_selection: Option<Range<usize>> = None;
         let skip_ime_pair =
             suppress_typing_transforms || active_marked_range.is_some() || committing_ime;
-        let restricted_pair_field = !matches!(tab.kind(), DocumentKind::Markdown)
-            || (visual_edit
-                && tab
+        if !skip_ime_pair && matches!(tab.kind(), DocumentKind::Markdown) {
+            let text = tab.document.text();
+            let action = url_auto_link_action(text, range.clone(), new_text).or_else(|| {
+                if markdown_auto_pair {
+                    auto_pair_action(text, range.clone(), new_text)
+                } else {
+                    None
+                }
+            });
+            // The same literal fields own their source in every view. Query
+            // the block cache only for a proposed rewrite or delimiter skip.
+            if let Some(action) = action
+                && !tab
                     .document
                     .visual_editor_field_at(&range)
-                    .is_some_and(|field| is_auto_pair_restricted_field(field.kind)));
-        if !skip_ime_pair && !restricted_pair_field {
-            if let Some(AutoPairAction::Replace {
-                range: link_range,
-                replacement,
-                selection_after,
-            }) = url_auto_link_action(tab.document.text(), range.clone(), new_text)
+                    .is_some_and(|field| is_auto_pair_restricted_field(field.kind))
             {
-                range = link_range;
-                paired_text = Some(replacement);
-                pair_selection = Some(selection_after);
-            }
-        }
-        if markdown_auto_pair && !skip_ime_pair && !restricted_pair_field && paired_text.is_none() {
-            match auto_pair_action(tab.document.text(), range.clone(), new_text) {
-                Some(AutoPairAction::Skip { caret }) => {
-                    tab.selected_range = caret..caret;
-                    tab.selection_reversed = false;
-                    cx.notify();
-                    return;
+                match action {
+                    AutoPairAction::Skip { caret } => {
+                        tab.selected_range = caret..caret;
+                        tab.selection_reversed = false;
+                        cx.notify();
+                        return;
+                    }
+                    AutoPairAction::Replace {
+                        range: pair_range,
+                        replacement,
+                        selection_after,
+                    } => {
+                        range = pair_range;
+                        paired_text = Some(replacement);
+                        pair_selection = Some(selection_after);
+                    }
                 }
-                Some(AutoPairAction::Replace {
-                    range: pair_range,
-                    replacement,
-                    selection_after,
-                }) => {
-                    range = pair_range;
-                    paired_text = Some(replacement);
-                    pair_selection = Some(selection_after);
-                }
-                None => {}
             }
         }
         let new_text = paired_text.as_deref().unwrap_or(new_text);

@@ -34374,6 +34374,52 @@ fn url_conversion_stays_literal_in_code_payload(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn source_input_conversions_respect_payload_fields(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+
+    for mode in [ViewMode::Edit, ViewMode::Split, ViewMode::VisualEdit] {
+        for (prefix, suffix) in [
+            ("```text\n", "\n```"),
+            ("```mermaid\n", "\n```"),
+            ("$$\n", "\n$$"),
+            ("", ""),
+        ] {
+            let source = format!("{prefix}https://example.com{suffix}");
+            let caret = source.len() - suffix.len();
+            app.update(cx, |app, _| {
+                app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+                app.active_tab_mut().selected_range = caret..caret;
+                app.view_mode = mode;
+                app.markdown_auto_pair = true;
+            });
+            cx.run_until_parked();
+
+            // A separate space triggers the rule. Pasting URL + space does not.
+            cx.simulate_input(" ");
+            let expected = if prefix.is_empty() {
+                "[https://example.com](https://example.com) ".to_owned()
+            } else {
+                format!("{prefix}https://example.com {suffix}")
+            };
+            app.update(cx, |app, _| {
+                assert_eq!(app.active_tab().document.text(), expected, "{mode:?}");
+            });
+            cx.simulate_input("(");
+            let literal = if prefix.is_empty() { "()" } else { "(" };
+            let mut paired = expected.clone();
+            paired.insert_str(expected.len() - suffix.len(), literal);
+            app.update(cx, |app, _| {
+                assert_eq!(app.active_tab().document.text(), paired, "{mode:?}");
+            });
+        }
+    }
+}
+
+#[gpui::test]
 fn visual_selection_toolbar_formats_near_selection_and_hides_after_edit(cx: &mut TestAppContext) {
     let source = "Prefix with a few words before selected prose";
     let start = source.find("selected").unwrap();
