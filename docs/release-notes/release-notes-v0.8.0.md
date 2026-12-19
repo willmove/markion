@@ -14,7 +14,7 @@ This release makes it easier to stay oriented in long drafts, pick up where you 
 
 **Downloads** Windows x64 (NSIS or ZIP), macOS Apple Silicon and Intel (DMG), Linux x86_64 (DEB, RPM, AppImage or pacman). On Arch or Omarchy, run `sudo pacman -U markion-0.8.0-1-x86_64.pkg.tar.zst`.
 
-**Verification** Workspace tests passed. Windows checks covered long drafts, table edits, save and undo. The macOS long-draft retest, remaining native, browser, WeChat and Office checks and signed upgrades are unverified under [exception V080-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.0-preflight.md).
+**Verification** Workspace tests and all [11 release jobs](https://github.com/willmove/markion/actions/runs/50412790057) passed. The Windows portable build passed long-draft and table save/undo checks. The macOS long-draft retest, remaining native, browser, WeChat and Office checks and signed upgrades are unverified under [exception V080-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.0-preflight.md).
 
 [Full comparison](https://github.com/willmove/markion/compare/v0.7.7...v0.8.0)
 
@@ -36,6 +36,6 @@ This release makes it easier to stay oriented in long drafts, pick up where you 
 
 **下载** Windows x64（NSIS 或 ZIP）、macOS Apple Silicon 和 Intel（DMG）、Linux x86_64（DEB、RPM、AppImage 或 pacman）。Arch 或 Omarchy 用户可运行 `sudo pacman -U markion-0.8.0-1-x86_64.pkg.tar.zst` 安装。
 
-**验证** 工作区测试通过。Windows 实测覆盖长文、表格编辑、保存与撤销。macOS 长文复测、其余实机及浏览器、微信、Office 检查和签名升级按[本次例外 V080-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.0-preflight.md)保留待验状态。
+**验证** 工作区测试及 [11 个发布作业](https://github.com/willmove/markion/actions/runs/50412790057)全部通过。Windows 正式便携版的长文和表格保存、撤销实测通过。macOS 长文复测、其余实机及浏览器、微信、Office 检查和签名升级按[本次例外 V080-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.0-preflight.md)保留待验状态。
 
 [完整变更对比](https://github.com/willmove/markion/compare/v0.7.7...v0.8.0)

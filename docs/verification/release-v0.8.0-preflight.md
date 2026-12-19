@@ -19,6 +19,15 @@ Windows 11 x86_64，Rust 1.100.1，PowerShell 7.7.0，Python 3.14.7。本机工�
 - 便携版 PID 3984 使用独立配置、日志和合成文档，已正常退出。源码模式单按 Ctrl+End 未跳尾，未发现该键的明确绑定。连续两次 Ctrl+A 后按右方向键，1 MiB 文档末行和光标均可见，未观察到长时间停顿。末尾追加数字后保存为 1,048,577 字节，单次撤销后保存为 1,048,576 字节。
 - 可视表格在第一格追加数字，保存和一次撤销后分别读回 614 和 613 字节。四次全文比对均与独立预期一致。[补测结果](release-v0.8.0/windows-8065488c.csv)中的证据路径相对于本机 `target/tmp/release-qa/publish-8065488c-01`，截图与原始日志仅本地保留。NSIS 仅解包。
 
+## 正式发布与复核 · 2026-12-19
+
+[Markion v0.8.0](https://github.com/willmove/markion/releases/tag/v0.8.0) 于北京时间 08:07 公开。附注标签指向 [9338bca](https://github.com/willmove/markion/commit/9338bca0d337300d30b9d210fde3010266de14e6)。[标签工作流](https://github.com/willmove/markion/actions/runs/50412790057)的 11 个作业全部通过。同一提交的 [main 质量检查](https://github.com/willmove/markion/actions/runs/50412789661)与 [main 打包](https://github.com/willmove/markion/actions/runs/50412789770)也通过。发布后的文档提交只更新下载入口、说明和证据。
+
+- [公开资产记录](release-v0.8.0/public-verification.json)列出 10 个包、7 份签名和更新清单。GitHub 与 OSS 的 10 个包分别下载，逐一核对 SHA-256。GitHub 整包下载超时后按字节范围续传，合并后验证完整文件。镜像 21 个对象可用，配置及清单版本均为 0.8.0。两个渠道的 4 个平台条目和 3 个系统包条目分别指向正确的主机，签名与附件一致。[签名作业](https://github.com/willmove/markion/actions/runs/50412790057/job/155550326604)使用 Minisign 验证全部 7 个更新包。
+- [Apple Silicon](https://github.com/willmove/markion/actions/runs/50412790057/job/155550326620) 和 [Intel](https://github.com/willmove/markion/actions/runs/50412790057/job/155550326579) 在对应架构上使用 `verify-macos-release.sh` 校验 DMG 与应用的 Developer ID 签名和公证票据，安装后均出现可见窗口。两个公开 DMG 的 SHA-256 与各自的启动记录一致。[AppImage](https://github.com/willmove/markion/actions/runs/50412790057/job/155550326600) 在无 GPU 和宿主 Vulkan 驱动的环境启动通过。Linux 构建包含 Arch 用户空间安装检查。
+- [Windows 正式包](release-v0.8.0/windows-final.json)来自 OSS，两个包的程序完全一致，均与候选程序不同。233 个资源的摘要清单与候选一致。两包各核对 146 个示例和 29 个 MarkNice 文件。Windows 11 便携版 PID 8572 在新隔离目录打开合成文档，侧栏设置写入测试配置。1 MiB 源码两次全选并按右方向键后可见末行和光标，追加数字、保存、单次撤销并再保存均匹配全文。可视表格同样通过，两组共 4 次逐字节比较。进程已正常退出。[13 条检查](release-v0.8.0/windows-final.csv)的实机证据位于本地 `target/tmp/release-qa/v080-final-9338bca-01`，解包日志位于 `target/tmp/release-qa/publish-8065488c-01`。
+- 上述实测仅覆盖列明的分支。NSIS 未安装，正式版真实输入法、浏览器下载与 Finder 首启、旧版升级及其他缺失环境仍按 V080-EX-01 保留未验证状态。
+
 ## Windows x86_64 · 2026-12-18
 
 **便携版重点回归通过。** 在 [main 构建 50091042459](https://github.com/willmove/markion/actions/runs/50091042459) 的 `markion-windows-x86_64` 制品上，218 项原生操作断言通过，已测范围内未发现 P0 失败。维护者确认本轮测试范围足够，Windows 候选验收到此收尾。未测项保留原状态，正式包和签名升级另行验收。

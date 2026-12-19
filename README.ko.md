@@ -39,17 +39,17 @@
 
 ## 다운로드하고 바로 시작하세요
 
-| 플랫폼 | v0.7.7 다운로드 |
+| 플랫폼 | v0.8.0 다운로드 |
 | --- | --- |
-| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.7.7/Markion_0.7.7_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.7.7/Markion_0.7.7_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.7.7/markion_0.7.7_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.7.7/markion-0.7.7-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.0/markion-0.8.0-1-x86_64.pkg.tar.zst) |
 
 [모든 릴리스와 검증 정보](https://github.com/willmove/markion/releases)
 
 - **Windows:** 설치 프로그램을 실행하거나 ZIP을 풀어 주세요. 아직 Authenticode 서명이 없어 SmartScreen에서 **추가 정보 → 실행**이 필요할 수 있습니다.
 - **macOS:** Mac에 맞는 Apple Silicon 또는 Intel DMG를 열고 Markion을 응용 프로그램 폴더로 옮긴 다음 두 번 클릭하세요. 두 DMG 모두 Developer ID 서명과 Apple 공증을 받았습니다. [첫 실행 안내](docs/user-guide.md#install).
-- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.7.7-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
+- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.8.0-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
 
 Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **도움말 → 예제 및 템플릿**을 열어 보세요. 디스크의 내장 예제 폴더를 직접 수정할 때는 **이미지를 포함한 examples 폴더 전체를 먼저 복사하세요**. [시작 안내와 템플릿](assets/examples/README.md).
 
@@ -102,15 +102,15 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 ## 최근 업데이트
 
-최신 정식 릴리스(**v0.7.7**)의 주요 변경 사항
+최신 정식 릴리스(**v0.8.0**)의 주요 변경 사항
 
 | 주요 내용 | 글쓰기가 더 편해지는 변화 |
 | --- | --- |
-| **더 안정적인 시작** | 실행 중인 앱이 응답하지 않으면 잠시 기다린 뒤 새 창에서 파일을 엽니다. |
-| **복잡한 문서 처리** | 큰 HTML 블록, 반복되는 제목, 이미지가 포함된 문단의 중복 처리를 줄였습니다. 표 셀이 차지하는 행과 열의 수를 제한해 극단적인 값으로 인한 비정상 종료를 방지합니다. |
-| **LaTeX 내보내기** | 목록이 여러 단계로 깊게 중첩되어도 호출 스택이 넘치지 않고 내보낼 수 있습니다. |
+| **빠른 열기** | Ctrl+P 또는 ⌘P로 파일과 탭을 찾을 수 있습니다. `#`을 입력하면 제목으로 이동하고 `>`를 입력하면 명령을 검색할 수 있습니다. |
+| **긴 문서 읽기와 편집** | 다시 시작해도 읽던 위치에서 이어 볼 수 있습니다. 소스 보기와 분할 보기에서 키보드로 이동할 때 커서가 화면 안에 유지됩니다. |
+| **내보내기 전 확인** | PDF나 DOCX로 내보내기 전에 누락된 이미지를 확인하고 원문의 해당 위치로 이동해 수정할 수 있습니다. |
 
-[v0.7.7 릴리스 노트](docs/release-notes/release-notes-v0.7.7.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
+[v0.8.0 릴리스 노트](docs/release-notes/release-notes-v0.8.0.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
 
 ## 빌드와 기여
 

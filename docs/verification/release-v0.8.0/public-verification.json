@@ -1,0 +1,172 @@
+{
+  "verified_at": "2026-12-19T00:19:42.970778+00:00",
+  "release": {
+    "name": "Markion v0.8.0",
+    "id": 488621230,
+    "tag_name": "v0.8.0",
+    "html_url": "https://github.com/willmove/markion/releases/tag/v0.8.0",
+    "published_at": "2026-12-19T00:07:02Z",
+    "draft": false,
+    "prerelease": false
+  },
+  "commit": "9338bca0d337300d30b9d210fde3010266de14e6",
+  "tag_workflow": "https://github.com/willmove/markion/actions/runs/50412790057",
+  "jobs": [
+    {
+      "name": "Build & package (macos-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155543183805"
+    },
+    {
+      "name": "Check tagged commit quality / Format, workspace tests, and specs",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155543184107"
+    },
+    {
+      "name": "Build & package (windows-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155543184210"
+    },
+    {
+      "name": "Build & package (macos-latest)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155543184253"
+    },
+    {
+      "name": "Build & package (ubuntu-22.04)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155543184973"
+    },
+    {
+      "name": "macOS installed-app smoke test (x86_64)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155550326579"
+    },
+    {
+      "name": "AppImage smoke test (no GPU, no Vulkan driver)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155550326600"
+    },
+    {
+      "name": "Sign updater installers and build metadata",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155550326604"
+    },
+    {
+      "name": "macOS installed-app smoke test (arm64)",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155550326620"
+    },
+    {
+      "name": "Publish GitHub Release",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155552409011"
+    },
+    {
+      "name": "Mirror installers to Aliyun OSS",
+      "conclusion": "success",
+      "url": "https://github.com/willmove/markion/actions/runs/50412790057/job/155552409042"
+    }
+  ],
+  "github_downloads": [
+    {
+      "filename": "Markion_0.8.0_aarch64.app.tar.gz",
+      "bytes": 29707519,
+      "sha256": "16f1224613dd3227a4ef731c97531dac2f10b99562d7331e199b3b187d6f1218"
+    },
+    {
+      "filename": "Markion_0.8.0_aarch64.app.tar.gz.sig",
+      "bytes": 436,
+      "sha256": "d5ce9d1b110b3f6d1b8e2578c71ba209725e5b2a8327618d0a4f924e739b351b"
+    },
+    {
+      "filename": "Markion_0.8.0_aarch64.dmg",
+      "bytes": 29784627,
+      "sha256": "0af7b4f8c7e19f5a8b69f6162699c25822226c0e959aca9ab3aacc5b7e113a38"
+    },
+    {
+      "filename": "Markion_0.8.0_x64.app.tar.gz",
+      "bytes": 31422812,
+      "sha256": "43ea86fc47c3228460c8256c434e78e112e93a28614de8e9da96cf341d447c6b"
+    },
+    {
+      "filename": "Markion_0.8.0_x64.app.tar.gz.sig",
+      "bytes": 432,
+      "sha256": "94c0b6809df80025541b7602e2ed3f9e3ef4bc8376596d03815fd8220c0b6fea"
+    },
+    {
+      "filename": "Markion_0.8.0_x64.dmg",
+      "bytes": 31461464,
+      "sha256": "d8e74f7f0797c5a88fe935ebb72d998a21497fc2ac074e5897eda3ec018a8cfb"
+    },
+    {
+      "filename": "markion-0.8.0-1-x86_64.pkg.tar.zst",
+      "bytes": 35801889,
+      "sha256": "dc6726efda05e926a0de719dc5cf4602fa47d01c7739a7d45db724e1ce261be2"
+    },
+    {
+      "filename": "markion-0.8.0-1-x86_64.pkg.tar.zst.sig",
+      "bytes": 440,
+      "sha256": "4c3f8d36ed62ec312e7b0450d3cf8320e8efaa206aa19ec51bbd58e326268b41"
+    },
+    {
+      "filename": "markion_0.8.0_amd64.deb",
+      "bytes": 38001658,
+      "sha256": "9df525704510fbfbeb4bd8592155451728c88711f56b7d6b23e9f3a5c1513dac"
+    },
+    {
+      "filename": "markion_0.8.0_amd64.deb.sig",
+      "bytes": 424,
+      "sha256": "df275b0a00fea5b034896aab0cdfc8bcaea89eb1219386907612331c2c903add"
+    },
+    {
+      "filename": "markion_0.8.0_x64-portable.zip",
+      "bytes": 34006516,
+      "sha256": "ffdda39f6d40fdb18a90c166ff0ab26edb21344adce708991de8c713584d3a57"
+    },
+    {
+      "filename": "markion_0.8.0_x64-setup.exe",
+      "bytes": 24377209,
+      "sha256": "e3b8ccc29d646c9096eb4504d7040b8c82991f4d4dc3122f5faa01c37d035fa2"
+    },
+    {
+      "filename": "markion_0.8.0_x64-setup.exe.sig",
+      "bytes": 428,
+      "sha256": "347b4ed20388fb7d6496daa176308f9a6ecf25b9c5ce9ad5a56183d8d9b91dd6"
+    },
+    {
+      "filename": "markion_0.8.0_x86_64.AppImage",
+      "bytes": 58930368,
+      "sha256": "97f041de55aeb08b5f2e3996498c9d0b16cc2069f8ec5cc9900fe92353643a7b"
+    },
+    {
+      "filename": "markion_0.8.0_x86_64.AppImage.sig",
+      "bytes": 432,
+      "sha256": "02659a9dfbad8f5793a38efd25778cd3e087457a88d65ae5abdca64559e11ae2"
+    },
+    {
+      "filename": "markion_0.8.0_x86_64.rpm",
+      "bytes": 37840458,
+      "sha256": "03c2dde3da7dd66baf599e313a08e189bf084114d4c6b106b4619d4a32fe16ee"
+    },
+    {
+      "filename": "markion_0.8.0_x86_64.rpm.sig",
+      "bytes": 424,
+      "sha256": "f80fa81af85e4ea73149e128b65ec0b3dcb615d37b8d4a3f34048602492c4a25"
+    },
+    {
+      "filename": "update.json",
+      "bytes": 4450,
+      "sha256": "49755092ef04b4772b8062bb063248d7b21daa1aec98bc2d17349bbcc788e2b7"
+    }
+  ],
+  "oss": "https://marknice.oss-cn-heyuan.aliyuncs.com/markion-releases/latest/",
+  "oss_http_200": 21,
+  "oss_downloaded_package_sha256_matches_github": 10,
+  "macos_native_notarization_and_visible_window_verified": [
+    "arm64",
+    "x86_64"
+  ],
+  "macos_smoke_dmg_hashes_match": 2,
+  "updater_urls_and_signatures_match": 7
+}

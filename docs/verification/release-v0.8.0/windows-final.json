@@ -1,0 +1,79 @@
+{
+  "commit": "9338bca0d337300d30b9d210fde3010266de14e6",
+  "tag": "v0.8.0",
+  "environment": "Windows 11 Pro 10.0.26300 x86_64",
+  "fixture_manifest_sha256": "f2ea48d67f62b383cdc92dce5772fa379cbb495f0dd93dc050ccae3b303723aa",
+  "method": "Windows OS input in the portable application with isolated APPDATA and LOCALAPPDATA",
+  "packages": [
+    {
+      "format": "zip",
+      "filename": "markion_0.8.0_x64-portable.zip",
+      "sha256": "ffdda39f6d40fdb18a90c166ff0ab26edb21344adce708991de8c713584d3a57",
+      "exe_sha256": "0e7e4b2ff9180c07a1f9370e20ffac4bb71d3b5dc94fd03022b9813f7c565a31",
+      "resources": 233,
+      "resources_list_sha256": "e4d411d8ae96b1ff94e5368d57fdd441f88cb006b8961403b4eaa87808b8105c",
+      "authenticode": "N/A"
+    },
+    {
+      "format": "nsis",
+      "filename": "markion_0.8.0_x64-setup.exe",
+      "sha256": "e3b8ccc29d646c9096eb4504d7040b8c82991f4d4dc3122f5faa01c37d035fa2",
+      "exe_sha256": "0e7e4b2ff9180c07a1f9370e20ffac4bb71d3b5dc94fd03022b9813f7c565a31",
+      "resources": 233,
+      "resources_list_sha256": "e4d411d8ae96b1ff94e5368d57fdd441f88cb006b8961403b4eaa87808b8105c",
+      "authenticode": "NotSigned"
+    }
+  ],
+  "portable_process": {
+    "pid": 8572,
+    "label": "final",
+    "started": "2026-12-19T08:10:00.0321133+08:00",
+    "hash": "0e7e4b2ff9180c07a1f9370e20ffac4bb71d3b5dc94fd03022b9813f7c565a31",
+    "path": "ZIP/Markion/markion.exe",
+    "doc": "QA-final-9338bca0.md",
+    "baseline_sha256": "9b1307ce924c1bcd81ce62133c8635b1957883d449155f30950268dbf063e694"
+  },
+  "shutdown": "normal",
+  "verified_examples_per_package": 146,
+  "verified_marknice_files_per_package": 29,
+  "whole_file_checks": {
+    "save": {
+      "equal": true,
+      "expected_bytes": 1048577,
+      "actual_bytes": 1048577,
+      "expected_sha256": "e20c9030bb4b7c21ba274a38adba54523e4f2de62c7974aff8ce2313498b602a",
+      "actual_sha256": "e20c9030bb4b7c21ba274a38adba54523e4f2de62c7974aff8ce2313498b602a",
+      "first_difference": null
+    },
+    "undo-save": {
+      "equal": true,
+      "expected_bytes": 1048576,
+      "actual_bytes": 1048576,
+      "expected_sha256": "9b1307ce924c1bcd81ce62133c8635b1957883d449155f30950268dbf063e694",
+      "actual_sha256": "9b1307ce924c1bcd81ce62133c8635b1957883d449155f30950268dbf063e694",
+      "first_difference": null
+    },
+    "cell-save": {
+      "equal": true,
+      "expected_bytes": 614,
+      "actual_bytes": 614,
+      "expected_sha256": "ac62524824e2fd95e481b65e0c532294c5079bb7583237ad7c5abb2e09f0b491",
+      "actual_sha256": "ac62524824e2fd95e481b65e0c532294c5079bb7583237ad7c5abb2e09f0b491",
+      "first_difference": null
+    },
+    "cell-undo-save": {
+      "equal": true,
+      "expected_bytes": 613,
+      "actual_bytes": 613,
+      "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+      "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+      "first_difference": null
+    }
+  },
+  "not_tested": [
+    "NSIS installation",
+    "previous version update",
+    "system IME composition",
+    "browser and viewer interoperability"
+  ]
+}
