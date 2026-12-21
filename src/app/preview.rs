@@ -4139,7 +4139,7 @@ pub(super) fn visual_source_island_view(
 /// row has painted.
 pub(super) fn visual_whitespace_caret_element(
     app: &MarkionApp,
-    block: &VisualBlock,
+    source_range: Range<usize>,
     block_index: usize,
     line_height: f32,
     paragraph_spacing: f32,
@@ -4147,7 +4147,6 @@ pub(super) fn visual_whitespace_caret_element(
 ) -> gpui::AnyElement {
     let text = app.active_tab().document.text();
     let cursor = app.active_tab().cursor_offset();
-    let source_range = block.source_range.clone();
     let caret_line = whitespace_caret_line(source_range.clone(), cursor, text);
     let band = whitespace_separator_band(source_range.clone(), text, paragraph_spacing);
     let caret_height = if band > 0. && caret_line == 0 {
@@ -4348,8 +4347,38 @@ pub(super) fn visual_block_index_for_offset(
     blocks.iter().position(|block| {
         let span = block.source_span();
         visual_source_range_is_focused(&span, cursor, document_len)
-            || (cursor == span.end && block.is_math_block())
+            || (cursor == span.end && (block.is_math_block() || ends_in_table_cell(block)))
     })
+}
+
+// A row without a closing pipe shares its final caret with the start
+// of the following gap. Direct field editing includes that endpoint.
+fn ends_in_table_cell(block: &VisualBlock) -> bool {
+    matches!(&block.editor, Some(VisualBlockEditor::Table { cells })
+        if cells.last().is_some_and(|cell| cell.field.source_range.end == block.source_range.end))
+}
+
+/// Some blocks (notably tables) leave their line terminator in the gap.
+/// Use the same writing positions for layout, pointer hits and navigation.
+pub(super) fn visual_whitespace_range(
+    blocks: &[VisualBlock],
+    index: usize,
+    text: &str,
+) -> Range<usize> {
+    let mut range = blocks[index].source_range.clone();
+    if let Some(previous) = index.checked_sub(1).and_then(|i| blocks.get(i))
+        && range.start == previous.source_range.end
+        && range.start > 0
+        && text.as_bytes().get(range.start - 1) != Some(&b'\n')
+        && let Some(gap) = text.get(range.clone())
+        && let Some(rest) = gap.strip_prefix("\r\n").or_else(|| gap.strip_prefix('\n'))
+        // Preserve explicit trailing insertion positions unless the first
+        // offset would actually type into a table cell.
+        && ((range.end < text.len() && rest.contains('\n')) || ends_in_table_cell(previous))
+    {
+        range.start = range.end - rest.len();
+    }
+    range
 }
 
 /// Sanity bound for pathological documents; ~49k px of tail whitespace is far
@@ -4467,6 +4496,15 @@ fn whitespace_newline_offsets(source_range: Range<usize>, text: &str) -> Vec<usi
 
 pub(super) fn whitespace_navigation_line_count(source_range: Range<usize>, text: &str) -> usize {
     whitespace_newline_offsets(source_range, text).len()
+}
+
+/// Structural spacing remains a pointer target, never an extra arrow stop.
+pub(super) fn whitespace_arrow_lines(range: Range<usize>, text: &str) -> Range<usize> {
+    if range.is_empty() && range.end < text.len() {
+        return 0..0;
+    }
+    let first = usize::from(markion::whitespace_collapses_separator(text, range.clone()));
+    first..whitespace_navigation_line_count(range, text).max(1)
 }
 
 /// Line index within a whitespace row for a source caret. Each covered
@@ -4780,7 +4818,7 @@ pub(super) fn visual_end_padding_view(
                 let end = app.active_tab().document.text().len();
                 if event.modifiers.shift {
                     app.select_to(end, cx);
-                } else {
+                } else if !app.move_below_terminal_table(event.position.x, cx) {
                     app.move_to(end, cx);
                 }
             }),
@@ -5214,15 +5252,32 @@ fn visual_block_content_view(
         }
         VisualBlockKind::Table {
             rows, alignments, ..
-        } => div().child(visual_table_view(
-            app,
-            block,
-            block_index,
-            rows,
-            alignments,
-            display_scale,
-            cx,
-        )),
+        } => div()
+            .child(visual_table_view(
+                app,
+                block,
+                block_index,
+                rows,
+                alignments,
+                display_scale,
+                cx,
+            ))
+            .when(
+                owns_caret && app.active_tab().at_visual_table_exit(),
+                |row| {
+                    // Hang the caret into document-end padding, just like an
+                    // existing zero-height EOF row. Moving never resizes the table.
+                    let end = block.source_range.end;
+                    row.child(div().h(px(0.)).child(visual_whitespace_caret_element(
+                        app,
+                        end..end,
+                        block_index,
+                        typography.paragraph_line_height,
+                        typography.paragraph_spacing,
+                        cx,
+                    )))
+                },
+            ),
         VisualBlockKind::CalloutTitle { kind, title } => {
             if owns_caret {
                 // Focused, the projection reveals the authored marker line
@@ -5258,7 +5313,8 @@ fn visual_block_content_view(
         }
         VisualBlockKind::Whitespace => {
             let text = app.active_tab().document.text();
-            let source_range = block.source_range.clone();
+            let source_range =
+                visual_whitespace_range(&app.active_tab().visual_list_blocks, block_index, text);
             let line_height = typography.paragraph_line_height;
             let row_height = whitespace_row_extent(
                 source_range.clone(),
@@ -5272,7 +5328,7 @@ fn visual_block_content_view(
             // zero-height box is laid out above its border, which parks the
             // caret below the spacing and makes the next Enter jump upward.
             let margin = if row_height == 0.
-                || markion::whitespace_collapses_separator(text, source_range)
+                || markion::whitespace_collapses_separator(text, source_range.clone())
             {
                 0.
             } else {
@@ -5314,7 +5370,7 @@ fn visual_block_content_view(
                 })
                 .child(visual_whitespace_caret_element(
                     app,
-                    block,
+                    source_range,
                     block_index,
                     line_height,
                     typography.paragraph_spacing,
@@ -6586,10 +6642,29 @@ fn visual_field_owns_caret(
     block_index: usize,
     field: &VisualEditorField,
 ) -> bool {
-    let source_cursor = app.active_tab().cursor_offset();
-    visual_block_owns_caret(app, block_index)
-        && source_cursor >= field.source_range.start
-        && source_cursor <= field.source_range.end
+    let tab = app.active_tab();
+    let cursor = tab.cursor_offset();
+    if cursor < field.source_range.start
+        || cursor > field.source_range.end
+        || tab.at_visual_table_exit()
+        || !visual_block_owns_caret(app, block_index)
+    {
+        return false;
+    }
+    // Missing GFM cells are padded at the same offset as the last
+    // authored cell. Only the first matching field receives input.
+    if field.source_range.is_empty()
+        && let Some(VisualBlockEditor::Table { cells }) =
+            &tab.visual_list_blocks[block_index].editor
+    {
+        return cells
+            .iter()
+            .find(|cell| {
+                cell.field.source_range.start <= cursor && cursor <= cell.field.source_range.end
+            })
+            .is_some_and(|cell| cell.field.kind == field.kind);
+    }
+    true
 }
 
 fn apply_table_cell_alignment<E: Styled>(el: E, alignment: TableAlignment) -> E {

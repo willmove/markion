@@ -7760,6 +7760,457 @@ fn assert_visual_table_caret_in_cell(
 }
 
 #[gpui::test]
+fn issue_158_enter_continues_after_a_terminal_visual_table(cx: &mut TestAppContext) {
+    const LF_TABLE: &str = "|  |  |\n| --- | --- |\n|  |  |";
+    const CRLF_TABLE: &str = "| 左 | 右 |\r\n| --- | --- |\r\n| 甲 | 乙 |";
+
+    for (source, table, ending) in [("", LF_TABLE, "\n"), (CRLF_TABLE, CRLF_TABLE, "\r\n")] {
+        let (app, cx) = visual_table_handle_app(source, cx);
+        app.update(cx, |app, _| app.auto_save_preferences.enabled = false);
+        if source.is_empty() {
+            cx.simulate_input("/table");
+            cx.run_until_parked();
+            cx.dispatch_action(InsertNewline);
+            cx.run_until_parked();
+        }
+        let (last_cell, history_before) = app.update(cx, |app, cx| {
+            let tab = app.active_tab();
+            assert_eq!(tab.document.text(), table);
+            let last_cell = visual_table_cell_range(&tab.document, 0, 1, 1).end;
+            let history_before = tab.undo_stack.len();
+            app.move_to(last_cell, cx);
+            (last_cell, history_before)
+        });
+        cx.run_until_parked();
+
+        cx.dispatch_action(InsertNewline);
+        cx.run_until_parked();
+        let continued = format!("{table}{ending}{ending}{ending}");
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let text = tab.document.text();
+            assert_eq!(text, continued);
+            assert_eq!(tab.undo_stack.len(), history_before + 1);
+            let caret = table.len() + 2 * ending.len();
+            assert_eq!(tab.selected_range, caret..caret);
+            assert!(
+                tab.document
+                    .visual_editor_field_at(&tab.selected_range)
+                    .is_none()
+            );
+        });
+
+        cx.simulate_input("续写");
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            let text = app.active_tab().document.text();
+            assert_eq!(text, format!("{table}{ending}{ending}续写{ending}"));
+            let reopened = MarkdownDocument::from_text(text);
+            let blocks = reopened.preview_blocks();
+            assert!(matches!(
+                blocks.as_slice(),
+                [PreviewBlock::Table { .. }, PreviewBlock::Paragraph { text, .. }]
+                    if text.text == "续写"
+            ));
+        });
+
+        cx.dispatch_action(Undo);
+        cx.run_until_parked();
+        assert_eq!(
+            app.update(cx, |app, _| app.active_tab().document.text().to_string()),
+            continued
+        );
+        cx.dispatch_action(Undo);
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert_eq!(app.active_tab().document.text(), table);
+            assert_eq!(app.active_tab().selected_range, last_cell..last_cell);
+        });
+    }
+}
+
+#[gpui::test]
+fn issue_158_enter_preserves_table_traversal_and_following_paragraph(cx: &mut TestAppContext) {
+    let source = "| A | B |\n| --- | --- |\n| C | D |\n\nAfter";
+    let (app, cx) = visual_table_handle_app(source, cx);
+    let (right, table_end) = app.update(cx, |app, cx| {
+        app.auto_save_preferences.enabled = false;
+        let document = &app.active_tab().document;
+        let left = visual_table_cell_range(document, 0, 1, 0).end;
+        let right = visual_table_cell_range(document, 0, 1, 1);
+        let table_end = visual_table_block(&document.visual_blocks(), 0)
+            .source_range
+            .end;
+        app.move_to(left, cx);
+        (right, table_end)
+    });
+    cx.dispatch_action(InsertNewline);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().selected_range, right)
+    });
+    cx.dispatch_action(InsertNewline);
+    app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        assert!(tab.cursor_offset() >= table_end);
+        assert_eq!(tab.document.text(), source);
+        assert!(tab.undo_stack.is_empty());
+    });
+    cx.simulate_input("续写");
+    cx.run_until_parked();
+    assert_eq!(
+        app.update(cx, |app, _| app.active_tab().document.text().to_owned()),
+        "| A | B |\n| --- | --- |\n| C | D |\n\n续写\n\nAfter"
+    );
+}
+
+#[gpui::test]
+fn issue_158_writing_in_table_gaps_preserves_rows_and_following_blocks(cx: &mut TestAppContext) {
+    for eol in ["\n", "\r\n"] {
+        let table = format!("| 左 | 右 |{eol}| --- | --- |{eol}| 甲 | 乙 |");
+        for tail in ["\n", "\n\n", "\n\n\n", "\n\nAfter", "\n\n# Next"] {
+            let tail = tail.replace('\n', eol);
+            let source = format!("{table}{tail}");
+            let (app, cx) = visual_table_handle_app(&source, cx);
+            app.update(cx, |app, cx| {
+                app.auto_save_preferences.enabled = false;
+                let last = visual_table_cell_range(&app.active_tab().document, 0, 1, 1);
+                app.move_to(last.end, cx);
+            });
+            let before = visual_table_document_state(&app, cx);
+            cx.dispatch_action(InsertNewline);
+            cx.run_until_parked();
+            assert_eq!(visual_table_document_state(&app, cx), before);
+            cx.simulate_input("续写🙂");
+            cx.run_until_parked();
+            let written = app.update(cx, |app, _| {
+                let tab = app.active_tab();
+                let text = tab.document.text();
+                let prefix = format!("{table}{eol}{eol}续写🙂");
+                assert!(text.starts_with(&prefix), "{text:?}");
+                assert_eq!(tab.cursor_offset(), prefix.len());
+                assert_eq!(tab.undo_stack.len(), 1);
+                if !tail.trim().is_empty() {
+                    assert_eq!(&text[prefix.len()..], tail);
+                }
+                let reopened = MarkdownDocument::from_text(text);
+                for doc in [&tab.document, &reopened] {
+                    let blocks = doc.preview_blocks();
+                    assert!(matches!(
+                        blocks.as_slice(),
+                        [PreviewBlock::Table { .. }, PreviewBlock::Paragraph { text, .. }, ..]
+                            if text.text == "续写🙂"
+                    ));
+                }
+                text.to_owned()
+            });
+            cx.dispatch_action(Undo);
+            cx.run_until_parked();
+            assert_eq!(visual_table_document_state(&app, cx).0, source);
+            cx.dispatch_action(Redo);
+            cx.run_until_parked();
+            assert_eq!(visual_table_document_state(&app, cx).0, written);
+        }
+    }
+}
+
+#[gpui::test]
+fn issue_158_up_before_typing_keeps_the_new_table_intact(cx: &mut TestAppContext) {
+    let (app, cx) = visual_table_handle_app("", cx);
+    app.update(cx, |app, _| app.auto_save_preferences.enabled = false);
+    cx.simulate_input("/table");
+    cx.run_until_parked();
+    cx.dispatch_action(InsertNewline);
+    cx.run_until_parked();
+    let table = visual_table_document_state(&app, cx).0;
+    app.update(cx, |app, cx| {
+        let last = visual_table_cell_range(&app.active_tab().document, 0, 1, 1);
+        app.move_to(last.end, cx);
+    });
+    cx.dispatch_action(InsertNewline);
+    cx.run_until_parked();
+    for _ in 0..2 {
+        let before = visual_table_document_state(&app, cx);
+        cx.dispatch_action(Up);
+        cx.run_until_parked();
+        assert_eq!(visual_table_document_state(&app, cx), before);
+        let caret = app.update(cx, |app, _| app.cursor_offset());
+        cx.simulate_input("正文");
+        cx.run_until_parked();
+        let text = visual_table_document_state(&app, cx).0;
+        assert!(text.starts_with(&format!("{table}\n\n正文")), "{text:?}");
+        assert!(matches!(
+            MarkdownDocument::from_text(&text).preview_blocks().as_slice(),
+            [PreviewBlock::Table { .. }, PreviewBlock::Paragraph { text, .. }]
+                if text.text == "正文"
+        ));
+        cx.dispatch_action(Undo);
+        cx.run_until_parked();
+        assert_eq!(visual_table_document_state(&app, cx).0, before.0);
+        assert_eq!(app.update(cx, |app, _| app.cursor_offset()), caret);
+    }
+}
+
+#[gpui::test]
+fn visual_gap_unpiped_cell_and_explicit_gap_have_distinct_carets(cx: &mut TestAppContext) {
+    for eol in ["\n", "\r\n"] {
+        let table = "|  列头1|  列头2|\n| --- | --- |\n|  单元格1|  单元格2|\n看起来\n看起来"
+            .replace('\n', eol);
+        let tail = format!("{eol}{eol}看起来测试");
+        let source = format!("{table}{tail}");
+        let (app, cx) = visual_table_handle_app(&source, cx);
+        app.update(cx, |app, cx| {
+            app.auto_save_preferences.enabled = false;
+            app.move_to(table.len(), cx);
+        });
+        cx.run_until_parked();
+        assert_visual_table_caret_in_cell(&app, cx, 3, 0);
+        cx.simulate_input("X");
+        cx.run_until_parked();
+        assert_eq!(
+            visual_table_document_state(&app, cx).0,
+            format!("{table}X{tail}")
+        );
+        cx.dispatch_action(Undo);
+        cx.run_until_parked();
+        let before = visual_table_document_state(&app, cx);
+        let gap = cx.debug_bounds("visual-whitespace-gap").unwrap();
+        cx.simulate_click(
+            point(gap.left() + px(2.), gap.top() + px(2.)),
+            Modifiers::none(),
+        );
+        cx.run_until_parked();
+        assert_eq!(visual_table_document_state(&app, cx), before);
+        assert_eq!(
+            app.update(cx, |app, _| app.cursor_offset()),
+            table.len() + eol.len()
+        );
+        cx.simulate_input("表外");
+        cx.run_until_parked();
+        assert_eq!(
+            visual_table_document_state(&app, cx).0,
+            format!("{table}{eol}{eol}表外{tail}")
+        );
+        cx.dispatch_action(Undo);
+        cx.run_until_parked();
+        let cell = cx.debug_bounds("visual-table-cell-0-3-0").unwrap();
+        app.update(cx, |app, _| {
+            app.active_tab_mut().visual_preferred_x = Some(cell.center().x)
+        });
+        cx.dispatch_action(Up);
+        cx.run_until_parked();
+        assert_visual_table_caret_in_cell(&app, cx, 3, 0);
+        assert_eq!(app.update(cx, |app, _| app.cursor_offset()), table.len());
+        cx.dispatch_action(Up);
+        cx.run_until_parked();
+        assert_visual_table_caret_in_cell(&app, cx, 2, 0);
+    }
+}
+
+#[gpui::test]
+fn issue_158_no_closing_pipe_distinguishes_cell_and_gap(cx: &mut TestAppContext) {
+    for tail in ["\n", "\n\nAfter"] {
+        let table = "A | B\n--- | ---\nC | D";
+        let (app, cx) = visual_table_handle_app(&format!("{table}{tail}"), cx);
+        app.update(cx, |app, cx| {
+            app.auto_save_preferences.enabled = false;
+            app.move_to(table.len(), cx);
+        });
+        cx.simulate_input("1");
+        cx.run_until_parked();
+        assert_eq!(
+            visual_table_document_state(&app, cx).0,
+            format!("{table}1{tail}")
+        );
+        cx.dispatch_action(InsertNewline);
+        cx.run_until_parked();
+        cx.simulate_input("next");
+        cx.run_until_parked();
+        assert_eq!(
+            visual_table_document_state(&app, cx).0,
+            format!("{table}1\n\nnext{tail}")
+        );
+    }
+}
+
+#[gpui::test]
+fn issue_158_paste_after_table_applies_image_policy_to_inserted_text(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("source.png"), tiny_png_bytes()).unwrap();
+    let table = "| A | B |\n| --- | --- |\n| C | D |";
+    let source = format!("{table}\n\nAfter");
+    let (app, cx) = visual_table_handle_app(&source, cx);
+    app.update(cx, |app, cx| {
+        app.auto_save_preferences.enabled = false;
+        app.image_preferences.local_policy = markion::LocalImagePolicy::Copy;
+        app.active_tab_mut()
+            .document
+            .save_as(&dir.path().join("note.md"))
+            .unwrap();
+        let last = visual_table_cell_range(&app.active_tab().document, 0, 1, 1);
+        app.move_to(last.end, cx);
+        cx.write_to_clipboard(ClipboardItem::new_string("![local](source.png)".into()));
+    });
+    cx.dispatch_action(InsertNewline);
+    cx.dispatch_action(Paste);
+    wait_for_image_operations(&app, cx);
+    app.update(cx, |app, _| {
+        let tab = app.active_tab_mut();
+        let text = tab.document.text();
+        assert!(
+            text.starts_with(&format!("{table}\n\n![local](note.assets/source-")),
+            "{text}"
+        );
+        assert!(text.ends_with(")\n\nAfter"));
+        assert!(tab.apply_undo());
+        assert_eq!(
+            tab.document.text(),
+            format!("{table}\n\n![local](source.png)\n\nAfter")
+        );
+        assert!(tab.apply_undo());
+        assert_eq!(tab.document.text(), source);
+    });
+}
+
+#[gpui::test]
+fn visual_gap_terminal_down_is_reversible_and_supports_composition(cx: &mut TestAppContext) {
+    for eol in ["\n", "\r\n"] {
+        for last in ["| 甲 | 乙 |", "甲 | 乙"] {
+            let table = format!("左 | 右{eol}--- | ---{eol}{last}");
+            let (app, cx) = visual_table_handle_app(&table, cx);
+            app.update(cx, |app, cx| {
+                app.auto_save_preferences.enabled = false;
+                let cell = visual_table_cell_range(&app.active_tab().document, 0, 1, 1);
+                app.move_to(cell.end, cx);
+            });
+            cx.run_until_parked();
+            let before = visual_table_document_state(&app, cx);
+            let cell = cx.debug_bounds("visual-table-cell-0-1-1").unwrap();
+            for _ in 0..2 {
+                cx.dispatch_action(Down);
+                cx.run_until_parked();
+                app.update(cx, |app, _| {
+                    let tab = app.active_tab();
+                    assert!(tab.at_visual_table_exit(), "{table:?}");
+                    assert!(tab.visual_caret_bounds.unwrap().top() >= cell.bottom());
+                });
+                assert_eq!(visual_table_document_state(&app, cx), before);
+            }
+            cx.dispatch_action(Up);
+            cx.run_until_parked();
+            assert_visual_table_caret_in_cell(&app, cx, 1, 1);
+            cx.dispatch_action(Down);
+            cx.run_until_parked();
+            cx.dispatch_action(Backspace);
+            cx.run_until_parked();
+            assert_eq!(visual_table_document_state(&app, cx), before);
+            assert_visual_table_caret_in_cell(&app, cx, 1, 1);
+            let padding = cx.debug_bounds("visual-document-end-padding").unwrap();
+            cx.simulate_click(
+                point(padding.left() + px(4.), padding.top() + px(8.)),
+                Modifiers::none(),
+            );
+            cx.run_until_parked();
+            assert!(app.update(cx, |app, _| app.active_tab().at_visual_table_exit()));
+            for cancel in [true, false] {
+                cx.update(|window, cx| {
+                    app.update(cx, |app, cx| {
+                        app.replace_and_mark_text_in_range(None, "ni", None, window, cx);
+                        assert_eq!(
+                            app.active_tab().document.text(),
+                            format!("{table}{eol}{eol}ni")
+                        );
+                        if cancel {
+                            app.replace_and_mark_text_in_range(None, "", None, window, cx);
+                        } else {
+                            app.replace_text_in_range(None, "你", window, cx);
+                        }
+                    });
+                });
+                cx.run_until_parked();
+                if !cancel {
+                    assert_eq!(
+                        visual_table_document_state(&app, cx).0,
+                        format!("{table}{eol}{eol}你")
+                    );
+                    cx.dispatch_action(Undo);
+                    cx.run_until_parked();
+                }
+                app.update(cx, |app, _| {
+                    let tab = app.active_tab();
+                    assert!(tab.at_visual_table_exit());
+                    assert_eq!(tab.document.text(), table);
+                    assert!(tab.undo_stack.is_empty());
+                });
+            }
+            cx.simulate_input("续写");
+            cx.run_until_parked();
+            assert_eq!(
+                visual_table_document_state(&app, cx).0,
+                format!("{table}{eol}{eol}续写")
+            );
+            cx.dispatch_action(Undo);
+            cx.run_until_parked();
+            cx.dispatch_action(InsertNewline);
+            cx.run_until_parked();
+            assert_eq!(
+                visual_table_document_state(&app, cx).0,
+                format!("{table}{eol}{eol}{eol}")
+            );
+        }
+    }
+}
+
+#[gpui::test]
+fn issue_158_table_gap_ime_commit_and_cancel(cx: &mut TestAppContext) {
+    let table = "| A | B |\r\n| --- | --- |\r\n| C | D |";
+    let source = format!("{table}\r\n\r\nAfter");
+    let (app, cx) = visual_table_handle_app(&source, cx);
+    app.update(cx, |app, cx| {
+        app.auto_save_preferences.enabled = false;
+        app.move_to(table.len(), cx);
+    });
+    for cancel in [true, false] {
+        for input in ["n", "ni"] {
+            cx.update(|window, cx| {
+                app.update(cx, |app, cx| {
+                    app.replace_and_mark_text_in_range(None, input, None, window, cx);
+                    let tab = app.active_tab();
+                    let marked = tab.marked_range.clone().unwrap();
+                    assert_eq!(&tab.document.text()[marked.clone()], input);
+                    assert_eq!(marked.start, table.len() + 4);
+                });
+            });
+        }
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                if cancel {
+                    app.replace_and_mark_text_in_range(None, "", None, window, cx);
+                } else {
+                    app.replace_text_in_range(None, "你", window, cx);
+                }
+            });
+        });
+        cx.run_until_parked();
+        if !cancel {
+            assert_eq!(
+                visual_table_document_state(&app, cx).0,
+                format!("{table}\r\n\r\n你\r\n\r\nAfter")
+            );
+            cx.dispatch_action(Undo);
+            cx.run_until_parked();
+        }
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            assert_eq!(tab.document.text(), source);
+            assert_eq!(tab.cursor_offset(), table.len());
+            assert!(tab.marked_range.is_none());
+            assert!(tab.undo_stack.is_empty());
+        });
+    }
+}
+
+#[gpui::test]
 fn visual_table_vertical_arrows_preserve_columns_and_empty_rows(cx: &mut TestAppContext) {
     for newline in ["\n", "\r\n"] {
         let source = TABLE_NAVIGATION_SAMPLE.replace('\n', newline);
@@ -15318,8 +15769,8 @@ fn stale_cjk_line_marker_target_clamps_to_char_boundary() {
 }
 
 #[gpui::test]
-fn visual_edit_down_arrow_lands_on_blank_line_gap(cx: &mut TestAppContext) {
-    let source = "Para 1\n\nPara 2";
+fn visual_edit_down_arrow_lands_on_extra_blank_line_gap(cx: &mut TestAppContext) {
+    let source = "Para 1\n\n\nPara 2";
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
@@ -15366,7 +15817,7 @@ fn visual_edit_down_arrow_lands_on_blank_line_gap(cx: &mut TestAppContext) {
             blocks[block_index].kind,
             tab.cursor_offset(),
         );
-        assert_eq!(tab.cursor_offset(), gap_range.start);
+        assert_eq!(tab.cursor_offset(), gap_range.start + 1);
         assert_eq!(tab.document.version(), version);
         assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
         assert!(tab.visual_preferred_x.is_some());
@@ -15375,94 +15826,144 @@ fn visual_edit_down_arrow_lands_on_blank_line_gap(cx: &mut TestAppContext) {
     cx.simulate_input("x");
     cx.run_until_parked();
     app.update(cx, |app, _| {
-        assert_eq!(app.active_tab().document.text(), "Para 1\nx\nPara 2");
+        assert_eq!(app.active_tab().document.text(), "Para 1\n\nx\nPara 2");
     });
 }
 
 #[gpui::test]
-fn visual_edit_up_arrow_lands_on_blank_line_then_heading(cx: &mut TestAppContext) {
+fn visual_gap_up_arrow_reaches_heading_in_one_step(cx: &mut TestAppContext) {
     let source = "### heading\n\nparagraph";
+    for start in [13, 16] {
+        let (app, cx) = visual_table_handle_app(source, cx);
+        app.update(cx, |app, cx| app.move_to(start, cx));
+        cx.run_until_parked();
+        cx.dispatch_action(Up);
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert!(visual_block_owns_caret(app, 0));
+            assert!(app.cursor_offset() < 12);
+            assert!(app.active_tab().visual_preferred_x.is_some());
+        });
+        cx.dispatch_action(Down);
+        cx.run_until_parked();
+        assert_eq!(app.update(cx, |app, _| app.cursor_offset()), start);
+    }
+}
 
-    let (app, cx) = cx.add_window_view(|_, cx| {
-        let mut app = MarkionApp::new(cx);
-        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
-        app.active_tab_mut().selected_range = 16..16;
-        app.active_tab_mut().visual_cursor_reveal_pending = true;
-        app.view_mode = ViewMode::VisualEdit;
-        app
-    });
-    cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle.clone(), cx);
-        window.activate_window();
-    });
-    cx.run_until_parked();
+#[gpui::test]
+fn visual_gap_arrows_visit_only_extra_body_lines(cx: &mut TestAppContext) {
+    for eol in ["\n", "\r\n"] {
+        for count in 2..=4 {
+            let source = format!("上文{}下文", eol.repeat(count));
+            let (app, cx) = visual_table_handle_app(&source, cx);
+            let before = visual_table_document_state(&app, cx);
+            let mut offsets = vec![0];
+            offsets.extend((2..=count).map(|n| "上文".len() + n * eol.len()));
+            for (down, offset) in offsets
+                .iter()
+                .skip(1)
+                .map(|n| (true, *n))
+                .chain(offsets.iter().rev().skip(1).map(|n| (false, *n)))
+            {
+                if down {
+                    cx.dispatch_action(Down);
+                } else {
+                    cx.dispatch_action(Up);
+                }
+                cx.run_until_parked();
+                app.update(cx, |app, _| {
+                    let tab = app.active_tab();
+                    assert_eq!(tab.cursor_offset(), offset, "{source:?} down={down}");
+                    assert!(tab.pending_visual_navigation.is_none());
+                    if offset > 0 && offset < source.find("下文").unwrap() {
+                        let height = tab.visual_caret_bounds.unwrap().size.height;
+                        assert_eq!(height, px(app.typography_metrics().paragraph_line_height));
+                    }
+                });
+            }
+            assert_eq!(visual_table_document_state(&app, cx), before);
+            cx.dispatch_action(SelectDown);
+            cx.run_until_parked();
+            assert_eq!(
+                app.update(cx, |app, _| app.active_tab().selected_range.clone()),
+                0..offsets[1]
+            );
+            cx.dispatch_action(SelectUp);
+            cx.run_until_parked();
+            assert_eq!(
+                app.update(cx, |app, _| app.active_tab().selected_range.clone()),
+                0..0
+            );
+        }
+    }
+}
 
-    cx.dispatch_action(Up);
-    cx.run_until_parked();
-    app.update(cx, |app, _| {
-        let tab = app.active_tab();
-        let blocks = tab.document.visual_blocks_shared();
-        let block_index =
-            visual_block_index_for_offset(&blocks, tab.cursor_offset(), tab.document.text().len())
-                .expect("Up should land on a visual row");
-        assert!(
-            matches!(blocks[block_index].kind, VisualBlockKind::Whitespace),
-            "single Up from the paragraph should park on the gap, got \
-             kind={:?} cursor={}",
-            blocks[block_index].kind,
-            tab.cursor_offset(),
-        );
-        assert_eq!(tab.cursor_offset(), 12);
-        assert!(tab.visual_preferred_x.is_some());
-    });
+#[gpui::test]
+fn visual_gap_arrows_cross_unpiped_table_and_return_to_preferred_x(cx: &mut TestAppContext) {
+    for eol in ["\n", "\r\n"] {
+        let table =
+            "列头1 | 列头2\n--- | ---\n单元格1 | 单元格2\n看起来\n看起来".replace('\n', eol);
+        let source = format!("{table}{eol}{eol}看起来测试测试测试");
+        let (app, cx) = visual_table_handle_app(&source, cx);
+        app.update(cx, |app, cx| app.move_to(source.len(), cx));
+        cx.run_until_parked();
+        let before = visual_table_document_state(&app, cx);
+        cx.dispatch_action(Up);
+        cx.run_until_parked();
+        assert_visual_table_caret_in_cell(&app, cx, 3, 0);
+        assert_eq!(app.update(cx, |app, _| app.cursor_offset()), table.len());
+        cx.dispatch_action(Down);
+        cx.run_until_parked();
+        assert_eq!(app.update(cx, |app, _| app.cursor_offset()), source.len());
+        assert_eq!(visual_table_document_state(&app, cx), before);
+    }
+}
 
-    cx.dispatch_action(Up);
-    cx.run_until_parked();
-    app.update(cx, |app, _| {
-        let tab = app.active_tab();
-        let blocks = tab.document.visual_blocks_shared();
-        let block_index =
-            visual_block_index_for_offset(&blocks, tab.cursor_offset(), tab.document.text().len())
-                .expect("second Up should leave the gap");
-        assert!(
-            matches!(blocks[block_index].kind, VisualBlockKind::Heading { .. }),
-            "second Up should continue into the heading, got {:?}",
-            blocks[block_index].kind,
-        );
-        assert!(tab.cursor_offset() < 12);
-        assert!(tab.visual_preferred_x.is_some());
-    });
-
-    let (app, cx) = cx.add_window_view(|_, cx| {
-        let mut app = MarkionApp::new(cx);
-        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
-        app.active_tab_mut().selected_range = 13..13;
-        app.active_tab_mut().visual_cursor_reveal_pending = true;
-        app.view_mode = ViewMode::VisualEdit;
-        app
-    });
-    cx.update(|window, cx| {
-        window.focus(&app.read(cx).focus_handle.clone(), cx);
-        window.activate_window();
-    });
-    cx.run_until_parked();
-    cx.dispatch_action(Up);
-    cx.run_until_parked();
-    app.update(cx, |app, _| {
-        let tab = app.active_tab();
-        let blocks = tab.document.visual_blocks_shared();
-        let block_index =
-            visual_block_index_for_offset(&blocks, tab.cursor_offset(), tab.document.text().len())
-                .expect("Up should land on a visual row");
-        assert!(
-            matches!(blocks[block_index].kind, VisualBlockKind::Whitespace),
-            "Up from paragraph start must park on the gap, got kind={:?} \
-             cursor={}",
-            blocks[block_index].kind,
-            tab.cursor_offset(),
-        );
-        assert_eq!(tab.cursor_offset(), 12);
-    });
+#[gpui::test]
+fn visual_gap_arrows_cross_mixed_blocks(cx: &mut TestAppContext) {
+    for middle in ["~~~\ncode\n~~~", "> 引用", "![alt](missing.png)", "- 列表"] {
+        let source = format!("之前\n\n{middle}\n\n之后");
+        let (app, cx) = visual_table_handle_app(&source, cx);
+        let before = visual_table_document_state(&app, cx);
+        for down in [true, false] {
+            for step in 0..2 {
+                if down {
+                    cx.dispatch_action(Down);
+                } else {
+                    cx.dispatch_action(Up);
+                }
+                cx.run_until_parked();
+                app.update(cx, |app, _| {
+                    let tab = app.active_tab();
+                    assert!(
+                        tab.pending_visual_navigation.is_none(),
+                        "{source:?} down={down}"
+                    );
+                    let row = source.find(middle).unwrap();
+                    if step == 0 {
+                        assert!(
+                            (row..=row + middle.len()).contains(&tab.cursor_offset()),
+                            "{source:?} {:?} down={down}",
+                            tab.selected_range
+                        );
+                    } else if down {
+                        assert!(
+                            tab.cursor_offset() >= source.find("之后").unwrap(),
+                            "{source:?} {:?}",
+                            tab.selected_range
+                        );
+                    } else {
+                        assert!(
+                            tab.cursor_offset() <= "之前".len(),
+                            "{source:?} {:?}",
+                            tab.selected_range
+                        );
+                    }
+                });
+            }
+        }
+        assert_eq!(visual_table_document_state(&app, cx), before);
+    }
 }
 
 #[gpui::test]
@@ -34087,6 +34588,56 @@ fn issue_33_forward_word_actions_do_not_split_crlf(cx: &mut TestAppContext) {
             source.as_bytes()
         );
     });
+}
+
+#[gpui::test]
+fn source_blank_line_arrows_after_visual_edit(cx: &mut TestAppContext) {
+    for eol in ["\n", "\r\n"] {
+        for before in [
+            "| 列头1| 列头2|\n| --- | --- |\n| 单元格1| 单元格2|",
+            "上一段",
+        ] {
+            let before = before.replace('\n', eol);
+            let source = format!("{before}{eol}{eol}这个");
+            let previous = before.rfind('\n').map_or(0, |i| i + 1);
+            let blank = before.len() + eol.len();
+            let next = blank + eol.len();
+            let (app, cx) = visual_table_handle_app(&source, cx);
+            let original = visual_table_document_state(&app, cx);
+
+            for mode in [ViewMode::Edit, ViewMode::Split] {
+                cx.dispatch_action(ToggleSourceSplitMode);
+                cx.run_until_parked();
+                app.update(cx, |app, cx| {
+                    assert_eq!(app.rendered_view_mode(), mode);
+                    app.move_to(blank, cx);
+                });
+                cx.dispatch_action(Down);
+                cx.run_until_parked();
+                app.update(cx, |app, _| {
+                    let tab = app.active_tab();
+                    assert_eq!(tab.selected_range, next..next, "{mode:?} {source:?}");
+                    assert!(tab.pending_visual_navigation.is_none());
+                });
+                cx.dispatch_action(Up);
+                assert_eq!(app.update(cx, |app, _| app.cursor_offset()), blank);
+                cx.dispatch_action(Up);
+                assert_eq!(app.update(cx, |app, _| app.cursor_offset()), previous);
+                cx.dispatch_action(Down);
+                cx.dispatch_action(SelectDown);
+                app.update(cx, |app, _| {
+                    assert_eq!(app.active_tab().selected_range, blank..next);
+                    assert_eq!(app.cursor_offset(), next);
+                });
+                cx.dispatch_action(SelectUp);
+                cx.run_until_parked();
+                app.update(cx, |app, _| {
+                    assert_eq!(app.active_tab().selected_range, blank..blank)
+                });
+                assert_eq!(visual_table_document_state(&app, cx), original);
+            }
+        }
+    }
 }
 
 #[gpui::test]

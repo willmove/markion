@@ -135,39 +135,143 @@ enum TextReplacementRange {
     Platform(Option<Range<usize>>),
 }
 
+/// A checked field edit or a text insertion into the gap after a GFM table.
+/// Keep the payload distinct from structural bytes for pairs and IME updates.
+struct VisualInputEdit {
+    range: Range<usize>,
+    replacement: String,
+    inserted_range_after: Range<usize>,
+    selection_after: Range<usize>,
+    table_separator: Option<Range<usize>>,
+}
+
+fn visual_input_edit(
+    tab: &EditorTab,
+    range: &Range<usize>,
+    input: &str,
+) -> Option<VisualInputEdit> {
+    let doc = &tab.document;
+    if input.is_empty()
+        && let Some(start) = tab.cancelled_ime_table_separator(range)
+    {
+        return Some(VisualInputEdit {
+            range: start..range.end,
+            replacement: String::new(),
+            inserted_range_after: start..start,
+            selection_after: start..start,
+            table_separator: None,
+        });
+    }
+    if tab.at_visual_table_exit() && range == &tab.selected_range && !input.is_empty() {
+        let prefix = if doc.text().contains("\r\n") {
+            "\r\n\r\n"
+        } else {
+            "\n\n"
+        };
+        return Some(table_continuation_input(range.start, prefix, input));
+    }
+    if let Some(edit) = doc.direct_visual_block_edit(range.clone(), input) {
+        return (doc.validate_visual_block_edit(&edit)
+            && doc.text().get(edit.range.clone()).is_some())
+        .then_some(VisualInputEdit {
+            range: edit.range,
+            replacement: edit.replacement,
+            inserted_range_after: edit.inserted_range_after,
+            selection_after: edit.selection_after,
+            table_separator: None,
+        });
+    }
+    if !range.is_empty() || input.is_empty() {
+        return None;
+    }
+
+    // A table's first gap stop can be *before* its last line ending.
+    // The next stop is still a GFM row. Only intervene at those two stops.
+    let cursor = range.start;
+    let text = doc.text();
+    if cursor != text.len() && !text.get(cursor..)?.starts_with(['\r', '\n']) {
+        return None;
+    }
+    let blocks = doc.visual_blocks_shared();
+    let index = blocks
+        .partition_point(|block| block.source_span().start <= cursor)
+        .checked_sub(1)?;
+    let gap = &blocks[index];
+    let table = blocks.get(index.checked_sub(1)?)?;
+    if !matches!(gap.kind, VisualBlockKind::Whitespace)
+        || !matches!(table.kind, VisualBlockKind::Table { .. })
+        || gap.source_range.start != table.source_range.end
+        || gap.quote_context.is_some()
+        || cursor > gap.source_range.end
+    {
+        return None;
+    }
+    let start = gap.source_range.start;
+    let end = gap.source_range.end;
+    let whitespace = text.get(start..end)?;
+    let mut breaks = whitespace.match_indices('\n').map(|(i, _)| start + i + 1);
+    breaks.next()?;
+    let second = breaks.next();
+    if second.is_some_and(|at| cursor >= at) {
+        return None;
+    }
+    // Reuse an existing writing line. If the gap separates two blocks,
+    // leave the authored separator in front of the following block.
+    let (at, prefix) = match second {
+        Some(at) if end == text.len() || breaks.nth(1).is_some() => (at, ""),
+        _ if whitespace.starts_with("\r\n") => (start, "\r\n\r\n"),
+        _ => (start, "\n\n"),
+    };
+    Some(table_continuation_input(at, prefix, input))
+}
+
+fn table_continuation_input(at: usize, prefix: &str, input: &str) -> VisualInputEdit {
+    let payload = at + prefix.len();
+    let caret = payload + input.len();
+    VisualInputEdit {
+        range: at..at,
+        replacement: format!("{prefix}{input}"),
+        inserted_range_after: payload..caret,
+        selection_after: caret..caret,
+        table_separator: Some(at..payload),
+    }
+}
+
 impl MarkionApp {
     pub(super) fn replace_editor_text(
         &mut self,
         range: Option<Range<usize>>,
         new_text: &str,
         cx: &mut Context<Self>,
-    ) {
-        self.replace_input_text(TextReplacementRange::Editor(range), new_text, cx);
+    ) -> Option<Range<usize>> {
+        self.replace_input_text(TextReplacementRange::Editor(range), new_text, cx)
     }
 
+    /// Return the inserted payload in the resulting document. A Visual Edit
+    /// mutation may add separators or relocate the text within a block.
     fn replace_input_text(
         &mut self,
         requested_range: TextReplacementRange,
         new_text: &str,
         cx: &mut Context<Self>,
-    ) {
+    ) -> Option<Range<usize>> {
         if self.search_focus.is_some() {
             let range_utf16 = match requested_range {
                 TextReplacementRange::Platform(range) => range,
                 TextReplacementRange::Editor(_) => None,
             };
             self.replace_search_text_utf16(range_utf16, new_text, false, None, cx);
-            return;
+            return None;
         }
         if self.has_text_input_focus() {
             self.push_text_input(new_text, cx);
-            return;
+            return None;
         }
 
         if let Some(message) = self.active_git_lock_message() {
             self.status = message.into();
             cx.notify();
-            return;
+            return None;
         }
 
         // The platform derived explicit offsets against the document state it
@@ -193,7 +297,7 @@ impl MarkionApp {
             );
             self.warn_mutation_rejected();
             cx.notify();
-            return;
+            return None;
         }
 
         let stale_composition = self
@@ -240,7 +344,7 @@ impl MarkionApp {
             );
             self.warn_mutation_rejected();
             cx.notify();
-            return;
+            return None;
         }
         let markdown_auto_pair = self.markdown_auto_pair;
         let suppress_typing_transforms = self.suppress_typing_transforms;
@@ -252,7 +356,7 @@ impl MarkionApp {
                 tracing::error!(target: "markion::mutation", ?range, "invalid editor text range");
                 self.warn_mutation_rejected();
                 cx.notify();
-                return;
+                return None;
             }
             TextReplacementRange::Editor(range) => range,
             TextReplacementRange::Platform(range) => {
@@ -289,7 +393,7 @@ impl MarkionApp {
                         tab.selected_range = caret..caret;
                         tab.selection_reversed = false;
                         cx.notify();
-                        return;
+                        return None;
                     }
                     AutoPairAction::Replace {
                         range: pair_range,
@@ -306,13 +410,8 @@ impl MarkionApp {
         let new_text = paired_text.as_deref().unwrap_or(new_text);
 
         let direct_edit = visual_edit
-            .then(|| {
-                tab.document
-                    .direct_visual_block_edit(range.clone(), new_text)
-            })
-            .flatten()
-            .filter(|edit| tab.document.validate_visual_block_edit(edit))
-            .filter(|edit| tab.document.text().get(edit.range.clone()).is_some());
+            .then(|| visual_input_edit(tab, &range, new_text))
+            .flatten();
         let edit_range = direct_edit
             .as_ref()
             .map_or_else(|| range.clone(), |edit| edit.range.clone());
@@ -410,7 +509,7 @@ impl MarkionApp {
                     );
                     self.warn_mutation_rejected();
                     cx.notify();
-                    return;
+                    return None;
                 }
             }
         }
@@ -451,6 +550,12 @@ impl MarkionApp {
             }
         }
         cx.notify();
+        applied.then(|| {
+            direct_edit.map_or_else(
+                || edit_range.start..edit_range.start + replacement.len(),
+                |edit| edit.inserted_range_after,
+            )
+        })
     }
 }
 
@@ -620,13 +725,8 @@ impl EntityInputHandler for MarkionApp {
             .unwrap_or_else(|| tab.safe_selected_range());
 
         let direct_edit = visual_edit
-            .then(|| {
-                tab.document
-                    .direct_visual_block_edit(range.clone(), new_text)
-            })
-            .flatten()
-            .filter(|edit| tab.document.validate_visual_block_edit(edit))
-            .filter(|edit| tab.document.text().get(edit.range.clone()).is_some());
+            .then(|| visual_input_edit(tab, &range, new_text))
+            .flatten();
         let edit_range = direct_edit
             .as_ref()
             .map_or_else(|| range.clone(), |edit| edit.range.clone());
@@ -663,6 +763,12 @@ impl EntityInputHandler for MarkionApp {
                 history_replacement,
                 Instant::now(),
             );
+            if let Some(separator) = direct_edit
+                .as_ref()
+                .and_then(|edit| edit.table_separator.clone())
+            {
+                tab.remember_ime_table_separator(separator);
+            }
             if let (Some(edit), Some(capture)) = (direct_edit.as_ref(), tab.undo_capture.as_mut()) {
                 capture.next_cursor = edit.selection_after.end;
             }

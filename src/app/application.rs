@@ -1207,7 +1207,7 @@ impl MarkionApp {
         self.typing_chrome_suppressed = true;
         let tab = self.active_tab_mut();
         tab.clear_visual_caret_affinity();
-        tab.clear_visual_navigation_intent();
+        tab.reset_visual_navigation_after_edit();
         let keep_selection = match tab.structured_selection.as_ref() {
             Some(markion::selection::SelectionState::Blocks(selection)) => {
                 selection.version == tab.document.version()

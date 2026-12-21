@@ -1250,6 +1250,7 @@ impl MarkionApp {
                 .or(Some(field.source_range.start))
         } else if matches!(block.kind, VisualBlockKind::Whitespace) {
             let metrics = self.typography_metrics();
+            let range = visual_whitespace_range(&blocks, index, tab.document.text());
             tab.visual_list
                 .bounds_for_item(index)
                 .filter(|_| {
@@ -1259,7 +1260,7 @@ impl MarkionApp {
                 })
                 .map(|bounds| {
                     whitespace_source_at_y(
-                        block.source_range.clone(),
+                        range.clone(),
                         position.y - bounds.top(),
                         tab.document.text(),
                         metrics.paragraph_line_height,
@@ -1268,7 +1269,7 @@ impl MarkionApp {
                 })
                 .or_else(|| {
                     Some(whitespace_navigation_offset(
-                        block.source_range.clone(),
+                        range,
                         tab.document.text(),
                         true,
                     ))
@@ -5622,6 +5623,10 @@ impl MarkionApp {
         if self.previous_visual_block_menu_control(cx) {
             return;
         }
+        if self.active_tab().at_visual_table_exit() {
+            self.move_visual_vertical(VisualNavigationDirection::Up, false, cx);
+            return;
+        }
         let (is_empty, start) = {
             let tab = self.active_tab();
             (tab.selected_range.is_empty(), tab.selected_range.start)
@@ -5664,6 +5669,9 @@ impl MarkionApp {
             return;
         }
         if self.next_visual_block_menu_control(cx) {
+            return;
+        }
+        if self.active_tab().at_visual_table_exit() {
             return;
         }
         let (is_empty, end) = {
@@ -5987,6 +5995,9 @@ impl MarkionApp {
             self.move_name_caret(NameCaretMove::Home, cx);
             return;
         }
+        if self.active_tab().at_visual_table_exit() {
+            return;
+        }
         if let Some(target) = self.visual_painted_line_boundary(false) {
             self.move_to(target, cx);
             return;
@@ -6005,6 +6016,9 @@ impl MarkionApp {
         }
         if self.pending_name_input.is_some() {
             self.move_name_caret(NameCaretMove::End, cx);
+            return;
+        }
+        if self.active_tab().at_visual_table_exit() {
             return;
         }
         if let Some(target) = self.visual_painted_line_boundary(true) {
@@ -6134,6 +6148,31 @@ impl MarkionApp {
         self.move_by_page(true, true, cx);
     }
 
+    fn add_paragraph_after_terminal_table(&mut self, cx: &mut Context<Self>) -> bool {
+        let tab = self.active_tab();
+        let blocks = tab.document.visual_blocks_shared();
+        let Some(block) = blocks.last().filter(|block| {
+            matches!(block.kind, VisualBlockKind::Table { .. })
+                && block.source_range.start <= tab.selected_range.start
+                && tab.selected_range.end <= block.source_range.end
+        }) else {
+            return false;
+        };
+        let target = BlockTarget::from_block(tab.document.version(), block);
+        match markion::block_edit::add_paragraph_below(
+            tab.document.text(),
+            tab.document.version(),
+            &blocks,
+            &target,
+        ) {
+            Ok(edit) => {
+                self.apply_exact_block_edit(edit, t(self.language, Msg::StatusEditing).into(), cx)
+            }
+            Err(error) => self.report_block_edit_error(error, cx),
+        }
+        true
+    }
+
     pub(super) fn insert_newline(
         &mut self,
         _: &InsertNewline,
@@ -6231,16 +6270,40 @@ impl MarkionApp {
         }
         let selected = self.active_tab().selected_range.clone();
         if matches!(self.view_mode, ViewMode::VisualEdit)
+            && self.active_tab().at_visual_table_exit()
+            && self.add_paragraph_after_terminal_table(cx)
+        {
+            return;
+        }
+        if matches!(self.view_mode, ViewMode::VisualEdit)
             && let Some(field) = self.active_tab().document.visual_editor_field_at(&selected)
         {
             match field.kind {
                 VisualEditorFieldKind::TableCell { .. } => {
-                    if let Some(target) = self
-                        .active_tab()
-                        .document
-                        .visual_editor_tab_target(&selected, true)
-                    {
-                        self.move_to_visual_editor_target(target, cx);
+                    let tab = self.active_tab();
+                    if let Some(next) = tab.document.visual_editor_tab_target(&selected, true) {
+                        let field_end = field.source_range.end;
+                        // At the final cell of a terminal table the traversal
+                        // target is that cell's own end, not a place to write.
+                        // Enter is an explicit edit; arrows remain read-only.
+                        if next == (field_end..field_end)
+                            && tab.marked_range.is_none()
+                            && self.input_marked_len == 0
+                        {
+                            // Without a closing pipe the field and the next
+                            // gap share an offset. Cross the entire line ending
+                            // so subsequent input no longer belongs to the cell.
+                            let tail = &tab.document.text()[field_end..];
+                            if tail.starts_with("\r\n") || tail.starts_with('\n') {
+                                let at = field_end + if tail.starts_with('\r') { 2 } else { 1 };
+                                self.move_to_visual_editor_target(at..at, cx);
+                                return;
+                            }
+                            if self.add_paragraph_after_terminal_table(cx) {
+                                return;
+                            }
+                        }
+                        self.move_to_visual_editor_target(next, cx);
                     }
                     return;
                 }
@@ -6523,7 +6586,9 @@ impl MarkionApp {
                         self.status = t(self.language, Msg::StatusNoEdit).into();
                         cx.notify();
                     }
-                    None => self.replace_editor_text(None, "    ", cx),
+                    None => {
+                        self.replace_editor_text(None, "    ", cx);
+                    }
                 }
             } else {
                 self.replace_editor_text(None, "    ", cx);
@@ -6586,6 +6651,11 @@ impl MarkionApp {
             return;
         }
         if self.pop_text_input(cx) {
+            return;
+        }
+
+        if self.active_tab().at_visual_table_exit() {
+            self.move_visual_vertical(VisualNavigationDirection::Up, false, cx);
             return;
         }
 
@@ -6883,20 +6953,25 @@ impl MarkionApp {
         }
     }
 
-    fn replace_text_without_typing_transforms(&mut self, insertion: &str, cx: &mut Context<Self>) {
+    fn replace_text_without_typing_transforms(
+        &mut self,
+        insertion: &str,
+        cx: &mut Context<Self>,
+    ) -> Option<Range<usize>> {
         let previous = self.suppress_typing_transforms;
         self.suppress_typing_transforms = true;
-        self.replace_editor_text(None, insertion, cx);
+        let inserted = self.replace_editor_text(None, insertion, cx);
         self.suppress_typing_transforms = previous;
+        inserted
     }
 
     fn insert_pasted_document_text(&mut self, insertion: &str, cx: &mut Context<Self>) {
-        let insertion_start = self.active_tab().safe_selected_range().start;
-        let insertion_end = insertion_start + insertion.len();
         self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Atomic);
-        self.replace_text_without_typing_transforms(insertion, cx);
+        let inserted = self.replace_text_without_typing_transforms(insertion, cx);
         self.active_tab_mut().finish_undo_capture();
-        self.start_inserted_fragment_image_policies(insertion_start..insertion_end, cx);
+        if let Some(range) = inserted {
+            self.start_inserted_fragment_image_policies(range, cx);
+        }
     }
 
     pub(super) fn copy(&mut self, _: &Copy, _: &mut Window, cx: &mut Context<Self>) {
@@ -7417,6 +7492,45 @@ impl MarkionApp {
         extend_selection: bool,
         cx: &mut Context<Self>,
     ) -> bool {
+        // A tab can retain visual whitespace blocks after switching to Source
+        // or Split. Let the source editor handle those logical lines.
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
+            return false;
+        }
+        let tab = self.active_tab();
+        if tab.at_visual_table_exit() {
+            if matches!(direction, VisualNavigationDirection::Up) {
+                return self.navigate_to_visual_block(
+                    tab.visual_list_blocks.len().saturating_sub(1),
+                    direction,
+                    extend_selection,
+                    tab.visual_preferred_x.unwrap_or(Pixels::ZERO),
+                    cx,
+                );
+            }
+            return true;
+        }
+        // Standalone images have a selection instead of a shaped caret.
+        // Its head can already point to the start of the following gap.
+        if !tab.selected_range.is_empty()
+            && let Some(index) = visual_block_index_for_offset(
+                &tab.visual_list_blocks,
+                tab.selected_range.start,
+                tab.document.text().len(),
+            )
+            && let block = &tab.visual_list_blocks[index]
+            && matches!(block.kind, VisualBlockKind::Image { .. })
+            && tab.selected_range.start == block.source_range.start
+            && tab.selected_range.end <= block.source_range.end
+        {
+            return self.move_to_adjacent_visual_block(
+                index,
+                direction,
+                extend_selection,
+                tab.visual_preferred_x.unwrap_or(Pixels::ZERO),
+                cx,
+            );
+        }
         let Some((block_index, snapshot)) = self.current_visual_navigation_snapshot() else {
             return self.move_visual_vertical_from_whitespace(direction, extend_selection, cx);
         };
@@ -7510,99 +7624,70 @@ impl MarkionApp {
             return true;
         }
 
-        let Some(first_target) = (match direction {
-            VisualNavigationDirection::Up => block_index.checked_sub(1),
-            VisualNavigationDirection::Down => (block_index + 1
-                < self.active_tab().visual_list_blocks.len())
-            .then_some(block_index + 1),
-        }) else {
-            return true;
-        };
-
-        // A blank-line `Whitespace` row is a first-class empty line: land on
-        // an existing newline in that range instead of skipping it. Landing
-        // is source-offset based (no layout snapshot), so it works even when
-        // the row has not been measured yet. A further Up/Down from the gap
-        // uses `move_visual_vertical_from_whitespace` because whitespace rows
-        // do not register wrapped-line snapshots.
-        if self
-            .active_tab()
-            .visual_list_blocks
-            .get(first_target)
-            .is_some_and(|block| matches!(block.kind, VisualBlockKind::Whitespace))
+        if matches!(direction, VisualNavigationDirection::Down)
+            && !extend_selection
+            && block_index + 1 == self.active_tab().visual_list_blocks.len()
+            && self.move_below_terminal_table(preferred_x, cx)
         {
-            let range = self.active_tab().visual_list_blocks[first_target]
-                .source_range
-                .clone();
-            let text = self.active_tab().document.text();
-            let from_above = matches!(direction, VisualNavigationDirection::Down);
-            let target = whitespace_navigation_offset(range, text, from_above);
-            if extend_selection {
-                self.select_to(target, cx);
-            } else {
-                self.move_to(target, cx);
-            }
-            let tab = self.active_tab_mut();
-            tab.visual_preferred_x = Some(preferred_x);
-            tab.visual_list.scroll_to_reveal_item(first_target);
             return true;
         }
+        self.move_to_adjacent_visual_block(
+            block_index,
+            direction,
+            extend_selection,
+            preferred_x,
+            cx,
+        )
+    }
 
-        let Some(pending) =
-            self.visual_navigation_request(first_target, direction, extend_selection, preferred_x)
-        else {
-            return true;
-        };
-        if let Some(resolved) = self.resolve_pending_visual_navigation(pending) {
-            self.apply_resolved_visual_navigation(pending, resolved, cx);
-            self.active_tab_mut()
-                .visual_list
-                .scroll_to_reveal_item(first_target);
-            return true;
+    pub(super) fn move_below_terminal_table(
+        &mut self,
+        preferred_x: Pixels,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let tab = self.active_tab();
+        if !tab.visual_list_blocks.last().is_some_and(|block| {
+            matches!(block.editor, Some(VisualBlockEditor::Table { .. }))
+                && block.quote_context.is_none()
+                && block.source_range.end == tab.document.text().len()
+        }) {
+            return false;
         }
+        self.move_to(tab.document.text().len(), cx);
         let tab = self.active_tab_mut();
+        tab.visual_table_exit_version = Some(tab.document.version());
         tab.visual_preferred_x = Some(preferred_x);
-        tab.pending_visual_navigation = Some(pending);
-        tab.visual_navigation_completion_queued = None;
-        tab.visual_list.scroll_to_reveal_item(first_target);
-        cx.notify();
         true
     }
 
-    /// Whitespace rows do not register wrapped-line snapshots. Walk covered
-    /// newlines, then hand off to the adjacent visual block while keeping
-    /// `preferred_x`.
+    /// Blank rows have no layout snapshot. An explicit click can put the
+    /// caret on the separator itself, but arrows only visit writing lines.
     fn move_visual_vertical_from_whitespace(
         &mut self,
         direction: VisualNavigationDirection,
         extend_selection: bool,
         cx: &mut Context<Self>,
     ) -> bool {
-        let cursor = self.cursor_offset();
-        let Some(block_index) = visual_block_index_for_offset(
-            &self.active_tab().visual_list_blocks,
-            cursor,
-            self.active_tab().document.text().len(),
-        ) else {
+        let tab = self.active_tab();
+        let cursor = tab.cursor_offset();
+        let text = tab.document.text();
+        let blocks = &tab.visual_list_blocks;
+        let preferred_x = tab.visual_preferred_x.unwrap_or(Pixels::ZERO);
+        let Some(index) = visual_block_index_for_offset(blocks, cursor, text.len()) else {
             return false;
         };
-        let Some(block) = self.active_tab().visual_list_blocks.get(block_index) else {
-            return false;
-        };
-        if !matches!(block.kind, VisualBlockKind::Whitespace) {
+        if !matches!(blocks[index].kind, VisualBlockKind::Whitespace) {
             return false;
         }
-        let range = block.source_range.clone();
-        let text = self.active_tab().document.text().to_string();
-        let line = whitespace_caret_line(range.clone(), cursor, &text);
-        let line_count = whitespace_navigation_line_count(range.clone(), &text);
-        let preferred_x = self.active_tab().visual_preferred_x.unwrap_or(Pixels::ZERO);
-        let adjacent_line = match direction {
+        let range = visual_whitespace_range(blocks, index, text);
+        let line = whitespace_caret_line(range.clone(), cursor, text);
+        let stops = whitespace_arrow_lines(range.clone(), text);
+        let adjacent = match direction {
             VisualNavigationDirection::Up => line.checked_sub(1),
-            VisualNavigationDirection::Down => (line + 1 < line_count).then_some(line + 1),
+            VisualNavigationDirection::Down => Some(line + 1),
         };
-        if let Some(line) = adjacent_line {
-            let target = whitespace_source_at_line(range, line, &text);
+        if let Some(line) = adjacent.filter(|line| stops.contains(line)) {
+            let target = whitespace_source_at_line(range, line, text);
             if extend_selection {
                 self.select_to(target, cx);
             } else {
@@ -7611,27 +7696,41 @@ impl MarkionApp {
             self.active_tab_mut().visual_preferred_x = Some(preferred_x);
             return true;
         }
+        self.move_to_adjacent_visual_block(index, direction, extend_selection, preferred_x, cx)
+    }
 
-        let Some(first_target) = (match direction {
-            VisualNavigationDirection::Up => block_index.checked_sub(1),
-            VisualNavigationDirection::Down => (block_index + 1
-                < self.active_tab().visual_list_blocks.len())
-            .then_some(block_index + 1),
-        }) else {
-            return true;
-        };
-
-        if self
-            .active_tab()
-            .visual_list_blocks
-            .get(first_target)
-            .is_some_and(|block| matches!(block.kind, VisualBlockKind::Whitespace))
-        {
-            let range = self.active_tab().visual_list_blocks[first_target]
-                .source_range
-                .clone();
-            let from_above = matches!(direction, VisualNavigationDirection::Down);
-            let target = whitespace_navigation_offset(range, &text, from_above);
+    fn move_to_adjacent_visual_block(
+        &mut self,
+        mut index: usize,
+        direction: VisualNavigationDirection,
+        extend_selection: bool,
+        preferred_x: Pixels,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let tab = self.active_tab();
+        let blocks = &tab.visual_list_blocks;
+        loop {
+            index = match direction {
+                VisualNavigationDirection::Up if index > 0 => index - 1,
+                VisualNavigationDirection::Down if index + 1 < blocks.len() => index + 1,
+                _ => return true,
+            };
+            if matches!(blocks[index].kind, VisualBlockKind::Rule) {
+                continue;
+            }
+            if !matches!(blocks[index].kind, VisualBlockKind::Whitespace) {
+                break;
+            }
+            let text = tab.document.text();
+            let range = visual_whitespace_range(blocks, index, text);
+            let mut stops = whitespace_arrow_lines(range.clone(), text);
+            let Some(line) = (match direction {
+                VisualNavigationDirection::Up => stops.next_back(),
+                VisualNavigationDirection::Down => stops.next(),
+            }) else {
+                continue;
+            };
+            let target = whitespace_source_at_line(range, line, text);
             if extend_selection {
                 self.select_to(target, cx);
             } else {
@@ -7639,28 +7738,37 @@ impl MarkionApp {
             }
             let tab = self.active_tab_mut();
             tab.visual_preferred_x = Some(preferred_x);
-            tab.visual_list.scroll_to_reveal_item(first_target);
+            tab.visual_list.scroll_to_reveal_item(index);
             return true;
         }
+        self.navigate_to_visual_block(index, direction, extend_selection, preferred_x, cx)
+    }
 
+    fn navigate_to_visual_block(
+        &mut self,
+        index: usize,
+        direction: VisualNavigationDirection,
+        extend_selection: bool,
+        preferred_x: Pixels,
+        cx: &mut Context<Self>,
+    ) -> bool {
         let Some(pending) =
-            self.visual_navigation_request(first_target, direction, extend_selection, preferred_x)
+            self.visual_navigation_request(index, direction, extend_selection, preferred_x)
         else {
             return true;
         };
         if let Some(resolved) = self.resolve_pending_visual_navigation(pending) {
             self.apply_resolved_visual_navigation(pending, resolved, cx);
-            self.active_tab_mut()
-                .visual_list
-                .scroll_to_reveal_item(first_target);
-            return true;
+        } else {
+            let tab = self.active_tab_mut();
+            tab.visual_preferred_x = Some(preferred_x);
+            tab.pending_visual_navigation = Some(pending);
+            tab.visual_navigation_completion_queued = None;
+            cx.notify();
         }
-        let tab = self.active_tab_mut();
-        tab.visual_preferred_x = Some(preferred_x);
-        tab.pending_visual_navigation = Some(pending);
-        tab.visual_navigation_completion_queued = None;
-        tab.visual_list.scroll_to_reveal_item(first_target);
-        cx.notify();
+        self.active_tab_mut()
+            .visual_list
+            .scroll_to_reveal_item(index);
         true
     }
 
@@ -7726,6 +7834,12 @@ impl MarkionApp {
                     tab.document.text(),
                     from_above,
                 ),
+                line_index: None,
+            });
+        }
+        if matches!(block.kind, VisualBlockKind::Image { .. }) {
+            return Some(ResolvedVisualNavigation {
+                source_offset: block.source_range.start,
                 line_index: None,
             });
         }
