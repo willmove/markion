@@ -431,6 +431,26 @@ impl VisualNavigationSnapshot {
                 Ok(index) | Err(index) => index,
             }
             .clamp(window.start_display, window.end_display);
+            // Hit testing gives the containing glyph's leading edge. A
+            // fractional pixel round trip can therefore move left by a
+            // whole character. Compare the other edge on this line too.
+            let display = window
+                .projection
+                .text
+                .get(display..window.end_display)
+                .and_then(|tail| tail.graphemes(true).next())
+                .map(|glyph| display + glyph.len())
+                .filter(|&next| {
+                    let Some(left) = window.layout.position_for_index(display) else {
+                        return false;
+                    };
+                    let Some(right) = window.layout.position_for_index(next) else {
+                        return false;
+                    };
+                    left.y == right.y
+                        && (preferred_x - right.x).abs() < (preferred_x - left.x).abs()
+                })
+                .unwrap_or(display);
             let candidates = window.projection.boundary_candidates(display);
             for source in [candidates.upstream_source, candidates.downstream_source] {
                 let Some(display) = window.projection.display_for_source(source) else {
@@ -558,11 +578,14 @@ pub(super) struct UndoCapture {
 struct ImeHistory {
     redo: Vec<UndoEntry>,
     evicted: Option<Box<UndoEntry>>,
+    // Separators inserted with the first preedit are outside the marked text.
+    table_separator: Option<Range<usize>>,
 }
 
 #[derive(Clone)]
 pub(super) struct EditorSnapshot {
     pub(super) document: MarkdownDocument,
+    after_table: bool,
     pub(super) selected_range: Range<usize>,
     pub(super) selection_reversed: bool,
     pub(super) structured_selection: Option<markion::selection::SelectionBookmark>,
@@ -593,6 +616,7 @@ pub(super) enum UndoEntry {
 /// against, so applying it means: replace `range` of the current text with
 /// `insert`, then restore the recorded selection.
 pub(super) struct UndoDiff {
+    after_table: bool,
     pub(super) range: Range<usize>,
     pub(super) insert: String,
     pub(super) was_clean_untitled: bool,
@@ -655,6 +679,7 @@ pub(super) fn compact_history_entry(older: &EditorSnapshot, newer_text: &str) ->
         range: prefix..newer_text.len() - suffix,
         insert: old_text[prefix..old_text.len() - suffix].to_string(),
         was_clean_untitled: older.document.path().is_none() && !older.document.is_dirty(),
+        after_table: older.after_table,
         selected_range: older.selected_range.clone(),
         selection_reversed: older.selection_reversed,
         structured_selection: older.structured_selection.clone(),
@@ -958,6 +983,9 @@ pub(super) struct DocumentTabState {
     pub(super) painted_navigation_blocks: HashSet<usize>,
     pub(super) visual_navigation_snapshot_ids: HashMap<usize, VisualBlockId>,
     pub(super) visual_preferred_x: Option<Pixels>,
+    /// The empty writing position below a terminal table and its last
+    /// source byte share an offset. Only the former creates a paragraph.
+    pub(super) visual_table_exit_version: Option<u64>,
     pub(super) visual_navigation_position: Option<VisualNavigationPosition>,
     pub(super) pending_visual_navigation: Option<PendingVisualNavigation>,
     /// A matching pending request whose completion has already been deferred
@@ -1418,6 +1446,7 @@ impl DocumentTabState {
             painted_navigation_blocks: HashSet::new(),
             visual_navigation_snapshot_ids: HashMap::new(),
             visual_preferred_x: None,
+            visual_table_exit_version: None,
             visual_navigation_position: None,
             pending_visual_navigation: None,
             visual_navigation_completion_queued: None,
@@ -2000,7 +2029,23 @@ impl DocumentTabState {
             .flatten()
     }
 
+    pub(super) fn at_visual_table_exit(&self) -> bool {
+        self.visual_table_exit_version == Some(self.document.version())
+            && self.selected_range.is_empty()
+            && self.selected_range.start == self.document.text().len()
+    }
+
     pub(super) fn clear_visual_navigation_intent(&mut self) {
+        self.visual_table_exit_version = None;
+        self.reset_visual_navigation_after_edit();
+    }
+
+    pub(super) fn reset_visual_navigation_after_edit(&mut self) {
+        // An undo or a cancelled composition can restore the exit on the
+        // new version. A regular edit invalidates the old version.
+        if !self.at_visual_table_exit() {
+            self.visual_table_exit_version = None;
+        }
         self.visual_preferred_x = None;
         self.visual_navigation_position = None;
         self.pending_visual_navigation = None;
@@ -2244,6 +2289,7 @@ impl DocumentTabState {
     pub(super) fn snapshot(&self) -> EditorSnapshot {
         EditorSnapshot {
             document: self.document.clone(),
+            after_table: self.at_visual_table_exit(),
             selected_range: self.selected_range.clone(),
             selection_reversed: self.selection_reversed,
             structured_selection: self
@@ -2266,6 +2312,18 @@ impl DocumentTabState {
         self.redo_stack.clear();
     }
 
+    pub(super) fn remember_ime_table_separator(&mut self, separator: Range<usize>) {
+        if let Some(history) = &mut self.ime_history {
+            history.table_separator = Some(separator);
+        }
+    }
+
+    pub(super) fn cancelled_ime_table_separator(&self, range: &Range<usize>) -> Option<usize> {
+        let separator = self.ime_history.as_ref()?.table_separator.as_ref()?;
+        (self.marked_range.as_ref() == Some(range) && separator.end == range.start)
+            .then_some(separator.start)
+    }
+
     pub(super) fn finish_empty_ime_update(&mut self) {
         if let Some(history) = self.ime_history.take()
             && let Some(UndoEntry::Full(before)) = self.undo_stack.last()
@@ -2274,6 +2332,11 @@ impl DocumentTabState {
             // Only the original bytes prove a no-op. Cancelling a preedit
             // over a selection can leave a real deletion to undo.
             let clean_draft = before.document.path().is_none() && !before.document.is_dirty();
+            if history.table_separator.is_some() {
+                self.selected_range = before.selected_range.clone();
+                self.visual_table_exit_version =
+                    before.after_table.then_some(self.document.version());
+            }
             self.document.refresh_dirty_after_history(clean_draft);
             self.undo_stack.pop();
             if let Some(entry) = history.evicted {
@@ -2325,6 +2388,7 @@ impl DocumentTabState {
             if kind == UndoCaptureKind::Ime {
                 self.ime_history = Some(ImeHistory {
                     redo: std::mem::take(&mut self.redo_stack),
+                    table_separator: None,
                     evicted: (self.undo_stack.len() == MAX_HISTORY_LEN)
                         .then(|| Box::new(self.undo_stack.remove(0))),
                 });
@@ -2376,6 +2440,7 @@ impl DocumentTabState {
     ) -> Option<UndoDiff> {
         let expected = self.document.text().get(diff.range.clone())?.to_string();
         let inverse = UndoDiff {
+            after_table: self.at_visual_table_exit(),
             range: diff.range.start..diff.range.start + diff.insert.len(),
             insert: expected,
             was_clean_untitled: self.document.path().is_none() && !self.document.is_dirty(),
@@ -2393,6 +2458,7 @@ impl DocumentTabState {
         self.document
             .refresh_dirty_after_history(diff.was_clean_untitled);
         self.selected_range = diff.selected_range;
+        self.visual_table_exit_version = diff.after_table.then_some(self.document.version());
         self.selection_reversed = diff.selection_reversed;
         self.structured_selection = diff
             .structured_selection

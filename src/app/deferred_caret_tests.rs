@@ -176,8 +176,8 @@ fn visual_same_block_down_paints_after_one_action(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn visual_blank_line_is_one_immediately_painted_navigation_stop(cx: &mut TestAppContext) {
-    let source = "A\n\nB";
+fn visual_extra_blank_line_is_one_immediately_painted_navigation_stop(cx: &mut TestAppContext) {
+    let source = "A\n\n\nB";
     let (app, cx) = visual_test_app(cx, source, 1);
     let (version, blocks, preview, text_handle, dirty, undo_len, redo_len, highlight) =
         app.update(cx, |app, _| {
@@ -203,6 +203,7 @@ fn visual_blank_line_is_one_immediately_painted_navigation_stop(cx: &mut TestApp
             visual_block_index_for_offset(&blocks, tab.cursor_offset(), tab.document.text().len())
                 .expect("blank-line owner");
         assert!(matches!(blocks[owner].kind, VisualBlockKind::Whitespace));
+        assert_eq!(tab.cursor_offset(), 3);
         assert_eq!(tab.document.text(), source);
         assert_eq!(tab.document.version(), version);
         assert_eq!(tab.document.is_dirty(), dirty);
