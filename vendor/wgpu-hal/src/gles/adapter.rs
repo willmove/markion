@@ -307,10 +307,16 @@ impl super::Adapter {
             es_supported || full_supported
         };
 
-        let supports_storage =
-            supported((3, 1), (4, 3)) || extensions.contains("GL_ARB_shader_storage_buffer_object");
-        let supports_compute =
-            supported((3, 1), (4, 3)) || extensions.contains("GL_ARB_compute_shader");
+        // Mesa 20 llvmpipe exposes both ARB extensions on GLSL 330. Naga
+        // requires desktop GLSL 430 for these features. Advertising compute
+        // also skips the explicit sampler remapping needed by GLSL 330.
+        let legacy_glsl = cfg!(target_os = "linux")
+            && matches!(shading_language_version, naga::back::glsl::Version::Desktop(v) if v < 430);
+        let supports_storage = !legacy_glsl
+            && (supported((3, 1), (4, 3))
+                || extensions.contains("GL_ARB_shader_storage_buffer_object"));
+        let supports_compute = !legacy_glsl
+            && (supported((3, 1), (4, 3)) || extensions.contains("GL_ARB_compute_shader"));
         let supports_work_group_params = supports_compute;
 
         // ANGLE provides renderer strings like: "ANGLE (Apple, Apple M1 Pro, OpenGL 4.1)"

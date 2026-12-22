@@ -13,6 +13,7 @@ const EGL_CONTEXT_OPENGL_DEBUG_BIT_KHR: i32 = 0x0001;
 const EGL_CONTEXT_OPENGL_ROBUST_ACCESS_EXT: i32 = 0x30BF;
 const EGL_PLATFORM_WAYLAND_KHR: u32 = 0x31D8;
 const EGL_PLATFORM_X11_KHR: u32 = 0x31D5;
+const EGL_PLATFORM_X11_SCREEN_EXT: u32 = 0x31D6;
 const EGL_PLATFORM_XCB_EXT: u32 = 0x31DC;
 const EGL_PLATFORM_XCB_SCREEN_EXT: u32 = 0x31DE;
 const EGL_PLATFORM_ANGLE_ANGLE: u32 = 0x3202;
@@ -837,7 +838,14 @@ impl crate::Instance for Instance {
                 if client_ext_str.contains("EGL_EXT_platform_x11") =>
             {
                 log::debug!("Using X11 platform");
-                let display_attributes = [khronos_egl::ATTRIB_NONE];
+                // Mesa 20.0 can crash in eglInitialize with DEFAULT_DISPLAY
+                // and a terminator-only list. Use the window's X11 screen,
+                // just as the XCB platform does below.
+                let display_attributes = [
+                    EGL_PLATFORM_X11_SCREEN_EXT as khronos_egl::Attrib,
+                    xlib_display_handle.screen as khronos_egl::Attrib,
+                    khronos_egl::ATTRIB_NONE,
+                ];
                 let display = unsafe {
                     egl.get_platform_display(
                         EGL_PLATFORM_X11_KHR,
@@ -1191,7 +1199,13 @@ impl Surface {
         unsafe { gl.color_mask(true, true, true, true) };
 
         unsafe { gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, None) };
-        unsafe { gl.draw_buffers(&[glow::BACK]) };
+        // Desktop GL 3.3 accepts GL_BACK for glDrawBuffer, but Mesa 20
+        // rejects it for glDrawBuffers on the default framebuffer.
+        if cfg!(target_os = "linux") && !gl.version().is_embedded && gl.version().major < 4 {
+            unsafe { gl.draw_buffer(glow::BACK) };
+        } else {
+            unsafe { gl.draw_buffers(&[glow::BACK]) };
+        }
         unsafe { gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(sc.framebuffer)) };
 
         if !matches!(self.srgb_kind, SrgbFrameBufferKind::None) {
