@@ -315,7 +315,7 @@ impl MarkionApp {
             self.ime_input_target = None;
         }
 
-        let visual_edit = matches!(self.view_mode, ViewMode::VisualEdit);
+        let visual_edit = matches!(self.rendered_view_mode(), ViewMode::VisualEdit);
         self.begin_visual_input_profile();
         self.reveal_visual_code_at(self.cursor_offset());
         self.active_tab_mut().structured_selection = None;
@@ -708,7 +708,7 @@ impl EntityInputHandler for MarkionApp {
             return;
         }
 
-        let visual_edit = matches!(self.view_mode, ViewMode::VisualEdit);
+        let visual_edit = matches!(self.rendered_view_mode(), ViewMode::VisualEdit);
         self.reveal_visual_code_at(self.cursor_offset());
         self.active_tab_mut().structured_selection = None;
         self.active_tab_mut().cell_drag_anchor = None;
@@ -881,7 +881,7 @@ impl EntityInputHandler for MarkionApp {
         }
         self.note_document_input_target();
         let tab = self.active_tab();
-        if matches!(self.view_mode, ViewMode::VisualEdit) {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             if let Some(source_range) = tab.range_from_utf16(&range_utf16)
                 && let Some((marked_range, marked_bounds)) = &tab.visual_marked_range_bounds
                 && source_range.start <= marked_range.end
@@ -1463,7 +1463,7 @@ impl Element for EditorElement {
             }
         }
 
-        if app.search_visible && !matches!(app.view_mode, ViewMode::Read) {
+        if app.search_visible && !matches!(app.rendered_view_mode(), ViewMode::Read) {
             let palette = app.palette();
             let rows = SourcePaintRows {
                 lines: &lines,
@@ -1560,8 +1560,8 @@ impl Element for EditorElement {
         let line_tops = std::mem::take(&mut prepaint.line_tops);
         let typewriter_boundary_space = self.typewriter_boundary_space;
         self.app.update(cx, |app, cx| {
-            let typewriter_source_active =
-                app.typewriter_mode && matches!(app.view_mode, ViewMode::Edit | ViewMode::Split);
+            let typewriter_source_active = app.typewriter_mode
+                && matches!(app.rendered_view_mode(), ViewMode::Edit | ViewMode::Split);
             let completion_open = app.emoji_completer.is_some();
             let tab = app.active_tab_mut();
             let source_layout_key = SourceLayoutKey {
@@ -1600,7 +1600,7 @@ impl Element for EditorElement {
             if layout_changed || typewriter_following {
                 cx.notify();
             }
-            if scrolled && sync_scroll_is_active(app.view_mode, app.sync_scroll) {
+            if scrolled && sync_scroll_is_active(app.rendered_view_mode(), app.sync_scroll) {
                 app.reconcile_sync_scroll(cx);
             }
         });

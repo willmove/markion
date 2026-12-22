@@ -288,7 +288,7 @@ impl MarkionApp {
     pub(super) fn current_status_bar_context(&self) -> StatusBarContext {
         status_bar_context(
             self.active_tab(),
-            self.view_mode,
+            self.rendered_view_mode(),
             self.git_branch_state.branch.as_deref(),
         )
     }

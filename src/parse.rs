@@ -1781,30 +1781,170 @@ fn collect_html_image_descriptors_from_parts(
 }
 
 pub fn html_preview_parts(html: &str) -> Vec<HtmlPreviewPart> {
-    let mut parts = Vec::new();
-    let mut index = 0usize;
-    while index < html.len() {
-        let rest = &html[index..];
-        let Some(relative) = find_html_table_start(rest) else {
-            parts.extend(HtmlPreviewBuilder::new(rest).finish());
-            break;
-        };
-        let table_start = index + relative;
-        if table_start > index {
-            parts.extend(HtmlPreviewBuilder::new(&html[index..table_start]).finish());
+    HtmlPreview::parse(html).parts
+}
+
+/// The source editor distinguishes an empty bookmark from deliberately hidden
+/// content. Only the former can safely use its source as a compact marker.
+pub struct HtmlPreview {
+    pub parts: Vec<HtmlPreviewPart>,
+    pub has_raw_text: bool,
+}
+
+impl HtmlPreview {
+    pub fn parse(html: &str) -> Self {
+        let mut tokens = HtmlTokens::new(html);
+        let mut parts = Vec::new();
+        let mut builder = HtmlPreviewBuilder::new();
+        while let Some(token) = tokens.next() {
+            if let HtmlToken::Tag(tag) = token
+                && starts_html_tag(tag, "table")
+                && !tag.ends_with("/>")
+            {
+                // A grid ends the current run of styled text. Share the cursor
+                // so neither discovery nor cell parsing sees raw-text bodies.
+                parts.extend(builder.finish());
+                builder = HtmlPreviewBuilder::new();
+                let start = tokens.index - tag.len();
+                let table = std::iter::once(token).chain(&mut tokens);
+                if let Some(grid) = HtmlTableParser::new().parse(table) {
+                    parts.push(HtmlPreviewPart::Table { grid });
+                } else {
+                    // Preserve the existing flat fallback for unsupported grids.
+                    // Retry once, with table discovery disabled for the suffix.
+                    let mut fallback = HtmlTokens::new(&html[start..]);
+                    for token in &mut fallback {
+                        builder.push(token);
+                    }
+                    tokens.has_raw_text |= fallback.has_raw_text;
+                    break;
+                }
+            } else {
+                builder.push(token);
+            }
         }
-        match parse_html_table_at(html, table_start) {
-            Some((grid, table_end)) => {
-                parts.push(HtmlPreviewPart::Table { grid });
-                index = table_end.max(table_start + 1);
-            }
-            None => {
-                parts.extend(HtmlPreviewBuilder::new(&html[table_start..]).finish());
-                break;
-            }
+        parts.extend(builder.finish());
+        Self {
+            parts,
+            has_raw_text: tokens.has_raw_text,
         }
     }
-    parts
+}
+
+#[derive(Clone, Copy)]
+enum HtmlToken<'a> {
+    Tag(&'a str),
+    Text(&'a str),
+}
+
+/// Only this cursor advances through HTML. Consumers cannot overwrite the
+/// position following a skipped script or style element.
+struct HtmlTokens<'a> {
+    html: &'a str,
+    index: usize,
+    has_raw_text: bool,
+    // At the current offset, which initial quote states are known never to
+    // reach an unquoted '>'? Slots are outside, single-quoted, double-quoted.
+    failed: [bool; 3],
+}
+
+impl<'a> HtmlTokens<'a> {
+    fn new(html: &'a str) -> Self {
+        Self {
+            html,
+            index: 0,
+            has_raw_text: false,
+            failed: [false; 3],
+        }
+    }
+
+    // A single quote swaps the outside/single states and leaves double alone
+    // (and conversely for a double quote). These transitions are permutations:
+    // each failed scan rules out one more state for the entire remaining input.
+    // Thus at most three lookaheads can run to EOF, with no suffix allocation.
+    fn advance_quote_states(&mut self, byte: u8) {
+        match byte {
+            b'\'' => self.failed.swap(0, 1),
+            b'"' => self.failed.swap(0, 2),
+            _ => {}
+        }
+    }
+
+    fn advance_tag(&mut self, end: usize) {
+        if self.failed != [false; 3] {
+            for &byte in &self.html.as_bytes()[self.index..end] {
+                self.advance_quote_states(byte);
+            }
+            crate::work_counters::count(WorkCounter::HtmlScanBytes, (end - self.index) as u64);
+        }
+        self.index = end;
+    }
+}
+
+impl<'a> Iterator for HtmlTokens<'a> {
+    type Item = HtmlToken<'a>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let bytes = self.html.as_bytes();
+        while self.index < bytes.len() {
+            let start = self.index;
+            if bytes[start] == b'<' && !self.failed[0] {
+                if let Some(end) = find_html_tag_end(self.html, start) {
+                    let tag = &self.html[start..end];
+                    if let Some(name) = raw_text_name(tag)
+                        && !tag.ends_with("/>")
+                    {
+                        self.has_raw_text = true;
+                        let close =
+                            find_html_closing_tag(self.html, end, name).unwrap_or(bytes.len());
+                        self.advance_tag(close);
+                        continue;
+                    }
+                    self.advance_tag(end);
+                    return Some(HtmlToken::Tag(tag));
+                }
+                self.failed[0] = true;
+            }
+
+            // A failed candidate is literal. Keep going until another '<'
+            // can possibly start a tag, including inside an unmatched quote.
+            while self.index < bytes.len() {
+                let byte = bytes[self.index];
+                if byte == b'<' && !self.failed[0] {
+                    break;
+                }
+                self.advance_quote_states(byte);
+                self.index += 1;
+            }
+            crate::work_counters::count(WorkCounter::HtmlScanBytes, (self.index - start) as u64);
+            return Some(HtmlToken::Text(&self.html[start..self.index]));
+        }
+        None
+    }
+}
+
+/// The caller has located '<'. The rest may be a complete tag or the
+/// beginning of a multi-line tag in one Markdown HTML event.
+fn starts_html_tag(tag: &str, name: &str) -> bool {
+    let bytes = tag.as_bytes();
+    bytes
+        .get(1..=name.len())
+        .is_some_and(|s| s.eq_ignore_ascii_case(name.as_bytes()))
+        && bytes
+            .get(1 + name.len())
+            .is_some_and(|&b| b == b'>' || b.is_ascii_whitespace())
+}
+
+fn raw_text_name(tag: &str) -> Option<&'static str> {
+    ["script", "style"]
+        .into_iter()
+        .find(|name| starts_html_tag(tag, name))
+}
+
+pub(crate) fn may_open_html_raw_text(fragment: &str) -> bool {
+    fragment
+        .match_indices('<')
+        .any(|(at, _)| raw_text_name(&fragment[at..]).is_some())
 }
 
 /// Byte offset of the first ASCII-case-insensitive match of `needle`.
@@ -1831,10 +1971,6 @@ fn find_ascii_case_insensitive(haystack: &[u8], needle: &[u8]) -> Option<usize> 
     None
 }
 
-fn find_html_table_start(html: &str) -> Option<usize> {
-    find_ascii_case_insensitive(html.as_bytes(), b"<table")
-}
-
 /// Resolves a raw HTML `<table>...</table>` into a grid honoring `rowspan` and
 /// `colspan`. Returns `None` for non-table HTML or any structure that cannot be
 /// turned into a grid, so callers fall back to the flattener instead of
@@ -1846,18 +1982,10 @@ fn find_html_table_start(html: &str) -> Option<usize> {
 /// can reserve width without drawing content.
 #[cfg(test)]
 pub(crate) fn parse_html_table_grid(html: &str) -> Option<HtmlTableGrid> {
-    parse_html_table_at(html, 0).map(|(grid, _)| grid)
+    HtmlTableParser::new().parse(HtmlTokens::new(html))
 }
 
-fn parse_html_table_at(html: &str, start: usize) -> Option<(HtmlTableGrid, usize)> {
-    HtmlTableParser::new(&html[start..])
-        .parse()
-        .map(|(grid, end)| (grid, start + end))
-}
-
-struct HtmlTableParser<'a> {
-    html: &'a str,
-    index: usize,
+struct HtmlTableParser {
     /// Whether the parser is still inside a `<table>` element.
     in_table: bool,
     /// Whether we ever opened a `<table>` (stays true after it closes).
@@ -1886,8 +2014,6 @@ struct HtmlTableParser<'a> {
     italic_depth: usize,
     code_depth: usize,
     strike_depth: usize,
-    /// Byte end of the outer `</table>` (or the slice end if unclosed).
-    table_end: Option<usize>,
     /// Open `<a href>` destinations while inside a cell.
     links: Vec<String>,
     /// Last `<img>` captured in the current cell.
@@ -1895,12 +2021,10 @@ struct HtmlTableParser<'a> {
     inline: HtmlInlineState,
 }
 
-impl<'a> HtmlTableParser<'a> {
-    fn new(html: &'a str) -> Self {
+impl HtmlTableParser {
+    fn new() -> Self {
         Self {
             inline: HtmlInlineState::default(),
-            html,
-            index: 0,
             in_table: false,
             saw_table: false,
             in_thead: false,
@@ -1919,34 +2043,26 @@ impl<'a> HtmlTableParser<'a> {
             italic_depth: 0,
             code_depth: 0,
             strike_depth: 0,
-            table_end: None,
             links: Vec::new(),
             pending_image: None,
         }
     }
 
-    fn parse(mut self) -> Option<(HtmlTableGrid, usize)> {
-        while self.index < self.html.len() {
-            if self.html[self.index..].starts_with('<')
-                && let Some(tag_end) = find_html_tag_end(self.html, self.index)
-            {
-                let tag = &self.html[self.index..tag_end];
-                self.handle_tag(tag);
-                self.index = tag_end;
-                if self.failed {
-                    return None;
+    fn parse<'a>(mut self, tokens: impl Iterator<Item = HtmlToken<'a>>) -> Option<HtmlTableGrid> {
+        for token in tokens {
+            match token {
+                HtmlToken::Tag(tag) => {
+                    self.handle_tag(tag);
+                    if self.failed {
+                        return None;
+                    }
+                    if self.saw_table && !self.in_table {
+                        break;
+                    }
                 }
-                if self.table_end.is_some() {
-                    break;
-                }
-                continue;
+                HtmlToken::Text(text) if self.cell_open => self.append_cell_text(text),
+                HtmlToken::Text(_) => {}
             }
-            let next_tag = next_literal_text_end(self.html, self.index);
-            let text = &self.html[self.index..next_tag];
-            if self.cell_open {
-                self.append_cell_text(text);
-            }
-            self.index = next_tag;
         }
 
         // Flush a trailing open row so unclosed tables still render their cells.
@@ -1954,7 +2070,7 @@ impl<'a> HtmlTableParser<'a> {
         if !self.saw_table || self.grid.rows.is_empty() {
             return None;
         }
-        Some((self.grid, self.table_end.unwrap_or(self.html.len())))
+        Some(self.grid)
     }
 
     fn handle_tag(&mut self, tag: &str) {
@@ -1969,7 +2085,6 @@ impl<'a> HtmlTableParser<'a> {
                 if parsed.closing {
                     self.flush_row();
                     self.in_table = false;
-                    self.table_end = Some(self.index + tag.len());
                 } else if !parsed.self_closing {
                     if self.in_table {
                         // Nested tables are out of scope; bail to the flattener.
@@ -2309,9 +2424,7 @@ fn parse_span_attr(value: Option<String>) -> usize {
         .unwrap_or(1)
 }
 
-struct HtmlPreviewBuilder<'a> {
-    html: &'a str,
-    index: usize,
+struct HtmlPreviewBuilder {
     parts: Vec<HtmlPreviewPart>,
     spans: Vec<InlineSpan>,
     style: InlineStyle,
@@ -2345,12 +2458,10 @@ struct HtmlPendingSpace {
     centered: bool,
 }
 
-impl<'a> HtmlPreviewBuilder<'a> {
-    fn new(html: &'a str) -> Self {
+impl HtmlPreviewBuilder {
+    fn new() -> Self {
         Self {
             inline: HtmlInlineState::default(),
-            html,
-            index: 0,
             parts: Vec::new(),
             spans: Vec::new(),
             style: InlineStyle::default(),
@@ -2378,22 +2489,14 @@ impl<'a> HtmlPreviewBuilder<'a> {
         }
     }
 
-    fn finish(mut self) -> Vec<HtmlPreviewPart> {
-        while self.index < self.html.len() {
-            if self.html[self.index..].starts_with('<')
-                && let Some(tag_end) = find_html_tag_end(self.html, self.index)
-            {
-                let tag = &self.html[self.index..tag_end];
-                self.handle_tag(tag);
-                self.index = tag_end;
-                continue;
-            }
-
-            let next_tag = next_literal_text_end(self.html, self.index);
-            let text = &self.html[self.index..next_tag];
-            self.push_text(text);
-            self.index = next_tag;
+    fn push(&mut self, token: HtmlToken<'_>) {
+        match token {
+            HtmlToken::Tag(tag) => self.handle_tag(tag),
+            HtmlToken::Text(text) => self.push_text(text),
         }
+    }
+
+    fn finish(mut self) -> Vec<HtmlPreviewPart> {
         self.flush_text();
         self.parts
     }
@@ -2406,15 +2509,6 @@ impl<'a> HtmlPreviewBuilder<'a> {
         let Some(parsed) = ParsedHtmlTag::parse(tag) else {
             return;
         };
-        if parsed.name == "script" || parsed.name == "style" {
-            if !parsed.closing
-                && let Some(end) = find_html_closing_tag(self.html, self.index, &parsed.name)
-            {
-                self.index = end;
-            }
-            return;
-        }
-
         match parsed.name.as_str() {
             "br" if !parsed.closing => {
                 self.image_line_open = false;
@@ -2963,41 +3057,41 @@ fn parse_hex_color(hex: &str) -> Option<u32> {
 
 pub(crate) fn find_html_tag_end(html: &str, start: usize) -> Option<usize> {
     let mut quote = None;
-    for (relative, ch) in html[start..].char_indices() {
-        if relative == 0 {
-            continue;
-        }
-        match (quote, ch) {
+    for (relative, &byte) in html.as_bytes()[start..].iter().enumerate().skip(1) {
+        match (quote, byte) {
             (Some(q), c) if c == q => quote = None,
-            (None, '"' | '\'') => quote = Some(ch),
-            (None, '>') => return Some(start + relative + 1),
+            (None, b'"' | b'\'') => quote = Some(byte),
+            (None, b'>') => {
+                crate::work_counters::count(WorkCounter::HtmlScanBytes, (relative + 1) as u64);
+                return Some(start + relative + 1);
+            }
             _ => {}
         }
     }
+    crate::work_counters::count(WorkCounter::HtmlScanBytes, (html.len() - start) as u64);
     None
-}
-
-/// Exclusive end of the literal-text run that starts at `index`.
-///
-/// A `<` at `index` only reaches this helper when `find_html_tag_end` found no
-/// unquoted `>` in the remaining fragment, so it cannot start a tag: consume it
-/// as one literal character. Without this, `find('<')` returns `Some(0)`, the
-/// run is empty, and the caller's index never advances.
-fn next_literal_text_end(html: &str, index: usize) -> usize {
-    if html[index..].starts_with('<') {
-        index + 1
-    } else {
-        html[index..]
-            .find('<')
-            .map_or(html.len(), |relative| index + relative)
-    }
 }
 
 fn find_html_closing_tag(html: &str, start: usize, name: &str) -> Option<usize> {
     let needle = format!("</{name}");
-    let haystack = html.as_bytes().get(start..)?;
-    find_ascii_case_insensitive(haystack, needle.as_bytes())
-        .and_then(|relative| find_html_tag_end(html, start + relative))
+    let bytes = html.as_bytes();
+    let mut index = start;
+    while let Some(relative) = find_ascii_case_insensitive(&bytes[index..], needle.as_bytes()) {
+        index += relative + needle.len();
+        // A longer name, punctuation or a quote after the name is not a
+        // closing tag. Never search past it for an unrelated '>'.
+        let rest = bytes[index..].trim_ascii_start();
+        let boundary = bytes.len() - rest.len();
+        crate::work_counters::count(WorkCounter::HtmlScanBytes, (boundary - index) as u64);
+        if rest.starts_with(b">") {
+            return Some(boundary + 1);
+        }
+        if rest.starts_with(b"/>") {
+            return Some(boundary + 2);
+        }
+        index = boundary;
+    }
+    None
 }
 
 fn parse_html_attrs(input: &str) -> Vec<(String, String)> {
@@ -4770,6 +4864,86 @@ mod derived_work_gates {
             "uniquification must stay linear, saw {candidates} for {} headings",
             headings.len()
         );
+    }
+
+    #[test]
+    fn malformed_html_scan_work_is_bounded_in_fragments_and_cells() {
+        for count in [512, 4096] {
+            let tail = "<".repeat(count);
+            let quoted = format!("{tail}x title=\"a<b>ok</b>");
+            for input in [
+                tail.clone(),
+                quoted,
+                format!("<table><tr><td>{tail}"),
+                "<script>".repeat(count),
+                "<style>".repeat(count),
+            ] {
+                take(WorkCounter::HtmlScanBytes);
+                let parts = html_preview_parts(&input);
+                let examined = take(WorkCounter::HtmlScanBytes);
+                assert!(
+                    (count as u64..=8 * input.len() as u64).contains(&examined),
+                    "examined {examined} bytes for {} input bytes",
+                    input.len()
+                );
+                if input == tail {
+                    assert!(
+                        matches!(&parts[..], [HtmlPreviewPart::Text { text, .. }] if text.text == tail)
+                    );
+                } else if input.starts_with("<table>") {
+                    assert!(
+                        matches!(&parts[..], [HtmlPreviewPart::Table { grid }] if grid.rows[0][0].content.text == tail)
+                    );
+                } else if input.ends_with("</b>") {
+                    assert!(matches!(&parts[..], [HtmlPreviewPart::Text { text, .. }]
+                        if text.text.ends_with("aok") && text.spans.last().unwrap().style.bold));
+                } else {
+                    assert!(parts.is_empty());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn malformed_html_scan_preserves_quotes_and_recovery() {
+        for (html, expected) in [
+            ("<script\n", "<script"),
+            ("<div\n", "<div"),
+            ("<p title='1 > 0'>ok</p>", "ok"),
+            ("<bad x='甲<strong>乙</strong><i>丙</i>", "<bad x='甲乙丙"),
+            ("<bad x=\"甲<b title='>'>乙</b>", "<bad x=\"甲乙"),
+        ] {
+            assert_eq!(super::html_preview_plain_text(html), expected);
+        }
+    }
+
+    #[test]
+    fn malformed_html_scan_matches_independent_tag_lookahead() {
+        // Exhaust all short combinations of the four bytes that affect tag
+        // boundaries. Compare with retrying every candidate from scratch.
+        for mut bits in 0..4usize.pow(8) {
+            let mut input = String::from("<");
+            for _ in 0..8 {
+                input.push(['<', '>', '\'', '"'][bits % 4]);
+                bits /= 4;
+            }
+            let mut found = super::HtmlTokens::new(&input).filter_map(|token| match token {
+                super::HtmlToken::Tag(tag) => Some(tag),
+                super::HtmlToken::Text(_) => None,
+            });
+            let mut cursor = 0;
+            while cursor < input.len() {
+                if input.as_bytes()[cursor] == b'<'
+                    && let Some(end) = super::find_html_tag_end(&input, cursor)
+                {
+                    assert_eq!(found.next(), Some(&input[cursor..end]), "{input}");
+                    cursor = end;
+                } else {
+                    cursor += 1;
+                }
+            }
+            assert!(found.next().is_none(), "{input}");
+        }
     }
 
     #[test]

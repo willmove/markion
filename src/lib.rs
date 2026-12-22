@@ -221,10 +221,10 @@ pub use i18n::{
 pub use input_rules::url_auto_link_action;
 pub use math::{render_math, validate_latex};
 pub use parse::{
-    HtmlAlign, HtmlListMarker, HtmlPreviewPart, HtmlTableCell, HtmlTableCellImage, HtmlTableGrid,
-    document_heading_fragment, html_image_descriptors, html_preview_parts, html_preview_plain_text,
-    html_table_column_weights, html_table_grid_line_end, html_table_row_has_visible_header,
-    resolve_html_img_display_size,
+    HtmlAlign, HtmlListMarker, HtmlPreview, HtmlPreviewPart, HtmlTableCell, HtmlTableCellImage,
+    HtmlTableGrid, document_heading_fragment, html_image_descriptors, html_preview_parts,
+    html_preview_plain_text, html_table_column_weights, html_table_grid_line_end,
+    html_table_row_has_visible_header, resolve_html_img_display_size,
 };
 pub use publishing::build_publishing_snapshot;
 pub use text_util::{next_word_boundary, previous_word_boundary};
@@ -3544,9 +3544,23 @@ impl MarkdownDocument {
 
     pub fn plain_text_preview(&self) -> String {
         let mut output = String::new();
+        // pulldown-cmark may split one HTML block across multiple events.
+        // Buffer only from a possible raw-text opener. Ordinary HTML keeps
+        // its per-event clipboard behavior, including multi-line table rows.
+        let mut html_block = String::new();
         for event in Parser::new_ext(self.body_text(), markdown_options()) {
             match event {
+                Event::Text(text) if !html_block.is_empty() => html_block.push_str(&text),
                 Event::Text(text) | Event::Code(text) => output.push_str(&text),
+                Event::Html(text)
+                    if !html_block.is_empty() || parse::may_open_html_raw_text(&text) =>
+                {
+                    html_block.push_str(&text);
+                }
+                Event::End(TagEnd::HtmlBlock) if !html_block.is_empty() => {
+                    output.push_str(&html_preview_plain_text(&html_block));
+                    html_block.clear();
+                }
                 Event::Html(text) | Event::InlineHtml(text) => {
                     output.push_str(&html_preview_plain_text(&text));
                 }
@@ -6241,6 +6255,122 @@ mod tests {
             "raw HTML blocks should reach the rendered preview instead of disappearing"
         );
         assert!(matches!(blocks.get(1), Some(PreviewBlock::Heading { .. })));
+    }
+
+    #[test]
+    fn html_raw_text_only_ends_at_a_matching_close() {
+        let visible = html_preview_parts("<p>ok</p>");
+        for body in [
+            "<script>alert(1)</script>",
+            "<style>body { color: red; }</style>",
+            "<SCRIPT>alert(1)</SCRIPT>",
+            r#"<script type="text/javascript">const x = 1;</script>"#,
+            r#"<script>if (a < b) { console.log("<img src='x.png'>"); }</script>"#,
+            "<script data-a='</script>'>x</script-more><b>y</script >",
+            "<style>\n</stylefoo><img src='bad'>\n</StYle>",
+            "<script>\"</script\"<strong>hidden</script>",
+        ] {
+            let html = format!("{body}<p>ok</p>");
+            assert_eq!(html_preview_parts(&html), visible, "{html}");
+            assert_eq!(html_preview_plain_text(&html), "ok");
+            assert!(html_image_descriptors(&html).is_empty());
+        }
+        for html in [
+            "<script>alert(1)",
+            "<style>body { color: red;",
+            "<script>x</scripted>y",
+        ] {
+            assert!(html_preview_parts(html).is_empty(), "{html}");
+        }
+        assert_eq!(html_preview_plain_text("a<script>x</script>b"), "ab");
+        assert_eq!(
+            html_preview_plain_text("<script-extra>ok</script-extra>"),
+            "ok"
+        );
+        assert_eq!(
+            html_preview_plain_text(r#"<p title="<script>">ok</p>"#),
+            "ok"
+        );
+        assert_eq!(
+            html_image_descriptors("<script>bad</script><img src='good'>").len(),
+            1
+        );
+    }
+
+    #[test]
+    fn html_raw_text_is_inert_during_table_discovery_and_cell_parsing() {
+        let html = concat!(
+            "<script><table><tr><td>fake</td></tr></table></script>",
+            "<table><tr><td>a<style></td><img src='bad'></style>b</td>",
+            "<td><script></table></script>c</td></tr></table>",
+            "<p>after</p>"
+        );
+        let parts = html_preview_parts(html);
+        let [
+            HtmlPreviewPart::Table { grid },
+            HtmlPreviewPart::Text { text, .. },
+        ] = &parts[..]
+        else {
+            panic!("expected a single visible grid and paragraph, got {parts:?}");
+        };
+        assert_eq!(grid.rows.len(), 1);
+        assert_eq!(grid.rows[0].len(), 2);
+        assert_eq!(grid.rows[0][0].content.text, "ab");
+        assert_eq!(grid.rows[0][1].content.text, "c");
+        assert_eq!(text.text, "after");
+        assert!(html_image_descriptors(html).is_empty());
+    }
+
+    #[test]
+    fn html_raw_text_buffer_preserves_ordinary_clipboard_rows_and_code() {
+        let table = MarkdownDocument::from_text("<table>\n<tr><td>cell</td></tr>\n</table>\n");
+        assert_eq!(table.plain_text_preview(), "cell");
+        let code = MarkdownDocument::from_text("`<script>example</script>`");
+        assert_eq!(code.plain_text_preview(), "<script>example</script>");
+    }
+
+    #[test]
+    fn html_raw_text_stays_in_source_and_out_of_derived_exports() {
+        let source = concat!(
+            "<script>\nsecretJS <img src='ghost.png'>\n</script>\n\n",
+            "<style>\nsecretCSS\n</style>\n\n<p>visible</p>\n"
+        );
+        let doc = MarkdownDocument::from_text(source);
+        let preview = doc.preview_blocks_shared();
+        let visual = doc.visual_blocks_shared();
+        assert!(visual.iter().any(|block| matches!(&block.kind,
+            VisualBlockKind::Html { html, images, .. }
+            if html.contains("secretJS") && images.is_empty() && html_preview_parts(html).is_empty()
+        ) && matches!(
+            block.editor,
+            Some(VisualBlockEditor::Html { .. })
+        )));
+        let bytes =
+            export::build_docx_bytes(&doc, &DocxExportOptions::default(), &HashMap::new()).unwrap();
+        let xml = String::from_utf8(
+            export::read_zip_entry(&bytes, "word/document.xml")
+                .unwrap()
+                .to_vec(),
+        )
+        .unwrap();
+        let pdf = export::build_pdf_ir(&doc, &PdfExportOptions::default(), None, &HashMap::new());
+        for rendered in [
+            doc.plain_text_preview(),
+            doc.render_latex_body(),
+            xml,
+            format!("{:?}", pdf.blocks),
+        ] {
+            assert!(rendered.contains("visible"), "{rendered}");
+            for hidden in ["secretJS", "secretCSS", "ghost.png"] {
+                assert!(!rendered.contains(hidden), "{rendered}");
+            }
+        }
+        assert_eq!(doc.text(), source);
+        assert!(std::sync::Arc::ptr_eq(
+            &preview,
+            &doc.preview_blocks_shared()
+        ));
+        assert!(std::sync::Arc::ptr_eq(&visual, &doc.visual_blocks_shared()));
     }
 
     #[test]

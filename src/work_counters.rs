@@ -10,7 +10,7 @@
 pub(crate) enum WorkCounter {
     /// Calls into `html_image_descriptors`.
     HtmlDescriptorPasses,
-    /// Bytes examined by the ASCII-case-insensitive HTML scan.
+    /// Bytes examined by HTML tag lookahead, literal runs and raw-text searches.
     HtmlScanBytes,
     /// Anchor candidates generated while uniquifying headings.
     AnchorCandidates,

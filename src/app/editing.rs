@@ -534,7 +534,7 @@ fn separate_pasted_tables(insertion: &str, line_before: &str, line_after: &str) 
 impl MarkionApp {
     pub(super) fn document_overlay_anchor(&self, block_index: Option<usize>) -> Point<Pixels> {
         let tab = self.active_tab();
-        if !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return tab
                 .last_bounds
                 .and_then(|bounds| {
@@ -562,7 +562,7 @@ impl MarkionApp {
         let tab = self.active_tab();
         if !self.selection_toolbar_enabled
             || self.selection_toolbar_suppressed
-            || !matches!(self.view_mode, ViewMode::VisualEdit)
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             || tab.is_image()
             || tab.is_selecting()
             || tab.structured_selection.is_some()
@@ -653,7 +653,7 @@ impl MarkionApp {
             && self.recovery_manager.is_none()
             && self.link_editor.is_none()
             && self.token_editor.is_none()
-            && matches!(self.view_mode, ViewMode::VisualEdit)
+            && matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && self.active_tab().selected_range.is_empty()
             && self.active_tab().marked_range.is_none()
         {
@@ -751,7 +751,7 @@ impl MarkionApp {
         command: SlashPaletteCommand,
         cx: &mut Context<Self>,
     ) {
-        if !self.slash_commands_enabled {
+        if !self.slash_commands_enabled || !self.supports_markdown_editing() {
             self.slash_commands = None;
             cx.notify();
             return;
@@ -857,9 +857,13 @@ impl MarkionApp {
             }
             return;
         }
-        let query = if self.link_editor.is_none()
+        let query = if self.supports_markdown_editing()
+            && self.link_editor.is_none()
             && self.token_editor.is_none()
-            && matches!(self.view_mode, ViewMode::Edit | ViewMode::VisualEdit)
+            && matches!(
+                self.rendered_view_mode(),
+                ViewMode::Edit | ViewMode::VisualEdit
+            )
             && self.active_tab().selected_range.is_empty()
             && self.active_tab().marked_range.is_none()
         {
@@ -954,6 +958,9 @@ impl MarkionApp {
         name: &str,
         cx: &mut Context<Self>,
     ) {
+        if !self.supports_markdown_editing() {
+            return;
+        }
         let Some(replacement) = emoji_confirm_replacement(name) else {
             return;
         };
@@ -975,7 +982,7 @@ impl MarkionApp {
         block_index: usize,
         cx: &mut Context<Self>,
     ) {
-        if !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return;
         }
         let tab = self.active_tab();
@@ -1418,7 +1425,7 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return;
         }
         let tab = self.active_tab();
@@ -2315,8 +2322,19 @@ impl MarkionApp {
     /// Stored UI targets may outlive their document even when an unusual
     /// transition bypasses normal dismissal. Never render them speculatively.
     pub(super) fn discard_stale_visual_menus(&mut self) {
-        let editable =
-            !self.active_tab().is_image() && matches!(self.view_mode, ViewMode::VisualEdit);
+        // Save As can reclassify a document without switching tabs.
+        if !self.supports_markdown_editing() {
+            self.token_editor = None;
+            if self
+                .link_editor
+                .as_ref()
+                .is_some_and(|editor| !editor.kind.is_preference())
+            {
+                self.link_editor = None;
+            }
+        }
+        let editable = !self.active_tab().is_image()
+            && matches!(self.rendered_view_mode(), ViewMode::VisualEdit);
         if self.block_menu.is_some() && (!editable || self.block_menu_presentation().is_none()) {
             self.block_menu = None;
         }
@@ -3245,7 +3263,8 @@ impl MarkionApp {
         status: SharedString,
         cx: &mut Context<Self>,
     ) {
-        if matches!(self.rendered_view_mode(), ViewMode::Read) {
+        if !self.supports_markdown_editing() || matches!(self.rendered_view_mode(), ViewMode::Read)
+        {
             self.status = t(self.language, Msg::StatusNoFormattingChange).into();
             cx.notify();
             return;
@@ -3292,6 +3311,9 @@ impl MarkionApp {
         status: SharedString,
         cx: &mut Context<Self>,
     ) {
+        if !self.supports_markdown_editing() {
+            return;
+        }
         tracing::debug!(
             target: "markion::editing",
             op = "table_edit",
@@ -3404,7 +3426,7 @@ impl MarkionApp {
     }
 
     pub(super) fn insert_link(&mut self, _: &InsertLink, _: &mut Window, cx: &mut Context<Self>) {
-        if matches!(self.view_mode, ViewMode::VisualEdit) {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             self.open_link_editor(cx);
         } else {
             self.apply_markdown_format(
@@ -3421,6 +3443,9 @@ impl MarkionApp {
     }
 
     pub(super) fn open_link_editor_at(&mut self, cursor: usize, cx: &mut Context<Self>) {
+        if !self.supports_markdown_editing() {
+            return;
+        }
         let document = &self.active_tab().document;
         let text = document.text();
         if let Some(anchor) = simple_html_anchor_at(text, cursor) {
@@ -3513,7 +3538,7 @@ impl MarkionApp {
     }
 
     pub(super) fn open_stable_token_at(&mut self, cursor: usize, cx: &mut Context<Self>) {
-        if !self.stable_visual_inline {
+        if !self.stable_visual_inline || !self.supports_markdown_editing() {
             return;
         }
         let document = &self.active_tab().document;
@@ -3560,6 +3585,9 @@ impl MarkionApp {
         source_range: Range<usize>,
         cx: &mut Context<Self>,
     ) {
+        if !self.supports_markdown_editing() {
+            return;
+        }
         let Some(draft) = self.active_tab().document.text().get(source_range.clone()) else {
             return;
         };
@@ -3599,7 +3627,9 @@ impl MarkionApp {
             return;
         };
         self.input_marked_len = 0;
-        if self.active_tab().document.version() != editor.document_version {
+        if !self.supports_markdown_editing()
+            || self.active_tab().document.version() != editor.document_version
+        {
             self.status = p0_t(self.language, P0Msg::LinkStale).into();
             cx.notify();
             return;
@@ -3950,6 +3980,10 @@ impl MarkionApp {
             return;
         };
         self.input_marked_len = 0;
+        if !editor.kind.is_preference() && !self.supports_markdown_editing() {
+            cx.notify();
+            return;
+        }
         if editor.url.trim().is_empty() {
             self.link_editor = Some(editor);
             self.status = p0_t(self.language, P0Msg::LinkUrlRequired).into();
@@ -4202,6 +4236,9 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.supports_markdown_editing() {
+            return;
+        }
         let document = self.active_tab().document.instance_id();
         let selection = self.active_tab().selected_range.clone();
         self.choose_image_files_at(document, selection, None, None, window, cx);
@@ -4329,6 +4366,9 @@ impl MarkionApp {
     }
 
     pub(super) fn open_image_properties_at(&mut self, offset: usize, cx: &mut Context<Self>) {
+        if !self.supports_markdown_editing() {
+            return;
+        }
         let scan = self.active_tab().document.image_occurrence_scan();
         let image = scan
             .occurrences
@@ -4381,6 +4421,9 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.supports_markdown_editing() {
+            return;
+        }
         let selected = self.active_tab().safe_selected_range();
         let label = if selected.is_empty() {
             "image".to_owned()
@@ -4540,7 +4583,8 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.active_tab().is_image() || matches!(self.rendered_view_mode(), ViewMode::Read) {
+        if !self.supports_markdown_editing() || matches!(self.rendered_view_mode(), ViewMode::Read)
+        {
             self.status =
                 markion::code_format_t(self.language, markion::CodeFormatMsg::StatusReadOnly)
                     .into();
@@ -4558,7 +4602,8 @@ impl MarkionApp {
         auto_triggered: bool,
         cx: &mut Context<Self>,
     ) {
-        if self.active_tab().is_image() || matches!(self.rendered_view_mode(), ViewMode::Read) {
+        if !self.supports_markdown_editing() || matches!(self.rendered_view_mode(), ViewMode::Read)
+        {
             if !auto_triggered {
                 self.status =
                     markion::code_format_t(self.language, markion::CodeFormatMsg::StatusReadOnly)
@@ -5623,7 +5668,9 @@ impl MarkionApp {
         if self.previous_visual_block_menu_control(cx) {
             return;
         }
-        if self.active_tab().at_visual_table_exit() {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            && self.active_tab().at_visual_table_exit()
+        {
             self.move_visual_vertical(VisualNavigationDirection::Up, false, cx);
             return;
         }
@@ -5632,7 +5679,7 @@ impl MarkionApp {
             (tab.selected_range.is_empty(), tab.selected_range.start)
         };
         if is_empty {
-            if matches!(self.view_mode, ViewMode::VisualEdit)
+            if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
                 && let Some(target) = self
                     .active_tab()
                     .document
@@ -5671,7 +5718,9 @@ impl MarkionApp {
         if self.next_visual_block_menu_control(cx) {
             return;
         }
-        if self.active_tab().at_visual_table_exit() {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            && self.active_tab().at_visual_table_exit()
+        {
             return;
         }
         let (is_empty, end) = {
@@ -5679,7 +5728,7 @@ impl MarkionApp {
             (tab.selected_range.is_empty(), tab.selected_range.end)
         };
         if is_empty {
-            if matches!(self.view_mode, ViewMode::VisualEdit)
+            if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
                 && let Some(target) = self
                     .active_tab()
                     .document
@@ -5778,7 +5827,7 @@ impl MarkionApp {
             self.move_name_caret(NameCaretMove::SelectLeft, cx);
             return;
         }
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(target) = self
                 .active_tab()
                 .document
@@ -5805,7 +5854,7 @@ impl MarkionApp {
             self.move_name_caret(NameCaretMove::SelectRight, cx);
             return;
         }
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(target) = self
                 .active_tab()
                 .document
@@ -5947,7 +5996,7 @@ impl MarkionApp {
 
     fn current_text_block_range(&self) -> Range<usize> {
         let offset = self.cursor_offset();
-        if matches!(self.view_mode, ViewMode::VisualEdit) {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             let blocks = self.active_tab().document.visual_blocks_shared();
             if let Some(index) = visual_block_index_for_offset(
                 &blocks,
@@ -5995,7 +6044,9 @@ impl MarkionApp {
             self.move_name_caret(NameCaretMove::Home, cx);
             return;
         }
-        if self.active_tab().at_visual_table_exit() {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            && self.active_tab().at_visual_table_exit()
+        {
             return;
         }
         if let Some(target) = self.visual_painted_line_boundary(false) {
@@ -6018,7 +6069,9 @@ impl MarkionApp {
             self.move_name_caret(NameCaretMove::End, cx);
             return;
         }
-        if self.active_tab().at_visual_table_exit() {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            && self.active_tab().at_visual_table_exit()
+        {
             return;
         }
         if let Some(target) = self.visual_painted_line_boundary(true) {
@@ -6047,7 +6100,7 @@ impl MarkionApp {
     }
 
     fn move_by_page(&mut self, forward: bool, extend: bool, cx: &mut Context<Self>) {
-        let visual = matches!(self.view_mode, ViewMode::VisualEdit);
+        let visual = matches!(self.rendered_view_mode(), ViewMode::VisualEdit);
         let viewport_height = if visual {
             self.active_tab().visual_list.viewport_bounds().size.height
         } else {
@@ -6232,6 +6285,15 @@ impl MarkionApp {
             self.confirm_link_editor(_window, cx);
             return;
         }
+        if self.active_document_kind().is_source_only() {
+            let newline = if self.active_tab().document.text().contains("\r\n") {
+                "\r\n"
+            } else {
+                "\n"
+            };
+            let _ = self.insert_literal_source_text(newline, cx);
+            return;
+        }
         self.sync_slash_command_state(cx);
         if self.confirm_selected_slash_command(cx) {
             return;
@@ -6240,7 +6302,7 @@ impl MarkionApp {
         if self.confirm_selected_emoji(cx) {
             return;
         }
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(markion::selection::SelectionState::Blocks(selection)) =
                 self.active_tab().structured_selection.as_ref()
         {
@@ -6269,13 +6331,13 @@ impl MarkionApp {
             }
         }
         let selected = self.active_tab().selected_range.clone();
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && self.active_tab().at_visual_table_exit()
             && self.add_paragraph_after_terminal_table(cx)
         {
             return;
         }
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(field) = self.active_tab().document.visual_editor_field_at(&selected)
         {
             match field.kind {
@@ -6356,7 +6418,7 @@ impl MarkionApp {
             }
         }
         let cursor = self.active_tab().selected_range.start;
-        let structural_edit = (matches!(self.view_mode, ViewMode::VisualEdit)
+        let structural_edit = (matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && selected.is_empty())
         .then(|| self.active_tab().document.visual_enter_edit(cursor))
         .flatten();
@@ -6425,7 +6487,7 @@ impl MarkionApp {
     ) {
         if self.search_visible && self.search_control_focus.is_some() {
             self.find_previous(&FindPrevious, window, cx);
-        } else if matches!(self.view_mode, ViewMode::VisualEdit)
+        } else if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && !self.has_text_input_focus()
             && self.slash_commands.is_none()
             && self.emoji_completer.is_none()
@@ -6564,7 +6626,7 @@ impl MarkionApp {
             return;
         }
         let selected = self.active_tab().selected_range.clone();
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(target) = self
                 .active_tab()
                 .document
@@ -6579,7 +6641,7 @@ impl MarkionApp {
         }
 
         if selected.is_empty() {
-            if matches!(self.view_mode, ViewMode::VisualEdit) {
+            if matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
                 match self.visual_list_indent_allowed(true) {
                     Some(true) => self.apply_line_indentation(selected, false, cx),
                     Some(false) => {
@@ -6623,7 +6685,7 @@ impl MarkionApp {
             return;
         }
         let selected = self.active_tab().selected_range.clone();
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(target) = self
                 .active_tab()
                 .document
@@ -6633,7 +6695,7 @@ impl MarkionApp {
             return;
         }
         if selected.is_empty()
-            && matches!(self.view_mode, ViewMode::VisualEdit)
+            && matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && self.visual_list_indent_allowed(false) == Some(false)
         {
             self.status = t(self.language, Msg::StatusNothingToOutdent).into();
@@ -6654,12 +6716,14 @@ impl MarkionApp {
             return;
         }
 
-        if self.active_tab().at_visual_table_exit() {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            && self.active_tab().at_visual_table_exit()
+        {
             self.move_visual_vertical(VisualNavigationDirection::Up, false, cx);
             return;
         }
 
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && self.active_tab().selected_range.is_empty()
             && let Some(target) = self
                 .active_tab()
@@ -6670,7 +6734,7 @@ impl MarkionApp {
             return;
         }
 
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && self.active_tab().selected_range.is_empty()
             && let Some(edit) = self
                 .active_tab()
@@ -6735,7 +6799,7 @@ impl MarkionApp {
             return;
         }
 
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && self.active_tab().selected_range.is_empty()
             && let Some(target) = self
                 .active_tab()
@@ -6746,7 +6810,7 @@ impl MarkionApp {
             return;
         }
 
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && self.active_tab().selected_range.is_empty()
             && let Some(edit) = self
                 .active_tab()
@@ -6793,7 +6857,8 @@ impl MarkionApp {
     }
 
     fn delete_stable_opaque_token(&mut self, forward: bool, cx: &mut Context<Self>) -> bool {
-        if !self.stable_visual_inline || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if !self.stable_visual_inline || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+        {
             return false;
         }
         if !self.active_tab().selected_range.is_empty() {
@@ -6850,6 +6915,12 @@ impl MarkionApp {
             cx.notify();
             return;
         };
+        if self.active_document_kind().is_source_only() && !self.has_text_input_focus() {
+            if let Some(text) = item.text() {
+                let _ = self.insert_literal_source_text(&text, cx);
+            }
+            return;
+        }
         // GPUI 0.3 can return a bitmap preview alongside a spreadsheet or
         // rich text. Only a real string represents the text flavor here:
         // ClipboardItem::text also synthesizes text from copied file paths.
@@ -6910,9 +6981,7 @@ impl MarkionApp {
                 )
                 .is_some();
             if inside_fenced_code {
-                self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Atomic);
-                self.replace_text_without_typing_transforms(&text, cx);
-                self.active_tab_mut().finish_undo_capture();
+                let _ = self.insert_literal_source_text(&text, cx);
                 if self.code_block_preferences.format_on_paste {
                     let updated_range = self.active_tab().safe_selected_range();
                     self.format_code_block_at_range(updated_range, None, true, cx);
@@ -6965,11 +7034,19 @@ impl MarkionApp {
         inserted
     }
 
-    fn insert_pasted_document_text(&mut self, insertion: &str, cx: &mut Context<Self>) {
+    fn insert_literal_source_text(
+        &mut self,
+        insertion: &str,
+        cx: &mut Context<Self>,
+    ) -> Option<Range<usize>> {
         self.active_tab_mut().pending_text_edit_intent = Some(UndoCaptureKind::Atomic);
         let inserted = self.replace_text_without_typing_transforms(insertion, cx);
         self.active_tab_mut().finish_undo_capture();
-        if let Some(range) = inserted {
+        inserted
+    }
+
+    fn insert_pasted_document_text(&mut self, insertion: &str, cx: &mut Context<Self>) {
+        if let Some(range) = self.insert_literal_source_text(insertion, cx) {
             self.start_inserted_fragment_image_policies(range, cx);
         }
     }
@@ -7452,7 +7529,7 @@ impl MarkionApp {
     }
 
     fn current_visual_navigation_snapshot(&self) -> Option<(usize, VisualNavigationSnapshot)> {
-        if !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return None;
         }
         let tab = self.active_tab();
@@ -7816,7 +7893,7 @@ impl MarkionApp {
         pending: PendingVisualNavigation,
     ) -> Option<ResolvedVisualNavigation> {
         let tab = self.active_tab();
-        if !matches!(self.view_mode, ViewMode::VisualEdit)
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             || tab.document.instance_id() != pending.document_instance
             || tab.document.version() != pending.document_version
         {
@@ -7950,7 +8027,7 @@ impl MarkionApp {
     }
 
     fn visual_affinity_horizontal_target(&self, direction: VisualCaretAffinity) -> Option<usize> {
-        if !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return None;
         }
         let tab = self.active_tab();
@@ -7979,7 +8056,9 @@ impl MarkionApp {
     }
 
     fn center_caret_after_navigation(&mut self) {
-        if matches!(self.view_mode, ViewMode::VisualEdit) && self.active_tab().is_selecting() {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            && self.active_tab().is_selecting()
+        {
             // A text drag starts at mouse-down. Keep the row under the pointer
             // on the first press as well as during each selection update.
             self.active_tab_mut().clear_typewriter_recenter();
@@ -7990,14 +8069,14 @@ impl MarkionApp {
 
     pub(super) fn follow_caret_after_input(&mut self) {
         let reveal = !self.typewriter_mode
-            && matches!(self.view_mode, ViewMode::Edit | ViewMode::Split)
+            && matches!(self.rendered_view_mode(), ViewMode::Edit | ViewMode::Split)
             && !self.active_tab().is_selecting();
         self.active_tab_mut().source_caret_reveal_pending = reveal;
         self.center_cursor_if_typewriter();
     }
 
     pub(super) fn move_to(&mut self, offset: usize, cx: &mut Context<Self>) {
-        if matches!(self.view_mode, ViewMode::VisualEdit) {
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             let image = self
                 .active_tab()
                 .document
@@ -8232,7 +8311,7 @@ impl MarkionApp {
     }
 
     pub(super) fn previous_boundary(&self, offset: usize) -> usize {
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(range) = self
                 .active_tab()
                 .document
@@ -8244,7 +8323,7 @@ impl MarkionApp {
     }
 
     pub(super) fn next_boundary(&self, offset: usize) -> usize {
-        if matches!(self.view_mode, ViewMode::VisualEdit)
+        if matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             && let Some(range) = self
                 .active_tab()
                 .document

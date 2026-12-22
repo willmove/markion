@@ -636,11 +636,19 @@ impl MarkionApp {
 
     /// The document kind of the active tab's editing pipeline. Image tabs
     /// report `Markdown` (the default pipeline); callers gating text surfaces
-    /// only ever care whether the active tab is a `Data` document.
+    /// must check the tab itself for document-only actions.
     pub(super) fn active_document_kind(&self) -> DocumentKind {
         self.active_tab()
             .document_kind()
             .unwrap_or(DocumentKind::Markdown)
+    }
+
+    /// Markdown source mode and source-only files both render Edit, but only
+    /// the former supports Markdown commands and completions.
+    pub(super) fn supports_markdown_editing(&self) -> bool {
+        self.active_tab()
+            .document_kind()
+            .is_some_and(DocumentKind::is_markdown)
     }
 
     pub(super) fn focus_existing_tab_for_path(
@@ -2728,7 +2736,7 @@ impl MarkionApp {
     }
 
     pub(super) fn center_cursor_if_typewriter(&mut self) {
-        let surface = match self.view_mode {
+        let surface = match self.rendered_view_mode() {
             ViewMode::Edit | ViewMode::Split => Some(TypewriterSurface::Source),
             ViewMode::VisualEdit => Some(TypewriterSurface::Visual),
             ViewMode::Read => None,

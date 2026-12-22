@@ -17,7 +17,7 @@ impl MarkionApp {
         self.input_marked_len = 0;
         let tab = self.active_tab();
         let selected = tab.safe_selected_range();
-        let text_owned = if !matches!(self.view_mode, ViewMode::Read)
+        let text_owned = if !matches!(self.rendered_view_mode(), ViewMode::Read)
             && self.search_query.buffer.is_empty()
             && !selected.is_empty()
         {
@@ -42,14 +42,14 @@ impl MarkionApp {
         self.dismiss_visual_block_menu();
         self.search_visible = true;
         self.search_form = SearchPanelForm::Replace;
-        self.replace_visible = !matches!(self.view_mode, ViewMode::Read);
+        self.replace_visible = !matches!(self.rendered_view_mode(), ViewMode::Read);
         self.search_focus = Some(SearchField::Find);
         self.search_control_focus = Some(SearchOverlayControl::FindField);
         self.file_tree_query_focused = false;
         self.input_marked_len = 0;
         let tab = self.active_tab();
         let selected = tab.safe_selected_range();
-        let text_owned = if !matches!(self.view_mode, ViewMode::Read)
+        let text_owned = if !matches!(self.rendered_view_mode(), ViewMode::Read)
             && self.search_query.buffer.is_empty()
             && !selected.is_empty()
         {
@@ -124,7 +124,7 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if matches!(self.view_mode, ViewMode::Read) {
+        if matches!(self.rendered_view_mode(), ViewMode::Read) {
             self.status = t(self.language, Msg::SearchReadReplaceUnavailable).into();
             cx.notify();
             return;
@@ -182,7 +182,7 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if matches!(self.view_mode, ViewMode::Read) {
+        if matches!(self.rendered_view_mode(), ViewMode::Read) {
             self.status = t(self.language, Msg::SearchReadReplaceUnavailable).into();
             cx.notify();
             return;

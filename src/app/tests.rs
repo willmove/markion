@@ -22184,6 +22184,234 @@ fn session_restore_opens_data_and_text_and_rejects_unsupported(cx: &mut TestAppC
     });
 }
 
+fn assert_source_only_editor(app: &MarkionApp) {
+    assert_eq!(app.rendered_view_mode(), ViewMode::Edit);
+    assert!(app.slash_commands.is_none());
+    assert!(app.emoji_completer.is_none());
+    assert!(app.link_editor.is_none());
+    assert!(app.token_editor.is_none());
+    let memory = app.active_tab().document.memory_breakdown();
+    for name in [
+        "source_mapped_cache",
+        "visual_blocks",
+        "preview_blocks",
+        "outline",
+        "stats",
+    ] {
+        assert!(
+            !memory.site(name).unwrap().populated,
+            "unexpected {name} with stored {:?}",
+            app.view_mode
+        );
+    }
+}
+
+#[gpui::test]
+fn source_only_reclassification_ignores_visual_table_exit(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let source = "| A | B |\n| --- | --- |\n| C | D |";
+    for action in ["left", "home", "backspace"] {
+        let (app, cx) = visual_table_handle_app(source, cx);
+        app.update(cx, |app, cx| {
+            app.auto_save_preferences.enabled = false;
+            let last = visual_table_cell_range(&app.active_tab().document, 0, 1, 1);
+            app.move_to(last.end, cx);
+        });
+        cx.run_until_parked();
+        cx.dispatch_action(Down);
+        cx.run_until_parked();
+        app.update(cx, |app, cx| {
+            assert!(app.active_tab().at_visual_table_exit());
+            app.active_tab_mut()
+                .document
+                .save_as(dir.path().join(format!("{action}.rs")))
+                .unwrap();
+            assert!(app.active_document_kind().is_source_only());
+            assert!(app.active_tab().at_visual_table_exit());
+            cx.notify();
+        });
+        cx.run_until_parked();
+        match action {
+            "left" => cx.dispatch_action(Left),
+            "home" => cx.dispatch_action(Home),
+            "backspace" => cx.dispatch_action(Backspace),
+            _ => unreachable!(),
+        }
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let expected_offset = if action == "home" {
+                source.rfind('\n').unwrap() + 1
+            } else {
+                source.len() - 1
+            };
+            assert_eq!(
+                tab.selected_range,
+                expected_offset..expected_offset,
+                "{action}"
+            );
+            let expected_text = if action == "backspace" {
+                &source[..source.len() - 1]
+            } else {
+                source
+            };
+            assert_eq!(tab.document.text(), expected_text, "{action}");
+        });
+    }
+}
+
+#[gpui::test]
+fn source_only_input_keeps_punctuation_and_enter_literal(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = dir.path().join("config.toml");
+        app.slash_commands_enabled = true;
+        app
+    });
+    cx.update(|window, cx| {
+        cx.clear_key_bindings();
+        bind_app_keys(cx, &BTreeMap::new());
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    for mode in [
+        ViewMode::VisualEdit,
+        ViewMode::Edit,
+        ViewMode::Split,
+        ViewMode::Read,
+    ] {
+        for (name, prefix, input) in [
+            ("v.json", "{\"v\"", ":"),
+            ("test.xml", "", "、h2"),
+            ("test.xml", "", "/"),
+            ("test.rs", "", "、"),
+            ("test.rs", "", "/formula"),
+            ("test.rs", "std:", ":"),
+            ("test.yaml", "- ", "item"),
+            ("test.yaml", "items:\r\n- ", "中文"),
+        ] {
+            let path = dir.path().join(name);
+            fs::write(&path, prefix).unwrap();
+            app.update(cx, |app, cx| {
+                app.view_mode = mode;
+                app.tabs = vec![EditorTab::new(MarkdownDocument::open(&path).unwrap())];
+                app.active_tab_mut().selected_range = prefix.len()..prefix.len();
+                cx.notify();
+            });
+            cx.run_until_parked();
+            if input == "中文" {
+                app.update_in(cx, |app, window, cx| {
+                    EntityInputHandler::replace_and_mark_text_in_range(
+                        app,
+                        None,
+                        "中",
+                        Some(1..1),
+                        window,
+                        cx,
+                    );
+                    assert_source_only_editor(app);
+                });
+            }
+            cx.simulate_input(input);
+            cx.run_until_parked();
+            assert!(cx.debug_bounds("slash-command-palette").is_none());
+            assert!(cx.debug_bounds("emoji-completer-palette").is_none());
+            app.read_with(cx, |app, _| assert_source_only_editor(app));
+            cx.simulate_keystrokes("enter");
+            app.read_with(cx, |app, _| {
+                let newline = if prefix.contains('\r') { "\r\n" } else { "\n" };
+                assert_eq!(
+                    app.active_tab().document.text(),
+                    format!("{prefix}{input}{newline}")
+                );
+                assert_source_only_editor(app);
+            });
+        }
+    }
+}
+
+#[gpui::test]
+fn source_only_navigation_commands_and_tab_switch_preserve_markdown(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("sample.rs");
+    let source = "![a](x)\nlet x = || 1;";
+    fs::write(&path, source).unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.preferences_path = dir.path().join("config.toml");
+        app.view_mode = ViewMode::VisualEdit;
+        app.slash_commands_enabled = true;
+        app.tabs = vec![
+            EditorTab::new(MarkdownDocument::from_text("/h2")),
+            EditorTab::new(MarkdownDocument::open(&path).unwrap()),
+        ];
+        app.active_tab_mut().selected_range = 3..3;
+        app
+    });
+    cx.update(|window, cx| {
+        cx.clear_key_bindings();
+        bind_app_keys(cx, &BTreeMap::new());
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert!(app.slash_commands.is_some());
+        app.open_link_editor(cx);
+        assert!(app.link_editor.is_some());
+        app.switch_active_tab(1, cx);
+    });
+    cx.run_until_parked();
+    cx.simulate_keystrokes("right");
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.active_tab().selected_range, 1..1);
+        assert_source_only_editor(app);
+    });
+    cx.simulate_keystrokes("escape shift-f10");
+    let bounds = app.read_with(cx, |app, _| app.active_tab().last_bounds.unwrap());
+    cx.simulate_click(bounds.origin + point(px(10.), px(10.)), Modifiers::none());
+    app.read_with(cx, |app, _| assert_source_only_editor(app));
+    cx.dispatch_action(InsertLink);
+    cx.dispatch_action(Bold);
+    cx.dispatch_action(InsertImageUrl);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source);
+        assert_source_only_editor(app);
+        app.active_tab_mut().selected_range = 0..source.len();
+    });
+    let tsv = "x\ty\n1\t2";
+    cx.update(|_, cx| cx.write_to_clipboard(ClipboardItem::new_string(tsv.into())));
+    cx.dispatch_action(Paste);
+    app.update(cx, |app, cx| {
+        assert_eq!(app.active_tab().document.text(), tsv);
+        assert_source_only_editor(app);
+        assert!(app.active_tab_mut().apply_undo());
+        assert_eq!(app.active_tab().document.text(), source);
+        app.open_image_preference_editor(LinkEditorKind::ImageDirectory, cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(
+            app.link_editor.as_ref().unwrap().kind,
+            LinkEditorKind::ImageDirectory
+        );
+        app.cancel_link_editor(cx);
+        assert_source_only_editor(app);
+        app.switch_active_tab(0, cx);
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        assert_eq!(app.rendered_view_mode(), ViewMode::VisualEdit);
+        assert!(app.slash_commands.is_some());
+        let blocks = app.active_tab().document.visual_blocks_shared();
+        app.sync_slash_command_state(cx);
+        assert!(Arc::ptr_eq(
+            &blocks,
+            &app.active_tab().document.visual_blocks_shared()
+        ));
+    });
+}
+
 /// Data-text documents never run the Markdown pipeline: their per-version
 /// derived lists stay empty (no preview/visual sync ever ran), and the
 /// status-bar counts come from plain text via `basic_stats`.
@@ -33021,6 +33249,47 @@ fn aligned_html_text_positions_each_rendered_line_in_all_modes(cx: &mut TestAppC
             }
         }
     }
+}
+
+#[gpui::test]
+fn html_raw_text_uses_collapsible_source_without_previewing_the_body(cx: &mut TestAppContext) {
+    let source = "<script>\nsecretJS\n</script>\n\n# Visible";
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.active_tab_mut().selected_range = source.len()..source.len();
+        app.view_mode = ViewMode::VisualEdit;
+        app
+    });
+    cx.simulate_resize(size(px(1000.), px(700.)));
+    cx.run_until_parked();
+    let blocks = app.read_with(cx, |app, _| {
+        app.active_tab().document.visual_blocks_shared()
+    });
+    let index = blocks
+        .iter()
+        .position(|block| matches!(block.kind, VisualBlockKind::Html { .. }))
+        .unwrap();
+    let row = test_debug_selector(format!("visual-block-content-{index}"));
+    let collapsed = cx.debug_bounds(row).unwrap();
+    assert!(
+        cx.debug_bounds(test_debug_selector(format!("preview-html-text-{index}-0")))
+            .is_none()
+    );
+    app.update(cx, |app, cx| {
+        app.active_tab_mut()
+            .toggle_visual_source_expanded(blocks[index].id);
+        cx.notify();
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds(row).unwrap().size.height > collapsed.size.height);
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source);
+        assert!(Arc::ptr_eq(
+            &blocks,
+            &app.active_tab().document.visual_blocks_shared()
+        ));
+    });
 }
 
 #[gpui::test]
