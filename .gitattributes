@@ -5,3 +5,9 @@ assets/marknice-workspace/** text=auto eol=lf
 assets/marknice-workspace/**/*.ttf binary
 assets/marknice-workspace/**/*.woff binary
 assets/marknice-workspace/**/*.woff2 binary
+
+# Linux packaging also runs from Windows checkouts under WSL. A trailing CR
+# becomes part of the desktop entry's icon name and breaks linuxdeploy.
+scripts/*.sh text eol=lf
+scripts/markion.desktop.hbs text eol=lf
+scripts/linux-glibc-231.Dockerfile text eol=lf

@@ -16,6 +16,8 @@ pub struct WgpuContext {
     pub device: Arc<wgpu::Device>,
     pub queue: Arc<wgpu::Queue>,
     backend: WgpuBackend,
+    #[cfg(target_os = "linux")]
+    pub(crate) xlib_egl: bool,
     dual_source_blending: bool,
     color_texture_format: wgpu::TextureFormat,
     errors: Arc<DeviceErrorState>,
@@ -316,6 +318,8 @@ impl WgpuContext {
             device: Arc::new(device),
             queue: Arc::new(queue),
             backend,
+            #[cfg(target_os = "linux")]
+            xlib_egl: false,
             dual_source_blending,
             color_texture_format,
             errors,
@@ -466,7 +470,6 @@ impl WgpuContext {
         let required_limits = base_limits
             .using_resolution(adapter.limits())
             .using_alignment(adapter.limits());
-
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 label: Some("gpui_device"),
@@ -489,14 +492,26 @@ impl WgpuContext {
     }
 
     #[cfg(not(target_family = "wasm"))]
-    pub fn instance(display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>) -> wgpu::Instance {
+    pub(crate) fn backends() -> wgpu::Backends {
         let supported = wgpu::Backends::VULKAN | wgpu::Backends::GL;
         let requested = supported.with_env() & supported;
-        let backends = if requested.is_empty() {
+        if requested.is_empty() {
             supported
         } else {
             requested
-        };
+        }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    pub fn instance(display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>) -> wgpu::Instance {
+        Self::instance_with_backends(display, Self::backends())
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    pub(crate) fn instance_with_backends(
+        display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>,
+        backends: wgpu::Backends,
+    ) -> wgpu::Instance {
         wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends,
             flags: wgpu::InstanceFlags::default(),
@@ -567,7 +582,8 @@ impl WgpuContext {
             );
         }
 
-        // Test each adapter by creating a device and configuring the surface
+        // Keep rejection details for the startup dialog when no adapter works.
+        let mut failures = Vec::new();
         for adapter in adapters {
             let info = adapter.get_info();
 
@@ -598,17 +614,18 @@ impl WgpuContext {
                     ));
                 }
                 Err(e) => {
-                    log::info!(
-                        "  Adapter {} ({:?}) failed: {}, trying next...",
-                        info.name,
-                        info.backend,
-                        e
-                    );
+                    let reason = format!("{} ({:?}): {e:#}", info.name, info.backend);
+                    log::info!("  Adapter failed: {reason}, trying next...");
+                    failures.push(reason);
                 }
             }
         }
 
-        anyhow::bail!("No GPU adapter found that can configure the display surface")
+        let message = "No GPU adapter found that can configure the display surface";
+        if failures.is_empty() {
+            anyhow::bail!(message);
+        }
+        anyhow::bail!("{message}\n{}", failures.join("\n"))
     }
 
     /// Sort adapters into a single priority order. Tiers (from highest to lowest):

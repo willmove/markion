@@ -285,7 +285,8 @@ mod tests {
                 .ends_with("Log files: /home/u/.cache/markion/logs")
         );
         if cfg!(target_os = "linux") {
-            assert!(alert.body.contains("no usable Vulkan driver was found"));
+            assert!(alert.body.contains("Vulkan or OpenGL adapter"));
+            assert!(alert.body.contains("DEB or AppImage"));
             assert!(alert.body.contains(TROUBLESHOOTING_URL));
             assert!(
                 wrap_text(&alert.body, XMESSAGE_COLUMNS)

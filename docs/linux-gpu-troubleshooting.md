@@ -13,6 +13,78 @@ Mesa's EGL and OpenGL drivers must be installed. The equivalent setting for
 Vulkan is `WGPU_BACKEND=vulkan`. If a packaged launcher retries with software
 Vulkan, it selects the Vulkan backend for that attempt.
 
+## Startup errors mentioning GLIBC
+
+On Kylin V10 SP1 2303 and other older desktops, run `getconf GNU_LIBC_VERSION`.
+The original v0.8.0 x86_64 DEB and AppImage downloads require glibc 2.35.
+If your system reports 2.31, use a package built for the 2.31 baseline.
+Keep your system libc and libm in place. Graphics settings take effect only
+after the system loader starts Markion.
+
+On Kylin V10 SP1 with UKUI on X11 in VMware, the compatible packages
+selected the system SVGA3D adapter via X11 EGL. Check for both
+`trying OpenGL via X11 EGL` and `Selected GPU adapter: "SVGA3D` in the
+startup log. Leave the backend unset for normal use.
+
+## Kylin denies AppImage execution
+
+If the shell reports `Permission denied` before Markion logs anything,
+check that the AppImage is executable and that the filesystem allows
+execution. Kylin can also ask for permission to run an AppImage. On the
+tested desktop, the same file launched after the user approved the prompt.
+Verify the download against the release checksum and allow that launch
+only if you trust the file and your policy permits it.
+
+## No GPU adapter found that can configure the display surface
+
+Markion has reached window initialization. GPUI detected one or more
+adapters, but all failed a device or surface check. Run the same executable
+from a terminal to see why each adapter failed.
+
+```sh
+RUST_LOG=info markion 2>&1 | tee markion-gpu.log
+```
+
+On Mesa 21.2.6, the system Lavapipe driver can report a
+`max_color_attachments` limit of two when the renderer requests four.
+Leave `WGPU_BACKEND` unset to let Markion try OpenGL as well. If the system
+drivers cannot start the renderer, the release DEB and AppImage can
+retry on their private Lavapipe driver.
+
+If OpenGL reports `no compatible surface formats`, check for a later
+`trying OpenGL via X11 EGL` and `Selected GPU adapter:` entry. Older Mesa
+drivers can expose `EGL_EXT_platform_x11` and `EGL_MESA_platform_xcb`
+while lacking the `EGL_EXT_platform_xcb` extension used by wgpu. Markion
+retries using X11 EGL when the ordinary XCB path fails and OpenGL is
+enabled. This also works for source builds with no Vulkan driver. A failed
+first attempt is harmless if the next one works.
+
+To isolate this path on a Kylin X11 desktop, run the newly built
+executable from the project directory. The second command requests Mesa
+software OpenGL for just this launch.
+
+```sh
+cargo build --locked --release
+WGPU_BACKEND=gl LIBGL_ALWAYS_SOFTWARE=1 ./target/release/markion
+```
+
+For a locally packaged DEB use `markion` in place of
+`./target/release/markion`. This requires working EGL, OpenGL ES and Mesa
+drivers. On a Debian-based system, check the distribution packages
+`libegl1`, `libegl-mesa0`, `libgles2` and `libgl1-mesa-dri`. For software
+Vulkan, check whether `mesa-vulkan-drivers` provides a Lavapipe ICD.
+If neither renderer is available, try the complete glibc 2.31 DEB or
+AppImage with its private driver.
+
+In the log, `software Vulkan fallback not used` with `NotBundled` means
+Markion could not locate the private driver manifest. A standalone
+`cargo build --release` binary and a DEB built with the base packager
+configuration rely on system graphics. The release workflow adds the private
+driver to both Linux packages using `scripts/build-linux.sh`. For an
+installed DEB, check `dpkg -L markion | grep markion-vulkan`. A
+`Disabled` reason means the launch environment disabled the retry. Remove
+`MARKION_SOFTWARE_VULKAN=0` to restore automatic fallback.
+
 ## Arch and Omarchy pacman packages
 
 The pacman package installs `vulkan-swrast` as a dependency. Its desktop
@@ -35,23 +107,23 @@ env WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json \
     VK_LOADER_LAYERS_DISABLE='~implicit~' NODEVICE_SELECT=1 markion
 ```
 
-## The AppImage includes a software Vulkan driver
+## Software Vulkan in the DEB and AppImage
 
-The Linux AppImage ships Mesa's lavapipe driver, a Vulkan loader and the few
-libraries they need in `usr/lib/markion-vulkan/` inside the image (about
-20 MB of the download). It is only a fallback:
+The glibc 2.31 workflow packages Mesa's Lavapipe driver, a Vulkan loader
+and supporting libraries under `usr/lib/markion-vulkan/` in each package.
+This adds about 20 MB to the DEB download. Markion uses the following order.
 
 1. The default launch tries the system graphics stack.
 2. If GPU initialization fails, Markion restarts once with Vulkan selected and the bundled
-   driver (`llvmpipe` in the log). The window works normally; animations and
+   driver (`llvmpipe` in the log). Animations and
    scrolling use the CPU and can feel less smooth on slow machines.
 3. If the bundled driver also fails, the error dialog says so and Markion
    exits.
 
-The `.deb`, `.rpm` and source builds do not bundle a driver; install one from
-your distribution as described below.
+The original v0.8.0 DEB, RPM packages and source builds rely on a driver
+from your distribution as described below.
 
-If the system driver causes a segmentation fault during AppImage startup,
+If the system driver causes a segmentation fault during startup,
 force software Vulkan before startup to bypass the system driver.
 
 Set `MARKION_SOFTWARE_VULKAN` to control the fallback.
@@ -64,7 +136,8 @@ Set `MARKION_SOFTWARE_VULKAN` to control the fallback.
 For example:
 
 ```sh
-MARKION_SOFTWARE_VULKAN=1 ./Markion_x86_64.AppImage
+MARKION_SOFTWARE_VULKAN=1 markion
+MARKION_SOFTWARE_VULKAN=1 ./markion_*_x86_64.AppImage
 ```
 
 ## Check what Vulkan sees
@@ -82,8 +155,7 @@ shows the exact directory).
 ## Cause 1: no Vulkan driver installed
 
 Typical on virtual machines, cloud desktops, CI runners and minimal installs.
-With Vulkan selected, wgpu may report that it found no adapters or that none
-could configure the display surface.
+With Vulkan selected, wgpu may report that it found no adapters.
 
 Install your GPU's Vulkan driver, or Mesa's software driver:
 
@@ -135,7 +207,7 @@ VK_LOADER_LAYERS_DISABLE='~implicit~' markion
 
 If that fixes it, disable only the offending layer (for example
 `VK_LOADER_LAYERS_DISABLE=VK_LAYER_MESA_device_select`) or set
-`NODEVICE_SELECT=1`. The AppImage's software fallback uses its own loader and
+`NODEVICE_SELECT=1`. The bundled software fallback uses its own loader and
 sets both, so it is not affected by broken host layers.
 
 ## Reproducing the error dialog
@@ -149,9 +221,9 @@ tested:
 MARKION_SIMULATE_RENDERER_FAILURE=1 MARKION_SOFTWARE_VULKAN=0 markion
 ```
 
-Without `MARKION_SOFTWARE_VULKAN=0`, the AppImage first retries with its
-bundled driver; the simulated failure repeats there, and the dialog then also
-reports that the bundled driver could not start.
+With automatic fallback, the DEB and AppImage retry with the bundled
+driver. The simulated failure repeats there, and the dialog then also reports
+that the bundled driver could not start.
 
 ## Reporting a problem
 

@@ -1,6 +1,6 @@
-//! Software Vulkan fallback for the Linux AppImage.
+//! Software Vulkan fallback for the Linux DEB and AppImage.
 //!
-//! GPUI normally uses Vulkan or OpenGL. The AppImage carries Mesa's lavapipe
+//! GPUI normally uses Vulkan or OpenGL. Both packages carry Mesa's lavapipe
 //! driver and Vulkan loader in `usr/lib/markion-vulkan/`. On a retry Markion
 //! re-execs with Vulkan selected and the loader pointed at the bundled driver,
 //! because the dynamic linker reads `LD_LIBRARY_PATH` at process start.
@@ -78,7 +78,7 @@ pub(super) enum FallbackUnavailable {
     /// This process already runs on the bundled driver.
     AlreadyActive,
     Disabled,
-    /// Not an AppImage layout (e.g. the .deb/.rpm install) or not Linux.
+    /// The install lacks a private Vulkan stack, or this is not Linux.
     NotBundled,
     ExecFailed(io::Error),
 }

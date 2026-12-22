@@ -27,10 +27,10 @@ cleanup() { rm -rf "${workdir}"; }
 trap cleanup EXIT
 
 mkdir -p "${workdir}/payload" "${workdir}/rpmbuild"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
-dpkg-deb -x "${deb}" "${workdir}/payload"
+# Keep the RPM's system Vulkan driver selection and dependencies.
+dpkg-deb --fsys-tarfile "${deb}" | tar -x --exclude=usr/lib/markion-vulkan -C "${workdir}/payload"
 
-# Preserve the DEB file tree as the RPM install root. The spec only packages
-# whatever dpkg-deb extracted, including usr/bin, usr/lib, and usr/share.
+# Preserve the application and resource layout.
 spec="${workdir}/rpmbuild/SPECS/markion.spec"
 cat >"${spec}" <<EOF
 Name:           markion
