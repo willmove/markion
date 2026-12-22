@@ -44,7 +44,8 @@ workdir="$(mktemp -d)"
 cleanup() { rm -rf "${workdir}"; }
 trap cleanup EXIT
 mkdir -p "${workdir}/payload" "${workdir}/out"
-dpkg-deb -x "${deb}" "${workdir}/payload"
+# Arch uses the pacman launcher and vulkan-swrast.
+dpkg-deb --fsys-tarfile "${deb}" | tar -x --exclude=usr/lib/markion-vulkan -C "${workdir}/payload"
 test -x "${workdir}/payload/usr/bin/markion"
 install -d "${workdir}/payload/usr/lib/markion"
 mv "${workdir}/payload/usr/bin/markion" "${workdir}/payload/usr/lib/markion/markion"

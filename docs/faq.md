@@ -14,7 +14,7 @@ Markion is a native desktop Markdown editor built in Rust with GPUI. It offers f
 |---|---|---|
 | Windows | `x86_64-pc-windows-msvc` | Windows 10 and later; NSIS `.exe` installer |
 | macOS | `aarch64-apple-darwin`, `x86_64-apple-darwin` | Apple Silicon and Intel Macs each get a native build; **min macOS 11.0**. A universal binary is a future task. |
-| Linux | `x86_64-unknown-linux-gnu` | Built on Ubuntu 22.04; ships as `.deb`, `.rpm`, `.AppImage`, and Arch/Omarchy-compatible `.pkg.tar.zst` |
+| Linux | `x86_64-unknown-linux-gnu` | The DEB and AppImage builds target [glibc 2.31 or later](linux-gpu-troubleshooting.md#startup-errors-mentioning-glibc). RPM and Arch/Omarchy-compatible `.pkg.tar.zst` packages use distribution graphics drivers. |
 
 Windows releases may trigger SmartScreen. For macOS, check the release notes for the DMG signing status. For a Developer ID signed and notarized DMG, drag Markion to Applications and open it normally. [Troubleshooting](#troubleshooting) covers older ad-hoc releases such as v0.6.1. Tagged builds verify in-app updates with a Minisign key across Windows NSIS, installed macOS `.app` bundles, Linux AppImages, and Linux DEB/RPM/pacman installations (see [Updating Markion](#updating-markion)); updater verification does not suppress Windows SmartScreen. DEB and pacman installations pull in the required runtime libraries (Wayland / X11 / Vulkan / fontconfig) automatically.
 

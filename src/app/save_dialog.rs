@@ -48,6 +48,46 @@ fn set_dialog_parent(dialog: AsyncFileDialog, window: &Window) -> AsyncFileDialo
     dialog.set_parent(window)
 }
 
+// UKUI's portal appends the first filter suffix even to a complete name.
+// Keep the format hint in the title and let SaveTarget normalize the name.
+// Stripping a repeated suffix after selection could overwrite a different file.
+#[cfg(target_os = "linux")]
+fn ukui_save_title(desktop: &str, title: &str, label: &str, extensions: &[&str]) -> Option<String> {
+    if extensions.is_empty()
+        || !desktop
+            .split(':')
+            .any(|part| part.eq_ignore_ascii_case("UKUI"))
+    {
+        return None;
+    }
+    Some(format!("{title} — {label} (*.{})", extensions.join(" *.")))
+}
+
+#[cfg(not(target_os = "macos"))]
+fn configure_save_dialog(
+    dialog: AsyncFileDialog,
+    title: &str,
+    label: &str,
+    extensions: &[&str],
+) -> AsyncFileDialog {
+    #[cfg(target_os = "linux")]
+    if let Some(title) = ukui_save_title(
+        &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default(),
+        title,
+        label,
+        extensions,
+    ) {
+        return dialog.set_title(title);
+    }
+
+    let dialog = dialog.set_title(title);
+    if extensions.is_empty() {
+        dialog
+    } else {
+        dialog.add_filter(label, extensions)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum SaveTarget {
     Markdown,
@@ -278,13 +318,10 @@ fn native_save_panel(
     filter_label: &str,
     extensions: &[&str],
 ) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
-    let mut dialog = set_dialog_parent(AsyncFileDialog::new(), window)
+    let dialog = set_dialog_parent(AsyncFileDialog::new(), window)
         .set_directory(directory)
-        .set_file_name(name)
-        .set_title(title);
-    if !extensions.is_empty() {
-        dialog = dialog.add_filter(filter_label, extensions);
-    }
+        .set_file_name(name);
+    let dialog = configure_save_dialog(dialog, title, filter_label, extensions);
     Box::pin(async move {
         dialog
             .save_file()
@@ -397,6 +434,29 @@ pub(super) fn prompt_for_open_file_titled(
 mod tests {
     use super::*;
     use markion::MarkdownDocument;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn ukui_save_panel_identifies_the_format_without_a_suffix_filter() {
+        let markdown = SaveTarget::Markdown;
+        let hint = |desktop, extensions: &[&str]| {
+            ukui_save_title(desktop, "Save As", "Markdown", extensions)
+        };
+        let exts = markdown.profile().accepted_extensions;
+        for desktop in ["UKUI", "Kylin:ukui"] {
+            assert_eq!(
+                hint(desktop, exts).as_deref(),
+                Some("Save As — Markdown (*.md *.markdown *.mdown)")
+            );
+        }
+        for desktop in ["", "GNOME", "KDE", "UKUI-other"] {
+            assert_eq!(hint(desktop, exts), None);
+        }
+        assert_eq!(hint("UKUI", &[]), None);
+        for name in ["copy.md", "copy.MARKDOWN", "copy.md.md"] {
+            assert_eq!(markdown.normalize_path(name), PathBuf::from(name));
+        }
+    }
 
     #[test]
     fn a_new_note_in_an_aliased_directory_uses_the_worktree_gate() {

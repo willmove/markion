@@ -309,43 +309,24 @@ impl WgpuRenderer {
             .window_handle()
             .map_err(|e| anyhow::anyhow!("Failed to get window handle: {e}"))?;
 
-        let target = wgpu::SurfaceTargetUnsafe::RawHandle {
-            // Fall back to the display handle already provided via InstanceDescriptor::display.
-            raw_display_handle: None,
-            raw_window_handle: window_handle.as_raw(),
-        };
-
-        // Use the existing context's instance if available, otherwise create a new one.
-        // The surface must be created with the same instance that will be used for
-        // adapter selection, otherwise wgpu will panic.
-        let instance = gpu_context
-            .borrow()
-            .as_ref()
-            .map(|ctx| ctx.instance.clone())
-            .unwrap_or_else(|| WgpuContext::instance(Some(Box::new(window.clone()))));
-
-        // Safety: The caller guarantees that the window handle is valid for the
-        // lifetime of this renderer. In practice, the RawWindow struct is created
-        // from the native window handles and the surface is dropped before the window.
-        let surface = unsafe {
-            instance
-                .create_surface_unsafe(target)
-                .map_err(|e| anyhow::anyhow!("Failed to create surface: {e}"))?
-        };
-
         let mut ctx_ref = gpu_context.borrow_mut();
         let surface_configured = ctx_ref.is_none();
-        let context = match ctx_ref.as_mut() {
+        let (context, surface) = match ctx_ref.as_mut() {
             Some(context) => {
+                let surface = shared_surface(context, window_handle.as_raw())?;
                 context.check_compatible_with_surface(&surface)?;
-                context
+                (context, surface)
             }
-            None => ctx_ref.insert(WgpuContext::new(
-                instance,
-                &surface,
-                &config,
-                compositor_gpu,
-            )?),
+            None => {
+                let (context, surface) = create_window_context(
+                    window,
+                    window_handle.as_raw(),
+                    &config,
+                    compositor_gpu,
+                    false,
+                )?;
+                (ctx_ref.insert(context), surface)
+            }
         };
 
         let atlas = Arc::new(WgpuAtlas::from_context(context));
@@ -2227,20 +2208,18 @@ impl WgpuRenderer {
             // may need more time to come back (e.g. after suspend/resume).
             std::thread::sleep(std::time::Duration::from_millis(350));
 
-            let instance = WgpuContext::instance(Some(Box::new(window.clone())));
-            let surface = create_surface(&instance, window_handle.as_raw())?;
-            let new_context = WgpuContext::new_rejecting_software(
-                instance,
-                &surface,
+            let (new_context, surface) = create_window_context(
+                window,
+                window_handle.as_raw(),
                 &config,
                 self.compositor_gpu,
+                true,
             )?;
             *gpu_context.borrow_mut() = Some(new_context);
             surface
         } else {
             let ctx_ref = gpu_context.borrow();
-            let instance = &ctx_ref.as_ref().unwrap().instance;
-            create_surface(instance, window_handle.as_raw())?
+            shared_surface(ctx_ref.as_ref().unwrap(), window_handle.as_raw())?
         };
 
         let gpu_context = Rc::clone(gpu_context);
@@ -2808,11 +2787,98 @@ fn instance_range(range: Range<usize>) -> Range<u32> {
     range.start as u32..range.end as u32
 }
 
+// Some Mesa EGL versions expose EGL_EXT_platform_x11 but lack the XCB
+// extension. Let EGL open the default X display for these drivers. Never
+// give Vulkan an Xlib display without a connection.
+#[cfg(target_os = "linux")]
+#[derive(Debug)]
+struct EglX11Display(i32);
+
+#[cfg(target_os = "linux")]
+impl HasDisplayHandle for EglX11Display {
+    fn display_handle(
+        &self,
+    ) -> Result<raw_window_handle::DisplayHandle<'_>, raw_window_handle::HandleError> {
+        let handle = raw_window_handle::XlibDisplayHandle::new(None, self.0);
+        // Safety: the default EGL display carries no borrowed pointer.
+        Ok(unsafe { raw_window_handle::DisplayHandle::borrow_raw(handle.into()) })
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn xlib_window(handle: raw_window_handle::RawWindowHandle) -> raw_window_handle::RawWindowHandle {
+    let raw_window_handle::RawWindowHandle::Xcb(xcb) = handle else {
+        return handle;
+    };
+    // Xlib and XCB refer to the same server-side XID, with different widths.
+    let mut xlib = raw_window_handle::XlibWindowHandle::new(xcb.window.get().into());
+    xlib.visual_id = xcb.visual_id.map_or(0, |id| id.get().into());
+    xlib.into()
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn shared_surface(
+    context: &WgpuContext,
+    window: raw_window_handle::RawWindowHandle,
+) -> anyhow::Result<wgpu::Surface<'static>> {
+    #[cfg(target_os = "linux")]
+    if context.xlib_egl {
+        return create_surface(&context.instance, xlib_window(window));
+    }
+    create_surface(&context.instance, window)
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn create_window_context<W>(
+    window: &W,
+    handle: raw_window_handle::RawWindowHandle,
+    config: &WgpuSurfaceConfig,
+    compositor_gpu: Option<CompositorGpuHint>,
+    reject_software: bool,
+) -> anyhow::Result<(WgpuContext, wgpu::Surface<'static>)>
+where
+    W: HasDisplayHandle + std::fmt::Debug + Send + Sync + Clone + 'static,
+{
+    let open = |instance: wgpu::Instance, handle| -> anyhow::Result<_> {
+        let surface = create_surface(&instance, handle)?;
+        let context = if reject_software {
+            WgpuContext::new_rejecting_software(instance, &surface, config, compositor_gpu)?
+        } else {
+            WgpuContext::new(instance, &surface, config, compositor_gpu)?
+        };
+        Ok((context, surface))
+    };
+    let result = open(
+        WgpuContext::instance(Some(Box::new(window.clone()))),
+        handle,
+    );
+    #[cfg(target_os = "linux")]
+    if let Err(first) = &result
+        && matches!(handle, raw_window_handle::RawWindowHandle::Xcb(_))
+        && WgpuContext::backends().contains(wgpu::Backends::GL)
+        && let Ok(display) = window.display_handle()
+        && let raw_window_handle::RawDisplayHandle::Xcb(xcb) = display.as_raw()
+    {
+        log::info!("XCB graphics initialization failed ({first:#}), trying OpenGL via X11 EGL");
+        let instance = WgpuContext::instance_with_backends(
+            Some(Box::new(EglX11Display(xcb.screen))),
+            wgpu::Backends::GL,
+        );
+        let (mut context, surface) = open(instance, xlib_window(handle))
+            .map_err(|second| anyhow::anyhow!("{first:#}\nX11 EGL: {second:#}"))?;
+        context.xlib_egl = true;
+        return Ok((context, surface));
+    }
+    result
+}
+
 #[cfg(not(target_family = "wasm"))]
 fn create_surface(
     instance: &wgpu::Instance,
     raw_window_handle: raw_window_handle::RawWindowHandle,
 ) -> anyhow::Result<wgpu::Surface<'static>> {
+    // Safety: the caller keeps the native window alive until the surface
+    // is dropped. The instance owns the corresponding display handle.
     unsafe {
         instance
             .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {

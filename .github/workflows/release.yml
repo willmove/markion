@@ -79,84 +79,21 @@ jobs:
       - name: Cache cargo registry + git + target
         uses: Swatinem/rust-cache@v2
         with:
-          key: ${{ matrix.target }}
+          key: ${{ matrix.target }}${{ runner.os == 'Linux' && '-glibc-2.31' || '' }}
 
-      - name: Install Linux build dependencies
+      - name: Install Linux host packaging tools
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            clang \
-            cmake \
-            pkg-config \
-            libglib2.0-dev \
-            libssl-dev \
-            libfontconfig1-dev \
-            libwayland-dev \
-            libxkbcommon-dev \
-            libxkbcommon-x11-dev \
-            libxcb1-dev \
-            libxcb-render0-dev \
-            libxcb-shape0-dev \
-            libxcb-xfixes0-dev \
-            libvulkan-dev \
-            libasound2-dev \
-            fonts-dejavu-core \
-            fonts-liberation \
-            fonts-noto-cjk \
-            rpm \
-            rpm2cpio \
-            cpio \
-            libarchive-tools \
-            zstd
+          sudo apt-get install -y rpm rpm2cpio cpio libarchive-tools zstd
 
-      - name: Install appimagetool
-        if: runner.os == 'Linux'
-        run: |
-          curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
-            --connect-timeout 30 \
-            https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage \
-            --output appimagetool-x86_64.AppImage
-          chmod +x appimagetool-x86_64.AppImage
-          sudo mv appimagetool-x86_64.AppImage /usr/local/bin/appimagetool
-          # AppImages need FUSE or --appimage-extract-and-run
-          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
-
-      # Mesa lavapipe + Vulkan loader for the AppImage's software rendering
-      # fallback (machines without a GPU or Vulkan driver). Building Mesa
-      # takes a while, so the result is cached until the build script changes.
       - name: Cache software Vulkan stack
         if: runner.os == 'Linux'
         id: vulkan-stack-cache
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/markion-vulkan
-          key: markion-vulkan-${{ matrix.os }}-${{ hashFiles('scripts/build-lavapipe.sh') }}
-
-      - name: Build software Vulkan stack
-        if: runner.os == 'Linux' && steps.vulkan-stack-cache.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get install -y \
-            python3-venv \
-            python3-mako \
-            python3-yaml \
-            bison \
-            flex \
-            ninja-build \
-            llvm-15-dev \
-            libx11-dev \
-            libx11-xcb-dev \
-            libxcb-dri3-dev \
-            libxcb-present-dev \
-            libxcb-shm0-dev \
-            libxcb-randr0-dev \
-            libxcb-sync-dev \
-            libxshmfence-dev \
-            libxrandr-dev \
-            libdrm-dev \
-            zlib1g-dev
-          bash scripts/build-lavapipe.sh "${{ runner.temp }}/markion-vulkan"
+          path: ${{ runner.temp }}/markion-build/vulkan
+          key: markion-vulkan-glibc-2.31-${{ hashFiles('scripts/build-lavapipe.sh', 'scripts/linux-glibc-231.Dockerfile') }}
 
       # The public key is intentionally embedded only in tagged builds across
       # Windows, macOS, and Linux — enabling signed in-app updates (Windows
@@ -174,16 +111,29 @@ jobs:
           }
           echo "MARKION_UPDATE_PUBLIC_KEY=$UPDATE_PUBLIC_KEY" >> "$GITHUB_ENV"
 
+      - name: Build and package DEB and AppImage on glibc 2.31
+        if: runner.os == 'Linux'
+        run: |
+          docker build -t markion-focal \
+            --build-arg BUILD_VULKAN=${{ steps.vulkan-stack-cache.outputs.cache-hit != 'true' }} \
+            - < scripts/linux-glibc-231.Dockerfile
+          mkdir -p "$HOME/.cargo/registry" "$RUNNER_TEMP/markion-build/.cargo"
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/workspace" -v "$(rustc --print sysroot):/opt/rust:ro" \
+            -v "$RUNNER_TEMP/markion-build:/tmp/markion" \
+            -v "$HOME/.cargo/registry:/tmp/markion/.cargo/registry" \
+            -e RUSTFLAGS -e MARKION_UPDATE_PUBLIC_KEY \
+            markion-focal bash scripts/build-linux.sh
+          # Host-side resource checks invoke Cargo. Keep those objects out of Focal's cache.
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/markion-verify" >> "$GITHUB_ENV"
+
       # Each runner is native for its matrix target except the cross-compiled
       # macOS x86_64 entry, which builds with an explicit --target into
       # target/<triple>/release (the packaging step below points the packager
       # there). All other entries keep the native target/release layout.
       - name: Build release binary
+        if: runner.os != 'Linux'
         run: cargo build --release ${{ matrix.target == 'x86_64-apple-darwin' && '--target x86_64-apple-darwin' || '' }}
-
-      - name: Test Linux font fallback
-        if: runner.os == 'Linux'
-        run: cargo test --release --test linux_font_styles
 
       - name: Verify pinned MarkNice workspace source
         run: cargo run --release -p wechat-workspace --bin verify-bundle -- assets/marknice-workspace
@@ -191,19 +141,8 @@ jobs:
       # Source installation matches the proven Medor workflow and avoids
       # cargo-packager config auto-detection issues seen with prebuilt binaries.
       - name: Install cargo-packager
+        if: runner.os != 'Linux'
         run: cargo install cargo-packager --version 0.11.8 --locked --force
-
-      # cargo-packager downloads AppRun as 0744, which current appimagetool
-      # rejects before the post-package permission repair can run.
-      - name: Prepare AppImage launcher permissions
-        if: runner.os == 'Linux'
-        run: |
-          tools="$HOME/.cache/.cargo-packager/AppImage"
-          mkdir -p "$tools"
-          curl --fail --location --silent --show-error --retry 3 \
-            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64 \
-            --output "$tools/AppRun-x86_64"
-          chmod 0755 "$tools/AppRun-x86_64"
 
       # Only publishable tags and explicit signing rehearsals access Apple secrets.
       - name: Configure macOS code signing
@@ -218,7 +157,7 @@ jobs:
         run: bash scripts/configure-macos-signing.sh packager.toml
 
       - name: Package (${{ matrix.formats }})
-        if: runner.os != 'macOS' || matrix.target == 'aarch64-apple-darwin'
+        if: runner.os == 'Windows' || matrix.target == 'aarch64-apple-darwin'
         run: cargo packager --release --config packager.toml --formats ${{ matrix.formats }}
 
       # cargo-packager 0.11.8 parses --binaries-dir but never merges it into
@@ -242,19 +181,17 @@ jobs:
           CARGO_BUILD_TARGET: x86_64-apple-darwin
         run: cargo packager --release --config packager.toml --formats ${{ matrix.formats }} --target x86_64-apple-darwin
 
-      # Runs before the permission fix so the bundled files are normalized too.
-      - name: Bundle software Vulkan driver into AppImage
+      - name: Verify final Linux packages on glibc 2.31
         if: runner.os == 'Linux'
-        run: bash scripts/bundle-appimage-vulkan.sh dist/*.AppImage "${{ runner.temp }}/markion-vulkan"
-
-      # cargo-packager 0.11.8 produces AppImages with restrictive permissions
-      # (AppRun 0744, dirs 0700) that fail the AppImage catalog test when run
-      # inside a firejail sandbox as a non-owner user. Extract, normalize all
-      # permissions to world-readable (dirs 0755, AppRun/binary 0755, files
-      # 0644), and repack before signing.
-      - name: Fix AppImage permissions
-        if: runner.os == 'Linux'
-        run: bash scripts/fix-appimage-permissions.sh dist/*.AppImage
+        run: |
+          docker run --rm -i -v "$PWD:/workspace:ro" -w /workspace \
+            -e DEBIAN_FRONTEND=noninteractive ubuntu:20.04 bash -e <<'VERIFY'
+          apt-get update
+          apt-get install -y --no-install-recommends ./dist/*_amd64.deb \
+            binutils python3 python3-dbus python3-gi xvfb xauth xdotool fonts-dejavu-core imagemagick libfuse2 dbus \
+            mesa-vulkan-drivers libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri
+          bash scripts/verify-linux-glibc.sh
+          VERIFY
 
       # cargo-packager notarizes and staples the .app but only signs the DMG;
       # notarize the disk image too so it verifies offline when mounted.

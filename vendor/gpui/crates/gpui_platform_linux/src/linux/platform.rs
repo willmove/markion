@@ -827,6 +827,9 @@ impl Platform for LinuxPlatform {
         #[cfg(any(feature = "wayland", feature = "x11"))]
         let identifier = self.connection.borrow().window_identifier();
 
+        #[cfg(all(target_os = "linux", any(feature = "wayland", feature = "x11")))]
+        let environment = self.connection.borrow().graphical_environment();
+
         #[cfg(any(feature = "wayland", feature = "x11"))]
         self.foreground_executor()
             .spawn(async move {
@@ -836,17 +839,36 @@ impl Platform for LinuxPlatform {
                     "Open File"
                 };
 
-                let request = match ashpd::desktop::file_chooser::OpenFileRequest::default()
-                    .identifier(identifier.await)
-                    .modal(true)
-                    .title(title)
-                    .accept_label(options.prompt.as_ref().map(gpui::SharedString::as_str))
-                    .multiple(options.multiple)
-                    .directory(options.directories)
-                    .send()
-                    .await
-                {
+                let request = async {
+                    use ashpd::desktop::file_chooser::{FileChooserProxy, OpenFileOptions};
+                    let identifier = identifier.await;
+                    let portal = FileChooserProxy::new().await?;
+                    // FileChooser v1/v2 ignore the directory option. ashpd also reports
+                    // v1 on property errors, so confirm before skipping the request.
+                    #[cfg(target_os = "linux")]
+                    if options.directories
+                        && portal.version() < 3
+                        && let Ok(version @ 1..=2) = portal.get_property::<u32>("version").await
+                    {
+                        return Err(ashpd::Error::RequiresVersion(3, version));
+                    }
+                    let args = OpenFileOptions::default()
+                        .set_modal(true)
+                        .set_accept_label(options.prompt.as_ref().map(gpui::SharedString::as_str))
+                        .set_multiple(options.multiple)
+                        .set_directory(options.directories);
+                    portal.open_file(identifier.as_ref(), title, args).await
+                }
+                .await;
+                let request = match request {
                     Ok(request) => request,
+                    #[cfg(target_os = "linux")]
+                    Err(err) if super::file_chooser::portal_unavailable(&err) => {
+                        log::info!("FileChooser portal unavailable ({err}), using Zenity");
+                        let result = super::file_chooser::choose_paths(&options, environment).await;
+                        let _ = done_tx.send(result);
+                        return;
+                    }
                     Err(err) => {
                         let result = match err {
                             ashpd::Error::PortalNotFound(_) => anyhow!(FILE_PICKER_PORTAL_MISSING),

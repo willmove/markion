@@ -4,7 +4,7 @@
 # commands and the release pipeline keep targeting it unchanged.
 [workspace]
 members = ["crates/*"]
-exclude = ["vendor/gpui/crates/*", "vendor/zed-xim", "vendor/pulldown-cmark"]
+exclude = ["vendor/gpui/crates/*", "vendor/zed-xim", "vendor/pulldown-cmark", "vendor/wgpu-hal"]
 
 # Shared metadata for workspace members (crates absorbed from Typune inherit
 # these via `version.workspace = true` / `edition.workspace = true`). The root
@@ -168,6 +168,8 @@ gpui_platform_linux = { path = "vendor/gpui/crates/gpui_platform_linux" }
 gpui_platform_macos = { path = "vendor/gpui/crates/gpui_platform_macos" }
 gpui_platform_windows = { path = "vendor/gpui/crates/gpui_platform_windows" }
 gpui_renderer_wgpu = { path = "vendor/gpui/crates/gpui_renderer_wgpu" }
+# Linux desktop GL 3.x shader bindings and presentation on legacy Mesa.
+wgpu-hal = { path = "vendor/wgpu-hal" }
 # Patched COMPOUND_TEXT decoder used by the X11 backend.
 zed-xim = { path = "vendor/zed-xim" }
 # cc-rs's parallel feature is unified in through libgit2-sys. The local patch

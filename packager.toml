@@ -135,10 +135,15 @@ desktop-template = "scripts/markion.desktop.hbs"
 # Linux desktop runtime dependencies and Vulkan loader for the software fallback.
 # Listed so `apt install ./markion_*.deb` pulls them in automatically.
 depends = [
+    "libc6 (>= 2.31)",
     "libwayland-client0",
     "libxkbcommon0",
     "libxkbcommon-x11-0",
     "libxcb1",
+    "libxcb-dri3-0",
+    "libx11-xcb1",
+    "libstdc++6",
+    "zlib1g",
     "libvulkan1",
     "libfontconfig1",
     "libasound2",
@@ -149,8 +154,8 @@ depends = [
 # (plus the camelCase / snake_case aliases of those names). It has no
 # `recommends` field, so a DEB Recommends line cannot be set here.
 # mesa-vulkan-drivers stays a soft suggestion on the RPM spec
-# (scripts/build-linux-rpm.sh). The AppImage bundles lavapipe; deb users
-# without a GPU install a Vulkan ICD themselves (docs/linux-gpu-troubleshooting.md).
+# (scripts/build-linux-rpm.sh). scripts/build-linux.sh adds the private Lavapipe
+# stack to the release DEB and AppImage (docs/linux-gpu-troubleshooting.md).
 
 # ---------------------------------------------------------------------------
 # Windows options

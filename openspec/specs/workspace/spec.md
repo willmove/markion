@@ -752,3 +752,42 @@ Save As SHALL suggest the containing folder for a named document, the current wo
 - **WHEN** a user pastes a Unicode filename or navigates to another folder
 - **THEN** the focused native field receives the input and the document retains its text
 - **AND** Save confirms the destination while Cancel or Escape returns to the document without saving
+
+### Requirement: Linux file and folder selection without a desktop portal
+Markion SHALL support file and directory selection on Linux desktops with a local chooser when the desktop portal's FileChooser service is unavailable. Selecting a path SHALL use the same document or workspace actions as the normal portal path.
+
+#### Scenario: Open a file or directory on a desktop without FileChooser
+- **WHEN** a user requests Open or Open Folder on a Linux desktop without FileChooser and a compatible local chooser is available
+- **THEN** an asynchronous local dialog allows the requested kind and count of paths
+- **AND** a file with spaces or non-ASCII characters opens normally, or the selected directory becomes the workspace with the Files sidebar visible
+
+#### Scenario: Portal responds or the user cancels
+- **WHEN** the portal succeeds, the user cancels the dialog, or access is denied
+- **THEN** Markion does not launch another chooser
+- **AND** cancellation or denial leaves the active document, unsaved changes and workspace unchanged
+
+#### Scenario: No usable chooser
+- **WHEN** the desktop portal and supported local chooser are both unavailable
+- **THEN** Open and Open Folder report failure and preserve the current workspace and documents
+
+### Requirement: Linux portals with file-only support
+When the Linux FileChooser explicitly advertises a version below 3, Markion SHALL use the local directory chooser for Open Folder and retain the portal for Open File.
+
+#### Scenario: File-only portal
+- **WHEN** a portal reports FileChooser version 2 and the user chooses Open Folder
+- **THEN** Markion shows one local directory chooser without sending an unsupported directory request to the portal
+
+#### Scenario: Capable portal
+- **WHEN** FileChooser version 3 or later processes a folder request
+- **THEN** the portal handles it and cancellation or denial does not start a local chooser
+
+### Requirement: UKUI Save As filename preservation
+On Linux UKUI, Save As SHALL identify the target format and preserve an explicitly entered compatible extension without appending another. Markion SHALL continue to supply the target extension for a missing extension.
+
+#### Scenario: Save a Markdown file on UKUI
+- **WHEN** the user enters `copy.md` in Save As and confirms
+- **THEN** the new document is saved as `copy.md` and the source is unchanged
+
+#### Scenario: Native filters on other desktops
+- **WHEN** a user opens a format-specific save dialog on a different desktop
+- **THEN** Markion retains that desktop's normal file type filtering
