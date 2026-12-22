@@ -42,6 +42,20 @@ then check that document text stays readable after a resize. A missing
 Vulkan device can coexist with working OpenGL. You can check the installed
 driver versions with `dpkg-query -W libegl-mesa0 libgl1-mesa-dri`.
 
+## Open and Open Folder do not show a dialog
+
+If the editor already displays text, look at the log immediately after
+pressing Ctrl+O or Ctrl+Shift+O. A `ServiceUnknown` warning for
+`org.freedesktop.portal.FileChooser` indicates a desktop service problem.
+Changing the graphics backend will not restore that service.
+
+On Linux, Markion first asks the desktop portal for a chooser. If the
+service or interface is missing, Markion tries `zenity` in the same
+graphical session. The warning can still appear before the local dialog.
+Check `command -v zenity` if you see `using Zenity` without a window.
+The session needs either a working desktop file chooser portal or Zenity.
+Cancelling a dialog or denying a portal request ends that operation.
+
 ## Kylin denies AppImage execution
 
 If the shell reports `Permission denied` before Markion logs anything,

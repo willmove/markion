@@ -33,6 +33,7 @@ test -s /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
 chmod 0755 "$work"
 # A plain Cargo build has no adjacent lib/markion-vulkan directory.
 install -D -m 0755 /usr/bin/markion "$work/standalone/bin/markion"
+runuser -u nobody -- bash scripts/test-linux-file-chooser.sh "$work/standalone/bin/markion"
 # Focal updates ship a newer Mesa which misses both the eglInitialize crash
 # and the GLSL 330 binding failure. Extract the original Focal drivers in
 # isolation so the rest of the checks still exercise the installed stack.

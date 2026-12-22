@@ -188,7 +188,7 @@ jobs:
             -e DEBIAN_FRONTEND=noninteractive ubuntu:20.04 bash -e <<'VERIFY'
           apt-get update
           apt-get install -y --no-install-recommends ./dist/*_amd64.deb \
-            binutils python3 xvfb xauth xdotool fonts-dejavu-core imagemagick libfuse2 \
+            binutils python3 xvfb xauth xdotool fonts-dejavu-core imagemagick libfuse2 dbus \
             mesa-vulkan-drivers libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri
           bash scripts/verify-linux-glibc.sh
           VERIFY
