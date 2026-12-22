@@ -26,6 +26,22 @@ selected the system SVGA3D adapter via X11 EGL. Check for both
 `trying OpenGL via X11 EGL` and `Selected GPU adapter: "SVGA3D` in the
 startup log. Leave the backend unset for normal use.
 
+## Kylin V10 23.03 on Wuying
+
+An X11 cloud session may expose only Mesa's CPU renderer, `llvmpipe`.
+If the log reaches `trying OpenGL via X11 EGL` and then ends with a
+segmentation fault, check the build and Mesa version. Older builds passed
+an empty attribute list that can crash Mesa 20.0 when opening the default
+display. A build with the X11 screen fix also handles the GLSL 330 limits
+that can prevent device creation or make text appear as dots.
+
+For a source checkout containing the fix, run `cargo build --locked`
+and launch `./target/debug/markion` in the desktop session. Leave the
+backend unset. Look for `Selected GPU adapter: "llvmpipe` and `(Gl)`,
+then check that document text stays readable after a resize. A missing
+Vulkan device can coexist with working OpenGL. You can check the installed
+driver versions with `dpkg-query -W libegl-mesa0 libgl1-mesa-dri`.
+
 ## Kylin denies AppImage execution
 
 If the shell reports `Permission denied` before Markion logs anything,

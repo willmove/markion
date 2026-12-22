@@ -33,7 +33,19 @@ test -s /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
 chmod 0755 "$work"
 # A plain Cargo build has no adjacent lib/markion-vulkan directory.
 install -D -m 0755 /usr/bin/markion "$work/standalone/bin/markion"
-for scenario in standalone-gl standalone-vulkan deb-system deb-auto deb-retry appimage-forced deb-disabled deb-exhausted; do
+# Focal updates ship a newer Mesa which misses both the eglInitialize crash
+# and the GLSL 330 binding failure. Extract the original Focal drivers in
+# isolation so the rest of the checks still exercise the installed stack.
+install -d -m 0755 -o _apt "$work/mesa20"
+(
+    cd "$work/mesa20"
+    mesa=20.0.4-2ubuntu1
+    apt-get -o Acquire::Retries=3 download libllvm9 \
+        libegl-mesa0="$mesa" libgbm1="$mesa" libglapi-mesa="$mesa" \
+        libglx-mesa0="$mesa" libgl1-mesa-dri="$mesa"
+    for package in *.deb; do dpkg-deb -x "$package" .; done
+)
+for scenario in standalone-mesa20 standalone-gl standalone-vulkan deb-system deb-auto deb-retry appimage-forced deb-disabled deb-exhausted; do
     home="$work/$scenario-home"
     install -d -m 0700 -o nobody "$home"
     runuser -u nobody -- env -i PATH=/usr/bin:/bin HOME="$home" LANG=C.UTF-8 \
@@ -43,6 +55,13 @@ set -uo pipefail
 cd "$HOME"
 printf '# Markion on glibc 2.31\n\nMarkdown smoke test\n' > "startup test.md"
 case "$1" in
+    standalone-mesa20)
+        unset WGPU_BACKEND
+        lib="$2/mesa20/usr/lib/x86_64-linux-gnu"
+        VK_ICD_FILENAMES="$HOME/missing.json" LIBGL_ALWAYS_SOFTWARE=1 \
+            LD_LIBRARY_PATH="$lib" LIBGL_DRIVERS_PATH="$lib/dri" \
+            "$2/standalone/bin/markion" "$HOME/startup test.md" >app.log 2>&1 &
+        ;;
     standalone-gl)
         # No Vulkan ICD. Exercise normal backend selection, including the
         # X11 EGL path on Mesa versions without EGL_EXT_platform_xcb.
@@ -108,7 +127,23 @@ for attempt in {1..30}; do
             sleep 1
             continue
         fi
-        if [[ "$1" == standalone-gl || "$1" == deb-system ]]; then
+        if [[ "$1" == standalone-mesa20 ]]; then
+            grep -Fq 'trying OpenGL via X11 EGL' app.log
+            grep -Eq 'Selected GPU adapter: "llvmpipe \(LLVM 9\..*\(Gl\)' app.log
+            # A misbound glyph atlas paints dots in a full-color window.
+            # Count dark pixels in the document below the toolbar at 1x.
+            ink="$(import -window "$window" png:- | convert - -crop '720x110+40+48' \
+                -colorspace gray -threshold 50% -format '%[fx:round(w*h*(1-mean))]' info:)"
+            if (( ink < 600 )); then
+                echo "Waiting for readable text ($ink dark pixels)"
+                sleep 1
+                continue
+            fi
+            if grep -Eq 'GL_INVALID_|indirect-validation error|Parent device is lost' app.log; then
+                echo "Unexpected graphics errors with Mesa 20.0" >&2
+                exit 1
+            fi
+        elif [[ "$1" == standalone-gl || "$1" == deb-system ]]; then
             grep -Eq 'Selected GPU adapter: .*\(Gl\)' app.log
         else
             grep -Eq 'Selected GPU adapter: .*\(Vulkan\)' app.log
