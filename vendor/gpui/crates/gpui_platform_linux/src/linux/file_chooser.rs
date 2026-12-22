@@ -7,11 +7,11 @@ use ashpd::zbus::{self, fdo};
 use gpui::{GraphicalEnvironment, PathPromptOptions};
 use gpui_util::new_std_command;
 
-// Only retry a missing service. A cancelled request, a denial or an error
+// Only retry a missing service or feature. A cancellation, denial or error
 // after the portal displayed its dialog must never open another chooser.
 pub(super) fn portal_unavailable(error: &ashpd::Error) -> bool {
     let error = match error {
-        ashpd::Error::PortalNotFound(_) => return true,
+        ashpd::Error::PortalNotFound(_) | ashpd::Error::RequiresVersion(3, 1..=2) => return true,
         ashpd::Error::Zbus(e) | ashpd::Error::Portal(ashpd::PortalError::ZBus(e)) => e,
         _ => return false,
     };

@@ -51,7 +51,9 @@ Changing the graphics backend will not restore that service.
 
 On Linux, Markion first asks the desktop portal for a chooser. If the
 service or interface is missing, Markion tries `zenity` in the same
-graphical session. The warning can still appear before the local dialog.
+graphical session. FileChooser versions 1 and 2 support opening files only,
+so Markion uses Zenity for folders on those desktops. The warning can still
+appear before the local dialog.
 Check `command -v zenity` if you see `using Zenity` without a window.
 The session needs either a working desktop file chooser portal or Zenity.
 Cancelling a dialog or denying a portal request ends that operation.
