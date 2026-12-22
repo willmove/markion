@@ -1,5 +1,7 @@
 mod dispatcher;
 mod display_connection;
+#[cfg(all(target_os = "linux", any(feature = "wayland", feature = "x11")))]
+mod file_chooser;
 mod headless;
 mod keyboard;
 mod platform;

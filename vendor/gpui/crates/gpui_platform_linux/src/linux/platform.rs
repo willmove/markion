@@ -827,6 +827,9 @@ impl Platform for LinuxPlatform {
         #[cfg(any(feature = "wayland", feature = "x11"))]
         let identifier = self.connection.borrow().window_identifier();
 
+        #[cfg(all(target_os = "linux", any(feature = "wayland", feature = "x11")))]
+        let environment = self.connection.borrow().graphical_environment();
+
         #[cfg(any(feature = "wayland", feature = "x11"))]
         self.foreground_executor()
             .spawn(async move {
@@ -847,6 +850,13 @@ impl Platform for LinuxPlatform {
                     .await
                 {
                     Ok(request) => request,
+                    #[cfg(target_os = "linux")]
+                    Err(err) if super::file_chooser::portal_unavailable(&err) => {
+                        log::info!("FileChooser portal unavailable ({err}), using Zenity");
+                        let result = super::file_chooser::choose_paths(&options, environment).await;
+                        let _ = done_tx.send(result);
+                        return;
+                    }
                     Err(err) => {
                         let result = match err {
                             ashpd::Error::PortalNotFound(_) => anyhow!(FILE_PICKER_PORTAL_MISSING),
