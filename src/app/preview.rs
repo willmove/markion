@@ -7586,8 +7586,12 @@ fn visual_html_editor(
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let typography = app.typography_metrics();
-    let parts = html_preview_parts(html);
-    if !html_parts_have_visible_content(&parts) {
+    let markion::HtmlPreview {
+        parts,
+        has_raw_text,
+    } = markion::HtmlPreview::parse(html);
+    let visible = html_parts_have_visible_content(&parts);
+    if !visible && !has_raw_text {
         // Content-free HTML — bookmark anchors like `<a id="…"></a>` and empty
         // containers — has no rendered presentation, so the collapsible
         // island chrome (border, padding, block margins) would only stack
@@ -7624,8 +7628,16 @@ fn visual_html_editor(
                 cx,
             ));
     }
-    let presentation =
-        html_preview_block_view_with_parts(app, &parts, images, block_index, document_dir, cx);
+    // Retain an editable, hoverable row for hidden-only blocks. The normal
+    // source toggle and caret can reveal the original payload on demand.
+    let presentation = if visible {
+        html_preview_block_view_with_parts(app, &parts, images, block_index, document_dir, cx)
+    } else {
+        div()
+            .h(px(typography.source_island_line_height))
+            .text_color(app.palette().muted)
+            .child(block_grip_t(app.language, BlockGripMsg::Html))
+    };
     let palette = app.palette();
     let payload_editor = move |cx: &mut Context<MarkionApp>| {
         visual_source_payload_container(palette)

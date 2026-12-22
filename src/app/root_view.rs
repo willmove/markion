@@ -60,7 +60,7 @@ impl Render for MarkionApp {
         let active_is_image = self.active_tab().is_image();
         let connected_to_tab_strip =
             self.compact_interface || document_tab_band_visible(self.tabs.len());
-        if active_is_image {
+        if active_is_image || active_kind.bypasses_markdown_pipeline() {
             self.slash_commands = None;
             self.dismissed_slash_query = None;
             self.emoji_completer = None;
@@ -1687,8 +1687,8 @@ fn completion_palette_button(
     palette_controls::button(app.palette(), id, selected, true, false, label).cursor_pointer()
 }
 
-fn completion_palette_anchor(app: &MarkionApp, source_offset: usize) -> Point<Pixels> {
-    let block_index = matches!(app.view_mode, ViewMode::VisualEdit)
+fn document_overlay_anchor_for_offset(app: &MarkionApp, source_offset: usize) -> Point<Pixels> {
+    let block_index = matches!(app.rendered_view_mode(), ViewMode::VisualEdit)
         .then(|| {
             visual_block_index_for_offset(
                 &app.active_tab().document.visual_blocks_shared(),
@@ -1725,7 +1725,7 @@ fn slash_command_palette_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) ->
                 + 6
         }
     });
-    let anchor = completion_palette_anchor(app, state.query.source_range.start);
+    let anchor = document_overlay_anchor_for_offset(app, state.query.source_range.start);
     let query = state.query;
     anchored()
         .position(anchor)
@@ -1925,7 +1925,7 @@ fn emoji_completer_palette_view(
         .expect("emoji palette is rendered only while its state is present");
     let matches = emoji_shortcodes_matching(&state.query.query);
     let visible_start = state.selected / EMOJI_PALETTE_LIMIT * EMOJI_PALETTE_LIMIT;
-    let anchor = completion_palette_anchor(app, state.query.source_range.start);
+    let anchor = document_overlay_anchor_for_offset(app, state.query.source_range.start);
     let caption = matches
         .get(state.selected)
         .map(|(name, _)| format!(":{name}:  ·  {}/{}", state.selected + 1, matches.len()));
@@ -2354,12 +2354,7 @@ fn token_editor_view(
         TokenEditorKind::MathPayload => app.tr(Msg::VisualInlineFormulaLabel),
         TokenEditorKind::Raw => app.tr(Msg::VisualInlineSourceLabel),
     };
-    let source_block = visual_block_index_for_offset(
-        &app.active_tab().document.visual_blocks_shared(),
-        editor.source_range.start,
-        app.active_tab().document.text().len(),
-    );
-    let overlay_anchor = app.document_overlay_anchor(source_block);
+    let overlay_anchor = document_overlay_anchor_for_offset(app, editor.source_range.start);
     let viewport = window_controls::content_viewport_size(window);
     let field_height = (viewport.height - px(140.)).clamp(px(18.), px(144.));
     anchored()
@@ -2681,13 +2676,7 @@ fn link_editor_view(
 ) -> impl IntoElement {
     let palette = app.palette();
     let editor = app.link_editor.as_ref().expect("link editor visible");
-    let preference_editor = matches!(
-        editor.kind,
-        LinkEditorKind::ImageDirectory
-            | LinkEditorKind::PicGoEndpoint
-            | LinkEditorKind::PicGoCoreArguments
-            | LinkEditorKind::ImageCommandArguments
-    );
+    let preference_editor = editor.kind.is_preference();
     let value_label = match editor.kind {
         LinkEditorKind::ImageDirectory => image_t(app.language, ImageMsg::Directory),
         LinkEditorKind::PicGoEndpoint => image_t(app.language, ImageMsg::Endpoint),
@@ -2737,16 +2726,11 @@ fn link_editor_view(
                 cx,
             ))
     };
-    let source_block = (!preference_editor)
-        .then(|| {
-            visual_block_index_for_offset(
-                &app.active_tab().document.visual_blocks_shared(),
-                editor.source_range.start,
-                app.active_tab().document.text().len(),
-            )
-        })
-        .flatten();
-    let overlay_anchor = app.document_overlay_anchor(source_block);
+    let overlay_anchor = if preference_editor {
+        app.document_overlay_anchor(None)
+    } else {
+        document_overlay_anchor_for_offset(app, editor.source_range.start)
+    };
     let viewport = window_controls::content_viewport_size(window);
     anchored()
         .position(overlay_anchor)

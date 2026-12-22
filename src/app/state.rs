@@ -895,6 +895,8 @@ pub(super) struct DocumentTabState {
     pub(super) external_conflict: Option<DiskState>,
     /// A failed save can discover a conflict without changing the disk identity.
     pub(super) save_conflict_generation: u64,
+    /// Supersedes older native pickers and deferred saves for this tab.
+    pub(super) save_request_generation: u64,
     pub(super) recovery_id: u64,
     pub(super) undo_stack: Vec<UndoEntry>,
     pub(super) redo_stack: Vec<UndoEntry>,
@@ -1404,6 +1406,7 @@ impl DocumentTabState {
             draft_title: None,
             external_conflict: None,
             save_conflict_generation: 0,
+            save_request_generation: 0,
             recovery_id: next_recovery_id(),
             undo_stack: Vec::new(),
             redo_stack: Vec::new(),

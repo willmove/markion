@@ -18,7 +18,7 @@ impl MarkionApp {
         let top = f32::from(bounds.top());
         let bottom = f32::from(bounds.bottom());
         let x = event.event.position.x;
-        let velocity = if !matches!(self.view_mode, ViewMode::VisualEdit)
+        let velocity = if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             || event.drag(cx).target.document_version != target.1
             || x < bounds.left()
             || x > bounds.right()
@@ -96,7 +96,7 @@ impl MarkionApp {
     }
 
     fn move_selected_source_blocks(&mut self, forward: bool, cx: &mut Context<Self>) {
-        if !matches!(self.view_mode, ViewMode::VisualEdit)
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             || self.has_text_input_focus()
             || self.active_tab().is_image()
         {
@@ -174,7 +174,9 @@ impl MarkionApp {
         }
     }
     pub(super) fn indent_visual_subtree(&mut self, outdent: bool, cx: &mut Context<Self>) -> bool {
-        if !matches!(self.view_mode, ViewMode::VisualEdit) || self.active_tab().is_image() {
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            || self.active_tab().is_image()
+        {
             return false;
         }
         let blocks = self.active_tab().document.visual_blocks_shared();
@@ -252,7 +254,9 @@ impl MarkionApp {
         self.select_table_cells(index, cell, axis, extend, cx);
     }
     fn resolve_block_grip_target(&self, target: &BlockTarget) -> Option<BlockTarget> {
-        if self.active_tab().is_image() || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if self.active_tab().is_image()
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+        {
             return None;
         }
         let tab = self.active_tab();
@@ -391,7 +395,7 @@ impl MarkionApp {
         };
         if has_active_drag
             || Self::has_grip_click_modifiers(modifiers)
-            || !matches!(self.view_mode, ViewMode::VisualEdit)
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             || self.active_tab().is_image()
             || self.active_document_target().0 != press.document_id
         {
@@ -414,7 +418,9 @@ impl MarkionApp {
         preserve_selected: bool,
         cx: &mut Context<Self>,
     ) -> bool {
-        if self.active_tab().is_image() || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if self.active_tab().is_image()
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+        {
             return false;
         }
         let tab = self.active_tab();
@@ -473,7 +479,7 @@ impl MarkionApp {
     }
 
     pub(super) fn escape_source_selection(&mut self, cx: &mut Context<Self>) -> bool {
-        if !matches!(self.view_mode, ViewMode::VisualEdit)
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
             || self.has_text_input_focus()
             || self.file_tree_query_focused
             || self.active_tab().is_image()
@@ -504,7 +510,9 @@ impl MarkionApp {
         horizontal: bool,
         cx: &mut Context<Self>,
     ) -> bool {
-        if self.active_tab().is_image() || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if self.active_tab().is_image()
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+        {
             return false;
         }
         let Some(selection) = self.active_tab().structured_selection.clone() else {
@@ -597,7 +605,9 @@ impl MarkionApp {
     }
 
     pub(super) fn copy_source_selection(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.active_tab().is_image() || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if self.active_tab().is_image()
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+        {
             return false;
         }
         let Some(selection) = self.active_tab().structured_selection.clone() else {
@@ -619,7 +629,9 @@ impl MarkionApp {
     }
 
     pub(super) fn delete_source_selection(&mut self, cx: &mut Context<Self>) -> bool {
-        if self.active_tab().is_image() || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if self.active_tab().is_image()
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+        {
             return false;
         }
         let Some(selection) = self.active_tab().structured_selection.clone() else {
@@ -764,7 +776,9 @@ impl MarkionApp {
     }
 
     pub(super) fn paste_table_matrix(&mut self, text: &str, cx: &mut Context<Self>) -> bool {
-        if self.active_tab().is_image() || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if self.active_tab().is_image()
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+        {
             return false;
         }
         let selection = match self.active_tab().structured_selection.as_ref() {
@@ -798,7 +812,9 @@ impl MarkionApp {
     }
 
     pub(super) fn append_final_table_row(&mut self, cx: &mut Context<Self>) -> bool {
-        if !matches!(self.view_mode, ViewMode::VisualEdit) || self.active_tab().is_image() {
+        if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            || self.active_tab().is_image()
+        {
             return false;
         }
         let blocks = self.active_tab().document.visual_blocks_shared();

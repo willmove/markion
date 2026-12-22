@@ -1537,6 +1537,18 @@ enum LinkEditorKind {
     ImageCommandArguments,
 }
 
+impl LinkEditorKind {
+    fn is_preference(self) -> bool {
+        matches!(
+            self,
+            Self::ImageDirectory
+                | Self::PicGoEndpoint
+                | Self::PicGoCoreArguments
+                | Self::ImageCommandArguments
+        )
+    }
+}
+
 #[derive(Clone, Debug)]
 struct LinkEditorState {
     kind: LinkEditorKind,
@@ -3178,6 +3190,7 @@ enum NamedSave {
     Saved,
     Untitled,
     Conflict,
+    Deferred,
     Failed,
     Missing,
 }

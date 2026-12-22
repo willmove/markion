@@ -221,7 +221,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "지원하지 않는 파일 형식: {0}",
         Msg::StatusImageUnavailable => "이미지를 사용할 수 없습니다: {0} ({1})",
         Msg::StatusOpeningFolder => "폴더 여는 중…",
-        Msg::StatusChoosingSaveLocation => "저장 위치 선택 중…",
+        Msg::StatusChoosingSaveLocation => "저장 위치를 선택하세요. Esc 키로 취소할 수 있습니다.",
         Msg::StatusEditMode => "소스 모드",
         Msg::StatusVisualEditMode => "시각 편집 모드",
         Msg::StatusSplitPreviewMode => "분할 미리보기 모드",
@@ -374,7 +374,9 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::StatusGitSyncConfigured => "{0} 백업 및 동기화 준비됨",
         Msg::StatusGitIncoming => "받아올 업데이트 {0}개를 동기화할 수 있습니다",
         Msg::StatusGitAuthenticationPaused => "다시 연결할 때까지 백그라운드 확인을 중지합니다",
-        Msg::StatusGitWorkspaceUpdating => "백업 및 동기화가 이 작업 공간을 업데이트하고 있습니다",
+        Msg::StatusGitWorkspaceUpdating => {
+            "저장하지 못했습니다. 동기화 후 다시 시도하거나 다른 폴더에 저장하세요."
+        }
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\n브랜치: {1}\n현재 Git 변경 사항: {2}\n\nMarkion은 이 저장소의 추적 파일과 새 Markdown, 텍스트 및 지원되는 이미지를 포함합니다. 숨김 파일, 심볼릭 링크, 중첩 저장소 및 관련 없는 바이너리는 확인이 필요합니다."
         }

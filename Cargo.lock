@@ -3637,6 +3637,7 @@ version = "0.8.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
+ "block2 0.6.2",
  "cargo-packager-updater",
  "data-url",
  "dunce",
@@ -3658,6 +3659,9 @@ dependencies = [
  "minisign-verify",
  "miniz_oxide",
  "notify",
+ "objc2 0.6.4",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "percent-encoding",
  "pulldown-cmark",
  "ratex-font",

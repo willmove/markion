@@ -96,7 +96,7 @@ impl MarkionApp {
         }
     }
     pub(super) fn begin_visual_input_profile(&mut self) {
-        if !enabled() || !matches!(self.view_mode, ViewMode::VisualEdit) {
+        if !enabled() || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return;
         }
         let tab = self.active_tab_mut();

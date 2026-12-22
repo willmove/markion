@@ -4966,7 +4966,7 @@ fn en(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "Unsupported file type: {0}",
         Msg::StatusImageUnavailable => "Image unavailable: {0} ({1})",
         Msg::StatusOpeningFolder => "Opening folder...",
-        Msg::StatusChoosingSaveLocation => "Choosing save location...",
+        Msg::StatusChoosingSaveLocation => "Choose a save location. Press Esc to cancel.",
         Msg::StatusEditMode => "Source mode",
         Msg::StatusVisualEditMode => "Visual edit mode",
         Msg::StatusSplitPreviewMode => "Split preview mode",
@@ -5117,7 +5117,7 @@ fn en(msg: Msg) -> &'static str {
         Msg::StatusGitSyncConfigured => "Backup and sync is ready for {0}",
         Msg::StatusGitIncoming => "{0} incoming updates are ready to sync",
         Msg::StatusGitAuthenticationPaused => "Background checks paused until you reconnect",
-        Msg::StatusGitWorkspaceUpdating => "Backup and sync is updating this workspace",
+        Msg::StatusGitWorkspaceUpdating => "Not saved. Retry after sync or save to another folder.",
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\nBranch: {1}\nCurrent Git changes: {2}\n\nMarkion will include tracked files plus new Markdown, text, and supported images in this repository. Hidden files, symlinks, nested repositories, and unrelated binaries require attention."
         }
@@ -5751,7 +5751,7 @@ fn ja(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "対応していないファイル形式です: {0}",
         Msg::StatusImageUnavailable => "画像を表示できません: {0}（{1}）",
         Msg::StatusOpeningFolder => "フォルダーを開いています...",
-        Msg::StatusChoosingSaveLocation => "保存先を選択中...",
+        Msg::StatusChoosingSaveLocation => "保存先を選択してください。Esc でキャンセルできます。",
         Msg::StatusEditMode => "ソースモード",
         Msg::StatusVisualEditMode => "ビジュアル編集モード",
         Msg::StatusSplitPreviewMode => "分割プレビューモード",
@@ -5904,7 +5904,9 @@ fn ja(msg: Msg) -> &'static str {
         Msg::StatusGitSyncConfigured => "{0} のバックアップと同期を設定しました",
         Msg::StatusGitIncoming => "受信する更新が {0} 件あります",
         Msg::StatusGitAuthenticationPaused => "再接続するまでバックグラウンド確認を停止しました",
-        Msg::StatusGitWorkspaceUpdating => "バックアップと同期がこのワークスペースを更新しています",
+        Msg::StatusGitWorkspaceUpdating => {
+            "保存できませんでした。同期後に再試行するか、別のフォルダーに保存してください。"
+        }
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\nブランチ: {1}\n現在の Git 変更: {2}\n\n追跡済みファイルと、新しい Markdown、テキスト、対応画像を含めます。隠しファイル、シンボリックリンク、入れ子のリポジトリ、その他のバイナリは確認が必要です。"
         }
@@ -6530,7 +6532,7 @@ fn fr(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "Type de fichier non pris en charge : {0}",
         Msg::StatusImageUnavailable => "Image indisponible : {0} ({1})",
         Msg::StatusOpeningFolder => "Ouverture du dossier...",
-        Msg::StatusChoosingSaveLocation => "Choix de l'emplacement d'enregistrement...",
+        Msg::StatusChoosingSaveLocation => "Choisissez un emplacement. Échap pour annuler.",
         Msg::StatusEditMode => "Mode source",
         Msg::StatusVisualEditMode => "Mode édition visuelle",
         Msg::StatusSplitPreviewMode => "Mode aperçu fractionné",
@@ -6694,7 +6696,7 @@ fn fr(msg: Msg) -> &'static str {
             "Les vérifications en arrière-plan sont suspendues jusqu’à la reconnexion"
         }
         Msg::StatusGitWorkspaceUpdating => {
-            "La sauvegarde et la synchronisation mettent à jour cet espace"
+            "Échec de l’enregistrement. Réessayez après la synchronisation ou choisissez un autre dossier."
         }
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\nBranche : {1}\nModifications Git actuelles : {2}\n\nLes fichiers suivis, les nouveaux fichiers Markdown et texte, ainsi que les images prises en charge seront inclus. Les fichiers cachés, liens symboliques, dépôts imbriqués et autres binaires exigent une vérification."
@@ -7347,7 +7349,7 @@ fn de(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "Nicht unterstützter Dateityp: {0}",
         Msg::StatusImageUnavailable => "Bild nicht verfügbar: {0} ({1})",
         Msg::StatusOpeningFolder => "Ordner wird geöffnet...",
-        Msg::StatusChoosingSaveLocation => "Speicherort wählen...",
+        Msg::StatusChoosingSaveLocation => "Speicherort wählen. Esc zum Abbrechen.",
         Msg::StatusEditMode => "Quelltextmodus",
         Msg::StatusVisualEditMode => "Visueller Bearbeitungsmodus",
         Msg::StatusSplitPreviewMode => "Geteilter Vorschaumodus",
@@ -7503,7 +7505,7 @@ fn de(msg: Msg) -> &'static str {
             "Hintergrundprüfungen pausieren bis zur erneuten Verbindung"
         }
         Msg::StatusGitWorkspaceUpdating => {
-            "Sicherung und Synchronisierung aktualisieren diesen Arbeitsbereich"
+            "Nicht gespeichert. Nach der Synchronisierung erneut versuchen oder einen anderen Ordner wählen."
         }
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\nBranch: {1}\nAktuelle Git-Änderungen: {2}\n\nVerfolgte Dateien sowie neue Markdown-, Text- und unterstützte Bilddateien werden einbezogen. Versteckte Dateien, Symlinks, verschachtelte Repositorys und andere Binärdateien erfordern eine Prüfung."
@@ -8146,7 +8148,7 @@ fn es(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "Tipo de archivo no compatible: {0}",
         Msg::StatusImageUnavailable => "Imagen no disponible: {0} ({1})",
         Msg::StatusOpeningFolder => "Abriendo carpeta...",
-        Msg::StatusChoosingSaveLocation => "Eligiendo ubicación para guardar...",
+        Msg::StatusChoosingSaveLocation => "Elige dónde guardar. Pulsa Esc para cancelar.",
         Msg::StatusEditMode => "Modo código fuente",
         Msg::StatusVisualEditMode => "Modo edición visual",
         Msg::StatusSplitPreviewMode => "Modo vista previa dividida",
@@ -8304,7 +8306,7 @@ fn es(msg: Msg) -> &'static str {
             "Las comprobaciones en segundo plano están pausadas hasta volver a conectar"
         }
         Msg::StatusGitWorkspaceUpdating => {
-            "La copia y sincronización están actualizando este espacio"
+            "No se guardó. Vuelve a intentarlo tras sincronizar o elige otra carpeta."
         }
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\nRama: {1}\nCambios Git actuales: {2}\n\nSe incluirán los archivos seguidos, los nuevos archivos Markdown y de texto, y las imágenes compatibles. Los archivos ocultos, enlaces simbólicos, repositorios anidados y otros binarios requieren revisión."
@@ -8932,7 +8934,7 @@ fn zh(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "不支持的文件类型：{0}",
         Msg::StatusImageUnavailable => "图片不可用：{0}（{1}）",
         Msg::StatusOpeningFolder => "正在打开文件夹…",
-        Msg::StatusChoosingSaveLocation => "正在选择保存位置…",
+        Msg::StatusChoosingSaveLocation => "请选择保存位置，按 Esc 取消。",
         Msg::StatusEditMode => "源码模式",
         Msg::StatusVisualEditMode => "可视化编辑模式",
         Msg::StatusSplitPreviewMode => "分栏预览模式",
@@ -9083,7 +9085,7 @@ fn zh(msg: Msg) -> &'static str {
         Msg::StatusGitSyncConfigured => "已为 {0} 开启备份与同步",
         Msg::StatusGitIncoming => "有 {0} 项传入更新可同步",
         Msg::StatusGitAuthenticationPaused => "后台检查已暂停，请重新连接",
-        Msg::StatusGitWorkspaceUpdating => "备份与同步正在更新当前工作区",
+        Msg::StatusGitWorkspaceUpdating => "未保存。请在同步结束后重试，或另存到其他文件夹。",
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\n分支：{1}\n当前 Git 更改：{2}\n\nMarkion 将包含已跟踪文件，以及新的 Markdown、文本和受支持图片。隐藏文件、符号链接、嵌套仓库和其他二进制文件需要检查。"
         }
@@ -9680,7 +9682,7 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::StatusUnsupportedFile => "不支援的檔案類型：{0}",
         Msg::StatusImageUnavailable => "圖片無法使用：{0}（{1}）",
         Msg::StatusOpeningFolder => "正在開啟資料夾…",
-        Msg::StatusChoosingSaveLocation => "正在選擇儲存位置…",
+        Msg::StatusChoosingSaveLocation => "請選擇儲存位置，按 Esc 取消。",
         Msg::StatusEditMode => "原始碼模式",
         Msg::StatusVisualEditMode => "視覺化編輯模式",
         Msg::StatusSplitPreviewMode => "分割預覽模式",
@@ -9831,7 +9833,7 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::StatusGitSyncConfigured => "已為 {0} 開啟備份與同步",
         Msg::StatusGitIncoming => "有 {0} 項傳入更新可同步",
         Msg::StatusGitAuthenticationPaused => "背景檢查已暫停，請重新連線",
-        Msg::StatusGitWorkspaceUpdating => "備份與同步正在更新目前工作區",
+        Msg::StatusGitWorkspaceUpdating => "未儲存。請在同步結束後重試，或另存到其他資料夾。",
         Msg::DialogGitSyncSetupDetail => {
             "{0}\n\n分支：{1}\n目前 Git 變更：{2}\n\nMarkion 將包含已追蹤檔案，以及新的 Markdown、文字和支援的圖片。隱藏檔案、符號連結、巢狀儲存庫和其他二進位檔案需要檢查。"
         }

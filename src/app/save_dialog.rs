@@ -223,23 +223,22 @@ pub(super) fn prompt_for_save_path(
     target: SaveTarget,
 ) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
     let profile = target.profile();
-    let mut dialog = set_dialog_parent(AsyncFileDialog::new(), window)
-        .set_directory(directory)
-        .set_file_name(suggested_name)
-        .set_title(t(language, profile.title));
-    if !profile.accepted_extensions.is_empty() {
-        dialog = dialog.add_filter(
-            t(language, profile.filter_label),
-            profile.accepted_extensions,
-        );
-    }
-
-    Box::pin(async move {
-        dialog
-            .save_file()
-            .await
-            .map(|handle| target.normalize_path(handle.path()))
-    })
+    // The parent document cannot receive clicks while its sheet is open.
+    // Put the way back in the sheet itself, including in compact mode.
+    let title = if cfg!(target_os = "macos") && profile.title == Msg::ItemSaveAs {
+        Msg::StatusChoosingSaveLocation
+    } else {
+        profile.title
+    };
+    let selection = native_save_panel(
+        window,
+        directory,
+        suggested_name,
+        t(language, title),
+        t(language, profile.filter_label),
+        profile.accepted_extensions,
+    );
+    Box::pin(async move { selection.await.map(|path| target.normalize_path(path)) })
 }
 
 /// Preserve the original extension and bytes when saving historical content.
@@ -249,15 +248,119 @@ pub(super) fn prompt_for_historical_copy(
     name: &str,
     language: Language,
 ) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
-    let dialog = set_dialog_parent(AsyncFileDialog::new(), window)
+    native_save_panel(
+        window,
+        directory,
+        name,
+        markion::i18n::git_t(language, markion::i18n::GitMsg::Copy),
+        "",
+        &[],
+    )
+}
+
+/// Native panels may shorten a directory (e.g. /private/tmp to /tmp).
+/// Git registers the canonical worktree. Resolve the *parent* before
+/// admission since the new file need not exist and an existing final
+/// symlink must not redirect an atomic replacement to its referent.
+fn selected_save_path(path: PathBuf) -> PathBuf {
+    match (path.parent(), path.file_name()) {
+        (Some(parent), Some(name)) => super::comparable_document_path(parent).join(name),
+        _ => path,
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn native_save_panel(
+    window: &Window,
+    directory: &Path,
+    name: &str,
+    title: &str,
+    filter_label: &str,
+    extensions: &[&str],
+) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
+    let mut dialog = set_dialog_parent(AsyncFileDialog::new(), window)
         .set_directory(directory)
         .set_file_name(name)
-        .set_title(markion::i18n::git_t(language, markion::i18n::GitMsg::Copy));
+        .set_title(title);
+    if !extensions.is_empty() {
+        dialog = dialog.add_filter(filter_label, extensions);
+    }
     Box::pin(async move {
         dialog
             .save_file()
             .await
-            .map(|handle| handle.path().to_path_buf())
+            .map(|handle| selected_save_path(handle.path().to_path_buf()))
+    })
+}
+
+#[cfg(target_os = "macos")]
+fn native_save_panel(
+    window: &Window,
+    directory: &Path,
+    name: &str,
+    title: &str,
+    _filter_label: &str,
+    extensions: &[&str],
+) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
+    use block2::RcBlock;
+    use objc2::{MainThreadMarker, class, msg_send, rc::Retained};
+    use objc2_app_kit::{NSModalResponse, NSModalResponseOK, NSSavePanel, NSView};
+    use objc2_foundation::{NSArray, NSString, NSURL};
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use std::cell::Cell;
+
+    // rfd 0.17 appends the suggested name to the directory URL and raises
+    // the sheet to the display shielding level. Let AppKit manage the sheet
+    // and the native field editor at the document window's normal level.
+    let parent = MainThreadMarker::new().and_then(|_| {
+        let RawWindowHandle::AppKit(handle) = HasWindowHandle::window_handle(window).ok()?.as_raw()
+        else {
+            return None;
+        };
+        // SAFETY: the borrowed AppKit handle points to GPUI's live NSView
+        // on the main thread. Retain its window before ending the borrow.
+        unsafe { handle.ns_view.cast::<NSView>().as_ref() }.window()
+    });
+    let directory = NSURL::from_directory_path(directory);
+    let name = NSString::from_str(name);
+    let title = NSString::from_str(title);
+    let types: Vec<_> = extensions
+        .iter()
+        .map(|ext| NSString::from_str(ext))
+        .collect();
+    Box::pin(async move {
+        let parent = parent?;
+        let _main = MainThreadMarker::new()?;
+        // As in GPUI, handle nil when the system panel service is unavailable.
+        // SAFETY: +savePanel is called on the main thread and returns an
+        // autoreleased NSSavePanel or nil.
+        let panel: Option<Retained<NSSavePanel>> =
+            unsafe { msg_send![class!(NSSavePanel), savePanel] };
+        let panel = panel?;
+        panel.setDirectoryURL(directory.as_deref());
+        panel.setMessage(Some(&title));
+        panel.setCanCreateDirectories(true);
+        if !types.is_empty() {
+            // Keep the exact aliases accepted by the other native backends.
+            #[allow(deprecated)]
+            panel.setAllowedFileTypes(Some(&NSArray::from_retained_slice(&types)));
+        }
+        panel.setNameFieldStringValue(&name);
+        panel.setExtensionHidden(false);
+
+        let (send, receive) = tokio::sync::oneshot::channel();
+        let send = Cell::new(Some(send));
+        let handler = RcBlock::new(move |response: NSModalResponse| {
+            if let Some(send) = send.take() {
+                let _ = send.send(response);
+            }
+        });
+        panel.beginSheetModalForWindow_completionHandler(&parent, &handler);
+        drop(handler);
+        if receive.await.ok()? != NSModalResponseOK {
+            return None;
+        }
+        panel.URL()?.to_file_path().map(selected_save_path)
     })
 }
 
@@ -294,6 +397,40 @@ pub(super) fn prompt_for_open_file_titled(
 mod tests {
     use super::*;
     use markion::MarkdownDocument;
+
+    #[test]
+    fn a_new_note_in_an_aliased_directory_uses_the_worktree_gate() {
+        use markion_git_sync::{AdmissionError, GitOperationRegistry, RepositoryIdentity};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dunce::canonicalize(dir.path()).unwrap();
+        let nested = root.join("nested");
+        std::fs::create_dir(&nested).unwrap();
+        let alias = nested.join("..");
+        #[cfg(unix)]
+        let alias = {
+            let link = nested.join("alias");
+            std::os::unix::fs::symlink(alias, &link).unwrap();
+            link
+        };
+        let path = selected_save_path(alias.join("新建.md"));
+        assert_eq!(path, root.join("新建.md"));
+        let id = RepositoryIdentity::new(root.clone(), root.join(".git"), root.join(".git"));
+        let registry = GitOperationRegistry::default();
+        registry.register(id.clone());
+        let guard = registry.begin_exclusive(&id, "sync").unwrap();
+        assert_eq!(
+            registry.try_write(&path).unwrap_err(),
+            AdmissionError::Deferred
+        );
+        let _claim = guard
+            .claim_recovery_paths("recover", vec![path.clone()])
+            .unwrap();
+        drop(guard);
+        assert_eq!(
+            registry.try_write(&path).unwrap_err(),
+            AdmissionError::ConflictOwned
+        );
+    }
 
     #[test]
     fn save_target_profiles_cover_markdown_and_every_export_format() {

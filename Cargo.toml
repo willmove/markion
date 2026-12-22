@@ -186,6 +186,15 @@ cargo-packager-updater = "0.2.3"
 [target.'cfg(windows)'.dev-dependencies]
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["test-support"] }
 
+# Use the same AppKit bindings as GPUI for native save sheets.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+    "NSPanel", "NSResponder", "NSSavePanel", "NSView", "NSWindow", "block2",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSArray", "NSString", "NSURL", "std"] }
+
 # Native file operations and process footprint counters.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
