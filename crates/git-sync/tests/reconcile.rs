@@ -68,6 +68,45 @@ fn draft(fingerprint: String) -> ConflictDraft {
 }
 
 #[test]
+fn interrupted_integration_protects_incoming_new_files_and_local_drafts() {
+    use markion_git_sync::{GitSyncEngine, SyncOptions};
+
+    let fixture = TwoCloneFixture::new();
+    let local = commit_file(&fixture.first, "existing.md", "base\n");
+    let remote = commit_file(&fixture.first, "incoming.md", "remote\n");
+    let repository = GitRepository::discover(GitCommandRunner::new("git"), &fixture.first).unwrap();
+    let root = &repository.identity().worktree_root;
+    fs::write(root.join("staged.md"), "staged").unwrap();
+    support::git(root, ["add", "--", "staged.md"]);
+    fs::write(root.join("unrelated.md"), "untracked").unwrap();
+    let mut record = checkpoint(
+        &repository,
+        "interrupted",
+        OperationPhase::Integrating,
+        Some(local),
+        Some(remote),
+    );
+    // The incoming note had no local bytes to put in the preimage manifest.
+    record.preimages = Some(Default::default());
+    record.drafts.push(draft("local".into()));
+    record.owned_paths.push(("owned.md".into(), "saved".into()));
+    let data = tempfile::tempdir().unwrap();
+    let journal = JournalStore::new(
+        data.path().join("journal.toml"),
+        data.path().join("recovery"),
+    );
+    let engine = GitSyncEngine::new(repository.clone(), journal, SyncOptions::default());
+    let worktree = repository.status().unwrap().worktree;
+    let paths = engine.recovery_paths(&record, &worktree).unwrap();
+    for name in ["incoming.md", "notes.md", "owned.md", "staged.md"] {
+        assert!(paths.contains(&root.join(name)), "{name}");
+    }
+    assert!(!paths.contains(&root.join("unrelated.md")));
+    record.fetched_tip = None;
+    assert!(engine.recovery_paths(&record, &worktree).is_err());
+}
+
+#[test]
 fn assessment_without_checkpoints_starts_no_git_process() {
     let fixture = TwoCloneFixture::new();
     let counter = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));

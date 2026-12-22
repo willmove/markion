@@ -3178,6 +3178,7 @@ enum NamedSave {
     Saved,
     Untitled,
     Conflict,
+    Deferred,
     Failed,
     Missing,
 }

@@ -141,7 +141,8 @@ pub(super) struct GitUi {
     )>,
     pub running: Option<(RepositoryIdentity, OperationKind, CancellationToken)>,
     pub reports: HashMap<PathBuf, String>,
-    pub recovery_guards: HashMap<RepositoryIdentity, markion_git_sync::ExclusiveAdmission>,
+    /// Each unfinished operation keeps its own claim until explicitly retired.
+    pub recovery_guards: HashMap<(RepositoryIdentity, String), markion_git_sync::ConflictClaim>,
     /// Conflict claims for repositories other than the one whose conflict is
     /// currently selected in `git_conflict_admission`.
     pub conflict_claims: HashMap<RepositoryIdentity, markion_git_sync::ConflictClaim>,
@@ -3001,6 +3002,29 @@ impl MarkionApp {
         .detach();
     }
 
+    fn release_checkpoint_claim(&mut self, identity: &RepositoryIdentity, id: &str) {
+        self.git_ui
+            .recovery_guards
+            .remove(&(identity.clone(), id.to_owned()));
+        if self
+            .git_ui
+            .conflict_claims
+            .get(identity)
+            .is_some_and(|claim| claim.operation_id() == id)
+        {
+            self.git_ui.conflict_claims.remove(identity);
+        }
+        if self
+            .git_conflict_admission
+            .as_ref()
+            .is_some_and(|claim| claim.identity() == identity && claim.operation_id() == id)
+        {
+            self.git_conflict_admission = None;
+            self.git_ui.conflict = None;
+            self.git_ui.conflict_surface_open = false;
+        }
+    }
+
     pub(super) fn discard_git_checkpoint_record(
         &mut self,
         checkpoint: OperationCheckpoint,
@@ -3041,29 +3065,7 @@ impl MarkionApp {
                 app.git_ui.conflict_busy = false;
                 match result {
                     Ok(()) => {
-                        if app
-                            .git_ui
-                            .recovery_guards
-                            .get(&identity)
-                            .is_some_and(|guard| guard.operation_id() == operation_id)
-                        {
-                            app.git_ui.recovery_guards.remove(&identity);
-                        }
-                        if app
-                            .git_ui
-                            .conflict_claims
-                            .get(&identity)
-                            .is_some_and(|claim| claim.operation_id() == operation_id)
-                        {
-                            app.git_ui.conflict_claims.remove(&identity);
-                        }
-                        if app
-                            .git_conflict_admission
-                            .as_ref()
-                            .is_some_and(|claim| claim.operation_id() == operation_id)
-                        {
-                            app.git_conflict_admission = None;
-                        }
+                        app.release_checkpoint_claim(&identity, &operation_id);
                         app.status = app.git_label(done).into();
                     }
                     Err(error) => app.status = app.trf(Msg::StatusGitSyncFailed, &[&error]),
@@ -3081,17 +3083,19 @@ impl MarkionApp {
         }
         self.git_ui.conflict_busy = true;
         let identity = checkpoint.identity.clone();
+        let operation_id = checkpoint.operation_id.clone();
         let executable = self
             .git_preferences
             .executable
             .clone()
             .unwrap_or_else(|| "git".into());
+        let store = self.git_journal();
         cx.spawn(async move |this, cx| {
             let root = identity.clone();
             let result = cx.background_spawn(async move {
                 let repository = GitRepository::discover(GitCommandRunner::new(executable), &root.worktree_root).map_err(|e| e.to_string())?;
                 if repository.identity() != &root { return Err("repository identity changed".to_string()); }
-                let manager = markion_git_sync::RecoveryManager::new(repository.clone(), journal());
+                let manager = markion_git_sync::RecoveryManager::new(repository.clone(), store.clone());
                 let assessment = manager.assess().map_err(|e| e.to_string())?.into_iter().find(|assessment| assessment_id(assessment) == checkpoint.operation_id).ok_or("recovery no longer exists")?;
                 use markion_git_sync::RecoveryAssessment;
                 match assessment {
@@ -3099,7 +3103,7 @@ impl MarkionApp {
                     RecoveryAssessment::CommitCompleted { operation_id, .. } | RecoveryAssessment::IntegrationCompleted { operation_id, .. } | RecoveryAssessment::Superseded { operation_id, .. } => manager.adopt_completed(&operation_id).map(|_| ()).map_err(|e| e.to_string()),
                     RecoveryAssessment::UnknownPushResult { .. } => {
                         let mut policy = recovery_policy(checkpoint.clone()).ok_or("missing recovery target")?;
-                        let engine = markion_git_sync::GitSyncEngine::new(repository, journal(), markion_git_sync::SyncOptions::default())
+                        let engine = markion_git_sync::GitSyncEngine::new(repository, store, markion_git_sync::SyncOptions::default())
                             .with_foreground_credentials();
                         match engine.verify_delivery(&checkpoint, &mut policy, &CancellationToken::new()).map_err(|e| e.to_string())? {
                             markion_git_sync::SyncOutcome::Synchronized { .. } => Ok(()),
@@ -3113,9 +3117,7 @@ impl MarkionApp {
                 app.git_ui.conflict_busy = false;
                 match result {
                     Ok(()) => {
-                        app.git_ui.recovery_guards.remove(&identity);
-                        app.git_ui.conflict_claims.remove(&identity);
-                        if app.git_conflict_admission.as_ref().map(|claim| claim.identity()) == Some(&identity) { app.git_conflict_admission = None; app.git_ui.conflict = None; app.git_ui.conflict_surface_open = false; }
+                        app.release_checkpoint_claim(&identity, &operation_id);
                         app.status = app.tr(Msg::StatusGitSyncComplete).into();
                     }
                     Err(error) => app.status = app.trf(Msg::StatusGitSyncFailed, &[&error]),
@@ -3126,7 +3128,7 @@ impl MarkionApp {
     }
 }
 
-fn assessment_id(assessment: &markion_git_sync::RecoveryAssessment) -> &str {
+pub(super) fn assessment_id(assessment: &markion_git_sync::RecoveryAssessment) -> &str {
     use markion_git_sync::RecoveryAssessment::*;
     match assessment {
         OwnedStaging { operation_id }

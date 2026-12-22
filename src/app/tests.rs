@@ -17400,7 +17400,7 @@ fn git_image_only_reconciliation_releases_image_bytes_without_rebuilding_markdow
                     path: image_path.clone(),
                     changed: true,
                 }],
-                conflict_paths: Vec::new(),
+                protected_paths: Vec::new(),
                 held_back_tracked: Vec::new(),
             },
             cx,
@@ -33794,6 +33794,56 @@ fn startup_recovery_retires_completed_checkpoints_without_holding_a_lock(cx: &mu
 }
 
 #[gpui::test]
+fn startup_recovery_allows_new_sibling_notes_without_touching_the_index(cx: &mut TestAppContext) {
+    use markion_git_sync::{AdmissionError, OperationPhase};
+
+    let (_dir, journal, identity, behind, head) = recovery_fixture();
+    let root = identity.worktree_root.clone();
+    let staged = root.join("a.md");
+    fs::write(&staged, "staged edit").unwrap();
+    run_git(&root, &["add", "--", "a.md"]);
+    let tree = run_git(&root, &["write-tree"]);
+    // A different record can be first in the journal. Its fetch phase must
+    // not mask the interrupted commit that follows it.
+    journal
+        .begin(recovery_checkpoint(&identity, "fetch", behind, None))
+        .unwrap();
+    let mut record = recovery_checkpoint(&identity, "commit", head.clone(), None);
+    record.phase = OperationPhase::Committing;
+    record.expected_head = Some(head);
+    record.resulting_commit = None;
+    record.expected_index_fingerprint = Some(tree.clone());
+    record.owned_paths = vec![("a.md".into(), "saved".into())];
+    journal.begin(record.clone()).unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.workspace_root = root.clone();
+        app.git_ui.journal_override = Some(journal.clone());
+        app
+    });
+    app.update(cx, |app, cx| app.arm_git_recovery(cx));
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        let new = root.join("新文档.md");
+        assert!(!app.git_operations.is_mutating(&new));
+        assert_eq!(
+            app.git_operations.try_write(&staged).unwrap_err(),
+            AdmissionError::ConflictOwned
+        );
+        app.active_tab_mut().document.set_text("local text");
+        assert_eq!(
+            app.try_save_tab(app.active_tab, Some(&new), false),
+            NamedSave::Saved
+        );
+        assert_eq!(fs::read_to_string(&new).unwrap(), "local text");
+        assert_eq!(app.active_git_lock_message(), None);
+    });
+    assert_eq!(run_git(&root, &["write-tree"]), tree);
+    assert_eq!(fs::read_to_string(&staged).unwrap(), "staged edit");
+    assert!(journal.load().unwrap().active.contains(&record));
+}
+
+#[gpui::test]
 fn stale_record_with_draft_can_be_opened_or_discarded(cx: &mut TestAppContext) {
     let (_dir, journal, identity, behind, _) = recovery_fixture();
     let opened = recovery_checkpoint(&identity, "open-me", behind.clone(), Some("draft text\n"));
@@ -33960,9 +34010,13 @@ fn running_sync_reports_busy_but_recovery_guard_reports_conflict_attention(
             Some(git_t(Language::En, GitMsg::Busy))
         );
         app.git_ui.running = None;
+        let claim = exclusive
+            .claim_recovery_paths("sync-running", vec![conflicted.clone()])
+            .unwrap();
         app.git_ui
             .recovery_guards
-            .insert(identity.clone(), exclusive);
+            .insert((identity.clone(), "sync-running".into()), claim);
+        drop(exclusive);
         assert_eq!(
             app.active_git_lock_message(),
             Some(git_t(Language::En, GitMsg::ConflictNeedsAttention))
@@ -34013,6 +34067,51 @@ fn file_tree_delete_during_conflict_spares_unrelated_files_only(cx: &mut TestApp
 }
 
 #[gpui::test]
+fn interrupted_commit_protects_only_owned_paths_before_restart(cx: &mut TestAppContext) {
+    use markion_git_sync::{OperationKind, OperationPhase, SyncOutcome};
+    let (_dir, identity, staged, sibling) = conflict_fixture();
+    let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    app.update(cx, |app, cx| {
+        app.git_operations.register(identity.clone());
+        let exclusive = app
+            .git_operations
+            .begin_exclusive(&identity, "commit")
+            .unwrap();
+        app.apply_git_sync_completion(
+            super::git_sync::GitSyncCompletion {
+                _exclusive: exclusive,
+                operation: OperationKind::CommitLocally,
+                outcome: SyncOutcome::NeedsAttention {
+                    phase: OperationPhase::Committing,
+                    reason: "commit interrupted".into(),
+                },
+                buffers: Vec::new(),
+                images: Vec::new(),
+                protected_paths: vec![staged.clone()],
+                held_back_tracked: Vec::new(),
+            },
+            cx,
+        );
+        app.active_tab_mut().document.set_text("new note");
+        assert_eq!(app.try_save_tab(0, Some(&staged), false), NamedSave::Failed);
+        assert_eq!(
+            app.status.as_ref(),
+            app.git_label(GitMsg::ConflictNeedsAttention)
+        );
+        assert!(app.active_tab().is_dirty());
+        assert!(!app.git_operations.is_mutating(&sibling));
+        let new = sibling.with_file_name("sibling.md");
+        assert_eq!(app.try_save_tab(0, Some(&new), false), NamedSave::Saved);
+        assert_eq!(fs::read_to_string(new).unwrap(), "new note");
+        assert!(
+            app.git_operations
+                .begin_exclusive(&identity, "competing")
+                .is_err()
+        );
+    });
+}
+
+#[gpui::test]
 fn sync_ending_in_conflict_keeps_a_path_claim_instead_of_the_repository_lock(
     cx: &mut TestAppContext,
 ) {
@@ -34040,7 +34139,7 @@ fn sync_ending_in_conflict_keeps_a_path_claim_instead_of_the_repository_lock(
                 },
                 buffers: Vec::new(),
                 images: Vec::new(),
-                conflict_paths: vec![conflicted.clone()],
+                protected_paths: vec![conflicted.clone()],
                 held_back_tracked: Vec::new(),
             },
             cx,
@@ -34455,7 +34554,7 @@ fn sync_completion_messages_name_held_back_files(cx: &mut TestAppContext) {
                 outcome,
                 buffers: Vec::new(),
                 images: Vec::new(),
-                conflict_paths: Vec::new(),
+                protected_paths: Vec::new(),
                 held_back_tracked,
             };
         let synchronized = completion(

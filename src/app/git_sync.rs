@@ -2,10 +2,10 @@ use super::*;
 use markion_git_sync::{
     Authentication, BackgroundFetchResult, BackgroundNotification, CancellationToken,
     ConflictManager, ExclusiveAdmission, GitCommandRunner, GitRepository, GitSyncEngine,
-    JournalStore, NewFileClass, NewFileRule, OnboardingService, OperationKind, RecoveryAssessment,
-    RecoveryManager, RemoteTransport, RemoteUrl, RepositoryCapabilities, RepositoryPolicy,
-    RepositoryState, SyncOptions, SyncOutcome, SyncPlan, SyncPolicies, SyncTarget,
-    inspect_notes_attachments, repository_adoptable,
+    JournalStore, NewFileClass, NewFileRule, OnboardingService, OperationKind, OperationPhase,
+    RecoveryAssessment, RecoveryManager, RemoteTransport, RemoteUrl, RepositoryCapabilities,
+    RepositoryPolicy, RepositoryState, SyncOptions, SyncOutcome, SyncPlan, SyncPolicies,
+    SyncTarget, inspect_notes_attachments, repository_adoptable,
 };
 use std::collections::BTreeSet;
 use std::time::Instant;
@@ -52,16 +52,76 @@ pub(super) struct GitSyncCompletion {
     pub(super) outcome: SyncOutcome,
     pub(super) buffers: Vec<GitBufferResult>,
     pub(super) images: Vec<GitImageResult>,
-    /// Absolute paths owned by the conflict when `outcome` stops in
-    /// resolution; empty otherwise.
-    pub(super) conflict_paths: Vec<PathBuf>,
+    /// Absolute paths protected by a conflict or interrupted local operation.
+    pub(super) protected_paths: Vec<PathBuf>,
     /// Held-back tracked changes that paused integration; empty otherwise.
     pub(super) held_back_tracked: Vec<PathBuf>,
 }
 
 enum RecoveryGuard {
     Conflict(markion_git_sync::ConflictClaim),
-    Exclusive(ExclusiveAdmission),
+    Pending(markion_git_sync::ConflictClaim),
+}
+
+fn local_recovery_phase(phase: OperationPhase) -> bool {
+    matches!(
+        phase,
+        OperationPhase::Integrating | OperationPhase::Committing | OperationPhase::Staging
+    )
+}
+
+/// Assess one worktree under its startup barrier. Failing to inspect one
+/// worktree must never release the claims established for a different one.
+fn protect_recovery_paths(
+    registry: &GitOperationRegistry,
+    repository: &GitRepository,
+    journal: &JournalStore,
+    exclusive: &ExclusiveAdmission,
+) -> Result<Vec<RecoveryGuard>, String> {
+    let manager = RecoveryManager::new(repository.clone(), journal.clone());
+    let _ = manager.reconcile();
+    let active = journal.load().map_err(|e| e.to_string())?.active;
+    let records: HashMap<_, _> = active
+        .iter()
+        .filter(|record| &record.identity == repository.identity())
+        .map(|record| (record.operation_id.as_str(), record))
+        .collect();
+    if records.is_empty() {
+        return Ok(Vec::new());
+    }
+    let state = repository.status().map_err(|e| e.to_string())?;
+    let assessments = manager
+        .assess_with_state(&state)
+        .map_err(|e| e.to_string())?;
+    let engine = GitSyncEngine::new(repository.clone(), journal.clone(), SyncOptions::default());
+    let mut guards = Vec::new();
+    for assessment in assessments {
+        let id = git_panel::assessment_id(&assessment);
+        let Some(record) = records.get(id) else {
+            continue;
+        };
+        match assessment {
+            RecoveryAssessment::ConflictSession { .. } => {
+                let paths = git_conflicts::conflict_claim_paths(repository, journal, id);
+                if let Ok(claim) = registry.claim_conflict_paths(&record.identity, id, paths) {
+                    guards.push(RecoveryGuard::Conflict(claim));
+                }
+            }
+            RecoveryAssessment::OwnedStaging { .. } | RecoveryAssessment::ExternalState { .. }
+                if local_recovery_phase(record.phase)
+                    || record.phase == OperationPhase::Resolving =>
+            {
+                let paths = engine
+                    .recovery_paths(record, &state.worktree)
+                    .unwrap_or_else(|_| vec![record.identity.worktree_root.clone()]);
+                if let Ok(claim) = exclusive.claim_recovery_paths(id, paths) {
+                    guards.push(RecoveryGuard::Pending(claim));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(guards)
 }
 
 /// Retires journal checkpoints whose work is already in HEAD. Holds the
@@ -73,6 +133,17 @@ pub(super) fn reconcile_repository(
     journal: &JournalStore,
 ) -> Result<markion_git_sync::ReconcileReport, String> {
     let identity = repository.identity().clone();
+    // Most refreshes have nothing to retire. Do not pause local writers or
+    // invalidate their read epochs when there is no checkpoint to inspect.
+    if !journal
+        .load()
+        .map_err(|e| e.to_string())?
+        .active
+        .iter()
+        .any(|record| record.identity == identity)
+    {
+        return Ok(markion_git_sync::ReconcileReport::default());
+    }
     let operation_id = format!(
         "reconcile-{}-{}",
         std::process::id(),
@@ -484,7 +555,9 @@ impl MarkionApp {
                 .background_spawn(async move {
                     let mut guards = Vec::new();
                     let mut seen = HashSet::new();
-                    for checkpoint in journal.load().map_err(|e| e.to_string())?.active {
+                    let mut failed = None;
+                    let active = journal.load().map_err(|e| e.to_string())?.active;
+                    for checkpoint in &active {
                         if !seen.insert(checkpoint.identity.clone()) {
                             continue;
                         }
@@ -498,62 +571,46 @@ impl MarkionApp {
                             _ => continue,
                         };
                         registry.register(checkpoint.identity.clone());
-                        // Settle completed work before deciding what to guard,
-                        // so a record already in HEAD never locks the repository.
-                        let _ = reconcile_repository(&registry, &repository, &journal);
-                        let assessments = RecoveryManager::new(repository.clone(), journal.clone())
-                            .assess()
-                            .map_err(|e| e.to_string())?;
-                        let pending =
-                            assessments
-                                .into_iter()
-                                .find_map(|assessment| match assessment {
-                                    RecoveryAssessment::ConflictSession { operation_id } => {
-                                        Some((operation_id, true))
-                                    }
-                                    RecoveryAssessment::OwnedStaging { operation_id } => {
-                                        Some((operation_id, false))
-                                    }
-                                    RecoveryAssessment::ExternalState { operation_id }
-                                        if matches!(
-                                            checkpoint.phase,
-                                            markion_git_sync::OperationPhase::Integrating
-                                                | markion_git_sync::OperationPhase::Resolving
-                                                | markion_git_sync::OperationPhase::Committing
-                                                | markion_git_sync::OperationPhase::Staging
-                                        ) =>
+                        // Keep a single barrier from assessment through claim
+                        // installation. Match the phase of each actual record.
+                        let Ok(exclusive) =
+                            registry.begin_exclusive(&checkpoint.identity, "startup-recovery")
+                        else {
+                            continue;
+                        };
+                        if exclusive.coalesced() {
+                            continue;
+                        }
+                        match protect_recovery_paths(&registry, &repository, &journal, &exclusive) {
+                            Ok(claims) => guards.extend(claims),
+                            Err(error) => {
+                                failed = Some(error);
+                                // We cannot safely infer the affected paths. Keep
+                                // this repository protected until reassessment.
+                                for record in active.iter().filter(|entry| {
+                                    entry.identity == checkpoint.identity
+                                        && (local_recovery_phase(entry.phase)
+                                            || entry.phase == OperationPhase::Resolving)
+                                }) {
+                                    let paths = vec![record.identity.worktree_root.clone()];
+                                    if let Ok(claim) =
+                                        exclusive.claim_recovery_paths(&record.operation_id, paths)
                                     {
-                                        Some((operation_id, false))
+                                        guards.push(RecoveryGuard::Pending(claim));
                                     }
-                                    _ => None,
-                                });
-                        match pending {
-                            Some((id, true)) => {
-                                let paths =
-                                    git_conflicts::conflict_claim_paths(&repository, &journal, &id);
-                                if let Ok(claim) =
-                                    registry.claim_conflict_paths(&checkpoint.identity, &id, paths)
-                                {
-                                    guards.push(RecoveryGuard::Conflict(claim));
                                 }
                             }
-                            Some((id, false)) => {
-                                if let Ok(guard) =
-                                    registry.begin_exclusive(&checkpoint.identity, &id)
-                                    && !guard.coalesced()
-                                {
-                                    guards.push(RecoveryGuard::Exclusive(guard));
-                                }
-                            }
-                            None => {}
                         }
                     }
-                    Ok::<_, String>(guards)
+                    Ok::<_, String>((guards, failed))
                 })
                 .await;
             let _ = this.update(cx, |app, cx| {
                 match result {
-                    Ok(guards) => {
+                    Ok((guards, failed)) => {
+                        if let Some(error) = failed {
+                            app.status = app.trf(Msg::StatusGitSyncFailed, &[&error]);
+                        }
                         for guard in guards {
                             match guard {
                                 RecoveryGuard::Conflict(claim) => {
@@ -566,10 +623,12 @@ impl MarkionApp {
                                         app.git_ui.conflict_claims.insert(identity, claim);
                                     }
                                 }
-                                RecoveryGuard::Exclusive(guard) => {
-                                    if let Some(identity) = guard.identity().cloned() {
-                                        app.git_ui.recovery_guards.insert(identity, guard);
-                                    }
+                                RecoveryGuard::Pending(claim) => {
+                                    let key = (
+                                        claim.identity().clone(),
+                                        claim.operation_id().to_string(),
+                                    );
+                                    app.git_ui.recovery_guards.insert(key, claim);
                                 }
                             }
                         }
@@ -1796,7 +1855,7 @@ impl MarkionApp {
                         outcome,
                         buffers,
                         images,
-                        conflict_paths: Vec::new(),
+                        protected_paths: Vec::new(),
                         held_back_tracked: Vec::new(),
                     },
                     cx,
@@ -1821,7 +1880,7 @@ impl MarkionApp {
             outcome,
             buffers,
             images,
-            conflict_paths,
+            protected_paths,
             held_back_tracked,
         } = completion;
         let conflict_active = matches!(
@@ -1833,12 +1892,7 @@ impl MarkionApp {
         );
         let local_recovery = matches!(
             &outcome,
-            SyncOutcome::NeedsAttention {
-                phase: markion_git_sync::OperationPhase::Integrating
-                    | markion_git_sync::OperationPhase::Committing
-                    | markion_git_sync::OperationPhase::Staging,
-                ..
-            }
+            SyncOutcome::NeedsAttention { phase, .. } if local_recovery_phase(*phase)
         );
         for result in buffers {
             let Some(index) = self.tabs.iter().position(|tab| {
@@ -2000,7 +2054,7 @@ impl MarkionApp {
             // operation already held from startup stays in place.
             if let Ok(claim) =
                 self.git_operations
-                    .claim_conflict_paths(&identity, &operation_id, conflict_paths)
+                    .claim_conflict_paths(&identity, &operation_id, protected_paths)
                 && let Some(previous) = self.git_conflict_admission.replace(claim)
                 && previous.identity() != &identity
             {
@@ -2010,7 +2064,11 @@ impl MarkionApp {
             }
             drop(exclusive);
         } else if local_recovery && let Some(identity) = exclusive.identity().cloned() {
-            self.git_ui.recovery_guards.insert(identity, exclusive);
+            let id = exclusive.operation_id().to_owned();
+            if let Ok(claim) = exclusive.claim_recovery_paths(&id, protected_paths) {
+                self.git_ui.recovery_guards.insert((identity, id), claim);
+            }
+            drop(exclusive);
         } else {
             let identity = exclusive.identity().cloned();
             drop(exclusive);
@@ -2736,19 +2794,14 @@ fn run_git_operation(
     let cancellation = CancellationToken::new();
     let resolving = matches!(
         outcome,
-        SyncOutcome::NeedsAttention {
-            phase: markion_git_sync::OperationPhase::Resolving
-                | markion_git_sync::OperationPhase::Integrating
-                | markion_git_sync::OperationPhase::Committing
-                | markion_git_sync::OperationPhase::Staging,
-            ..
-        }
+        SyncOutcome::NeedsAttention { phase, .. }
+            if phase == OperationPhase::Resolving || local_recovery_phase(phase)
     );
-    let after_head = engine
+    let after = engine
         .repository()
         .status()
-        .map_err(|error| error.to_string())?
-        .head;
+        .map_err(|error| error.to_string())?;
+    let after_head = after.head;
     let renames = match (before_head.as_ref(), after_head.as_ref()) {
         (Some(before), Some(after)) if before != after && !resolving => engine
             .repository()
@@ -2800,18 +2853,28 @@ fn run_git_operation(
             }
         })
         .collect();
-    let conflict_paths = if matches!(
+    let protected_paths = if matches!(
         outcome,
         SyncOutcome::NeedsAttention {
             phase: markion_git_sync::OperationPhase::Resolving,
             ..
         }
     ) {
-        git_conflicts::conflict_claim_paths(
-            engine.repository(),
-            &git_panel::journal(),
-            &operation_id,
-        )
+        git_conflicts::conflict_claim_paths(engine.repository(), &journal, &operation_id)
+    } else if resolving {
+        // A recovery record can outlive the Git process indefinitely. Only
+        // protect the entire root when we cannot identify its affected files.
+        journal
+            .load()
+            .ok()
+            .and_then(|entries| {
+                entries.active.into_iter().find(|record| {
+                    &record.identity == engine.repository().identity()
+                        && record.operation_id == operation_id
+                })
+            })
+            .and_then(|record| engine.recovery_paths(&record, &after.worktree).ok())
+            .unwrap_or_else(|| vec![worktree_root.clone()])
     } else {
         Vec::new()
     };
@@ -2821,7 +2884,7 @@ fn run_git_operation(
         outcome,
         buffers,
         images,
-        conflict_paths,
+        protected_paths,
         held_back_tracked,
     })
 }

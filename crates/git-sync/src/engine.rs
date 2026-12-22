@@ -1125,6 +1125,63 @@ impl GitSyncEngine {
         })
     }
 
+    /// Paths that an interrupted local operation may still own. Call while
+    /// holding exclusive admission, before admitting unrelated local writers.
+    pub fn recovery_paths(
+        &self,
+        checkpoint: &OperationCheckpoint,
+        worktree: &crate::WorktreeState,
+    ) -> Result<Vec<PathBuf>, SyncEngineError> {
+        if &checkpoint.identity != self.repository.identity() {
+            return Err(SyncEngineError::TargetDrift);
+        }
+        let root = &checkpoint.identity.worktree_root;
+        let mut paths = BTreeSet::new();
+        paths.extend(
+            checkpoint
+                .owned_paths
+                .iter()
+                .map(|(path, _)| root.join(path)),
+        );
+        paths.extend(
+            checkpoint
+                .drafts
+                .iter()
+                .map(|draft| root.join(&draft.relative_path)),
+        );
+        if let Some(manifest) = &checkpoint.preimages {
+            paths.extend(
+                manifest
+                    .entries
+                    .iter()
+                    .map(|entry| root.join(&entry.relative_path)),
+            );
+            // Preimages cover only files which already existed. A checkout
+            // may also have created new files or renamed an existing note.
+            if checkpoint.phase == OperationPhase::Integrating {
+                let local = checkpoint
+                    .resulting_commit
+                    .as_ref()
+                    .or(checkpoint.expected_head.as_ref());
+                let (Some(local), Some(remote)) = (local, checkpoint.fetched_tip.as_ref()) else {
+                    return Err(SyncEngineError::UnsafeIncomingPaths);
+                };
+                for entry in self.incoming_entries(local, remote, &CancellationToken::new())? {
+                    paths.insert(root.join(entry.path));
+                }
+            }
+        }
+        for change in &worktree.changes {
+            if change.conflict.is_some() || !matches!(change.index_status, '.' | '?') {
+                paths.insert(root.join(&change.path));
+                if let Some(original) = &change.original_path {
+                    paths.insert(root.join(original));
+                }
+            }
+        }
+        Ok(paths.into_iter().collect())
+    }
+
     /// Every path that differs between `local` and `remote`, with the file
     /// modes on both sides, from one `diff --raw` listing. `--no-renames`
     /// keeps both sides of a rename so the old path also gets a preimage.

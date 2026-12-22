@@ -31,7 +31,16 @@ struct GateState {
     /// Paths owned by a conflict waiting for the user, keyed by operation.
     /// Unlike `exclusive_operation`, these block only writes to the listed
     /// paths (and folders containing them).
-    conflict_claims: Vec<(String, Vec<PathBuf>)>,
+    conflict_claims: Vec<PathClaim>,
+}
+
+#[derive(Clone, Debug)]
+struct PathClaim {
+    operation_id: String,
+    paths: Vec<PathBuf>,
+    /// A resolver can take exclusive admission to finish a live conflict.
+    /// Interrupted local operations require explicit recovery before resync.
+    blocks_sync: bool,
 }
 
 impl Default for GateState {
@@ -48,10 +57,11 @@ impl Default for GateState {
 
 impl GateState {
     fn claims_path(&self, path: &Path) -> bool {
-        self.conflict_claims.iter().any(|(_, paths)| {
-            paths
+        self.conflict_claims.iter().any(|claim| {
+            claim
+                .paths
                 .iter()
-                .any(|claimed| claimed == path || claimed.starts_with(path))
+                .any(|claimed| claimed.starts_with(path) || path.starts_with(claimed))
         })
     }
 }
@@ -122,6 +132,24 @@ impl ExclusiveAdmission {
     pub fn operation_id(&self) -> &str {
         &self.operation_id
     }
+
+    /// Install the recovery boundary before releasing exclusive admission.
+    /// Keep the journal operation distinct from the startup assessment that
+    /// may be protecting several checkpoints in one repository.
+    pub fn claim_recovery_paths(
+        &self,
+        operation_id: &str,
+        paths: Vec<PathBuf>,
+    ) -> Result<ConflictClaim, AdmissionError> {
+        if self.coalesced {
+            return Err(AdmissionError::Busy);
+        }
+        let identity = self.identity().ok_or(AdmissionError::UnknownRepository)?;
+        GitOperationRegistry {
+            inner: self.inner.clone(),
+        }
+        .claim_paths(identity, operation_id, paths, true)
+    }
 }
 
 impl Drop for ExclusiveAdmission {
@@ -169,7 +197,7 @@ impl Drop for ConflictClaim {
         let mut state = lock_state(&self.inner);
         if let Some(gate) = state.repositories.get_mut(&self.identity) {
             gate.conflict_claims
-                .retain(|(operation_id, _)| operation_id != &self.operation_id);
+                .retain(|claim| claim.operation_id != self.operation_id);
         }
         self.inner.changed.notify_all();
     }
@@ -207,6 +235,16 @@ impl GitOperationRegistry {
         operation_id: &str,
         paths: Vec<PathBuf>,
     ) -> Result<ConflictClaim, AdmissionError> {
+        self.claim_paths(identity, operation_id, paths, false)
+    }
+
+    fn claim_paths(
+        &self,
+        identity: &RepositoryIdentity,
+        operation_id: &str,
+        paths: Vec<PathBuf>,
+        blocks_sync: bool,
+    ) -> Result<ConflictClaim, AdmissionError> {
         let mut state = lock_state(&self.inner);
         let gate = state
             .repositories
@@ -215,12 +253,15 @@ impl GitOperationRegistry {
         if gate
             .conflict_claims
             .iter()
-            .any(|(claimed, _)| claimed == operation_id)
+            .any(|claim| claim.operation_id == operation_id)
         {
             return Err(AdmissionError::Busy);
         }
-        gate.conflict_claims
-            .push((operation_id.to_string(), paths.clone()));
+        gate.conflict_claims.push(PathClaim {
+            operation_id: operation_id.to_string(),
+            paths: paths.clone(),
+            blocks_sync,
+        });
         Ok(ConflictClaim {
             inner: self.inner.clone(),
             identity: identity.clone(),
@@ -325,6 +366,9 @@ impl GitOperationRegistry {
             .repositories
             .get_mut(identity)
             .ok_or(AdmissionError::UnknownRepository)?;
+        if gate.conflict_claims.iter().any(|claim| claim.blocks_sync) {
+            return Err(AdmissionError::Busy);
+        }
         if gate.exclusive_operation.as_deref() == Some(operation_id) {
             return Ok(ExclusiveAdmission {
                 inner: self.inner.clone(),
@@ -500,6 +544,49 @@ mod tests {
         drop(claim);
         assert!(registry.try_write(&root.join("notes").join("a.md")).is_ok());
         assert!(!registry.is_conflict_owned(&root.join("notes").join("a.md")));
+    }
+
+    #[test]
+    fn idle_recovery_protects_paths_and_sync_but_allows_other_notes() {
+        let root = PathBuf::from("repo");
+        let identity = identity(&root);
+        let registry = GitOperationRegistry::default();
+        registry.register(identity.clone());
+        let folder = root.join("notes");
+        let protected = folder.join("old.md");
+        let new = folder.join("新笔记.md");
+        let guard = registry.begin_exclusive(&identity, "startup").unwrap();
+        let claim = guard
+            .claim_recovery_paths("interrupted", vec![protected.clone()])
+            .unwrap();
+        let second = guard
+            .claim_recovery_paths("another", vec![root.join("b.md")])
+            .unwrap();
+        assert_eq!(
+            registry.try_write(&new).unwrap_err(),
+            AdmissionError::Deferred
+        );
+        drop(guard);
+        assert!(!registry.is_mutating(&new));
+        assert_eq!(
+            registry.try_write(&folder).unwrap_err(),
+            AdmissionError::ConflictOwned
+        );
+        assert_eq!(
+            registry.try_write(&protected).unwrap_err(),
+            AdmissionError::ConflictOwned
+        );
+        let read = registry.capture_read_epoch(&new).unwrap();
+        assert!(registry.try_write(&new).is_ok());
+        assert!(registry.read_epoch_is_current(&read));
+        drop(claim);
+        assert!(registry.try_write(&protected).is_ok());
+        assert_eq!(
+            registry.begin_exclusive(&identity, "sync").unwrap_err(),
+            AdmissionError::Busy
+        );
+        drop(second);
+        assert!(registry.begin_exclusive(&identity, "sync").is_ok());
     }
 
     #[test]

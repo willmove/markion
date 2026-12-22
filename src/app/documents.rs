@@ -10,6 +10,52 @@ pub(super) fn external_conflict_buttons(language: Language) -> [PromptButton; 4]
     ]
 }
 
+const SAVE_RETRY_INTERVAL: Duration = Duration::from_millis(100);
+const SAVE_WAIT_LIMIT: Duration = Duration::from_secs(5);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum SaveMode {
+    Save,
+    SaveAs,
+    SaveCopy,
+}
+
+struct SaveRequest {
+    target: TabContextTarget,
+    document: DocumentInstanceId,
+    version: u64,
+    generation: u64,
+}
+
+impl SaveRequest {
+    fn capture(index: usize, tab: &mut EditorTab) -> Self {
+        tab.save_request_generation = tab.save_request_generation.wrapping_add(1);
+        Self {
+            target: TabContextTarget::capture(index, tab),
+            document: tab.document.instance_id(),
+            version: tab.document.version(),
+            generation: tab.save_request_generation,
+        }
+    }
+
+    fn current_index(&self, app: &mut MarkionApp) -> Option<usize> {
+        let index = app.index_of_target(&self.target)?;
+        let tab = &app.tabs[index];
+        if tab.save_request_generation != self.generation {
+            // A newer request owns the status bar and any pending image batch.
+            return None;
+        }
+        if !self.target.matches(tab)
+            || tab.document.instance_id() != self.document
+            || tab.document.version() != self.version
+        {
+            app.cancel_document_save(self);
+            return None;
+        }
+        Some(index)
+    }
+}
+
 impl MarkionApp {
     pub(super) fn new_document(
         &mut self,
@@ -312,107 +358,64 @@ impl MarkionApp {
     }
 
     pub(super) fn try_save_named_tab(&mut self, index: usize) -> NamedSave {
-        let target_path = self
+        self.try_save_tab(index, None, false)
+    }
+
+    pub(super) fn try_save_tab(
+        &mut self,
+        index: usize,
+        destination: Option<&Path>,
+        deferred: bool,
+    ) -> NamedSave {
+        let Some(tab) = self
             .tabs
-            .get(index)
-            .and_then(|tab| tab.document_tab())
-            .and_then(|state| state.document.path())
-            .map(Path::to_path_buf);
-        let _admission = match target_path
-            .as_ref()
-            .map(|path| self.git_operations.try_write(path))
-            .transpose()
-        {
+            .get_mut(index)
+            .and_then(EditorTab::document_tab_mut)
+        else {
+            return NamedSave::Missing;
+        };
+        let Some(path) = destination
+            .or_else(|| tab.document.path())
+            .map(Path::to_path_buf)
+        else {
+            return NamedSave::Untitled;
+        };
+        let _admission = match self.git_operations.try_write(&path) {
             Ok(admission) => admission,
-            Err(_) => return NamedSave::Failed,
-        };
-        let (display_path, saved_path, save_result) = {
-            let Some(state) = self
-                .tabs
-                .get_mut(index)
-                .and_then(|tab| tab.document_tab_mut())
-            else {
-                return NamedSave::Missing;
-            };
-            if state.document.path().is_none() {
-                return NamedSave::Untitled;
+            Err(markion_git_sync::AdmissionError::Deferred) => return NamedSave::Deferred,
+            Err(err) => {
+                self.status = self.git_admission_message(&path, &err);
+                return NamedSave::Failed;
             }
-            let display_path = state
-                .document
-                .path()
-                .map(|path| path.display().to_string())
-                .unwrap_or_default();
-            let saved_path = state.document.path().map(Path::to_path_buf);
-            let save_result = state.save_explicitly(MarkdownDocument::save);
-            if save_result.is_ok() {
-                state.external_conflict = None;
-                state.discard_recovery_state();
-            }
-            (display_path, saved_path, save_result)
         };
-        match save_result {
+        let result = tab.save_explicitly(|doc| match destination {
+            None => doc.save(),
+            // Any earlier replacement confirmation predates the Git update.
+            Some(path) if deferred => doc.save_as_new(path),
+            Some(path) => doc.save_as(path),
+        });
+        match result {
             Ok(()) => {
-                if let Some(path) = saved_path.as_ref() {
-                    self.record_recent_path(path);
-                } else {
-                    self.sync_and_persist_session();
+                tab.external_conflict = None;
+                tab.discard_recovery_state();
+                if destination.is_some() {
+                    self.image_operations.observe_document(&tab.document);
                 }
-                self.status = self.trf(Msg::StatusSaved, &[&display_path]);
+                self.record_recent_path(&path);
+                self.status = self.trf(Msg::StatusSaved, &[&path.display().to_string()]);
                 NamedSave::Saved
             }
-            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => NamedSave::Conflict,
+            Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
+                if destination.is_none() {
+                    return NamedSave::Conflict;
+                }
+                self.status = self.git_label(GitMsg::SaveDestinationChanged).into();
+                NamedSave::Failed
+            }
             Err(err) => {
                 self.status = self.trf(Msg::StatusSaveFailed, &[&err.to_string()]);
                 NamedSave::Failed
             }
-        }
-    }
-
-    fn apply_save_as_on_target(
-        &mut self,
-        target: &TabContextTarget,
-        path: &Path,
-        cx: &mut Context<Self>,
-    ) -> bool {
-        let Some(index) = self.index_of_target(target) else {
-            return false;
-        };
-        if index != self.active_tab {
-            self.switch_active_tab(index, cx);
-        }
-        let display_path = path.display().to_string();
-        let _admission = match self.git_operations.try_write(path) {
-            Ok(admission) => admission,
-            Err(markion_git_sync::AdmissionError::ConflictOwned) => {
-                self.status = self.git_label(GitMsg::ConflictNeedsAttention).into();
-                return false;
-            }
-            Err(_) => {
-                self.status = t(self.language, Msg::StatusGitWorkspaceUpdating).into();
-                return false;
-            }
-        };
-        let save_result = self.tabs[index]
-            .document_tab_mut()
-            .map(|tab| tab.save_explicitly(|document| document.save_as(path)));
-        match save_result {
-            Some(Ok(())) => {
-                self.image_operations
-                    .observe_document(&self.tabs[index].document);
-                if let Some(state) = self.tabs[index].document_tab_mut() {
-                    state.external_conflict = None;
-                    state.discard_recovery_state();
-                }
-                self.update_workspace_root_from_document(cx);
-                self.record_recent_path(path);
-                self.status = self.trf(Msg::StatusSaved, &[&display_path]);
-                true
-            }
-            Some(Err(err)) => {
-                self.status = self.trf(Msg::StatusSaveFailed, &[&err.to_string()]);
-                false
-            }
-            None => false,
         }
     }
 
@@ -446,101 +449,186 @@ impl MarkionApp {
             self.confirming_close = false;
             return;
         };
-        match self.try_save_named_tab(index) {
-            NamedSave::Saved => self.close_tab_if_target(&target, cx),
-            NamedSave::Untitled => self.begin_save_as_then_close(target, window, cx),
-            NamedSave::Conflict => self.present_external_save_conflict(index, window, cx),
-            NamedSave::Failed | NamedSave::Missing => {
-                self.confirming_close = false;
-                cx.notify();
-            }
-        }
+        self.start_document_save(index, SaveMode::Save, true, window, cx);
     }
 
-    fn begin_save_as_then_close(
+    fn start_document_save(
         &mut self,
-        target: TabContextTarget,
+        index: usize,
+        mode: SaveMode,
+        close_after: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(index) = self.index_of_target(&target) else {
-            self.confirming_close = false;
+        if self.tabs[index].is_image() {
+            self.status = t(self.language, Msg::StatusImageActionUnavailable).into();
+            cx.notify();
             return;
-        };
-        if index != self.active_tab {
-            self.switch_active_tab(index, cx);
         }
-        let directory = self.suggested_directory();
-        let suggested_name = self
-            .active_tab()
-            .document
-            .path()
-            .and_then(|path| path.file_name())
-            .and_then(|name| name.to_str())
-            .or(self.active_tab().draft_title.as_deref())
-            .unwrap_or("Untitled.md")
-            .to_string();
-        let save_target = SaveTarget::for_document_path(self.active_tab().document.path());
-        let save_future = prompt_for_save_path(
-            window,
-            &directory,
-            &suggested_name,
-            self.language,
-            save_target,
-        );
-        self.status = t(self.language, Msg::StatusChoosingSaveLocation).into();
-        cx.notify();
-        cx.spawn(async move |this, cx| match save_future.await {
-            Some(path) => {
+        let request = SaveRequest::capture(index, &mut self.tabs[index]);
+        let window_handle = window.window_handle();
+        self.active_menu = None;
+        cx.spawn(async move |this, cx| {
+            let saved = Self::save_request(&this, cx, window_handle, &request, mode).await;
+            if close_after {
                 let _ = this.update(cx, |app, cx| {
-                    if app.apply_save_as_on_target(&target, &path, cx) {
-                        app.close_tab_if_target(&target, cx);
-                    } else {
-                        app.confirming_close = false;
-                        cx.notify();
+                    app.confirming_close = false;
+                    if saved
+                        && app
+                            .index_of_target(&request.target)
+                            .is_some_and(|i| !app.tabs[i].is_dirty())
+                    {
+                        app.close_tab_if_target(&request.target, cx);
                     }
-                });
-            }
-            None => {
-                let _ = this.update(cx, |app, cx| {
-                    app.abort_unsaved_prompt(true, cx);
+                    cx.notify();
                 });
             }
         })
         .detach();
     }
 
-    fn prompt_save_as_for_target(
-        &mut self,
-        target: &TabContextTarget,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> Option<std::pin::Pin<Box<dyn std::future::Future<Output = Option<PathBuf>> + 'static>>>
-    {
-        let index = self.index_of_target(target)?;
-        if index != self.active_tab {
-            self.switch_active_tab(index, cx);
+    fn cancel_document_save(&mut self, request: &SaveRequest) {
+        if self
+            .pending_image_import
+            .as_ref()
+            .is_some_and(|batch| batch.document == request.document)
+        {
+            self.pending_image_import = None;
         }
-        let directory = self.suggested_directory();
-        let suggested_name = self
-            .active_tab()
-            .document
-            .path()
-            .and_then(|path| path.file_name())
-            .and_then(|name| name.to_str())
-            .or(self.active_tab().draft_title.as_deref())
-            .unwrap_or("Untitled.md")
-            .to_string();
-        self.status = t(self.language, Msg::StatusChoosingSaveLocation).into();
-        cx.notify();
-        let save_target = SaveTarget::for_document_path(self.active_tab().document.path());
-        Some(prompt_for_save_path(
-            window,
-            &directory,
-            &suggested_name,
-            self.language,
-            save_target,
-        ))
+        self.status = self.tr(Msg::StatusSaveCanceled).into();
+    }
+
+    async fn save_request(
+        this: &gpui::WeakEntity<Self>,
+        cx: &mut gpui::AsyncApp,
+        window: gpui::AnyWindowHandle,
+        request: &SaveRequest,
+        mode: SaveMode,
+    ) -> bool {
+        let destination = if mode == SaveMode::Save && request.target.path.is_some() {
+            None
+        } else {
+            let Ok(Ok(Some(panel))) = window.update(cx, |_, window, cx| {
+                this.update(cx, |app, cx| {
+                    cx.notify();
+                    let index = request.current_index(app)?;
+                    if index != app.active_tab {
+                        app.switch_active_tab(index, cx);
+                    }
+                    let target = SaveTarget::for_document_path(request.target.path.as_deref());
+                    let mut name = app.active_tab().title();
+                    if mode == SaveMode::SaveCopy
+                        && let Some(stem) = Path::new(&name).file_stem()
+                    {
+                        let copy = format!("{}-copy", stem.to_string_lossy());
+                        name = if target == SaveTarget::PreserveSource {
+                            match Path::new(&name).extension() {
+                                Some(ext) => format!("{copy}.{}", ext.to_string_lossy()),
+                                None => copy,
+                            }
+                        } else {
+                            target.suggested_name(&copy)
+                        };
+                    }
+                    app.status = app.tr(Msg::StatusChoosingSaveLocation).into();
+                    Some(prompt_for_save_path(
+                        window,
+                        &app.suggested_directory(),
+                        &name,
+                        app.language,
+                        target,
+                    ))
+                })
+            }) else {
+                return false;
+            };
+            let selected = panel.await.filter(|path| {
+                mode != SaveMode::SaveCopy
+                    || !request.target.path.as_deref().is_some_and(|source| {
+                        comparable_document_path(source) == comparable_document_path(path)
+                    })
+            });
+            if selected.is_none() {
+                let _ = this.update(cx, |app, cx| {
+                    if request.current_index(app).is_some() {
+                        app.cancel_document_save(request);
+                    }
+                    cx.notify();
+                });
+                return false;
+            }
+            selected
+        };
+        Self::save_with_retry(this, cx, window, request, destination.as_deref()).await
+    }
+
+    async fn save_with_retry(
+        this: &gpui::WeakEntity<Self>,
+        cx: &mut gpui::AsyncApp,
+        window: gpui::AnyWindowHandle,
+        request: &SaveRequest,
+        destination: Option<&Path>,
+    ) -> bool {
+        let deadline = cx.background_executor().now() + SAVE_WAIT_LIMIT;
+        let mut deferred = false;
+        loop {
+            let expired = deferred && cx.background_executor().now() >= deadline;
+            let result = this.update(cx, |app, cx| {
+                let Some(index) = request.current_index(app) else {
+                    cx.notify();
+                    return NamedSave::Missing;
+                };
+                if expired {
+                    app.status = app.tr(Msg::StatusGitWorkspaceUpdating).into();
+                    cx.notify();
+                    return NamedSave::Failed;
+                }
+                let result = if destination.is_some() {
+                    app.try_save_tab(index, destination, deferred)
+                } else {
+                    app.try_save_named_tab(index)
+                };
+                if result == NamedSave::Deferred {
+                    if !deferred {
+                        app.status = app.git_label(GitMsg::SaveWaiting).into();
+                        cx.notify();
+                    }
+                    return result;
+                }
+                if result == NamedSave::Saved && destination.is_some() {
+                    if index == app.active_tab {
+                        app.update_workspace_root_from_document(cx);
+                    }
+                    if app
+                        .pending_image_import
+                        .as_ref()
+                        .is_some_and(|batch| batch.document == request.document)
+                    {
+                        app.flush_pending_image_import(cx);
+                    }
+                }
+                cx.notify();
+                result
+            });
+            match result {
+                Ok(NamedSave::Saved) => return true,
+                Ok(NamedSave::Deferred) => {
+                    deferred = true;
+                    cx.background_executor().timer(SAVE_RETRY_INTERVAL).await;
+                }
+                Ok(NamedSave::Conflict) => {
+                    let _ = window.update(cx, |_, window, cx| {
+                        let _ = this.update(cx, |app, cx| {
+                            if let Some(index) = request.current_index(app) {
+                                app.present_external_save_conflict(index, window, cx);
+                            }
+                        });
+                    });
+                    return false;
+                }
+                _ => return false,
+            }
+        }
     }
 
     pub(super) async fn save_dirty_tabs_then_exit(
@@ -551,69 +639,31 @@ impl MarkionApp {
         targets: Vec<TabContextTarget>,
     ) {
         for target in targets {
-            let named = match this.update(cx, |app, _| {
-                app.index_of_target(&target)
-                    .map(|index| app.try_save_named_tab(index))
-                    .unwrap_or(NamedSave::Missing)
-            }) {
-                Ok(named) => named,
-                Err(_) => return,
+            let Ok(request) = this.update(cx, |app, _| {
+                let index = app.index_of_target(&target)?;
+                app.tabs[index]
+                    .is_dirty()
+                    .then(|| SaveRequest::capture(index, &mut app.tabs[index]))
+            }) else {
+                return;
             };
-            match named {
-                NamedSave::Saved | NamedSave::Missing => continue,
-                NamedSave::Untitled => {
-                    let save_future = match window_handle.update(cx, |_, window, cx| {
-                        this.update(cx, |app, cx| {
-                            app.prompt_save_as_for_target(&target, window, cx)
-                        })
-                    }) {
-                        Ok(Ok(Some(future))) => future,
-                        _ => {
-                            let _ = this.update(cx, |app, cx| app.abort_unsaved_prompt(true, cx));
-                            return;
-                        }
-                    };
-                    match save_future.await {
-                        Some(path) => {
-                            let saved = this
-                                .update(cx, |app, cx| {
-                                    app.apply_save_as_on_target(&target, &path, cx)
-                                })
-                                .unwrap_or(false);
-                            if !saved {
-                                let _ =
-                                    this.update(cx, |app, cx| app.abort_unsaved_prompt(true, cx));
-                                return;
-                            }
-                        }
-                        None => {
-                            let _ = this.update(cx, |app, cx| app.abort_unsaved_prompt(true, cx));
-                            return;
-                        }
-                    }
-                }
-                NamedSave::Conflict => {
-                    let _ = window_handle.update(cx, |_, window, cx| {
-                        let _ = this.update(cx, |app, cx| {
-                            if let Some(index) = app.index_of_target(&target) {
-                                app.present_external_save_conflict(index, window, cx);
-                            } else {
-                                app.abort_unsaved_prompt(true, cx);
-                            }
-                        });
-                    });
-                    return;
-                }
-                NamedSave::Failed => {
-                    let _ = this.update(cx, |app, cx| {
-                        app.confirming_close = false;
-                        cx.notify();
-                    });
-                    return;
-                }
+            let Some(request) = request else {
+                continue;
+            };
+            if !Self::save_request(&this, cx, window_handle, &request, SaveMode::Save).await {
+                let _ = this.update(cx, |app, cx| {
+                    app.confirming_close = false;
+                    cx.notify();
+                });
+                return;
             }
         }
         let _ = this.update(cx, |app, cx| {
+            // Another document may have changed during a picker or a Git wait.
+            if app.tabs.iter().any(EditorTab::is_dirty) {
+                app.abort_unsaved_prompt(false, cx);
+                return;
+            }
             app.discard_all_tab_recovery_files();
             app.finish_unsaved_exit(window_handle, kind, cx);
         });
@@ -793,66 +843,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if self.active_tab().is_image() {
-            self.status = t(self.language, Msg::StatusImageActionUnavailable).into();
-            cx.notify();
-            return;
-        }
-        if self.active_tab().document.path().is_none() {
-            self.save_document_as(&SaveDocumentAs, window, cx);
-            return;
-        }
-
-        let display_path = self
-            .active_tab()
-            .document
-            .path()
-            .map(|path| path.display().to_string())
-            .unwrap_or_default();
-        let saved_path = self.active_tab().document.path().map(Path::to_path_buf);
-        let _admission = match saved_path
-            .as_ref()
-            .map(|path| self.git_operations.try_write(path))
-            .transpose()
-        {
-            Ok(admission) => admission,
-            Err(markion_git_sync::AdmissionError::ConflictOwned) => {
-                self.status = self.git_label(GitMsg::ConflictNeedsAttention).into();
-                cx.notify();
-                return;
-            }
-            Err(_) => {
-                self.status = t(self.language, Msg::StatusGitWorkspaceUpdating).into();
-                cx.notify();
-                return;
-            }
-        };
-        let save_result = self
-            .active_tab_mut()
-            .save_explicitly(MarkdownDocument::save);
-        if save_result
-            .as_ref()
-            .is_err_and(|err| err.kind() == io::ErrorKind::AlreadyExists)
-        {
-            self.active_tab_mut().record_save_conflict();
-            self.prompt_external_save_conflict(window, cx);
-            return;
-        }
-        self.status = match save_result {
-            Ok(()) => {
-                self.active_tab_mut().external_conflict = None;
-                self.discard_current_recovery_file();
-                if let Some(path) = saved_path.as_ref() {
-                    self.record_recent_path(path);
-                } else {
-                    self.sync_and_persist_session();
-                }
-                self.trf(Msg::StatusSaved, &[&display_path])
-            }
-            Err(err) => self.trf(Msg::StatusSaveFailed, &[&err.to_string()]),
-        };
-        self.active_menu = None;
-        cx.notify();
+        self.start_document_save(self.active_tab, SaveMode::Save, false, window, cx);
     }
 
     fn prompt_external_save_conflict(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -904,7 +895,15 @@ impl MarkionApp {
                         match choice {
                             Some(0) => return app.reload_active_external(cx),
                             Some(1) => return app.overwrite_active_external(cx),
-                            Some(2) => return app.choose_save_destination(true, window, cx),
+                            Some(2) => {
+                                return app.start_document_save(
+                                    app.active_tab,
+                                    SaveMode::SaveCopy,
+                                    false,
+                                    window,
+                                    cx,
+                                );
+                            }
                             _ => {}
                         }
                     }
@@ -986,100 +985,7 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.choose_save_destination(false, window, cx);
-    }
-
-    fn choose_save_destination(
-        &mut self,
-        save_copy: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let target = SaveTarget::for_document_path(self.active_tab().document.path());
-        let directory = self.suggested_directory();
-        let mut suggested_name = self.active_tab().title();
-        if save_copy && let Some(stem) = Path::new(&suggested_name).file_stem() {
-            suggested_name = target.suggested_name(&format!("{}-copy", stem.to_string_lossy()));
-        }
-        let tab_target = TabContextTarget::capture(self.active_tab, self.active_tab());
-        let save_future =
-            prompt_for_save_path(window, &directory, &suggested_name, self.language, target);
-
-        self.active_menu = None;
-        self.status = t(self.language, Msg::StatusChoosingSaveLocation).into();
-        cx.notify();
-
-        let language = self.language;
-        cx.spawn(async move |this, cx| {
-            let status = match save_future.await {
-                Some(path) => {
-                    let display_path = path.display().to_string();
-                    let _ = this.update(cx, |app, cx| {
-                        let Some(index) = app.index_of_target(&tab_target) else {
-                            app.status = app.tr(Msg::StatusSaveCanceled).into();
-                            cx.notify();
-                            return;
-                        };
-                        if save_copy
-                            && (!tab_target.matches(&app.tabs[index])
-                                || tab_target.path.as_deref().is_some_and(|source| {
-                                    comparable_document_path(source)
-                                        == comparable_document_path(&path)
-                                }))
-                        {
-                            app.status = app.tr(Msg::StatusSaveCanceled).into();
-                            cx.notify();
-                            return;
-                        }
-                        let _admission = match app.git_operations.try_write(&path) {
-                            Ok(admission) => admission,
-                            Err(markion_git_sync::AdmissionError::ConflictOwned) => {
-                                app.status = app.git_label(GitMsg::ConflictNeedsAttention).into();
-                                cx.notify();
-                                return;
-                            }
-                            Err(_) => {
-                                app.status =
-                                    t(app.language, Msg::StatusGitWorkspaceUpdating).into();
-                                cx.notify();
-                                return;
-                            }
-                        };
-                        let save_result =
-                            app.tabs[index].save_explicitly(|document| document.save_as(&path));
-                        app.status = match save_result {
-                            Ok(()) => {
-                                app.image_operations
-                                    .observe_document(&app.tabs[index].document);
-                                app.tabs[index].external_conflict = None;
-                                app.tabs[index].discard_recovery_state();
-                                if index == app.active_tab {
-                                    app.update_workspace_root_from_document(cx);
-                                }
-                                app.record_recent_path(&path);
-                                app.flush_pending_image_import(cx);
-                                app.trf(Msg::StatusSaved, &[&display_path])
-                            }
-                            Err(err) => app.trf(Msg::StatusSaveFailed, &[&err.to_string()]),
-                        };
-                        app.active_menu = None;
-                        cx.notify();
-                    });
-                    return;
-                }
-                None => t(language, Msg::StatusSaveCanceled).to_string(),
-            };
-
-            let _ = this.update(cx, |app, cx| {
-                if status == t(language, Msg::StatusSaveCanceled) {
-                    app.pending_image_import = None;
-                }
-                app.active_menu = None;
-                app.status = status.into();
-                cx.notify();
-            });
-        })
-        .detach();
+        self.start_document_save(self.active_tab, SaveMode::SaveAs, false, window, cx);
     }
 
     pub(super) fn export_markdown(
@@ -1282,12 +1188,20 @@ impl MarkionApp {
     }
 
     pub(super) fn suggested_directory(&self) -> PathBuf {
+        // A desktop launch can inherit "/" or the installation directory.
+        // Only a populated workspace has a meaningful root for a new note.
         self.active_tab()
-            .document
             .path()
             .and_then(Path::parent)
-            .map(PathBuf::from)
-            .or_else(|| env::current_dir().ok())
+            .filter(|path| path.is_dir())
+            .or_else(|| {
+                self.file_tree
+                    .as_ref()
+                    .map(|_| self.workspace_root.as_path())
+                    .filter(|path| path.is_dir())
+            })
+            .map(Path::to_path_buf)
+            .or_else(|| env::home_dir().filter(|path| path.is_dir()))
             .unwrap_or_else(|| PathBuf::from("."))
     }
 
@@ -1301,5 +1215,269 @@ impl MarkionApp {
             .filter(|stem| !stem.is_empty())
             .unwrap_or("Untitled");
         target.suggested_name(stem)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::TestAppContext;
+
+    #[gpui::test]
+    fn save_directory_follows_the_document_then_workspace_then_home(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let nested = root.join("notes");
+        fs::create_dir(&nested).unwrap();
+        let named = nested.join("测试.md");
+        fs::write(&named, "note").unwrap();
+        let (app, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+        app.update(cx, |app, _| {
+            app.workspace_root = root.to_path_buf();
+            app.file_tree = Some(FileTree::scan(root).unwrap());
+            assert_eq!(app.suggested_directory(), root);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::open(&named).unwrap())];
+            assert_eq!(app.suggested_directory(), nested);
+            fs::remove_file(named).unwrap();
+            fs::remove_dir(nested).unwrap();
+            assert_eq!(app.suggested_directory(), root);
+            app.workspace_root = root.join("missing");
+            let home = env::home_dir()
+                .filter(|path| path.is_dir())
+                .unwrap_or_else(|| ".".into());
+            assert_eq!(app.suggested_directory(), home);
+            app.file_tree = None;
+            app.workspace_root = root.to_path_buf();
+            assert_eq!(app.suggested_directory(), home);
+        });
+    }
+
+    fn busy_save<'a>(
+        cx: &'a mut TestAppContext,
+        root: &Path,
+        named: bool,
+    ) -> (
+        gpui::Entity<MarkionApp>,
+        &'a mut gpui::VisualTestContext,
+        markion_git_sync::ExclusiveAdmission,
+    ) {
+        let path = root.join("新文档.md");
+        let recovery = root.join("draft.recovery");
+        fs::write(&recovery, "local").unwrap();
+        let identity = markion_git_sync::RepositoryIdentity::new(
+            root.to_owned(),
+            root.join(".git"),
+            root.join(".git"),
+        );
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.auto_save_preferences.enabled = false;
+            app.git_operations.register(identity.clone());
+            if named {
+                fs::write(&path, "base").unwrap();
+                app.tabs = vec![EditorTab::new(MarkdownDocument::open(&path).unwrap())];
+            }
+            app.active_tab_mut().document.set_text("local");
+            app.active_tab_mut().last_recovery_file = Some(recovery);
+            app
+        });
+        let guard = app.update(cx, |app, _| {
+            app.git_operations
+                .begin_exclusive(&identity, "sync")
+                .unwrap()
+        });
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                if named {
+                    app.save_document(&SaveDocument, window, cx);
+                } else {
+                    // Invoke the same continuation as a native picker returning a path.
+                    let window = window.window_handle();
+                    let request = SaveRequest::capture(0, &mut app.tabs[0]);
+                    cx.spawn(async move |this, cx| {
+                        MarkionApp::save_with_retry(&this, cx, window, &request, Some(&path)).await
+                    })
+                    .detach();
+                }
+            });
+        });
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            assert_eq!(app.status.as_ref(), app.git_label(GitMsg::SaveWaiting));
+            assert!(app.active_tab().is_dirty());
+        });
+        (app, cx, guard)
+    }
+
+    #[gpui::test]
+    fn first_save_retries_on_the_original_tab_and_retires_recovery(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("新文档.md");
+        let (app, cx, guard) = busy_save(cx, dir.path(), false);
+        assert!(!path.exists());
+        app.update(cx, |app, _| {
+            app.tabs
+                .insert(0, EditorTab::new(MarkdownDocument::from_text("other")));
+        });
+        drop(guard);
+        cx.executor().advance_clock(SAVE_RETRY_INTERVAL);
+        cx.run_until_parked();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "local");
+        assert!(!dir.path().join("draft.recovery").exists());
+        app.update(cx, |app, _| {
+            assert_eq!(app.tabs[1].path(), Some(path.as_path()));
+            assert!(!app.tabs[1].is_dirty());
+            assert_eq!(app.active_tab().document.text(), "other");
+            assert!(app.active_tab().path().is_none());
+        });
+    }
+
+    #[gpui::test]
+    fn deferred_save_as_never_replaces_a_competing_file(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("新文档.md");
+        let (app, cx, guard) = busy_save(cx, dir.path(), false);
+        fs::write(&path, "incoming").unwrap();
+        drop(guard);
+        cx.executor().advance_clock(SAVE_RETRY_INTERVAL);
+        cx.run_until_parked();
+        assert_eq!(fs::read_to_string(path).unwrap(), "incoming");
+        assert!(dir.path().join("draft.recovery").exists());
+        app.update(cx, |app, _| {
+            assert!(app.active_tab().is_dirty());
+            assert!(app.active_tab().path().is_none());
+            assert_eq!(
+                app.status.as_ref(),
+                app.git_label(GitMsg::SaveDestinationChanged)
+            );
+        });
+    }
+
+    #[gpui::test]
+    fn timeout_ends_the_request_and_keeps_a_recoverable_draft(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let (app, cx, guard) = busy_save(cx, dir.path(), false);
+        cx.executor().advance_clock(SAVE_WAIT_LIMIT);
+        cx.run_until_parked();
+        drop(guard);
+        cx.executor().advance_clock(SAVE_RETRY_INTERVAL);
+        cx.run_until_parked();
+        assert!(!dir.path().join("新文档.md").exists());
+        assert!(dir.path().join("draft.recovery").exists());
+        app.update(cx, |app, _| {
+            assert!(app.active_tab().is_dirty());
+            assert_eq!(app.status.as_ref(), app.tr(Msg::StatusGitWorkspaceUpdating));
+        });
+    }
+
+    #[gpui::test]
+    fn edits_replacement_and_newer_save_requests_invalidate_the_wait(cx: &mut TestAppContext) {
+        for change in ["edit", "replace", "supersede", "rename"] {
+            let dir = tempfile::tempdir().unwrap();
+            let (app, cx, guard) = busy_save(cx, dir.path(), false);
+            app.update(cx, |app, _| match change {
+                "edit" => {
+                    app.active_tab_mut().document.set_text("edited");
+                }
+                "replace" => app.tabs[0] = EditorTab::new(MarkdownDocument::from_text("different")),
+                "supersede" => {
+                    SaveRequest::capture(0, &mut app.tabs[0]);
+                }
+                "rename" => app
+                    .active_tab_mut()
+                    .document
+                    .save_as(dir.path().join("different.md"))
+                    .unwrap(),
+                _ => unreachable!(),
+            });
+            drop(guard);
+            cx.executor().advance_clock(SAVE_RETRY_INTERVAL);
+            cx.run_until_parked();
+            assert!(!dir.path().join("新文档.md").exists(), "{change}");
+        }
+    }
+
+    #[gpui::test]
+    fn named_save_retries_with_external_change_detection(cx: &mut TestAppContext) {
+        for changed in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let path = dir.path().join("新文档.md");
+            let (app, cx, guard) = busy_save(cx, dir.path(), true);
+            assert_eq!(fs::read_to_string(&path).unwrap(), "base");
+            if changed {
+                fs::write(&path, "from git").unwrap();
+            }
+            drop(guard);
+            cx.executor().advance_clock(SAVE_RETRY_INTERVAL);
+            cx.run_until_parked();
+            assert_eq!(
+                fs::read_to_string(path).unwrap(),
+                if changed { "from git" } else { "local" }
+            );
+            assert_eq!(dir.path().join("draft.recovery").exists(), changed);
+            app.update(cx, |app, _| {
+                assert_eq!(app.active_tab().is_dirty(), changed);
+                assert_eq!(app.active_tab().external_conflict.is_some(), changed);
+            });
+        }
+    }
+
+    #[gpui::test]
+    fn close_waits_for_the_write_and_exit_keeps_new_edits(cx: &mut TestAppContext) {
+        for exit in [false, true] {
+            let dir = tempfile::tempdir().unwrap();
+            let (app, cx, guard) = busy_save(cx, dir.path(), true);
+            // A second save from a close prompt supersedes the first request.
+            cx.update(|window, cx| {
+                app.update(cx, |app, cx| {
+                    app.confirming_close = true;
+                    let target = TabContextTarget::capture(0, &app.tabs[0]);
+                    if exit {
+                        let window = window.window_handle();
+                        cx.spawn(async move |this, cx| {
+                            MarkionApp::save_dirty_tabs_then_exit(
+                                this,
+                                cx,
+                                window,
+                                UnsavedExitKind::WindowClose,
+                                vec![target],
+                            )
+                            .await;
+                        })
+                        .detach();
+                    } else {
+                        app.save_then_close_tab(target, window, cx);
+                    }
+                });
+            });
+            cx.run_until_parked();
+            app.update(cx, |app, _| {
+                assert!(app.confirming_close);
+                assert!(app.tabs[0].is_dirty());
+                if exit {
+                    let mut second = EditorTab::new(MarkdownDocument::new());
+                    second.document.set_text("a later edit");
+                    app.tabs.push(second);
+                }
+            });
+            drop(guard);
+            cx.executor().advance_clock(SAVE_RETRY_INTERVAL);
+            cx.run_until_parked();
+            assert_eq!(
+                fs::read_to_string(dir.path().join("新文档.md")).unwrap(),
+                "local"
+            );
+            app.update(cx, |app, _| {
+                assert!(!app.confirming_close);
+                if exit {
+                    assert!(app.tabs[1].is_dirty());
+                    assert_eq!(app.tabs[1].document.text(), "a later edit");
+                } else {
+                    assert_eq!(app.tabs.len(), 1);
+                    assert!(app.active_tab().path().is_none());
+                    assert!(!app.active_tab().is_dirty());
+                }
+            });
+        }
     }
 }

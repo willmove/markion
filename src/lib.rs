@@ -948,6 +948,19 @@ impl MarkdownDocument {
         })
     }
 
+    /// A deferred Save As must not replace a file that appeared while Git
+    /// owned the destination. Publish with create-only semantics even when
+    /// another process races the final rename.
+    pub fn save_as_new(&mut self, path: &Path) -> io::Result<()> {
+        with_document_write_lock(path, || {
+            atomic_create(path, self.text.as_bytes())?;
+            self.disk_identity = Some(DiskIdentity::for_bytes(path, self.text.as_bytes())?);
+            self.path = Some(path.to_path_buf());
+            self.dirty = false;
+            Ok(())
+        })
+    }
+
     pub fn disk_identity(&self) -> Option<&DiskIdentity> {
         self.disk_identity.as_ref()
     }

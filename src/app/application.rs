@@ -1265,21 +1265,7 @@ impl MarkionApp {
     /// recovery item gets a message that points at resolving it instead.
     pub(super) fn git_path_lock_message(&self, path: &Path) -> Option<&'static str> {
         if self.git_operations.is_mutating(path) {
-            let running = self
-                .git_ui
-                .running
-                .as_ref()
-                .is_some_and(|(identity, _, _)| path.starts_with(&identity.worktree_root));
-            let recovery = self
-                .git_ui
-                .recovery_guards
-                .keys()
-                .any(|identity| path.starts_with(&identity.worktree_root));
-            return Some(self.git_label(if recovery && !running {
-                GitMsg::ConflictNeedsAttention
-            } else {
-                GitMsg::Busy
-            }));
+            return Some(self.git_label(GitMsg::Busy));
         }
         if self.git_ui.conflict_busy
             && self
