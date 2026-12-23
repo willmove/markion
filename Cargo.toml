@@ -197,7 +197,9 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
     "NSAlert", "NSButton", "NSControl", "NSPanel", "NSResponder", "NSSavePanel",
     "NSTextField", "NSView", "NSWindow", "block2",
 ] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["NSArray", "NSGeometry", "NSString", "NSURL", "std"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "NSArray", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSURL", "block2", "std",
+] }
 
 # Native file operations and process footprint counters.
 [target.'cfg(windows)'.dependencies]

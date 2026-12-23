@@ -14,6 +14,8 @@ use rfd::AsyncFileDialog;
 
 #[cfg(target_os = "macos")]
 pub(super) mod direct_path;
+#[cfg(target_os = "macos")]
+mod sheet_order;
 
 const KNOWN_OUTPUT_EXTENSIONS: &[&str] = &[
     "md", "markdown", "mdown", "html", "htm", "pdf", "tex", "latex", "docx", "png", "jpg", "jpeg",
@@ -361,8 +363,8 @@ fn native_save_panel(
     use std::cell::Cell;
 
     // rfd 0.17 appends the suggested name to the directory URL and raises
-    // the sheet to the display shielding level. Let AppKit manage the sheet
-    // and the native field editor at the document window's normal level.
+    // the sheet to the display shielding level. Keep AppKit's native sheet
+    // and field editor attached to the document window.
     let parent = mac_parent(window);
     let directory = NSURL::from_directory_path(directory);
     let name = NSString::from_str(name);
@@ -398,6 +400,7 @@ fn native_save_panel(
                 let _ = send.send(response);
             }
         });
+        let _order = sheet_order::SheetOrder::observe(&panel);
         panel.beginSheetModalForWindow_completionHandler(&parent, &handler);
         drop(handler);
         if receive.await.ok()? != NSModalResponseOK {
