@@ -45,7 +45,9 @@ jobs:
             verify_formats: deb,appimage,rpm,pacman
             artifact_name: markion-linux-x86_64
             artifact_path: dist/*
-          - os: macos-latest
+          # Use the macOS 15 ARM image for branch checks when the latest
+          # image is short of hosted capacity. Release jobs use macos-latest.
+          - os: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'macos-15' || 'macos-latest' }}
             target: aarch64-apple-darwin
             formats: app,dmg
             verify_formats: app,dmg
