@@ -1708,29 +1708,24 @@ impl DocumentTabState {
         true
     }
 
-    /// A cell edit invalidates table measurements before the next layout.
-    /// Preserve an already-visible source owner until fresh caret geometry
-    /// can refine the viewport; do not mistake it for an off-screen new row.
-    pub(super) fn visible_table_remeasure_pending(
+    /// A cell edit invalidates the table's measurement. Save the scroll anchor
+    /// before the list splice resets the offset inside a partially visible table.
+    pub(super) fn visible_table_remeasure_anchor(
         &self,
         blocks: &[VisualBlock],
-        inset: Pixels,
-    ) -> bool {
-        if !self.visual_cursor_reveal_pending {
-            return false;
+    ) -> Option<gpui::ListOffset> {
+        if !self.visual_cursor_reveal_pending || self.visual_list_version == self.document.version()
+        {
+            return None;
         }
-        let Some(index) =
-            visual_block_index_for_offset(blocks, self.cursor_offset(), self.document.text().len())
-        else {
-            return false;
-        };
-        let Some(old) = self.visual_list_blocks.get(index) else {
-            return false;
-        };
+        let index = visual_block_index_for_offset(
+            blocks,
+            self.cursor_offset(),
+            self.document.text().len(),
+        )?;
+        let old = self.visual_list_blocks.get(index)?;
         let new = &blocks[index];
-        let Some(change) = self.document.last_change_set() else {
-            return false;
-        };
+        let change = self.document.last_change_set()?;
         if !matches!(old.kind, VisualBlockKind::Table { .. })
             || !matches!(new.kind, VisualBlockKind::Table { .. })
             || old.source_range.start != new.source_range.start
@@ -1739,15 +1734,13 @@ impl DocumentTabState {
             || change.new_range.start < new.source_range.start
             || change.new_range.end > new.source_range.end
         {
-            return false;
+            return None;
         }
-        let Some(bounds) = self.visual_list.bounds_for_item(index) else {
-            return false;
-        };
+        let bounds = self.visual_list.bounds_for_item(index)?;
         let viewport = self.visual_list.viewport_bounds();
-        viewport.size.height > px(0.)
-            && bounds.size.height > px(0.)
-            && visual_caret_pixel_delta(viewport, bounds, inset).is_none()
+        bounds
+            .intersects(&viewport)
+            .then(|| self.visual_list.logical_scroll_top())
     }
 
     pub(super) fn take_visual_cursor_reveal_index(

@@ -7634,6 +7634,166 @@ fn visual_table_document_state(
     })
 }
 
+fn sticky_table_source() -> String {
+    format!(
+        "| Item | Quantity |\n| --- | --- |\n{}\n{}",
+        "| Example | 100 |\n".repeat(32),
+        "Following paragraph.\n\n".repeat(20),
+    )
+}
+
+#[gpui::test]
+fn sticky_table_header_tracks_its_grid_in_all_rendered_views(cx: &mut TestAppContext) {
+    for mode in [ViewMode::VisualEdit, ViewMode::Read, ViewMode::Split] {
+        let (app, cx) = visual_table_handle_app(&sticky_table_source(), cx);
+        cx.simulate_resize(size(px(1000.), px(520.)));
+        let visual = mode == ViewMode::VisualEdit;
+        let list = app.update(cx, |app, cx| {
+            app.view_mode = mode;
+            app.sync_scroll = false;
+            cx.notify();
+            let tab = app.active_tab();
+            if visual {
+                tab.visual_list.clone()
+            } else {
+                tab.preview_list.clone()
+            }
+        });
+        cx.run_until_parked();
+        let cell = |cx: &mut VisualTestContext, row: usize| {
+            let prefix = if visual {
+                "visual-table-cell"
+            } else {
+                "preview-table-cell-bounds"
+            };
+            cx.debug_bounds(test_debug_selector(format!("{prefix}-0-{row}-1")))
+                .unwrap()
+        };
+        let scroll_to = |cx: &mut VisualTestContext, offset_in_item| {
+            list.scroll_to(gpui::ListOffset {
+                item_ix: 0,
+                offset_in_item,
+            });
+            app.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+        };
+        let before = visual_table_document_state(&app, cx);
+        let original = cell(cx, 0);
+        // Cell bounds exclude the header's bottom border.
+        let header_height = cell(cx, 1).top() - original.top();
+        let viewport = list.viewport_bounds();
+        let last = cell(cx, 32);
+        let height = list.bounds_for_item(0).unwrap().size.height;
+        let offset = cell(cx, 8).top() - viewport.top();
+        scroll_to(cx, offset);
+        let header = cell(cx, 0);
+        assert_eq!(header.top(), viewport.top(), "{mode:?}");
+        assert_eq!(header.size, original.size);
+        assert_eq!(header.left(), cell(cx, 9).left());
+        assert_eq!(header.right(), cell(cx, 9).right());
+        assert_eq!(cell(cx, 32).top(), last.top() - offset);
+        assert_eq!(list.bounds_for_item(0).unwrap().size.height, height);
+
+        if !visual {
+            let start = point(header.left() + px(9.), header.center().y);
+            let end = point(start.x + px(36.), start.y);
+            cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+            cx.simulate_mouse_move(end, MouseButton::Left, Modifiers::none());
+            cx.simulate_mouse_up(end, MouseButton::Left, Modifiers::none());
+            cx.run_until_parked();
+            app.read_with(cx, |app, _| {
+                let selection = app.active_tab().preview_selection.as_ref().unwrap();
+                let run = PreviewTextRunId::TableCell { row: 0, col: 1 };
+                assert_eq!(selection.anchor.run_id, run);
+                assert_eq!(selection.head.run_id, run);
+                assert!(!selection.is_empty_carets());
+            });
+        }
+
+        scroll_to(cx, last.bottom() - viewport.top() - px(16.));
+        let leaving = cell(cx, 0);
+        assert!(leaving.top() < viewport.top(), "{mode:?}");
+        assert_eq!(
+            leaving.top() + header_height,
+            cell(cx, 32).bottom(),
+            "{mode:?}"
+        );
+        scroll_to(cx, px(0.));
+        assert_eq!(cell(cx, 0), original);
+        assert_eq!(visual_table_document_state(&app, cx), before);
+    }
+}
+
+#[gpui::test]
+fn sticky_table_header_edits_and_reveals_the_next_cell(cx: &mut TestAppContext) {
+    let source = sticky_table_source();
+    let (app, cx) = visual_table_handle_app(&source, cx);
+    let list = app.read_with(cx, |app, _| app.active_tab().visual_list.clone());
+    let blocks = app.read_with(cx, |app, _| {
+        app.active_tab().document.visual_blocks_shared()
+    });
+    let offset =
+        cx.debug_bounds("visual-table-cell-0-8-1").unwrap().top() - list.viewport_bounds().top();
+    list.scroll_by(offset);
+    app.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    let header = cx.debug_bounds("visual-table-cell-0-0-1").unwrap();
+    cx.simulate_click(
+        point(header.left() + px(16.), header.center().y),
+        Modifiers::none(),
+    );
+    cx.run_until_parked();
+    assert_visual_table_caret_in_cell(&app, cx, 0, 1);
+    app.read_with(cx, |app, _| {
+        assert!(Arc::ptr_eq(
+            &blocks,
+            &app.active_tab().document.visual_blocks_shared()
+        ));
+    });
+    assert_eq!(list.logical_scroll_top().offset_in_item, offset);
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            EntityInputHandler::replace_text_in_range(app, None, "X", window, cx);
+        });
+    });
+    cx.run_until_parked();
+    assert_eq!(list.logical_scroll_top().offset_in_item, offset);
+    assert_visual_table_caret_in_cell(&app, cx, 0, 1);
+    app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        assert_table_cell_at_caret(app, 0, 1);
+        assert!(tab.document.text().lines().next().unwrap().contains('X'));
+        assert_eq!(tab.document.text().replace('X', ""), source);
+        assert_eq!(tab.undo_stack.len(), 1);
+    });
+    cx.dispatch_action(Down);
+    cx.run_until_parked();
+    assert_visual_table_caret_in_cell(&app, cx, 1, 1);
+    let header = cx.debug_bounds("visual-table-cell-0-0-1").unwrap();
+    let caret = app.read_with(cx, |app, _| app.active_tab().visual_caret_bounds.unwrap());
+    assert!(
+        caret.top() >= header.bottom(),
+        "caret {caret:?} obscured by {header:?}"
+    );
+
+    // Manual scrolling need not keep the caret in view. A subsequent Up
+    // from the first visible data row must reveal the row under the header.
+    let covered = cx.debug_bounds("visual-table-cell-0-8-1").unwrap();
+    list.scroll_by(covered.top() - list.viewport_bounds().top());
+    app.update(cx, |_, cx| cx.notify());
+    cx.run_until_parked();
+    let next = cx.debug_bounds("visual-table-cell-0-9-1").unwrap();
+    cx.simulate_click(next.center(), Modifiers::none());
+    cx.run_until_parked();
+    assert_visual_table_caret_in_cell(&app, cx, 9, 1);
+    cx.dispatch_action(Up);
+    cx.run_until_parked();
+    assert_visual_table_caret_in_cell(&app, cx, 8, 1);
+    let header = cx.debug_bounds("visual-table-cell-0-0-1").unwrap();
+    let caret = app.read_with(cx, |app, _| app.active_tab().visual_caret_bounds.unwrap());
+    assert!(caret.top() >= header.bottom());
+}
+
 #[gpui::test]
 fn issue_30_visual_click_edits_the_rendered_right_cell(cx: &mut TestAppContext) {
     let source = "| Left | Right |\n| --- | --- |\n| BIRCH51\\\\|WILLOW28 | COPPER73 |\n";

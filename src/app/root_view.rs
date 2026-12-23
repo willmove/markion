@@ -111,10 +111,13 @@ impl Render for MarkionApp {
             if !active_is_image && matches!(view_mode, ViewMode::VisualEdit) {
                 let blocks = self.active_tab().document.visual_blocks_shared();
                 let inset = px(self.typography_metrics().preview_row_line_height);
-                let visible_table_remeasure = self
-                    .active_tab()
-                    .visible_table_remeasure_pending(&blocks, inset);
+                let table_anchor = self.active_tab().visible_table_remeasure_anchor(&blocks);
                 self.active_tab_mut().sync_visual_list(&blocks);
+                if let Some(anchor) = table_anchor
+                    && self.active_tab().visual_list.logical_scroll_top() != anchor
+                {
+                    self.active_tab().visual_list.scroll_to(anchor);
+                }
                 let padding_changed = self.active_tab_mut().refresh_visual_end_padding();
                 if self.typewriter_mode && padding_changed {
                     self.active_tab_mut()
@@ -134,7 +137,7 @@ impl Render for MarkionApp {
                                 || (caret.is_none()
                                     && visual_caret_pixel_delta(viewport, bounds, inset).is_some()))
                     });
-                    if visible_table_remeasure || follow_after_paint {
+                    if table_anchor.is_some() || follow_after_paint {
                         // A visible row can belong to a clipped list item.
                         // Let the freshly painted caret decide how far to scroll.
                         self.active_tab_mut().visual_caret_bounds = None;
