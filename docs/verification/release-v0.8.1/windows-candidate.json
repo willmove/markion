@@ -1,0 +1,22 @@
+[
+  {
+    "format": "zip",
+    "filename": "markion_0.8.0_x64-portable.zip",
+    "sha256": "177196ae25b22f97c35592e339b52c6b5fc2acbb85fd3701b878d15082c149d8",
+    "exe_sha256": "0eebbc8a3147eb87603226891a4c13a12eb6c685506f8e09ea7a2b4049928dfb",
+    "resources": 233,
+    "resources_list_sha256": "b2c27edb9a4c1b10b562dd49ebdae4cdf488e3eff62d3eb18e49bc0f554a7f7f",
+    "examples": 146,
+    "authenticode": "N/A"
+  },
+  {
+    "format": "nsis",
+    "filename": "markion_0.8.0_x64-setup.exe",
+    "sha256": "763a3a3cae24d18bb297a4f8c82c7b28162a39e436cbfa871c9daed7db06bfa7",
+    "exe_sha256": "0eebbc8a3147eb87603226891a4c13a12eb6c685506f8e09ea7a2b4049928dfb",
+    "resources": 233,
+    "resources_list_sha256": "b2c27edb9a4c1b10b562dd49ebdae4cdf488e3eff62d3eb18e49bc0f554a7f7f",
+    "examples": 146,
+    "authenticode": "NotSigned"
+  }
+]

@@ -1,0 +1,77 @@
+==> Rust formatting
+==> Rust lints
+==> Cargo workspace tests
+test docx::tests::test_docx_export_integration ... ignored
+test pdf::tests::export_produces_pdf_bytes_with_pandoc ... ignored
+test result: ok. 58 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test export::tests::engine_and_fallback_both_produce_openable_packages ... ignored
+test result: ok. 928 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.18s
+test app::compact_chrome_tests::windows_compact_backdrop_native_alpha ... ignored, requires a Windows desktop with Desktop Acrylic and D3D11
+test app::network::tests::concrete_http_client_fetches_external_image ... ignored, requires MARKION_TEST_REMOTE_IMAGE_URL and external network access
+test app::update::tests::live_github_latest_release_can_be_checked ... ignored, requires external network access to api.github.com
+test result: ok. 1156 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 10.24s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.62s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.28s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.01s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.99s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.21s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.99s
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+==> Pinned MarkNice workspace
+verified 29 files (6800543 bytes), MarkNice c009c1ec7e7c92f89afa5a32edcb126b5296bda7
+==> Strict OpenSpec validation
+Totals: 139 passed, 0 failed (139 items)
+All repository quality gates passed.
+Examples and fixture checks
+Verified 144 Markdown examples, edition parity, index coverage, and local references in assets\examples
+Checked 62 cases, blank result rows, and 14 documentation pages; no native tests run
+Initial ignored suite and both initial Windows alpha modes exited during test thread teardown
+toolbar, sidebar, status, document alpha = [[209, 209, 209, 255], [255, 255, 255, 255], [209, 209, 209, 255], [255, 255, 255, 255]]
+cannot access a Thread Local Storage value during or after destruction: AccessError
+   4: accesskit_windows::util::StringBuffer::acquire
+  32: LdrShutdownThread
+toolbar, sidebar, status, document alpha = [[255, 255, 255, 255], [255, 255, 255, 255], [255, 255, 255, 255], [255, 255, 255, 255]]
+cannot access a Thread Local Storage value during or after destruction: AccessError
+   4: accesskit_windows::util::StringBuffer::acquire
+  32: LdrShutdownThread
+Retest after closing the desktop automation session
+test docx::tests::test_docx_export_integration ... ok
+test export::tests::engine_and_fallback_both_produce_openable_packages ... ok
+toolbar, sidebar, status, document alpha = [[209, 209, 209, 255], [255, 255, 255, 255], [209, 209, 209, 255], [255, 255, 255, 255]]
+test app::compact_chrome_tests::windows_compact_backdrop_native_alpha ... ok
+test app::network::tests::concrete_http_client_fetches_external_image ... ok
+test app::update::tests::live_github_latest_release_can_be_checked ... ok
+toolbar, sidebar, status, document alpha = [[255, 255, 255, 255], [255, 255, 255, 255], [255, 255, 255, 255], [255, 255, 255, 255]]
+test app::compact_chrome_tests::windows_compact_backdrop_native_alpha ... ok
+Skipped export_produces_pdf_bytes_with_pandoc (XeLaTeX unavailable)
