@@ -2400,6 +2400,7 @@ fn normalize_preview_selection_range_clamps_and_orders() {
 fn sample_paragraph(text: &str) -> PreviewBlock {
     PreviewBlock::Paragraph {
         text: RichText::plain(text),
+        list_depth: 0,
         source_range: 0..text.len(),
     }
 }
@@ -2508,6 +2509,7 @@ fn preview_blockquote_exposes_child_list_items_as_selectable_runs() {
         children: vec![
             PreviewBlock::Paragraph {
                 text: RichText::plain("intro"),
+                list_depth: 0,
                 source_range: 0..0,
             },
             quoted_item("first", 1),
@@ -2718,6 +2720,7 @@ fn preview_selection_markdown_joins_covered_block_sources() {
         },
         PreviewBlock::Paragraph {
             text: RichText::plain("Hello world"),
+            list_depth: 0,
             source_range: 9..20,
         },
         PreviewBlock::ListItem {
@@ -19032,6 +19035,21 @@ fn read_mode_right_outline_click_scrolls_preview_and_preserves_document_state(
             )
         });
 
+    app.update(cx, |app, _| {
+        let cursor = app.active_tab().cursor_offset();
+        app.active_tab().preview_list.scroll_to(gpui::ListOffset {
+            item_ix: preview_item_ix,
+            offset_in_item: px(0.),
+        });
+        assert_eq!(outline_position_offset(app), cursor);
+        app.read_outline_follows_scroll = true;
+        assert_eq!(outline_position_offset(app), heading_offset);
+        assert_eq!(app.active_tab().cursor_offset(), cursor);
+        app.active_tab().preview_list.scroll_to(gpui::ListOffset {
+            item_ix: 0,
+            offset_in_item: px(0.),
+        });
+    });
     let label = cx
         .debug_bounds("outline-heading-label-3")
         .expect("target outline label should be rendered");
@@ -21141,10 +21159,12 @@ fn source_mapped_preview_anchors_bridge_gaps_and_clamp_boundaries() {
     let blocks = vec![
         PreviewBlock::Paragraph {
             text: RichText::plain("first"),
+            list_depth: 0,
             source_range: 5..10,
         },
         PreviewBlock::Paragraph {
             text: RichText::plain("second"),
+            list_depth: 0,
             source_range: 20..30,
         },
     ];
@@ -26748,6 +26768,28 @@ fn visual_fence_language_retyped_token_redispatches(cx: &mut TestAppContext) {
             "```rust\nflowchart LR\nA --> B\n```"
         );
     });
+}
+
+#[test]
+fn list_fence_projection_preserves_relative_indentation_and_source_offsets() {
+    let source = "1. **运行**\r\n   ```sh\r\n   echo one\r\n     echo two\r\n   ```\r\n   继续";
+    let doc = MarkdownDocument::from_text(source);
+    let blocks = doc.visual_blocks_shared();
+    let field = blocks
+        .iter()
+        .find_map(|block| match block.editor.as_ref() {
+            Some(VisualBlockEditor::Code { payload, .. }) => Some(payload),
+            _ => None,
+        })
+        .unwrap();
+    let projection = visual_editor_field_projection(source, field);
+    assert_eq!(projection.text, "echo one\r\n  echo two");
+    for command in ["echo one", "echo two"] {
+        let shown = projection.text.find(command).unwrap();
+        let authored = source.find(command).unwrap();
+        assert_eq!(projection.source_for_display(shown), authored);
+        assert_eq!(projection.display_for_source(authored), Some(shown));
+    }
 }
 
 #[gpui::test]
@@ -36688,6 +36730,9 @@ fn code_block_format_manual_buttons_and_context_menus(cx: &mut TestAppContext) {
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(raw))];
         app.set_view_mode(ViewMode::Split, cx);
     });
+    cx.run_until_parked();
+    let surface = cx.debug_bounds("preview-code-surface-0").unwrap();
+    cx.simulate_mouse_move(surface.center(), None, Modifiers::none());
     cx.run_until_parked();
     let split_btn = cx
         .debug_bounds("preview-code-format-0")

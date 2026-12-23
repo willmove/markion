@@ -531,7 +531,7 @@ fn pdf_highlight_color(kind: HighlightKind) -> Option<Rgb> {
         HighlightKind::Plain => None,
         HighlightKind::Keyword => Some(Rgb(0xcf, 0x22, 0x2e)),
         HighlightKind::String => Some(Rgb(0x0f, 0x76, 0x2b)),
-        HighlightKind::Number => Some(Rgb(0x09, 0x55, 0xa5)),
+        HighlightKind::Command | HighlightKind::Number => Some(Rgb(0x09, 0x55, 0xa5)),
         HighlightKind::Comment => Some(Rgb(0x6e, 0x77, 0x80)),
         HighlightKind::Type => Some(Rgb(0x00, 0x70, 0x90)),
     }

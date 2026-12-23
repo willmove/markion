@@ -54,6 +54,8 @@ struct PreferencesFile {
     focus_mode: bool,
     typewriter_mode: bool,
     code_line_numbers: bool,
+    visual_source_lines: bool,
+    read_outline_follows_scroll: bool,
     /// "light" | "dark"; unknown values fall back to dark.
     code_theme: String,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
@@ -610,6 +612,8 @@ impl From<&AppPreferences> for PreferencesFile {
             focus_mode: preferences.focus_mode,
             typewriter_mode: preferences.typewriter_mode,
             code_line_numbers: preferences.code_line_numbers,
+            visual_source_lines: preferences.visual_source_lines,
+            read_outline_follows_scroll: preferences.read_outline_follows_scroll,
             code_theme: preferences.code_theme.config_value().to_string(),
             code_long_line_wrap: preferences.code_long_line_wrap,
             visual_code_folding: preferences.visual_code_folding,
@@ -704,6 +708,8 @@ impl From<PreferencesFile> for AppPreferences {
             focus_mode: file.focus_mode,
             typewriter_mode: file.typewriter_mode,
             code_line_numbers: file.code_line_numbers,
+            visual_source_lines: file.visual_source_lines,
+            read_outline_follows_scroll: file.read_outline_follows_scroll,
             code_theme: CodeTheme::from_config(&file.code_theme),
             code_long_line_wrap: file.code_long_line_wrap,
             visual_code_folding: file.visual_code_folding,
@@ -1570,6 +1576,21 @@ mod tests {
         assert!(defaults.contains("code_long_line_wrap = true"));
         assert!(defaults.contains("visual_code_folding = false"));
         assert!(!defaults.contains("code_font_size"));
+    }
+
+    #[test]
+    fn reading_display_choices_round_trip_without_changing_legacy_defaults() {
+        let defaults = AppPreferences::default();
+        assert!(!defaults.visual_source_lines && !defaults.read_outline_follows_scroll);
+        let preferences = AppPreferences {
+            code_theme: CodeTheme::Follow,
+            visual_source_lines: true,
+            read_outline_follows_scroll: true,
+            ..defaults
+        };
+        let parsed = parse_app_preferences(&render_app_preferences(&preferences)).unwrap();
+        assert_eq!(parsed.code_theme, CodeTheme::Follow);
+        assert!(parsed.visual_source_lines && parsed.read_outline_follows_scroll);
     }
 
     #[test]

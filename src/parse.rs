@@ -11,7 +11,7 @@ use std::{
     ops::Range,
 };
 
-use pulldown_cmark::{BlockQuoteKind, CowStr, Event, HeadingLevel, Options, Parser, Tag};
+use pulldown_cmark::{BlockQuoteKind, CowStr, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 
 use crate::ImagePresentation;
 use crate::escape::{decode_basic_html_entities, escape_html_attribute};
@@ -331,6 +331,28 @@ impl InlineStateDraft {
 pub(crate) struct ListLevelDraft {
     pub ordered: bool,
     pub next_index: u64,
+    pub quote_depth: usize,
+}
+
+/// Tight list paragraphs lack Start/End(Paragraph). Their inline events
+/// still carry original offsets, including the delimiters of styled runs.
+pub(crate) fn is_inline_event(event: &Event<'_>) -> bool {
+    let tag = match event {
+        Event::Start(tag) => tag.to_end(),
+        Event::End(tag) => *tag,
+        Event::Rule | Event::Html(_) | Event::TaskListMarker(_) => return false,
+        _ => return true,
+    };
+    matches!(
+        tag,
+        TagEnd::Emphasis
+            | TagEnd::Strong
+            | TagEnd::Strikethrough
+            | TagEnd::Subscript
+            | TagEnd::Superscript
+            | TagEnd::Link
+            | TagEnd::Image
+    )
 }
 
 pub(crate) fn flush_list_item(
@@ -1096,6 +1118,7 @@ pub(crate) fn split_titled_alert(
     let Some(PreviewBlock::Paragraph {
         text: rich,
         source_range,
+        list_depth,
     }) = children.first()
     else {
         return None;
@@ -1160,6 +1183,7 @@ pub(crate) fn split_titled_alert(
         children[0] = PreviewBlock::Paragraph {
             text: body,
             source_range: body_range,
+            list_depth: *list_depth,
         };
     }
     Some((kind, title))
@@ -3702,7 +3726,9 @@ pub(crate) fn is_toc_marker(text: &str) -> bool {
 pub(crate) fn absorb_table_of_contents(blocks: &mut [PreviewBlock]) {
     let mut index = 0;
     while index < blocks.len() {
-        if let PreviewBlock::Paragraph { text, source_range } = &blocks[index]
+        if let PreviewBlock::Paragraph {
+            text, source_range, ..
+        } = &blocks[index]
             && is_toc_marker(&text.text)
         {
             let source_range = source_range.clone();

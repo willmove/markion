@@ -3525,6 +3525,8 @@ struct MarkionApp {
     focus_mode: bool,
     typewriter_mode: bool,
     code_line_numbers: bool,
+    visual_source_lines: bool,
+    read_outline_follows_scroll: bool,
     code_theme: CodeTheme,
     code_long_line_wrap: bool,
     visual_code_folding: bool,

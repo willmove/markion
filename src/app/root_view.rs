@@ -182,8 +182,13 @@ impl Render for MarkionApp {
             self.active_tab()
                 .preview_list
                 .set_scroll_handler(move |_, _, cx| {
-                    entity.update(cx, |app, _| {
+                    entity.update(cx, |app, cx| {
                         app.mark_sync_scroll_driver(PaneScrollTarget::Preview);
+                        if app.read_outline_follows_scroll
+                            && matches!(app.rendered_view_mode(), ViewMode::Read)
+                        {
+                            cx.notify();
+                        }
                     });
                 });
             self.reconcile_sync_scroll(cx);
@@ -239,7 +244,7 @@ impl Render for MarkionApp {
         let is_dirty = self.active_tab().is_dirty();
         let viewport = window_controls::content_viewport_size(window);
         let inline_details = inline_status_details(self.compact_interface, viewport.width);
-        if active_is_image || inline_details {
+        if active_is_image {
             self.status_details_open = false;
         }
         let show_details = self.status_details_open;
@@ -267,6 +272,17 @@ impl Render for MarkionApp {
         } = self
             .status_context_for_display(inline_details || show_details)
             .localized(self.language);
+        let markdown_counts = !active_is_image
+            && !self
+                .active_tab()
+                .document_kind()
+                .is_some_and(|kind| kind.bypasses_markdown_pipeline());
+        let status_characters = if markdown_counts {
+            self.trf(Msg::StatusSourceCounts, &[&status_characters])
+                .to_string()
+        } else {
+            status_characters
+        };
         let status_popup = show_details.then(|| {
             div()
                 .id("status-details")
@@ -287,7 +303,16 @@ impl Render for MarkionApp {
                 .flex()
                 .flex_col()
                 .gap_1()
-                .child(status_words.clone())
+                .when(markdown_counts, |popup| {
+                    let count = status_bar::rendered_prose_count(self.active_tab());
+                    popup.child(self.trf(Msg::StatusReadingUnits, &[&count.to_string()]))
+                })
+                .child(if markdown_counts {
+                    self.trf(Msg::StatusSourceCounts, &[&status_words])
+                        .to_string()
+                } else {
+                    status_words.clone()
+                })
                 .children(status_caret.clone())
                 .children(status_branch.clone())
         });
@@ -1017,7 +1042,7 @@ impl Render for MarkionApp {
                                     return row.child(status_count_button(self, status_characters, cx));
                                 }
                                 row.when(has_status_branch, |row| row.child("|"))
-                                    .child(status_characters)
+                                    .child(status_count_button(self, status_characters, cx))
                                     .child("|")
                                     .child(status_words)
                                     .when_some(status_caret, |row, caret| {
@@ -2937,6 +2962,45 @@ pub(super) fn visual_edit_surface_view(
                 display_scale,
                 cx,
             ));
+        let row = if app.visual_source_lines {
+            let block = &items[ix];
+            // Number the first source line of prose and the actual payload
+            // lines of open code blocks (painted in visual_code_editor).
+            let code_lines = matches!(
+                block.kind,
+                VisualBlockKind::CodeBlock {
+                    diagram_source: None,
+                    ..
+                }
+            ) && matches!(block.editor, Some(VisualBlockEditor::Code { .. }))
+                && !(app.visual_code_folding
+                    && app
+                        .active_tab()
+                        .folded_visual_code_blocks
+                        .contains(&block.id));
+            let starts = app.active_tab().shared_line_offsets();
+            let line = starts.partition_point(|&start| start <= block.source_range.start);
+            let gutter = (starts.len().ilog10().max(3) + 1) as f32 * 8.;
+            let row = row.relative().when(
+                !code_lines && !matches!(block.kind, VisualBlockKind::Whitespace),
+                |row| {
+                    row.child(
+                        div()
+                            .absolute()
+                            .left(px(-VISUAL_BLOCK_GRIP_GUTTER - gutter))
+                            .w(px(gutter))
+                            .text_right()
+                            .text_size(px(11.))
+                            .top_0()
+                            .text_color(palette.muted)
+                            .child(line.to_string()),
+                    )
+                },
+            );
+            div().w_full().pl(px(gutter)).child(row)
+        } else {
+            row
+        };
         let row = rendered_document_column(row, constrain_width).into_any_element();
         if let Some((index, target)) = &selection_toolbar
             && *index == ix
@@ -4564,6 +4628,29 @@ pub(super) fn reveal_in_system_file_manager(path: &Path, select_file: bool) -> i
     }
 }
 
+pub(super) fn outline_position_offset(app: &MarkionApp) -> usize {
+    let tab = app.active_tab();
+    if app.read_outline_follows_scroll && matches!(app.rendered_view_mode(), ViewMode::Read) {
+        if tab.read_outline_jump == Some(tab.cursor_offset()) {
+            return tab.cursor_offset();
+        }
+        let list = &tab.preview_list;
+        let top = list.logical_scroll_top();
+        if let Some(first) = tab.preview_list_blocks.get(top.item_ix) {
+            // At the end, include short final sections that cannot reach the top.
+            if top.item_ix > 0
+                && list
+                    .bounds_for_item(tab.preview_list_blocks.len() - 1)
+                    .is_some_and(|last| last.bottom() <= list.viewport_bounds().bottom() + px(1.))
+            {
+                return tab.document.text().len();
+            }
+            return first.source_range().start;
+        }
+    }
+    tab.cursor_offset()
+}
+
 pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Div {
     let palette = app.palette();
     let item_palette = app.chrome_item_palette(palette);
@@ -4578,7 +4665,10 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
     let current = if outline.is_empty() {
         None
     } else {
-        tab.document.current_heading_index(tab.cursor_offset())
+        let offset = outline_position_offset(app);
+        outline
+            .partition_point(|heading| heading.offset <= offset)
+            .checked_sub(1)
     };
     let projection = tab.outline_projection(&outline, current);
     let app_entity = cx.entity();
@@ -8658,6 +8748,47 @@ fn preferences_appearance_body(
                             ),
                         ))
                         .child(app.locate_preference(
+                            Msg::PrefCompactSpacing,
+                            div().flex().justify_end().child(preference_option_button(
+                                app.tr(Msg::PrefCompactSpacing).to_string(),
+                                app.paragraph_spacing == 8 && app.line_spacing == 100,
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                    app.use_compact_spacing(cx)
+                                }),
+                            )),
+                        ))
+                        .child(app.locate_preference(
+                            Msg::PrefVisualSourceLines,
+                            preference_boolean_row(
+                                app.tr(Msg::PrefVisualSourceLines),
+                                app.visual_source_lines,
+                                app.language,
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                    app.visual_source_lines = !app.visual_source_lines;
+                                    app.refresh_typography_measurements(false, true);
+                                    app.persist_preferences();
+                                    cx.notify();
+                                }),
+                            ),
+                        ))
+                        .child(app.locate_preference(
+                            Msg::PrefReadOutlineFollow,
+                            preference_boolean_row(
+                                app.tr(Msg::PrefReadOutlineFollow),
+                                app.read_outline_follows_scroll,
+                                app.language,
+                                palette,
+                                cx.listener(|app, _: &MouseUpEvent, _, cx| {
+                                    app.read_outline_follows_scroll =
+                                        !app.read_outline_follows_scroll;
+                                    app.persist_preferences();
+                                    cx.notify();
+                                }),
+                            ),
+                        ))
+                        .child(app.locate_preference(
                             Msg::PrefPanelEditorFontFamily,
                             preference_font_row(app, FontSlot::Editor, cx),
                         ))
@@ -8698,6 +8829,15 @@ fn preferences_appearance_body(
                                         .flex()
                                         .items_center()
                                         .gap_1()
+                                        .flex_wrap()
+                                        .child(preference_option_button(
+                                            app.tr(Msg::PrefPanelFontFollowThemeAction).to_string(),
+                                            app.code_theme == CodeTheme::Follow,
+                                            palette,
+                                            cx.listener(|app, _: &MouseUpEvent, _window, cx| {
+                                                app.set_code_theme(CodeTheme::Follow, cx);
+                                            }),
+                                        ))
                                         .child(preference_option_button(
                                             app.tr(Msg::PrefPanelCodeThemeLight).to_string(),
                                             app.code_theme == CodeTheme::Light,

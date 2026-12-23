@@ -70,7 +70,7 @@ Applying any typography preference SHALL refresh only presentation layout and me
 
 ### Requirement: Configurable document font families
 
-The editor SHALL resolve a font family per document plane from three independent slots: a **source** slot for the Markdown source editor surface, a **rendered** slot for Visual Edit, Split Preview's rendered pane, and Read mode body text (including inline code spans), and a **code** slot for fenced code blocks, Visual Edit source islands, and reference-definition source views. Each slot SHALL resolve independently as: an explicit per-slot user preference, when set, over the active theme's font for that slot, when present, over the built-in default. The built-in defaults SHALL be the platform system UI font for the source and rendered slots and "JetBrains Mono" for the code slot, and the code slot SHALL carry a monospace fallback chain so code text never degrades to a proportional font when the primary family is unavailable. Application chrome (menus, sidebar, tab bar, status bar, panels) SHALL NOT follow any slot and SHALL keep the platform system UI font.
+The editor SHALL resolve a font family per document plane from three independent slots: a **source** slot for the Markdown source editor surface, a **rendered** slot for Visual Edit, Split Preview's rendered pane, and Read mode body text, and a **code** slot for inline code, fenced code blocks, Visual Edit source islands, and reference-definition source views. Each slot SHALL resolve independently as: an explicit per-slot user preference, when set, over the active theme's font for that slot, when present, over the built-in default. The built-in defaults SHALL be the platform system UI font for the source and rendered slots and "JetBrains Mono" for the code slot, and the code slot SHALL carry a monospace fallback chain so code text never degrades to a proportional font when the primary family is unavailable. Application chrome (menus, sidebar, tab bar, status bar, panels) SHALL NOT follow any slot and SHALL keep the platform system UI font.
 
 #### Scenario: An explicit preference overrides the theme
 
@@ -86,7 +86,7 @@ The editor SHALL resolve a font family per document plane from three independent
 
 - **WHEN** neither a preference nor the active theme defines a font for a slot
 - **THEN** the source and rendered planes use the platform system UI font and code surfaces use "JetBrains Mono"
-- **AND** the rendered appearance matches the pre-change behavior for documents and themes that never opted in
+- **AND** ordinary prose keeps its system font
 
 #### Scenario: Code keeps a monospace fallback
 
@@ -102,13 +102,23 @@ The editor SHALL resolve a font family per document plane from three independent
 
 #### Scenario: Inline code follows the rendered slot
 
-- **WHEN** the rendered slot resolves to a family different from the platform default
-- **THEN** inline code spans in rendered surfaces draw with that family (code-block surfaces still follow the code slot)
+- **WHEN** the same family is explicitly selected for both code and rendered slots
+- **THEN** inline code uses that shared family with the code fallback chain
+
+#### Scenario: Inline code follows the code slot
+
+- **WHEN** rendered and code families differ
+- **THEN** inline code spans in rendered surfaces draw with the code family and a subtle padded background
 
 #### Scenario: Chrome keeps the system font
 
 - **WHEN** any slot is set to a family different from the platform system UI font
 - **THEN** application chrome text (menus, sidebar, tab bar, preferences panel, status bar) still renders in the platform system UI font
+
+#### Scenario: Inline identifiers near a wrap boundary
+
+- **WHEN** a short code identifier fits on a fresh line
+- **THEN** rendered prose prefers moving it as a unit and still permits long code to wrap
 
 ### Requirement: Rendered superscript and subscript geometry
 
@@ -148,3 +158,12 @@ Appearance SHALL offer an opt-in mixed-script preview with adjustable body size,
 #### Scenario: Apply a measure
 - **WHEN** the writer applies the style and restarts
 - **THEN** the rendered typography and measure persist, narrow panes shrink to fit and the source font size and interface zoom retain their previous values
+
+### Requirement: Compact rendered rhythm
+
+Rendered surfaces SHALL limit redundant heading spacing and use a slim neutral rule for ordinary quotes.
+
+#### Scenario: A quote separates two instructions
+
+- **WHEN** a plain blockquote precedes a heading
+- **THEN** its rule and inset distinguish it without a large card and alert callouts retain their type styling
