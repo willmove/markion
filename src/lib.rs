@@ -110,7 +110,7 @@ pub use model::{
 pub use model::{DEFAULT_INTERFACE_ZOOM, INTERFACE_ZOOM_OPTIONS};
 pub use visual::{
     build_visual_projection, build_visual_projection_with_marked_range, data_uri_payload_ranges,
-    destination_data_uri_fingerprint, elided_payload_token, format_byte_size,
+    destination_data_uri_fingerprint, elided_payload_token, fenced_code_display, format_byte_size,
     indented_code_display, indented_code_indent_unit, indented_code_line_indent,
     quoted_code_display, quoted_code_line_prefix, task_checkbox_toggle,
     visual_word_selection_range, whitespace_collapses_separator, whitespace_visible_line_count,
@@ -4225,6 +4225,7 @@ impl MarkdownDocument {
         let mut quote_alert: Option<AlertKind> = None;
         let mut list_stack: Vec<ListLevelDraft> = Vec::new();
         let mut list_item: Option<ListItemDraft> = None;
+        let mut after_list_fence = false;
         let mut image: Option<ImageDraft> = None;
         let mut code: Option<(Option<String>, String, std::ops::Range<usize>, bool)> = None;
         let mut table: Option<TableDraft> = None;
@@ -4239,6 +4240,33 @@ impl MarkdownDocument {
             coalesced_offset_events(body, markdown_options(), punctuation_adjacent_bold)
         {
             let source_range = body_offset + range.start..body_offset + range.end;
+            // Loose lists send ordinary paragraph events. For a tight list,
+            // collect the inline events immediately after a fence into the
+            // same paragraph draft until the next block or the item ends.
+            if after_list_fence {
+                if parse::is_inline_event(&event) {
+                    let (_, range) = paragraph.get_or_insert_with(|| {
+                        inline.html.clear();
+                        (Vec::new(), source_range.clone())
+                    });
+                    range.end = range.end.max(source_range.end);
+                } else {
+                    after_list_fence = false;
+                    if let Some((spans, range)) = paragraph.take() {
+                        emit_finished_paragraph(
+                            if quote_depth > 0 {
+                                &mut quote_children
+                            } else {
+                                &mut blocks
+                            },
+                            text,
+                            spans,
+                            range,
+                            list_stack.len(),
+                        );
+                    }
+                }
+            }
             let quoted_block_line_start = (quote_depth > 0
                 && matches!(event, Event::Rule | Event::Start(Tag::CodeBlock(_))))
             .then(|| text[..source_range.start].rfind('\n').map_or(0, |i| i + 1));
@@ -4399,15 +4427,18 @@ impl MarkdownDocument {
                             // land on `item.spans` via `append_preview_image`.
                             append_span(&mut item.spans, "\n", InlineStyle::default(), None);
                             let _ = spans;
-                        } else if quote_depth > 0 {
+                        } else if table.is_none() {
                             emit_finished_paragraph(
-                                &mut quote_children,
+                                if quote_depth > 0 {
+                                    &mut quote_children
+                                } else {
+                                    &mut blocks
+                                },
                                 text,
                                 spans,
                                 paragraph_range,
+                                list_stack.len(),
                             );
-                        } else if table.is_none() {
-                            emit_finished_paragraph(&mut blocks, text, spans, paragraph_range);
                         }
                     }
                 }
@@ -4436,6 +4467,7 @@ impl MarkdownDocument {
                         if !residual.is_empty() {
                             quote_children.push(PreviewBlock::Paragraph {
                                 text: residual,
+                                list_depth: 0,
                                 source_range: quote_source_range
                                     .clone()
                                     .unwrap_or_else(|| source_range.clone()),
@@ -4485,6 +4517,7 @@ impl MarkdownDocument {
                     list_stack.push(ListLevelDraft {
                         ordered: start.is_some(),
                         next_index: start.unwrap_or(1),
+                        quote_depth,
                     });
                 }
                 Event::End(TagEnd::List(_)) => {
@@ -4617,6 +4650,17 @@ impl MarkdownDocument {
                             item.record_nested_block_start(code_range.start);
                         }
                         let list_depth = list_stack.len();
+                        if fenced
+                            && list_stack
+                                .last()
+                                .is_some_and(|level| level.quote_depth == quote_depth)
+                        {
+                            // Start(Item) already carries the complete subtree range.
+                            // Seal its marker and direct text before later paragraphs
+                            // can be appended to that row, keeping the list open.
+                            flush_list_item(&mut blocks, &mut quote_children, list_item.take());
+                            after_list_fence = true;
+                        }
                         let code = code.trim_end_matches('\n').to_string();
                         let target = if quote_depth > 0 {
                             &mut quote_children
@@ -5781,9 +5825,10 @@ fn emit_finished_paragraph(
     text: &str,
     spans: Vec<InlineSpan>,
     paragraph_range: Range<usize>,
+    list_depth: usize,
 ) {
     if html_only_paragraph_source(&text[paragraph_range.clone()]) {
-        push_html_block(blocks, text, paragraph_range, 0);
+        push_html_block(blocks, text, paragraph_range, list_depth);
         return;
     }
     let rich = finish_rich_text(spans);
@@ -5808,6 +5853,7 @@ fn emit_finished_paragraph(
         PreviewBlock::Paragraph {
             text: rich,
             source_range: paragraph_range,
+            list_depth,
         },
     );
 }
@@ -10998,6 +11044,8 @@ Intro.
             focus_mode: true,
             typewriter_mode: true,
             code_line_numbers: false,
+            visual_source_lines: false,
+            read_outline_follows_scroll: false,
             code_theme: CodeTheme::Light,
             code_long_line_wrap: false,
             visual_code_folding: true,
@@ -12363,11 +12411,23 @@ Intro.
     }
 
     #[test]
-    fn highlight_code_with_no_language() {
-        let lines = highlight_code("let x = 1;", None);
-        // Function should not panic and should return valid output
-        assert!(!lines.is_empty());
-        assert!(!lines[0].is_empty());
+    fn list_fence_without_language_keeps_plain_spans() {
+        let code = "XDG_DESKTOP_DIR=\"$HOME/Desktop\"\r\n\r\n  COUNT=42\r\n";
+        for language in [None, Some(""), Some("  \t")] {
+            let lines = highlight_code(code, language);
+            assert_eq!(lines.len(), 3);
+            for (spans, line) in lines.iter().zip(code.lines()) {
+                assert_eq!(spans.len(), 1);
+                assert_eq!(spans[0].text, line);
+                assert_eq!(spans[0].kind, HighlightKind::Plain);
+            }
+        }
+        assert!(
+            highlight_code("echo \"en_US\"", Some("bash"))
+                .iter()
+                .flatten()
+                .any(|span| span.kind != HighlightKind::Plain)
+        );
     }
 
     // ── title_from_path ──

@@ -917,6 +917,9 @@ pub(super) struct DocumentTabState {
     /// Session-only outline tree presentation. Interior mutability lets the
     /// render path reconcile semantic keys without touching document state.
     pub(super) outline_folding: RefCell<OutlineFoldingState>,
+    /// A heading near EOF may not be able to scroll all the way to the top.
+    pub(super) read_outline_jump: Option<usize>,
+    pub(super) prose_count: RefCell<Option<(std::sync::Weak<Vec<PreviewBlock>>, usize)>>,
     /// Virtualized preview: GPUI's `list` renders only the blocks intersecting
     /// the viewport (+overdraw), so preview cost is O(visible blocks) instead of
     /// O(document). The state is intrusive and must persist across frames.
@@ -1418,6 +1421,8 @@ impl DocumentTabState {
             source_typewriter_inset: px(0.),
             typewriter_recenter: None,
             outline_folding: RefCell::new(OutlineFoldingState::default()),
+            read_outline_jump: None,
+            prose_count: RefCell::new(None),
             preview_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list: ListState::new(0, ListAlignment::Top, px(PREVIEW_LIST_OVERDRAW)),
             visual_list_blocks: std::sync::Arc::new(Vec::new()),

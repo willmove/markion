@@ -2074,7 +2074,7 @@ pub(super) fn rich_text_element(
         || rich
             .spans
             .iter()
-            .any(|span| span.style.superscript || span.style.subscript)
+            .any(|span| span.style.code || span.style.superscript || span.style.subscript)
     {
         let prose = rich_inline_fragments(app, id, rich, block_index, run_id, metrics, cx);
         return div()
@@ -2117,11 +2117,6 @@ pub(super) fn rich_text_element(
                 thickness: px(1.),
                 color: None,
             });
-            styled = true;
-        }
-        if span.style.code {
-            style.background_color = Some(rgba(PREVIEW_INLINE_CODE_BG).into());
-            style.color = Some(rgb(PREVIEW_INLINE_CODE_COLOR).into());
             styled = true;
         }
         if span.style.highlight {
@@ -2230,6 +2225,23 @@ fn script_fragment(
     app: &MarkionApp,
     cx: &App,
 ) -> gpui::AnyElement {
+    let child = if style.code {
+        div()
+            .font(code_slot_font(&app.resolved_font_families.code))
+            .text_size(px(metrics.0 * 0.94))
+            .line_height(px(metrics.1))
+            .px(px(3.))
+            .rounded_sm()
+            .bg(Rgba {
+                a: 0.085,
+                ..app.palette().text
+            })
+            .max_w_full()
+            .child(child)
+            .into_any_element()
+    } else {
+        child
+    };
     let Some((font_size, line_height, top)) = resolved_script_metrics(style, metrics, app, cx)
     else {
         return child;
@@ -2275,7 +2287,7 @@ fn rich_inline_fragments(
         for piece in span.text.split_inclusive('\n') {
             let content = piece.strip_suffix('\n').unwrap_or(piece);
             let content_range = offset..offset + content.len();
-            for (range, can_wrap_after) in breaks.fragments(content_range) {
+            for (range, can_wrap_after) in breaks.fragments(content_range, span.style.code) {
                 let fragment = &rich.text[range.clone()];
                 let style = preview_span_highlight(span)
                     .map(|style| vec![(0..fragment.len(), style)])
@@ -2370,11 +2382,6 @@ fn preview_span_highlight(span: &InlineSpan) -> Option<HighlightStyle> {
             thickness: px(1.),
             color: None,
         });
-        styled = true;
-    }
-    if span.style.code {
-        style.background_color = Some(rgba(PREVIEW_INLINE_CODE_BG).into());
-        style.color = Some(rgb(PREVIEW_INLINE_CODE_COLOR).into());
         styled = true;
     }
     if span.style.highlight {
@@ -2759,7 +2766,8 @@ pub(super) fn rich_text_with_math_element(
         for piece in span.text.split_inclusive('\n') {
             let content = piece.strip_suffix('\n').unwrap_or(piece);
             let content_range = piece_start..piece_start + content.len();
-            for (fragment_range, can_wrap_after) in breaks.fragments(content_range) {
+            for (fragment_range, can_wrap_after) in breaks.fragments(content_range, span.style.code)
+            {
                 let fragment = &rich.text[fragment_range.clone()];
                 let local_range = 0..fragment.len();
                 let mut highlights = Vec::new();
@@ -3013,11 +3021,6 @@ pub(super) fn visual_highlight_style(
             thickness: px(1.),
             color: None,
         });
-        styled = true;
-    }
-    if inline_style.code {
-        style.background_color = Some(rgba(PREVIEW_INLINE_CODE_BG).into());
-        style.color = Some(rgb(PREVIEW_INLINE_CODE_COLOR).into());
         styled = true;
     }
     if inline_style.highlight {
@@ -3685,8 +3688,21 @@ impl ProseWrapBreaks {
         )
     }
 
-    fn fragments(&self, range: Range<usize>) -> impl Iterator<Item = (Range<usize>, bool)> + '_ {
-        let first = self.0.partition_point(|offset| *offset <= range.start);
+    fn fragments(
+        &self,
+        range: Range<usize>,
+        code: bool,
+    ) -> impl Iterator<Item = (Range<usize>, bool)> + '_ {
+        // Keep short command names together while preserving the Unicode
+        // break decision at the boundary (including following punctuation).
+        let atomic = code && range.len() <= 32;
+        let first = self.0.partition_point(|offset| {
+            if atomic {
+                *offset < range.end
+            } else {
+                *offset <= range.start
+            }
+        });
         let last = self.0.partition_point(|offset| *offset <= range.end);
         let mut start = range.start;
         self.0[first..last]
@@ -3702,6 +3718,19 @@ impl ProseWrapBreaks {
 
     fn can_wrap_at(&self, offset: usize) -> bool {
         self.0.binary_search(&offset).is_ok()
+    }
+}
+
+#[test]
+fn short_inline_commands_stay_whole_but_long_ones_keep_breaks() {
+    for code in [
+        "xdg-user-dirs-update",
+        "xdg-user-dirs-update --force --another-very-long-option",
+    ] {
+        let breaks = ProseWrapBreaks::new(code);
+        let fragments = breaks.fragments(0..code.len(), true).collect::<Vec<_>>();
+        assert_eq!(fragments.len() == 1, code.len() <= 32);
+        assert_eq!(fragments.last().unwrap().0.end, code.len());
     }
 }
 
@@ -3826,7 +3855,7 @@ pub(super) fn visual_text_with_math_element(
         && !block
             .editable_runs
             .iter()
-            .any(|run| run.style.superscript || run.style.subscript)
+            .any(|run| run.style.code || run.style.superscript || run.style.subscript)
     {
         return visual_text_element(block, block_index, app, cx);
     }
@@ -3940,7 +3969,10 @@ pub(super) fn visual_text_with_math_element(
             };
             let content_range = piece_start..piece_start + content.len();
             let fragments = if can_split {
-                Some(breaks.fragments(content_range.clone()))
+                Some(breaks.fragments(
+                    content_range.clone(),
+                    projected_span.style.code && !projected_span.source,
+                ))
             } else {
                 None
             };
@@ -4296,10 +4328,10 @@ fn callout_icon(kind: AlertKind) -> crate::ui::icon::Icon {
     }
 }
 
-fn quote_tint(palette: ThemePalette) -> Rgba {
+fn quote_rule(palette: ThemePalette) -> Rgba {
     Rgba {
-        a: 0.05,
-        ..palette.active_text
+        a: 0.28,
+        ..palette.text
     }
 }
 
@@ -4930,8 +4962,8 @@ fn visual_block_content_view(
             let heading_size = typography.heading_font_size((*level).into());
             let size = px(heading_size);
             div()
-                .mt_2()
-                .mb_2()
+                .mt_1()
+                .mb_1()
                 .text_size(size)
                 .line_height(px(typography.text_line_height(heading_size)))
                 .font_weight(FontWeight::BOLD)
@@ -5088,11 +5120,9 @@ fn visual_block_content_view(
                 )
         }
         VisualBlockKind::BlockQuote => div()
-            .mb_3()
             .pl_3()
             .border_l_2()
-            .border_color(app.palette().active_text)
-            .bg(quote_tint(app.palette()))
+            .border_color(quote_rule(app.palette()))
             .text_color(app.palette().text)
             .text_size(px(typography.quote_font_size))
             .line_height(px(typography.quote_line_height))
@@ -5502,11 +5532,15 @@ fn visual_block_content_view(
     // column; see `indent_list_nested_row`.
     let row = indent_list_nested_row(block, row);
     if let Some(quote) = &block.quote_context {
-        let (padding_top, padding_bottom) = match quote.edge {
-            VisualQuoteGroupEdge::Only => (4., 4.),
-            VisualQuoteGroupEdge::First => (4., 0.),
-            VisualQuoteGroupEdge::Middle => (0., 0.),
-            VisualQuoteGroupEdge::Last => (0., 4.),
+        let (padding_top, padding_bottom) = if quote.alert.is_none() {
+            (0., 0.)
+        } else {
+            match quote.edge {
+                VisualQuoteGroupEdge::Only => (4., 4.),
+                VisualQuoteGroupEdge::First => (4., 0.),
+                VisualQuoteGroupEdge::Middle => (0., 0.),
+                VisualQuoteGroupEdge::Last => (0., 4.),
+            }
         };
         let quote_row = div()
             .ml(px(quote.depth.saturating_sub(1) as f32 * 8.))
@@ -5524,8 +5558,7 @@ fn visual_block_content_view(
                 .pr_2(),
             None => quote_row
                 .border_l_2()
-                .border_color(app.palette().active_text)
-                .bg(quote_tint(app.palette())),
+                .border_color(quote_rule(app.palette())),
         }
         .child(row)
     } else {
@@ -6723,6 +6756,7 @@ fn visual_table_cell_element(
         || rich.spans.iter().any(|span| {
             span.image.is_some()
                 || span.footnote.is_some()
+                || span.style.code
                 || span.style.superscript
                 || span.style.subscript
         });
@@ -6793,7 +6827,7 @@ fn visual_table_cell_element(
         for piece in span.text.split_inclusive('\n') {
             let content = piece.strip_suffix('\n').unwrap_or(piece);
             let content_range = piece_start..piece_start + content.len();
-            for (range, can_wrap_after) in breaks.fragments(content_range) {
+            for (range, can_wrap_after) in breaks.fragments(content_range, span.style.code) {
                 let fragment_source = table_fragment_source_range(
                     source_projection.as_ref(),
                     range.clone(),
@@ -6838,7 +6872,7 @@ fn visual_editor_field_element(
     block_index: usize,
     field: &VisualEditorField,
     element_id: ElementId,
-    styled_text: Option<StyledText>,
+    styled_code: Option<(StyledText, VisualProjection)>,
     table_cell: Option<(&markion::VisualTableCell, &RichText)>,
     cx: &mut Context<MarkionApp>,
 ) -> gpui::AnyElement {
@@ -6863,43 +6897,47 @@ fn visual_editor_field_element(
     // Table cells render inline formatting (bold, links, etc.) while unfocused,
     // and reveal the authored source markup when focused for editing -
     // mirroring how non-table visual blocks reveal inline constructs.
-    let (mut projection, mut text, highlights, token_displays) =
-        if let Some((cell, rich)) = table_cell {
-            let rendered = if caret_active {
-                None
-            } else {
-                let runs = &app.active_tab().visual_list_blocks[block_index].editable_runs;
-                table_cell_rendered_projection(source, rich, field, runs)
-            };
-            if let Some((proj, hl)) = rendered {
-                let txt = proj.text.clone();
-                (proj, txt, hl, Vec::new())
-            } else {
-                // The focused field and the conservative fallback both use exact
-                // editable source, with HTML breaks and opaque payloads projected.
-                let (proj, token_displays) =
-                    visual_table_editing_projection(source, field, &cell.hard_breaks);
-                let txt = proj.text.clone();
-                (proj, txt, Vec::new(), token_displays)
-            }
-        } else if matches!(
-            field.kind,
-            VisualEditorFieldKind::ImageSource
-                | VisualEditorFieldKind::HtmlSource
-                | VisualEditorFieldKind::FrontMatterSource
-                | VisualEditorFieldKind::TableCell { .. }
-        ) {
-            // Opaque-payload fields (image source toggles, raw-HTML blocks, and
-            // focused table cells revealing authored source) collapse
-            // scanner-found data-URI payloads into atomic tokens.
-            let (proj, token_displays) = visual_payload_field_projection(source, field);
+    let (styled_text, code_projection) = styled_code.unzip();
+    let (mut projection, mut text, highlights, token_displays) = if let Some(proj) = code_projection
+    {
+        let txt = proj.text.clone();
+        (proj, txt, Vec::new(), Vec::new())
+    } else if let Some((cell, rich)) = table_cell {
+        let rendered = if caret_active {
+            None
+        } else {
+            let runs = &app.active_tab().visual_list_blocks[block_index].editable_runs;
+            table_cell_rendered_projection(source, rich, field, runs)
+        };
+        if let Some((proj, hl)) = rendered {
+            let txt = proj.text.clone();
+            (proj, txt, hl, Vec::new())
+        } else {
+            // The focused field and the conservative fallback both use exact
+            // editable source, with HTML breaks and opaque payloads projected.
+            let (proj, token_displays) =
+                visual_table_editing_projection(source, field, &cell.hard_breaks);
             let txt = proj.text.clone();
             (proj, txt, Vec::new(), token_displays)
-        } else {
-            let proj = visual_editor_field_projection(source, field);
-            let txt = proj.text.clone();
-            (proj, txt, Vec::new(), Vec::new())
-        };
+        }
+    } else if matches!(
+        field.kind,
+        VisualEditorFieldKind::ImageSource
+            | VisualEditorFieldKind::HtmlSource
+            | VisualEditorFieldKind::FrontMatterSource
+            | VisualEditorFieldKind::TableCell { .. }
+    ) {
+        // Opaque-payload fields (image source toggles, raw-HTML blocks, and
+        // focused table cells revealing authored source) collapse
+        // scanner-found data-URI payloads into atomic tokens.
+        let (proj, token_displays) = visual_payload_field_projection(source, field);
+        let txt = proj.text.clone();
+        (proj, txt, Vec::new(), token_displays)
+    } else {
+        let proj = visual_editor_field_projection(source, field);
+        let txt = proj.text.clone();
+        (proj, txt, Vec::new(), Vec::new())
+    };
 
     if matches!(field.kind, VisualEditorFieldKind::TableCell { .. }) && text.is_empty() {
         // A display-only blank supplies real line/caret geometry. Both edges
@@ -7230,6 +7268,9 @@ pub(super) fn visual_editor_field_projection(
     let authored = &source[field.source_range.clone()];
     let hidden_prefix_pieces =
         match field.kind {
+            VisualEditorFieldKind::CodePayload => {
+                markion::fenced_code_display(source, field.source_range.clone())
+            }
             VisualEditorFieldKind::IndentedCodePayload => Some(markion::indented_code_display(
                 authored,
                 field.source_range.start,
@@ -7343,7 +7384,7 @@ fn visual_code_editor(
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
     let typography = app.typography_metrics();
-    let palette = code_palette(app.code_theme);
+    let palette = code_palette(app, app.code_theme);
     let authored = &app.active_tab().document.text()[payload.source_range.clone()];
     let folded = app.visual_code_folding
         && app
@@ -7411,26 +7452,72 @@ fn visual_code_editor(
         payload.kind,
         VisualEditorFieldKind::QuotedCodePayload { .. }
     );
-    let dedented;
-    let code: &str = match payload.kind {
-        VisualEditorFieldKind::IndentedCodePayload => {
-            dedented = markion::indented_code_display(authored, payload.source_range.start).0;
-            &dedented
-        }
-        VisualEditorFieldKind::QuotedCodePayload { depth } => {
-            dedented = markion::quoted_code_display(authored, payload.source_range.start, depth).0;
-            &dedented
-        }
-        _ => authored,
-    };
+    let projection = visual_editor_field_projection(app.active_tab().document.text(), payload);
+    let code = projection.text.as_str();
     let highlighted = app.highlighted_code(language, code);
-    let (styled, _) = code_block_text(&highlighted, palette);
+    let (styled, plain) = code_block_text(&highlighted, palette);
+    let block = &app.active_tab().visual_list_blocks[block_index];
+    let numbers = app.visual_source_lines.then(|| {
+        let line = app
+            .active_tab()
+            .shared_line_offsets()
+            .partition_point(|&start| start <= payload.source_range.start);
+        let layout = styled.layout().clone();
+        let indent = if block.list_depth > 0 {
+            nested_list_block_indent_px(block.list_depth)
+        } else {
+            0.
+        };
+        let color = app.palette().muted;
+        // Use the actual shaped line starts. Soft wraps must not acquire a
+        // number of their own or shift the numbers of subsequent lines.
+        canvas(
+            |_, _, _| (),
+            move |bounds, _, window, cx| {
+                let font = window.text_style().font();
+                let starts =
+                    std::iter::once(0).chain(plain.match_indices('\n').map(|(i, _)| i + 1));
+                for (i, start) in starts.enumerate() {
+                    let Some(point_on_line) = layout.position_for_index(start) else {
+                        continue;
+                    };
+                    let text = SharedString::from((line + i).to_string());
+                    let run = TextRun {
+                        len: text.len(),
+                        font: font.clone(),
+                        color: color.into(),
+                        background_color: None,
+                        underline: None,
+                        strikethrough: None,
+                    };
+                    let label = window.text_system().shape_line(text, px(11.), &[run], None);
+                    let origin = point(bounds.left() - label.width, point_on_line.y);
+                    let _ = label.paint(
+                        origin,
+                        layout.line_height(),
+                        gpui::TextAlign::Left,
+                        None,
+                        window,
+                        cx,
+                    );
+                }
+            },
+        )
+        .absolute()
+        .left(px(-VISUAL_BLOCK_GRIP_GUTTER - indent))
+        .top_0()
+        .h_full()
+    });
+    let copy_text = (visual_block_owns_caret(app, block_index)
+        || app.active_tab().hovered_visual_code_block == Some(block_id))
+    .then(|| {
+        markion::fenced_code_copy_text(app.active_tab().document.text(), block.source_range.clone())
+            .unwrap_or_else(|| code.to_string())
+    });
     // The language chip appears only while the pointer is inside the fence or
     // the fence owns the caret; otherwise the header shows no label at all.
     // Indented code has no info string to edit, so it never shows the chip.
-    let show_info = !indented
-        && (visual_block_owns_caret(app, block_index)
-            || app.active_tab().hovered_visual_code_block == Some(block_id));
+    let show_info = !indented && copy_text.is_some();
     let label = if show_info {
         CodeHeaderLanguage::Field(info, block_index, block_id)
     } else {
@@ -7445,8 +7532,10 @@ fn visual_code_editor(
         .w_full()
         .min_w_0()
         .max_w_full()
-        .mb_3()
-        .p_3()
+        .relative()
+        .px(px(CODE_INSET))
+        .pt(px(code_top_inset(&typography)))
+        .pb(px(11.))
         .rounded_md()
         .bg(palette.bg)
         .text_color(palette.text)
@@ -7467,38 +7556,38 @@ fn visual_code_editor(
             tab.hovered_visual_code_block = next;
             cx.notify();
         }))
-        .children(fold_button)
-        .child(code_block_header_with_language(
-            app,
-            language,
-            markion::fenced_code_copy_text(
-                app.active_tab().document.text(),
-                app.active_tab().visual_list_blocks[block_index]
-                    .source_range
-                    .clone(),
-            )
-            .unwrap_or_else(|| code.to_string()),
-            palette,
-            label,
-            (!indented && !quoted).then(|| {
-                (
-                    payload.source_range.clone(),
-                    Some(block_id),
-                    block_index,
-                    "visual-code-format",
-                )
-            }),
-            cx,
-        ))
         .child(visual_editor_field_element(
             app,
             block_index,
             payload,
             ElementId::from(("visual-code-payload", block_id.as_u64())),
-            Some(styled),
+            Some((styled, projection)),
             None,
             cx,
         ))
+        .children(numbers)
+        .when_some(copy_text, |surface, copy_text| {
+            surface.child(
+                fence_controls(palette, &typography)
+                    .children(fold_button)
+                    .child(code_block_header_with_language(
+                        app,
+                        language,
+                        copy_text,
+                        palette,
+                        label,
+                        (!indented && !quoted).then(|| {
+                            (
+                                payload.source_range.clone(),
+                                Some(block_id),
+                                block_index,
+                                "visual-code-format",
+                            )
+                        }),
+                        cx,
+                    )),
+            )
+        })
 }
 
 fn visual_math_editor(
@@ -7786,19 +7875,22 @@ fn visual_diagram_editor(
             .font(code_slot_font(&app.resolved_font_families.code))
             .text_size(px(typography.code_font_size))
             .line_height(px(typography.code_line_height))
-            .child(code_block_header_with_language(
-                app,
-                language,
-                markion::fenced_code_copy_text(text, block.source_range.clone())
-                    .unwrap_or_else(|| text[payload.source_range.clone()].to_owned()),
-                code_palette(app.code_theme),
-                // The header only exists inside the payload editor, which is
-                // mounted when the user expanded the source — so the language
-                // chip is always editable while it is on screen.
-                CodeHeaderLanguage::Field(info, block_index, block.id),
-                None,
-                cx,
-            ))
+            .child(
+                code_block_header_with_language(
+                    app,
+                    language,
+                    markion::fenced_code_copy_text(text, block.source_range.clone())
+                        .unwrap_or_else(|| text[payload.source_range.clone()].to_owned()),
+                    code_palette(app, app.code_theme),
+                    // The header only exists inside the payload editor, which is
+                    // mounted when the user expanded the source — so the language
+                    // chip is always editable while it is on screen.
+                    CodeHeaderLanguage::Field(info, block_index, block.id),
+                    None,
+                    cx,
+                )
+                .mb_2(),
+            )
             .child(visual_editor_field_element(
                 app,
                 block_index,
@@ -9304,7 +9396,7 @@ fn code_copy_button(
     div()
         .flex_none()
         .px_2()
-        .py_1()
+        .py(px(1.5))
         .rounded_sm()
         .bg(palette.copy_bg)
         .text_color(palette.accent)
@@ -9337,7 +9429,7 @@ fn code_format_button(
         .debug_selector(move || format!("{debug_prefix}-{block_index}"))
         .flex_none()
         .px_2()
-        .py_1()
+        .py(px(1.5))
         .rounded_sm()
         .bg(palette.copy_bg)
         .text_color(palette.accent)
@@ -9360,25 +9452,29 @@ fn code_format_button(
         ))
 }
 
-/// Header row for a code block: the optional language label on the left and the
-/// one-click format/copy actions on the right.
-fn code_block_header(
-    app: &MarkionApp,
-    language: Option<&str>,
-    code: String,
-    palette: &CodePalette,
-    format_target: Option<(Range<usize>, Option<VisualBlockId>, usize, &'static str)>,
-    cx: &mut Context<MarkionApp>,
-) -> Div {
-    code_block_header_with_language(
-        app,
-        language,
-        code,
-        palette,
-        CodeHeaderLanguage::Text,
-        format_target,
-        cx,
-    )
+const CODE_INSET: f32 = 14.;
+// Keep the controls inside the top inset even when a long command fills
+// the entire first line in a narrow Split pane.
+fn code_top_inset(typography: &DocumentTypographyMetrics) -> f32 {
+    typography.small_font_size.ceil().max(11.) + 6.
+}
+
+// A positioned child keeps hover changes out of the measured row height.
+// Paint it last so controls receive clicks ahead of the selectable payload.
+fn fence_controls(palette: &CodePalette, typography: &DocumentTypographyMetrics) -> Div {
+    div()
+        .absolute()
+        .right(px(4.))
+        .top_0()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_mouse_up(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .flex()
+        .items_center()
+        .gap_2()
+        .px_1()
+        .rounded_md()
+        .line_height(px(code_top_inset(typography) - 3.))
+        .bg(palette.bg)
 }
 
 /// How the rendered block header presents the fence's language token.
@@ -9406,7 +9502,7 @@ fn code_block_header_with_language(
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let typography = app.typography_metrics();
-    let mut header = div().mb_2().flex().items_center().justify_between();
+    let mut header = div().flex().gap_2().items_center().justify_between();
     match label {
         CodeHeaderLanguage::Hidden => {}
         CodeHeaderLanguage::Text => {
@@ -9476,7 +9572,7 @@ fn code_info_chip(
         .relative()
         .min_w(px(44.))
         .px_2()
-        .py(px(1.))
+        .py(px(0.5))
         .rounded_sm()
         .border_1()
         .border_color(palette.accent)
@@ -9520,27 +9616,37 @@ fn code_block_view(
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     let typography = app.typography_metrics();
-    let palette = code_palette(code_theme);
+    let palette = code_palette(app, code_theme);
     let highlighted = app.highlighted_code(language.as_deref(), code);
+    let group = format!("preview-fence-{block_index}");
     let body = div()
-        .mb_3()
-        .p_3()
+        .relative()
+        .group(group.clone())
+        .debug_selector(move || format!("preview-code-surface-{block_index}"))
+        .mb(px(10.))
+        .px(px(CODE_INSET))
+        .pt(px(code_top_inset(&typography)))
+        .pb(px(11.))
         .rounded_md()
         .bg(palette.bg)
         .text_color(palette.text)
         .font(code_slot_font(&app.resolved_font_families.code))
         .text_size(px(typography.code_font_size))
-        .line_height(px(typography.code_line_height))
-        .child(code_block_header(
+        .line_height(px(typography.code_line_height));
+    let controls = fence_controls(palette, &typography)
+        .invisible()
+        .group_hover(group, |style| style.visible())
+        .child(code_block_header_with_language(
             app,
             language.as_deref(),
             markion::fenced_code_copy_text(app.active_tab().document.text(), source_range.clone())
                 .unwrap_or_else(|| code.to_string()),
             palette,
+            CodeHeaderLanguage::Text,
             format_target,
             cx,
         ));
-    if show_code_line_numbers {
+    let surface = if show_code_line_numbers {
         let rows = highlighted
             .iter()
             .enumerate()
@@ -9628,7 +9734,8 @@ fn code_block_view(
                     .child(code_text.flex_none().whitespace_nowrap()),
             )
         }
-    }
+    };
+    surface.child(controls)
 }
 
 fn markdown_image_presentation_view(
@@ -9819,8 +9926,8 @@ pub(super) fn preview_block_view(
             let heading_size = typography.heading_font_size((*level).into());
             let size = px(heading_size);
             div()
-                .mt_2()
-                .mb_2()
+                .mt_1()
+                .mb_1()
                 .text_size(size)
                 .line_height(px(typography.text_line_height(heading_size)))
                 .font_weight(gpui::FontWeight::BOLD)
@@ -10220,8 +10327,7 @@ pub(super) fn preview_block_view(
                 None => quote
                     .pl_3()
                     .border_l_2()
-                    .border_color(app.palette().active_text)
-                    .bg(quote_tint(app.palette()))
+                    .border_color(quote_rule(app.palette()))
                     .child(container),
                 Some(kind) => {
                     let kind = *kind;
@@ -10934,8 +11040,9 @@ pub(super) const CODE_PALETTE_LIGHT: CodePalette = CodePalette {
     },
 };
 
-pub(super) fn code_palette(theme: CodeTheme) -> &'static CodePalette {
+fn code_palette(app: &MarkionApp, theme: CodeTheme) -> &'static CodePalette {
     match theme {
+        CodeTheme::Follow => app_theme_code_palette(&app.active_theme_definition()),
         CodeTheme::Dark => &CODE_PALETTE_DARK,
         CodeTheme::Light => &CODE_PALETTE_LIGHT,
     }
@@ -10948,11 +11055,11 @@ pub(super) fn code_palette(theme: CodeTheme) -> &'static CodePalette {
 /// palette must follow the app theme — a dark palette's light-green strings
 /// are unreadable on a light editor background (and vice versa).
 pub(super) fn app_theme_code_palette(theme: &ThemeDefinition) -> &'static CodePalette {
-    code_palette(if theme.is_dark {
-        CodeTheme::Dark
+    if theme.is_dark {
+        &CODE_PALETTE_DARK
     } else {
-        CodeTheme::Light
-    })
+        &CODE_PALETTE_LIGHT
+    }
 }
 
 impl CodePalette {
@@ -10961,7 +11068,7 @@ impl CodePalette {
             HighlightKind::Plain => self.plain,
             HighlightKind::Keyword => self.keyword,
             HighlightKind::String => self.string,
-            HighlightKind::Number => self.number,
+            HighlightKind::Command | HighlightKind::Number => self.number,
             HighlightKind::Comment => self.comment,
             HighlightKind::Type => self.r#type,
         }

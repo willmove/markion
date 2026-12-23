@@ -1310,7 +1310,7 @@ Visual Edit SHALL present raw-HTML images the same way Read mode does wherever R
 
 ### Requirement: Document-ordered block stream for list-nested blocks
 
-When a list item contains nested block constructs (fenced code blocks, tables, blockquotes, HTML blocks), the parsed preview block stream SHALL present the list item and each nested block as separate blocks in document (source) order: the list item's text content appears before any block nested inside it. A list item block's source range SHALL NOT swallow the source range of a nested block that is also emitted as its own block; consumers that assume monotonically ordered, disjoint block source ranges SHALL NOT encounter an overlap from this pattern. Each nested block emitted while list containers are open SHALL record how many list levels enclose it (0 when not inside any list), so renderers can place it inside its owning list.
+When a list item contains nested block constructs (fenced code blocks, tables, blockquotes, HTML blocks), the parsed preview block stream SHALL present the list item and each nested block as separate blocks in document (source) order: the list item's opening text precedes its nested blocks. Paragraphs after or between fenced code blocks SHALL appear once at the owning list's content column in Read, Split Preview and Visual Edit, with their inline formatting and no additional marker. A list item block's source range SHALL NOT swallow the source range of a nested block that is also emitted as its own block; consumers that assume monotonically ordered, disjoint block source ranges SHALL NOT encounter an overlap from this pattern. Each nested block emitted while list containers are open SHALL record how many list levels enclose it (0 when not inside any list), so renderers can place it inside its owning list.
 
 #### Scenario: List item with trailing nested fenced code block
 
@@ -1336,9 +1336,15 @@ When a list item contains nested block constructs (fenced code blocks, tables, b
 - **WHEN** a list contains only plain or inline-formatted items
 - **THEN** block variants, content, ordering, and source ranges are unchanged from CommonMark event order
 
+#### Scenario: Instructions between two fenced examples
+
+- **WHEN** an ordered list item contains a command, an explanation with inline code, a configuration fence and a final instruction with strong emphasis
+- **THEN** the opening text, command, explanation, configuration and final instruction appear in authored order with distinct source ranges
+- **AND** the next sibling retains its own number
+
 ### Requirement: Visual Edit list items with nested fenced code blocks
 
-In Visual Edit mode, a list item containing a nested fenced code block SHALL render the item's text as one normal, directly editable list row and the nested code block as one source-backed code editor row, in source order. The nested code editor row SHALL be indented to the owning list item's content column (the same inset the item's own content sits at, one marker column past the item's indent step), so the code block stays visually inside its list. Neither the item text nor the code content SHALL appear twice on screen, and neither SHALL fall back to a conservative raw-source box solely because of the nesting structure.
+In Visual Edit mode, a list item containing a nested fenced code block SHALL render the item's opening text as one normal, directly editable list row and the nested code block as one source-backed code editor row, in source order. The nested code editor row SHALL be indented to the owning list item's content column (the same inset the item's own content sits at, one marker column past the item's indent step), so the code block stays visually inside its list. Neither the item text nor the code content SHALL appear twice on screen, and neither SHALL fall back to a conservative raw-source box solely because of the nesting structure.
 
 #### Scenario: Nested fence renders item row plus code editor row
 
@@ -1365,6 +1371,12 @@ In Visual Edit mode, a list item containing a nested fenced code block SHALL ren
 - **WHEN** the user edits the item text row or the nested code payload in Visual Edit
 - **THEN** the edit applies to the canonical Markdown source through the existing mutation paths
 - **AND** the other row's rendered content remains intact
+
+#### Scenario: Editable continuation after a command
+
+- **WHEN** prose follows a fence within a tight or loose list item
+- **THEN** the prose has its own editable paragraph row with the original source mapping and list depth
+- **AND** an unfocused row displays strong emphasis and inline code without raw delimiters or an unsupported source box
 
 ### Requirement: Visual Edit mixed-prose line breaks
 When Visual Edit lays out a prose row as mixed fragments (because the row contains a link or footnote navigation icon, an inline math atom, or an inline HTML image), authored soft breaks and hard breaks inside that row SHALL still start a new visual line, matching Read and Split Preview for the same source. Intra-line wrapping of long prose, progressive syntax reveal, and source-backed editing SHALL remain unchanged. Interaction-only layout grouping SHALL NOT change document version or invalidate per-version derived caches.

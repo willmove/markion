@@ -152,19 +152,22 @@ pub fn normalize_code_font_size(value: i64) -> u16 {
     value.clamp(MIN_CODE_FONT_SIZE as i64, MAX_CODE_FONT_SIZE as i64) as u16
 }
 
-/// Light/Dark code display theme for fenced code blocks: selects the token
+/// Code display theme for fenced code blocks: selects the token
 /// palette and block chrome. Default is Dark (the historical look).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CodeTheme {
     #[default]
     Dark,
     Light,
+    Follow,
 }
 
 impl CodeTheme {
     /// Parses a persisted `code_theme` value; unknown values fall back to Dark.
     pub fn from_config(value: &str) -> Self {
-        if value.eq_ignore_ascii_case("light") {
+        if value.eq_ignore_ascii_case("auto") {
+            Self::Follow
+        } else if value.eq_ignore_ascii_case("light") {
             Self::Light
         } else {
             Self::Dark
@@ -176,6 +179,7 @@ impl CodeTheme {
         match self {
             Self::Dark => "dark",
             Self::Light => "light",
+            Self::Follow => "auto",
         }
     }
 }
@@ -488,7 +492,9 @@ pub struct AppPreferences {
     pub focus_mode: bool,
     pub typewriter_mode: bool,
     pub code_line_numbers: bool,
-    /// Light/Dark palette and chrome for rendered fenced code blocks.
+    pub visual_source_lines: bool,
+    pub read_outline_follows_scroll: bool,
+    /// Explicit or application-matched palette for rendered code blocks.
     pub code_theme: CodeTheme,
     /// When enabled, long code lines soft-wrap inside the block on reading
     /// surfaces (Read mode, Split Preview's rendered pane); disabled exposes
@@ -623,6 +629,8 @@ impl Default for AppPreferences {
             focus_mode: false,
             typewriter_mode: false,
             code_line_numbers: true,
+            visual_source_lines: false,
+            read_outline_follows_scroll: false,
             code_theme: CodeTheme::default(),
             code_long_line_wrap: true,
             visual_code_folding: false,
@@ -1636,6 +1644,7 @@ pub struct DocumentBasicStats {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HighlightKind {
     Plain,
+    Command,
     Keyword,
     String,
     Number,
@@ -2624,6 +2633,8 @@ pub enum PreviewBlock {
     Paragraph {
         text: RichText,
         source_range: Range<usize>,
+        /// Enclosing lists for prose following a nested block, zero otherwise.
+        list_depth: usize,
     },
     ListItem {
         level: usize,
@@ -2746,12 +2757,12 @@ impl PreviewBlock {
         }
     }
 
-    /// Number of list containers enclosing this block. Only the block kinds
-    /// that can nest inside a list item (code, math, table, HTML) carry a
-    /// depth; everything else reports 0.
+    /// Number of list containers enclosing this block. List markers use
+    /// their own level, while continuation blocks use this shared inset.
     pub fn list_depth(&self) -> usize {
         match self {
-            Self::CodeBlock { list_depth, .. }
+            Self::Paragraph { list_depth, .. }
+            | Self::CodeBlock { list_depth, .. }
             | Self::MathBlock { list_depth, .. }
             | Self::Html { list_depth, .. }
             | Self::Table { list_depth, .. } => *list_depth,

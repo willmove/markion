@@ -56,6 +56,20 @@ pub fn warm_highlighter() {
 fn classify_scopes(scopes: &[Scope]) -> HighlightKind {
     for scope in scopes.iter().rev() {
         let name = scope.build_string();
+        if name.ends_with(".shell") {
+            if name.starts_with("variable.function.")
+                || name.starts_with("support.function.")
+                || name == "storage.modifier.shell"
+            {
+                return HighlightKind::Command;
+            }
+            if name.starts_with("variable.parameter.option.") {
+                return HighlightKind::Keyword;
+            }
+            if name.starts_with("variable.other.") {
+                return HighlightKind::Type;
+            }
+        }
         if name.starts_with("comment") {
             return HighlightKind::Comment;
         }
@@ -230,6 +244,35 @@ const SUPPORTED_HIGHLIGHT_LANGUAGES: &[&str] = &[
     "fsharp",
 ];
 
+#[test]
+fn shell_command_colors() {
+    let s = "export LANG=en_US.UTF-8\nLC_ALL=C.UTF-8 xdg-user-dirs-update --force\necho \"$HOME\" # done\nnano ~/.config";
+    let lines = highlight_code(s, Some("bash"));
+    assert_eq!(
+        lines
+            .iter()
+            .flatten()
+            .map(|span| span.text.as_str())
+            .collect::<String>(),
+        s.replace('\n', "")
+    );
+    for (text, kind) in [
+        ("LC_ALL", HighlightKind::Type),
+        ("C.UTF-8", HighlightKind::String),
+        ("xdg-user-dirs-update", HighlightKind::Command),
+        ("--force", HighlightKind::Keyword),
+        ("echo", HighlightKind::Command),
+        ("# done", HighlightKind::Comment),
+    ] {
+        assert!(
+            lines
+                .iter()
+                .flatten()
+                .any(|span| span.kind == kind && span.text.contains(text)),
+            "{text} in {lines:?}"
+        );
+    }
+}
 pub fn highlight_code(code: &str, language: Option<&str>) -> Vec<Vec<HighlightedSpan>> {
     // Same first-token extraction as the legacy path (fence info strings can
     // carry extras, e.g. ```rust,ignore); the registry handles aliasing.
@@ -240,9 +283,7 @@ pub fn highlight_code(code: &str, language: Option<&str>) -> Vec<Vec<Highlighted
         .unwrap_or_default()
         .trim_start_matches('.');
 
-    // Grammar-based path first. An unspecified language stays plain (the
-    // legacy path below renders it as unstyled text), so only named languages
-    // consult the registry.
+    // Only named languages consult the registry or the fallback lexer.
     if !raw_language.is_empty()
         && let Some(lines) = syntect_highlight(code, raw_language)
     {
@@ -260,7 +301,16 @@ pub fn highlight_code(code: &str, language: Option<&str>) -> Vec<Vec<Highlighted
 
     lines
         .into_iter()
-        .map(|line| highlight_code_line(line, &normalized_language))
+        .map(|line| {
+            if raw_language.is_empty() {
+                vec![HighlightedSpan {
+                    text: line.to_owned(),
+                    kind: HighlightKind::Plain,
+                }]
+            } else {
+                highlight_code_line(line, &normalized_language)
+            }
+        })
         .collect()
 }
 

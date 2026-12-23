@@ -374,6 +374,8 @@ impl MarkionApp {
                     app.focus_mode = preferences.focus_mode;
                     app.typewriter_mode = preferences.typewriter_mode;
                     app.code_line_numbers = preferences.code_line_numbers;
+                    app.visual_source_lines = preferences.visual_source_lines;
+                    app.read_outline_follows_scroll = preferences.read_outline_follows_scroll;
                     app.code_theme = preferences.code_theme;
                     app.code_long_line_wrap = preferences.code_long_line_wrap;
                     app.set_visual_code_folding(preferences.visual_code_folding);
@@ -505,7 +507,17 @@ impl MarkionApp {
         cx.notify();
     }
 
-    /// Selects the Light/Dark code display theme. Presentation-only: the
+    pub(super) fn use_compact_spacing(&mut self, cx: &mut Context<Self>) {
+        self.paragraph_spacing = 8;
+        self.line_spacing = 100;
+        self.refresh_typography_measurements(true, true);
+        self.center_cursor_if_typewriter();
+        self.status = self.tr(Msg::PrefCompactSpacing).into();
+        self.persist_preferences();
+        cx.notify();
+    }
+
+    /// Selects the code display theme. Presentation-only: the
     /// palette is applied at render time, so no measurement invalidation is
     /// needed.
     pub(super) fn set_code_theme(&mut self, theme: CodeTheme, cx: &mut Context<Self>) {
@@ -515,10 +527,10 @@ impl MarkionApp {
         self.code_theme = theme;
         self.status = t(
             self.language,
-            if theme == CodeTheme::Light {
-                Msg::StatusCodeThemeLight
-            } else {
-                Msg::StatusCodeThemeDark
+            match theme {
+                CodeTheme::Follow => Msg::PrefPanelFontFollowThemeAction,
+                CodeTheme::Light => Msg::StatusCodeThemeLight,
+                CodeTheme::Dark => Msg::StatusCodeThemeDark,
             },
         )
         .into();
@@ -990,6 +1002,9 @@ impl MarkionApp {
             return;
         }
         if let Some(tab) = self.active_tab_mut().document_tab_mut() {
+            if matches!(driver, PaneScrollTarget::Preview) {
+                tab.read_outline_jump = None;
+            }
             tab.sync_scroll_state.mark_driver(driver);
         }
     }

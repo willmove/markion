@@ -1102,7 +1102,9 @@ pub(crate) fn shift_preview_block(block: &mut PreviewBlock, delta: isize) -> Opt
         PreviewBlock::Heading {
             text, source_range, ..
         }
-        | PreviewBlock::Paragraph { text, source_range }
+        | PreviewBlock::Paragraph {
+            text, source_range, ..
+        }
         | PreviewBlock::FootnoteDefinition {
             text, source_range, ..
         }

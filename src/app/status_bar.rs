@@ -1,5 +1,42 @@
 use super::*;
 
+/// Requested only by the open details popup. Cache by the document's shared
+/// preview identity, including parse preference changes at the same version.
+pub(super) fn rendered_prose_count(tab: &EditorTab) -> usize {
+    let blocks = tab.document.preview_blocks_shared();
+    let identity = std::sync::Arc::downgrade(&blocks);
+    if let Some((previous, count)) = tab.prose_count.borrow().as_ref()
+        && previous.ptr_eq(&identity)
+    {
+        return *count;
+    }
+    let count = prose_units(&blocks);
+    *tab.prose_count.borrow_mut() = Some((identity, count));
+    count
+}
+
+fn prose_units(blocks: &[PreviewBlock]) -> usize {
+    use unicode_segmentation::UnicodeSegmentation;
+    blocks
+        .iter()
+        .map(|block| match block {
+            PreviewBlock::BlockQuote { children, .. } => prose_units(children),
+            PreviewBlock::CodeBlock { .. }
+            | PreviewBlock::MathBlock { .. }
+            | PreviewBlock::Html { .. } => 0,
+            _ => block.plain_text().unicode_words().count(),
+        })
+        .sum()
+}
+
+#[test]
+fn reading_units_skip_markup_and_nested_code() {
+    let doc = MarkdownDocument::from_text(
+        "**中文** [hello](https://example.org) world\n\n> ```sh\n> echo hello\n> ```",
+    );
+    assert_eq!(prose_units(&doc.preview_blocks_shared()), 4);
+}
+
 // Activation and repository events handle the common case. This also covers
 // worktrees whose HEAD is outside the watched root.
 const GIT_BRANCH_REFRESH_INTERVAL: Duration = Duration::from_secs(30);

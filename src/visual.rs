@@ -2100,15 +2100,48 @@ pub type DisplaySourcePair = (Range<usize>, Range<usize>);
 /// byte. The body's source range starts after the first line's indentation
 /// (the parser places it there), so only later lines are dedented.
 pub fn indented_code_display(body: &str, body_start: usize) -> (String, Vec<DisplaySourcePair>) {
+    code_display_lines(body, body_start, |index, line| {
+        if index == 0 {
+            0
+        } else {
+            indented_code_line_indent(line)
+        }
+    })
+}
+
+/// Hide only the opening fence's margin, including list continuation spaces.
+/// Relative indentation and the source byte positions of shown lines survive.
+pub fn fenced_code_display(
+    source: &str,
+    range: Range<usize>,
+) -> Option<(String, Vec<DisplaySourcePair>)> {
+    let opening = source
+        .get(..range.start)?
+        .strip_suffix('\n')?
+        .rsplit('\n')
+        .next()?;
+    let marker = opening.trim_start_matches(' ');
+    let margin = opening.len() - marker.len();
+    if margin == 0 || !(marker.starts_with("```") || marker.starts_with("~~~")) {
+        return None;
+    }
+    Some(code_display_lines(
+        source.get(range.clone())?,
+        range.start,
+        |_, line| line.bytes().take(margin).take_while(|b| *b == b' ').count(),
+    ))
+}
+
+fn code_display_lines(
+    body: &str,
+    body_start: usize,
+    prefix: impl Fn(usize, &str) -> usize,
+) -> (String, Vec<DisplaySourcePair>) {
     let mut text = String::with_capacity(body.len());
     let mut segments = Vec::new();
     let mut offset = 0usize;
     for (index, line) in body.split_inclusive('\n').enumerate() {
-        let hidden = if index == 0 {
-            0
-        } else {
-            indented_code_line_indent(line)
-        };
+        let hidden = prefix(index, line);
         let shown = &line[hidden..];
         if !shown.is_empty() {
             let display_start = text.len();
@@ -5381,14 +5414,17 @@ mod tests {
         let preview = [
             PreviewBlock::Paragraph {
                 text: RichText::plain("split"),
+                list_depth: 0,
                 source_range: 0..4,
             },
             PreviewBlock::Paragraph {
                 text: RichText::plain("reversed"),
+                list_depth: 0,
                 source_range: 9..6,
             },
             PreviewBlock::Paragraph {
                 text: RichText::plain("out-of-bounds"),
+                list_depth: 0,
                 source_range: 6..(source.len() + 8),
             },
         ];
@@ -7169,6 +7205,112 @@ mod tests {
         let tail = blocks.last().expect("EOF whitespace row");
         assert!(matches!(tail.kind, VisualBlockKind::Whitespace));
         assert_eq!(tail.source_range, source.len()..source.len());
+    }
+
+    #[test]
+    fn list_fence_continuations_preserve_prose_in_all_views() {
+        for (separator, eol) in [("\n", "\n"), ("\n\n", "\n"), ("\n\n", "\r\n")] {
+            let source = format!(
+                "1. 编辑
+   ```bash
+   nano example
+   ```
+   修改 `example`：
+   ```
+   X=\"abc\"
+   ```
+   然后**重新登录**。{separator}2. 下一步\n"
+            )
+            .replace('\n', eol);
+            let mut doc = MarkdownDocument::from_text(&source);
+            let blocks = doc.preview_blocks();
+            let [first, command, explanation, config, last, next] = blocks.as_slice() else {
+                panic!("expected separate prose and code in {source:?}: {blocks:#?}");
+            };
+            assert_eq!(first.plain_text(), "编辑");
+            assert!(matches!(first, PreviewBlock::ListItem { subtree_end, .. }
+                if *subtree_end == source.find("2. 下一步").unwrap()));
+            assert!(
+                matches!(command, PreviewBlock::CodeBlock { language: Some(lang), .. } if lang == "bash")
+            );
+            assert!(matches!(
+                config,
+                PreviewBlock::CodeBlock { language: None, .. }
+            ));
+            assert!(matches!(
+                next,
+                PreviewBlock::ListItem { index: Some(2), .. }
+            ));
+            assert!(
+                blocks
+                    .windows(2)
+                    .all(|p| p[0].source_range().end <= p[1].source_range().start)
+            );
+            let rows = doc.visual_blocks();
+            assert_complete_disjoint_coverage(&rows, &source);
+            assert!(rows.iter().all(|row| row.source_island.is_none()));
+            for (block, expected, token, bold) in [
+                (explanation, "修改 example：", "example", false),
+                (last, "然后重新登录。", "重新登录", true),
+            ] {
+                let PreviewBlock::Paragraph { text, .. } = block else {
+                    panic!("expected prose");
+                };
+                assert_eq!(block.list_depth(), 1);
+                assert_eq!(text.text, expected);
+                assert!(
+                    text.spans
+                        .iter()
+                        .any(|s| s.text == token && s.style.bold == bold && s.style.code != bold)
+                );
+                let row = rows
+                    .iter()
+                    .find(|r| r.source_range.contains(&block.source_range().start))
+                    .unwrap();
+                assert!(matches!(row.kind, VisualBlockKind::Paragraph));
+                assert_eq!(row.list_depth, 1);
+                let projection = build_visual_projection(&source, row, 0..0, 0);
+                assert_eq!(projection.text, expected);
+                assert!(
+                    projection
+                        .spans
+                        .iter()
+                        .any(|s| &projection.text[s.display_range.clone()] == token
+                            && s.style.bold == bold
+                            && s.style.code != bold)
+                );
+            }
+            let offset = source.find("重新登录").unwrap();
+            doc.replace_range(offset..offset + "重新登录".len(), "重启");
+            assert_eq!(doc.preview_blocks()[4].plain_text(), "然后重启。");
+            assert_eq!(doc.text(), source.replace("重新登录", "重启"));
+        }
+    }
+
+    #[test]
+    fn list_fence_continuation_stays_in_its_nested_item() {
+        let source =
+            "- outer\n  - inner\n    ~~~\n    value\n    ~~~\n    **继续**\n  - sibling\n\n正文";
+        let doc = MarkdownDocument::from_text(source);
+        let blocks = doc.preview_blocks();
+        let [outer, inner, code, tail, sibling, outside] = blocks.as_slice() else {
+            panic!("unexpected nested list structure: {blocks:#?}");
+        };
+        assert_eq!(outer.plain_text(), "outer");
+        assert_eq!(inner.plain_text(), "inner");
+        assert_eq!(code.list_depth(), 2);
+        assert_eq!(tail.list_depth(), 2);
+        assert_eq!(tail.plain_text(), "继续");
+        assert_eq!(sibling.plain_text(), "sibling");
+        assert_eq!(outside.list_depth(), 0);
+        let rows = doc.visual_blocks();
+        assert_complete_disjoint_coverage(&rows, source);
+        let row = rows
+            .iter()
+            .find(|row| matches!(row.kind, VisualBlockKind::Paragraph) && row.list_depth == 2)
+            .unwrap();
+        assert!(row.source_island.is_none());
+        assert_eq!(build_visual_projection(source, row, 0..0, 0).text, "继续");
     }
 
     #[test]

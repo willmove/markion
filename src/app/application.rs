@@ -464,6 +464,8 @@ impl MarkionApp {
             focus_mode: preferences.focus_mode,
             typewriter_mode: preferences.typewriter_mode,
             code_line_numbers: preferences.code_line_numbers,
+            visual_source_lines: preferences.visual_source_lines,
+            read_outline_follows_scroll: preferences.read_outline_follows_scroll,
             code_theme: preferences.code_theme,
             code_long_line_wrap: preferences.code_long_line_wrap,
             visual_code_folding: preferences.visual_code_folding,
@@ -2693,6 +2695,7 @@ impl MarkionApp {
         self.jump_to_offset(offset, cx);
         match self.rendered_view_mode() {
             ViewMode::Read => {
+                self.active_tab_mut().read_outline_jump = Some(offset);
                 let target = preview_heading_index_for_source_offset(
                     &self.active_tab().preview_list_blocks,
                     offset,
@@ -2766,6 +2769,8 @@ impl MarkionApp {
             focus_mode: self.focus_mode,
             typewriter_mode: self.typewriter_mode,
             code_line_numbers: self.code_line_numbers,
+            visual_source_lines: self.visual_source_lines,
+            read_outline_follows_scroll: self.read_outline_follows_scroll,
             code_theme: self.code_theme,
             code_long_line_wrap: self.code_long_line_wrap,
             visual_code_folding: self.visual_code_folding,
