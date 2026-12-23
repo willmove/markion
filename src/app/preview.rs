@@ -1,5 +1,8 @@
 use super::*;
 
+mod table_rows;
+use table_rows::sticky_table_rows;
+
 #[cfg(test)]
 thread_local! {
     pub(super) static PREVIEW_TEXT_LAYOUTS: std::cell::RefCell<Option<Vec<(usize, TextLayout)>>> =
@@ -1118,6 +1121,8 @@ struct VisualEditableText {
     /// snapshot to the active cell. Other multi-field blocks retain the
     /// active-field gate.
     navigation_active: bool,
+    /// The focused table field needs to follow the visible part of its row group.
+    table_row: Option<usize>,
     /// Script glyphs move vertically inside their body line; navigation
     /// groups them with that line instead of inventing an extra arrow stop.
     navigation_y_offset: Pixels,
@@ -1232,13 +1237,43 @@ impl Element for VisualEditableText {
             }
             app.selection_toolbar_geometry.set(Some(geometry));
         }
+        let tab = app.active_tab();
+        if self.caret_active
+            && tab.visual_caret_follow_frames > 0
+            && let Some(row) = self.table_row
+            && let Some(viewport) = tab.visual_typewriter_viewport
+            && let Some(caret) = self.caret_bounds(bounds)
+        {
+            let visible = window.content_mask().bounds;
+            if row == 0
+                && visible.top() == viewport.top()
+                && caret.top() >= visible.top()
+                && caret.bottom() <= visible.bottom()
+            {
+                // Scrolling cannot move a pinned caret into the normal inset.
+                // Following it would shift the data rows on every keystroke.
+                self.entity.update(cx, |app, _| {
+                    let tab = app.active_tab_mut();
+                    tab.visual_caret_follow_frames = 0;
+                    tab.clear_typewriter_recenter();
+                });
+                return window.insert_hitbox(bounds, HitboxBehavior::Normal);
+            }
+            if row > 0 && caret.top() < visible.top() && visible.top() > viewport.top() {
+                // Include the area occupied by the header in the list's reveal
+                // request so Up/Down cannot leave the caret behind it.
+                let covered = visible.top() - viewport.top();
+                window.request_autoscroll(Bounds::new(
+                    point(caret.left(), caret.top() - covered),
+                    caret.size,
+                ));
+            }
+        }
         if app.typewriter_mode
             && matches!(app.view_mode, ViewMode::VisualEdit)
-            && app
-                .active_tab()
-                .typewriter_request_is_current(TypewriterSurface::Visual)
+            && tab.typewriter_request_is_current(TypewriterSurface::Visual)
             && let Some(caret) = self.caret_bounds(bounds)
-            && let Some(viewport) = app.active_tab().visual_typewriter_viewport
+            && let Some(viewport) = tab.visual_typewriter_viewport
         {
             // List retries prepaint before painting if a child requests autoscroll.
             // A viewport-height rectangle around the caret centers it in this
@@ -3251,6 +3286,7 @@ pub(super) fn visual_text_element(
         marked_range,
         caret_active: visual_block_owns_caret(app, block_index),
         navigation_active: true,
+        table_row: None,
         navigation_y_offset: Pixels::ZERO,
         entity: cx.entity(),
         whitespace_caret: None,
@@ -3656,6 +3692,7 @@ fn visual_projection_fragment(
         marked_range: app.active_tab().marked_range.clone(),
         caret_active,
         navigation_active,
+        table_row: None,
         navigation_y_offset,
         entity: cx.entity(),
         whitespace_caret: None,
@@ -4153,6 +4190,7 @@ pub(super) fn visual_source_island_view(
             marked_range: app.active_tab().marked_range.clone(),
             caret_active: visual_block_owns_caret(app, block_index),
             navigation_active: true,
+            table_row: None,
             navigation_y_offset: Pixels::ZERO,
             entity: cx.entity(),
             whitespace_caret: None,
@@ -4209,6 +4247,7 @@ pub(super) fn visual_whitespace_caret_element(
         marked_range: app.active_tab().marked_range.clone(),
         caret_active: visual_block_owns_caret(app, block_index),
         navigation_active: false,
+        table_row: None,
         navigation_y_offset: Pixels::ZERO,
         entity: cx.entity(),
         whitespace_caret: Some(WhitespaceCaretLayout {
@@ -6658,6 +6697,7 @@ pub(super) fn visual_reference_definition_view(
             marked_range: app.active_tab().marked_range.clone(),
             caret_active: visual_block_owns_caret(app, block_index),
             navigation_active: true,
+            table_row: None,
             navigation_y_offset: Pixels::ZERO,
             entity: cx.entity(),
             whitespace_caret: None,
@@ -6979,6 +7019,7 @@ fn visual_editor_field_element(
         navigation_active: matches!(field.kind, VisualEditorFieldKind::TableCell { .. })
             || caret_active
             || !block_owns_caret,
+        table_row: table_cell.map(|(cell, _)| cell.row),
         navigation_y_offset: Pixels::ZERO,
         entity: cx.entity(),
         whitespace_caret: None,
@@ -8367,8 +8408,7 @@ pub(super) fn visual_table_view(
         .border_1()
         .border_color(palette.control_border)
         .rounded_md()
-        .overflow_hidden()
-        .children(rows.iter().enumerate().map(|(row_index, row)| {
+        .child(sticky_table_rows(rows.iter().enumerate().map(|(row_index, row)| {
             let background = table_cell_background(palette, row_index == 0);
             let is_last_row = row_index + 1 == rows.len();
             let row_drop = VisualTableAxis::Row(row_index);
@@ -8631,7 +8671,7 @@ pub(super) fn visual_table_view(
                             },
                         )
                 }))
-        }));
+        })));
 
     // The gutter below and to the right is always reserved (the right one is
     // pulled back into the pane padding by an equal negative margin), so the
@@ -9823,8 +9863,7 @@ fn preview_table_grid(
         .border_1()
         .border_color(palette.control_border)
         .rounded_md()
-        .overflow_hidden()
-        .children(rows.iter().enumerate().map(|(row_index, row)| {
+        .child(sticky_table_rows(rows.iter().enumerate().map(|(row_index, row)| {
             let background = table_cell_background(palette, row_index == 0);
             let is_last_row = row_index + 1 == rows.len();
             div()
@@ -9906,7 +9945,7 @@ fn preview_table_grid(
                     })
                     .child(content)
                 }))
-        }))
+        })))
 }
 
 pub(super) fn preview_block_view(
