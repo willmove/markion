@@ -300,7 +300,7 @@ use editing::{
 };
 
 use storage::{
-    atomic::{atomic_create, with_document_write_lock},
+    atomic::{atomic_create, publish_document, with_document_write_lock},
     atomic_write,
     recovery::{new_recovery_file_path, recovery_file_path, stable_recovery_file_path},
 };
@@ -487,7 +487,7 @@ fn save_text_snapshot_before_commit(
             ExternalCheckOutcome::Failed(err) => return Err(err),
         }
         before_commit();
-        atomic_write(path, text.as_bytes())?;
+        publish_document(path, text.as_bytes(), true)?;
         DiskIdentity::for_bytes(path, text.as_bytes())
     })
 }
@@ -933,7 +933,7 @@ impl MarkdownDocument {
     }
 
     fn write_to_path(&mut self, path: &Path) -> io::Result<()> {
-        atomic_write(path, self.text.as_bytes())?;
+        publish_document(path, self.text.as_bytes(), true)?;
         self.disk_identity = Some(DiskIdentity::for_bytes(path, self.text.as_bytes())?);
         self.dirty = false;
         Ok(())
@@ -953,7 +953,7 @@ impl MarkdownDocument {
     /// another process races the final rename.
     pub fn save_as_new(&mut self, path: &Path) -> io::Result<()> {
         with_document_write_lock(path, || {
-            atomic_create(path, self.text.as_bytes())?;
+            publish_document(path, self.text.as_bytes(), false)?;
             self.disk_identity = Some(DiskIdentity::for_bytes(path, self.text.as_bytes())?);
             self.path = Some(path.to_path_buf());
             self.dirty = false;
@@ -1102,7 +1102,7 @@ impl MarkdownDocument {
         };
         match format {
             ExportFormat::Markdown => {
-                atomic_write(path, self.text.as_bytes())?;
+                publish_document(path, self.text.as_bytes(), true)?;
                 Ok(builtin(None))
             }
             ExportFormat::Html => {

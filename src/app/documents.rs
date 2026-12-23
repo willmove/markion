@@ -18,6 +18,8 @@ enum SaveMode {
     Save,
     SaveAs,
     SaveCopy,
+    #[cfg(target_os = "macos")]
+    SaveToPath,
 }
 
 struct SaveRequest {
@@ -365,7 +367,7 @@ impl MarkionApp {
         &mut self,
         index: usize,
         destination: Option<&Path>,
-        deferred: bool,
+        create_only: bool,
     ) -> NamedSave {
         let Some(tab) = self
             .tabs
@@ -390,8 +392,9 @@ impl MarkionApp {
         };
         let result = tab.save_explicitly(|doc| match destination {
             None => doc.save(),
-            // Any earlier replacement confirmation predates the Git update.
-            Some(path) if deferred => doc.save_as_new(path),
+            // A typed path has no replacement confirmation, and a Git update
+            // invalidates any confirmation from the system file picker.
+            Some(path) if create_only => doc.save_as_new(path),
             Some(path) => doc.save_as(path),
         });
         match result {
@@ -531,6 +534,16 @@ impl MarkionApp {
                         };
                     }
                     app.status = app.tr(Msg::StatusChoosingSaveLocation).into();
+                    #[cfg(target_os = "macos")]
+                    if mode == SaveMode::SaveToPath {
+                        return Some(save_dialog::direct_path::prompt(
+                            window,
+                            app.suggested_directory().join(&name),
+                            app.language,
+                            target,
+                            cx.background_executor().clone(),
+                        ));
+                    }
                     Some(prompt_for_save_path(
                         window,
                         &app.suggested_directory(),
@@ -552,6 +565,18 @@ impl MarkionApp {
                 let _ = this.update(cx, |app, cx| {
                     if request.current_index(app).is_some() {
                         app.cancel_document_save(request);
+                        // Keep Escape non-destructive and show a route that
+                        // does not depend on the system file browser.
+                        #[cfg(target_os = "macos")]
+                        if matches!(mode, SaveMode::Save | SaveMode::SaveAs) {
+                            app.status = format!(
+                                "{} · {} › {}",
+                                app.tr(Msg::StatusSaveCanceled),
+                                app.tr(Msg::MenuFile),
+                                app.tr(Msg::ItemSaveToPath)
+                            )
+                            .into();
+                        }
                     }
                     cx.notify();
                 });
@@ -559,7 +584,7 @@ impl MarkionApp {
             }
             selected
         };
-        Self::save_with_retry(this, cx, window, request, destination.as_deref()).await
+        Self::save_with_retry(this, cx, window, request, destination.as_deref(), mode).await
     }
 
     async fn save_with_retry(
@@ -568,8 +593,14 @@ impl MarkionApp {
         window: gpui::AnyWindowHandle,
         request: &SaveRequest,
         destination: Option<&Path>,
+        mode: SaveMode,
     ) -> bool {
         let deadline = cx.background_executor().now() + SAVE_WAIT_LIMIT;
+        let create_only = match mode {
+            #[cfg(target_os = "macos")]
+            SaveMode::SaveToPath => true,
+            SaveMode::Save | SaveMode::SaveAs | SaveMode::SaveCopy => false,
+        };
         let mut deferred = false;
         loop {
             let expired = deferred && cx.background_executor().now() >= deadline;
@@ -584,7 +615,7 @@ impl MarkionApp {
                     return NamedSave::Failed;
                 }
                 let result = if destination.is_some() {
-                    app.try_save_tab(index, destination, deferred)
+                    app.try_save_tab(index, destination, create_only || deferred)
                 } else {
                     app.try_save_named_tab(index)
                 };
@@ -988,6 +1019,16 @@ impl MarkionApp {
         self.start_document_save(self.active_tab, SaveMode::SaveAs, false, window, cx);
     }
 
+    #[cfg(target_os = "macos")]
+    pub(super) fn save_document_to_path(
+        &mut self,
+        _: &SaveDocumentToPath,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.start_document_save(self.active_tab, SaveMode::SaveToPath, false, window, cx);
+    }
+
     pub(super) fn export_markdown(
         &mut self,
         _: &ExportMarkdown,
@@ -1295,7 +1336,15 @@ mod tests {
                     let window = window.window_handle();
                     let request = SaveRequest::capture(0, &mut app.tabs[0]);
                     cx.spawn(async move |this, cx| {
-                        MarkionApp::save_with_retry(&this, cx, window, &request, Some(&path)).await
+                        MarkionApp::save_with_retry(
+                            &this,
+                            cx,
+                            window,
+                            &request,
+                            Some(&path),
+                            SaveMode::SaveAs,
+                        )
+                        .await
                     })
                     .detach();
                 }
@@ -1343,6 +1392,55 @@ mod tests {
         cx.run_until_parked();
         assert_eq!(fs::read_to_string(path).unwrap(), "incoming");
         assert!(dir.path().join("draft.recovery").exists());
+        app.update(cx, |app, _| {
+            assert!(app.active_tab().is_dirty());
+            assert!(app.active_tab().path().is_none());
+            assert_eq!(
+                app.status.as_ref(),
+                app.git_label(GitMsg::SaveDestinationChanged)
+            );
+        });
+    }
+
+    #[cfg(target_os = "macos")]
+    #[gpui::test]
+    fn typed_save_never_replaces_a_competing_file_even_without_a_git_delay(
+        cx: &mut TestAppContext,
+    ) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("competing.md");
+        let recovery = dir.path().join("draft.recovery");
+        fs::write(&recovery, "draft").unwrap();
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.auto_save_preferences.enabled = false;
+            app.active_tab_mut().document.set_text("draft");
+            app.active_tab_mut().last_recovery_file = Some(recovery.clone());
+            app
+        });
+        cx.update(|window, cx| {
+            app.update(cx, |app, cx| {
+                let request = SaveRequest::capture(0, &mut app.tabs[0]);
+                let window = window.window_handle();
+                let selected = path.clone();
+                fs::write(&selected, "competing").unwrap();
+                cx.spawn(async move |this, cx| {
+                    MarkionApp::save_with_retry(
+                        &this,
+                        cx,
+                        window,
+                        &request,
+                        Some(&selected),
+                        SaveMode::SaveToPath,
+                    )
+                    .await
+                })
+                .detach();
+            });
+        });
+        cx.run_until_parked();
+        assert_eq!(fs::read(&path).unwrap(), b"competing");
+        assert_eq!(fs::read(&recovery).unwrap(), b"draft");
         app.update(cx, |app, _| {
             assert!(app.active_tab().is_dirty());
             assert!(app.active_tab().path().is_none());

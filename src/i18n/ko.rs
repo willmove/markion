@@ -45,6 +45,11 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "최근 파일 목록 지우기",
         Msg::ItemSave => "저장",
         Msg::ItemSaveAs => "다른 이름으로 저장",
+        Msg::ItemSaveToPath => "새 경로에 저장…",
+        Msg::MacSavePathHint => {
+            "파일 이름을 포함한 전체 경로를 입력하세요. ~/ 로 시작할 수 있습니다. 기존 파일은 덮어쓰지 않습니다."
+        }
+        Msg::MacSavePathInvalid => "파일 이름을 확인하고 기존 폴더를 지정하세요.",
         Msg::ItemGitSyncSetup => "백업 및 동기화 켜기",
         Msg::ItemGitSyncNow => "지금 동기화",
         Msg::ItemGitResolveConflict => "노트 버전 선택",
@@ -222,6 +227,7 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "이미지를 사용할 수 없습니다: {0} ({1})",
         Msg::StatusOpeningFolder => "폴더 여는 중…",
         Msg::StatusChoosingSaveLocation => "저장 위치를 선택하세요. Esc 키로 취소할 수 있습니다.",
+        Msg::MacSaveLocationHint => "⇧⌘G 폴더로 이동 · Esc 취소",
         Msg::StatusEditMode => "소스 모드",
         Msg::StatusVisualEditMode => "시각 편집 모드",
         Msg::StatusSplitPreviewMode => "분할 미리보기 모드",

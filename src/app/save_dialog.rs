@@ -12,6 +12,9 @@ use raw_window_handle::{
 };
 use rfd::AsyncFileDialog;
 
+#[cfg(target_os = "macos")]
+pub(super) mod direct_path;
+
 const KNOWN_OUTPUT_EXTENSIONS: &[&str] = &[
     "md", "markdown", "mdown", "html", "htm", "pdf", "tex", "latex", "docx", "png", "jpg", "jpeg",
 ];
@@ -263,10 +266,9 @@ pub(super) fn prompt_for_save_path(
     target: SaveTarget,
 ) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
     let profile = target.profile();
-    // The parent document cannot receive clicks while its sheet is open.
-    // Put the way back in the sheet itself, including in compact mode.
+    // Both direct navigation and cancellation work in the compact sheet.
     let title = if cfg!(target_os = "macos") && profile.title == Msg::ItemSaveAs {
-        Msg::StatusChoosingSaveLocation
+        Msg::MacSaveLocationHint
     } else {
         profile.title
     };
@@ -331,6 +333,19 @@ fn native_save_panel(
 }
 
 #[cfg(target_os = "macos")]
+fn mac_parent(window: &Window) -> Option<objc2::rc::Retained<objc2_app_kit::NSWindow>> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    objc2::MainThreadMarker::new()?;
+    let RawWindowHandle::AppKit(handle) = HasWindowHandle::window_handle(window).ok()?.as_raw()
+    else {
+        return None;
+    };
+    // SAFETY: the borrowed AppKit handle points to GPUI's live NSView
+    // on the main thread. Retain its window before ending the borrow.
+    unsafe { handle.ns_view.cast::<objc2_app_kit::NSView>().as_ref() }.window()
+}
+
+#[cfg(target_os = "macos")]
 fn native_save_panel(
     window: &Window,
     directory: &Path,
@@ -341,23 +356,14 @@ fn native_save_panel(
 ) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + 'static>> {
     use block2::RcBlock;
     use objc2::{MainThreadMarker, class, msg_send, rc::Retained};
-    use objc2_app_kit::{NSModalResponse, NSModalResponseOK, NSSavePanel, NSView};
+    use objc2_app_kit::{NSModalResponse, NSModalResponseOK, NSSavePanel};
     use objc2_foundation::{NSArray, NSString, NSURL};
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use std::cell::Cell;
 
     // rfd 0.17 appends the suggested name to the directory URL and raises
     // the sheet to the display shielding level. Let AppKit manage the sheet
     // and the native field editor at the document window's normal level.
-    let parent = MainThreadMarker::new().and_then(|_| {
-        let RawWindowHandle::AppKit(handle) = HasWindowHandle::window_handle(window).ok()?.as_raw()
-        else {
-            return None;
-        };
-        // SAFETY: the borrowed AppKit handle points to GPUI's live NSView
-        // on the main thread. Retain its window before ending the borrow.
-        unsafe { handle.ns_view.cast::<NSView>().as_ref() }.window()
-    });
+    let parent = mac_parent(window);
     let directory = NSURL::from_directory_path(directory);
     let name = NSString::from_str(name);
     let title = NSString::from_str(title);
@@ -434,6 +440,17 @@ pub(super) fn prompt_for_open_file_titled(
 mod tests {
     use super::*;
     use markion::MarkdownDocument;
+
+    #[test]
+    fn mac_save_panel_explains_keyboard_navigation_in_every_language() {
+        for &language in Language::all() {
+            let hint = t(language, Msg::MacSaveLocationHint);
+            assert!(
+                hint.contains("⇧⌘G") && hint.contains("Esc"),
+                "{language:?}: {hint}"
+            );
+        }
+    }
 
     #[cfg(target_os = "linux")]
     #[test]
