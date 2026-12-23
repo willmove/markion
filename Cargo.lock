@@ -3640,6 +3640,7 @@ dependencies = [
  "block2 0.6.2",
  "cargo-packager-updater",
  "data-url",
+ "dispatch2",
  "dunce",
  "export",
  "getrandom 0.3.4",

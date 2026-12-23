@@ -62,6 +62,8 @@ pub(super) fn application_menus(language: Language, heading_menu_max_level: u8) 
             MenuItem::action(t(language, Msg::ItemImportDocument), ImportDocument),
             MenuItem::action(t(language, Msg::ItemSave), SaveDocument),
             MenuItem::action(t(language, Msg::ItemSaveAs), SaveDocumentAs),
+            #[cfg(target_os = "macos")]
+            MenuItem::action(t(language, Msg::ItemSaveToPath), SaveDocumentToPath),
             MenuItem::separator(),
             MenuItem::submenu(
                 Menu::new(git_t(language, GitMsg::BackupAndSync)).items(vec![

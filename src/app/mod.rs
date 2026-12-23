@@ -174,6 +174,8 @@ actions!(
         ClearRecentFiles,
         SaveDocument,
         SaveDocumentAs,
+        #[cfg(target_os = "macos")]
+        SaveDocumentToPath,
         ShowGitSync,
         ShowFileVersionHistory,
         CommitLocally,

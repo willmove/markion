@@ -374,6 +374,14 @@ impl Render for MarkionApp {
         let block_menu_max_height = px((f32::from(viewport.height) - 32.0).max(120.0).min(520.0));
         let selection_toolbar = self.selection_toolbar_target();
         let compact_menu_viewport = self.compact_interface.then_some(viewport);
+        // Anchor both Git flyouts below the actual import and save groups.
+        let save_rows = if active_is_image {
+            1
+        } else {
+            2 + usize::from(cfg!(target_os = "macos"))
+        };
+        let rows_before_git = 6 + usize::from(self.docx_import.is_running()) + save_rows;
+        let git_menu_top = px(28. + 4. + rows_before_git as f32 * 24. + 2. * 9.);
         let main_menu = self.active_menu.filter(|menu| {
             if !self.compact_interface {
                 return true;
@@ -488,6 +496,8 @@ impl Render for MarkionApp {
             .on_action(cx.listener(Self::prev_tab))
             .on_action(cx.listener(Self::report_memory))
             .when(!active_is_image && self.diagram_zoom.is_none(), |root| {
+                #[cfg(target_os = "macos")]
+                let root = root.on_action(cx.listener(Self::save_document_to_path));
                 root.on_action(cx.listener(Self::save_document))
                     .on_action(cx.listener(Self::save_document_as))
                     .on_action(cx.listener(Self::export_markdown))
@@ -1105,6 +1115,7 @@ impl Render for MarkionApp {
                 |root| {
                     root.child(backup_sync_submenu_panel(
                         self.language,
+                        git_menu_top,
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
                         AppMenu::File.dropdown_width(self.language),
                         compact_menu_viewport,
@@ -1120,6 +1131,7 @@ impl Render for MarkionApp {
                 |root| {
                     root.child(advanced_git_submenu_panel(
                         self.language,
+                        git_menu_top + px(24.),
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
                         AppMenu::File.dropdown_width(self.language),
                         compact_menu_viewport,
@@ -5929,7 +5941,7 @@ pub(super) fn active_menu_dropdown(
                 }),
             ))
             .when(document_actions_enabled, |panel| {
-                panel
+                let panel = panel
                     .child(file_action_item!(
                         Msg::ItemSave,
                         save_document,
@@ -5941,7 +5953,14 @@ pub(super) fn active_menu_dropdown(
                         save_document_as,
                         SaveDocumentAs,
                         menu_shortcuts::SAVE_DOCUMENT_AS
-                    ))
+                    ));
+                #[cfg(target_os = "macos")]
+                let panel = panel.child(file_action_item!(
+                    Msg::ItemSaveToPath,
+                    save_document_to_path,
+                    SaveDocumentToPath
+                ));
+                panel
             })
             .when(!document_actions_enabled, |panel| {
                 panel.child(image_action_unavailable_menu_row(language, palette))
@@ -6865,6 +6884,7 @@ pub(super) fn format_images_submenu_panel(
 /// overlap so the pointer can travel from the parent row without a gap.
 pub(super) fn backup_sync_submenu_panel(
     language: Language,
+    menu_top: Pixels,
     menu_left: Pixels,
     menu_width: Pixels,
     compact_viewport: Option<Size<Pixels>>,
@@ -6873,10 +6893,6 @@ pub(super) fn backup_sync_submenu_panel(
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
-    // Align with the Backup and Sync parent row: menu-bar offset + panel
-    // padding + New/Open/Open Folder/Import DOCX + separator + Open Recent +
-    // Save/Save As + separator.
-    const SUBMENU_TOP: f32 = 28. + 4. + 7. * 24. + 2. * 9.;
     const OVERLAP: f32 = 4.;
     let shortcut_platform = ShortcutPlatform::current();
     let close = |app: &mut MarkionApp| {
@@ -6887,7 +6903,7 @@ pub(super) fn backup_sync_submenu_panel(
     let panel = application_menu_panel(
         "app-submenu-backup-sync".into(),
         menu_left + menu_width - px(OVERLAP),
-        px(SUBMENU_TOP),
+        menu_top,
         px(280.),
         compact_viewport.map(|viewport| (viewport, true)),
         palette,
@@ -6967,6 +6983,7 @@ pub(super) fn backup_sync_submenu_panel(
 
 pub(super) fn advanced_git_submenu_panel(
     language: Language,
+    menu_top: Pixels,
     menu_left: Pixels,
     menu_width: Pixels,
     compact_viewport: Option<Size<Pixels>>,
@@ -6974,9 +6991,6 @@ pub(super) fn advanced_git_submenu_panel(
     palette: ThemePalette,
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
-    // Align with the Advanced Git Tools parent row: one row below the
-    // Backup and Sync parent (see backup_sync_submenu_panel).
-    const SUBMENU_TOP: f32 = 28. + 4. + 7. * 24. + 2. * 9. + 24.;
     const OVERLAP: f32 = 4.;
     let shortcut_platform = ShortcutPlatform::current();
     let close = |app: &mut MarkionApp| {
@@ -6987,7 +7001,7 @@ pub(super) fn advanced_git_submenu_panel(
     application_menu_panel(
         "app-submenu-advanced-git".into(),
         menu_left + menu_width - px(OVERLAP),
-        px(SUBMENU_TOP),
+        menu_top,
         px(304.),
         compact_viewport.map(|viewport| (viewport, true)),
         palette,

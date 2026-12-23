@@ -1214,6 +1214,9 @@ pub enum Msg {
     ItemClearRecentFiles,
     ItemSave,
     ItemSaveAs,
+    ItemSaveToPath,
+    MacSavePathHint,
+    MacSavePathInvalid,
     ItemGitSyncSetup,
     ItemGitSyncNow,
     ItemGitResolveConflict,
@@ -1397,6 +1400,7 @@ pub enum Msg {
     StatusImageActionUnavailable,
     StatusOpeningFolder,
     StatusChoosingSaveLocation,
+    MacSaveLocationHint,
     StatusEditMode,
     StatusVisualEditMode,
     StatusSplitPreviewMode,
@@ -4797,6 +4801,11 @@ fn en(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "Clear Recent Files",
         Msg::ItemSave => "Save",
         Msg::ItemSaveAs => "Save As",
+        Msg::ItemSaveToPath => "Save to New Path…",
+        Msg::MacSavePathHint => {
+            "Enter a full path including the filename. You can start with ~/. Existing files are kept."
+        }
+        Msg::MacSavePathInvalid => "Check the filename and use an existing folder.",
         Msg::ItemGitSyncSetup => "Turn On Backup and Sync",
         Msg::ItemGitSyncNow => "Sync Now",
         Msg::ItemGitResolveConflict => "Choose Note Versions",
@@ -4972,6 +4981,7 @@ fn en(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "Image unavailable: {0} ({1})",
         Msg::StatusOpeningFolder => "Opening folder...",
         Msg::StatusChoosingSaveLocation => "Choose a save location. Press Esc to cancel.",
+        Msg::MacSaveLocationHint => "⇧⌘G to go to a folder · Esc to cancel",
         Msg::StatusEditMode => "Source mode",
         Msg::StatusVisualEditMode => "Visual edit mode",
         Msg::StatusSplitPreviewMode => "Split preview mode",
@@ -5587,6 +5597,11 @@ fn ja(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "最近使ったファイルをクリア",
         Msg::ItemSave => "保存",
         Msg::ItemSaveAs => "名前を付けて保存",
+        Msg::ItemSaveToPath => "パスを指定して別名で保存…",
+        Msg::MacSavePathHint => {
+            "ファイル名を含むフルパスを入力してください。~/ で始まるパスも使用できます。既存ファイルは上書きしません。"
+        }
+        Msg::MacSavePathInvalid => "ファイル名を確認し、既存のフォルダを指定してください。",
         Msg::ItemGitSyncSetup => "バックアップと同期をオンにする",
         Msg::ItemGitSyncNow => "今すぐ同期",
         Msg::ItemGitResolveConflict => "ノートの版を選択",
@@ -5762,6 +5777,7 @@ fn ja(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "画像を表示できません: {0}（{1}）",
         Msg::StatusOpeningFolder => "フォルダーを開いています...",
         Msg::StatusChoosingSaveLocation => "保存先を選択してください。Esc でキャンセルできます。",
+        Msg::MacSaveLocationHint => "⇧⌘G でフォルダに移動 · Esc でキャンセル",
         Msg::StatusEditMode => "ソースモード",
         Msg::StatusVisualEditMode => "ビジュアル編集モード",
         Msg::StatusSplitPreviewMode => "分割プレビューモード",
@@ -6377,6 +6393,11 @@ fn fr(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "Effacer les fichiers récents",
         Msg::ItemSave => "Enregistrer",
         Msg::ItemSaveAs => "Enregistrer sous",
+        Msg::ItemSaveToPath => "Enregistrer par chemin…",
+        Msg::MacSavePathHint => {
+            "Saisissez le chemin complet, nom de fichier compris. Le préfixe ~/ est accepté. Aucun fichier ne sera remplacé."
+        }
+        Msg::MacSavePathInvalid => "Vérifiez le nom du fichier et indiquez un dossier existant.",
         Msg::ItemGitSyncSetup => "Activer la sauvegarde et la synchronisation",
         Msg::ItemGitSyncNow => "Synchroniser maintenant",
         Msg::ItemGitResolveConflict => "Choisir les versions des notes",
@@ -6548,6 +6569,7 @@ fn fr(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "Image indisponible : {0} ({1})",
         Msg::StatusOpeningFolder => "Ouverture du dossier...",
         Msg::StatusChoosingSaveLocation => "Choisissez un emplacement. Échap pour annuler.",
+        Msg::MacSaveLocationHint => "⇧⌘G pour aller au dossier · Esc pour annuler",
         Msg::StatusEditMode => "Mode source",
         Msg::StatusVisualEditMode => "Mode édition visuelle",
         Msg::StatusSplitPreviewMode => "Mode aperçu fractionné",
@@ -7201,6 +7223,11 @@ fn de(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "Zuletzt geöffnete Dateien leeren",
         Msg::ItemSave => "Speichern",
         Msg::ItemSaveAs => "Speichern unter",
+        Msg::ItemSaveToPath => "Unter neuem Pfad speichern…",
+        Msg::MacSavePathHint => {
+            "Vollständigen Pfad mit Dateinamen eingeben. ~/ ist als Präfix möglich. Vorhandene Dateien bleiben erhalten."
+        }
+        Msg::MacSavePathInvalid => "Bitte Dateinamen prüfen und einen vorhandenen Ordner angeben.",
         Msg::ItemGitSyncSetup => "Sicherung und Synchronisierung einschalten",
         Msg::ItemGitSyncNow => "Jetzt synchronisieren",
         Msg::ItemGitResolveConflict => "Notizversionen auswählen",
@@ -7370,6 +7397,7 @@ fn de(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "Bild nicht verfügbar: {0} ({1})",
         Msg::StatusOpeningFolder => "Ordner wird geöffnet...",
         Msg::StatusChoosingSaveLocation => "Speicherort wählen. Esc zum Abbrechen.",
+        Msg::MacSaveLocationHint => "⇧⌘G zum Ordner · Esc zum Abbrechen",
         Msg::StatusEditMode => "Quelltextmodus",
         Msg::StatusVisualEditMode => "Visueller Bearbeitungsmodus",
         Msg::StatusSplitPreviewMode => "Geteilter Vorschaumodus",
@@ -8005,6 +8033,11 @@ fn es(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "Borrar archivos recientes",
         Msg::ItemSave => "Guardar",
         Msg::ItemSaveAs => "Guardar como",
+        Msg::ItemSaveToPath => "Guardar en una ruta nueva…",
+        Msg::MacSavePathHint => {
+            "Escribe la ruta completa con el nombre del archivo. Puedes empezar por ~/. Los archivos existentes se conservan."
+        }
+        Msg::MacSavePathInvalid => "Revisa el nombre del archivo y elige una carpeta existente.",
         Msg::ItemGitSyncSetup => "Activar copia y sincronización",
         Msg::ItemGitSyncNow => "Sincronizar ahora",
         Msg::ItemGitResolveConflict => "Elegir versiones de las notas",
@@ -8174,6 +8207,7 @@ fn es(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "Imagen no disponible: {0} ({1})",
         Msg::StatusOpeningFolder => "Abriendo carpeta...",
         Msg::StatusChoosingSaveLocation => "Elige dónde guardar. Pulsa Esc para cancelar.",
+        Msg::MacSaveLocationHint => "⇧⌘G para ir a una carpeta · Esc para cancelar",
         Msg::StatusEditMode => "Modo código fuente",
         Msg::StatusVisualEditMode => "Modo edición visual",
         Msg::StatusSplitPreviewMode => "Modo vista previa dividida",
@@ -8796,6 +8830,11 @@ fn zh(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "清除最近文件",
         Msg::ItemSave => "保存",
         Msg::ItemSaveAs => "另存为",
+        Msg::ItemSaveToPath => "按路径另存为…",
+        Msg::MacSavePathHint => {
+            "输入包含文件名的完整路径，可用 ~/ 表示个人目录。只创建新文件，不覆盖已有文件。"
+        }
+        Msg::MacSavePathInvalid => "请检查文件名，并指定已存在的文件夹。",
         Msg::ItemGitSyncSetup => "开启备份与同步",
         Msg::ItemGitSyncNow => "立即同步",
         Msg::ItemGitResolveConflict => "选择笔记版本",
@@ -8965,6 +9004,7 @@ fn zh(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "图片不可用：{0}（{1}）",
         Msg::StatusOpeningFolder => "正在打开文件夹…",
         Msg::StatusChoosingSaveLocation => "请选择保存位置，按 Esc 取消。",
+        Msg::MacSaveLocationHint => "⇧⌘G 前往文件夹 · Esc 取消",
         Msg::StatusEditMode => "源码模式",
         Msg::StatusVisualEditMode => "可视化编辑模式",
         Msg::StatusSplitPreviewMode => "分栏预览模式",
@@ -9549,6 +9589,11 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::ItemClearRecentFiles => "清除最近檔案",
         Msg::ItemSave => "儲存",
         Msg::ItemSaveAs => "另存新檔",
+        Msg::ItemSaveToPath => "依路徑另存新檔…",
+        Msg::MacSavePathHint => {
+            "輸入包含檔名的完整路徑，可用 ~/ 表示個人目錄。只建立新檔，不覆蓋現有檔案。"
+        }
+        Msg::MacSavePathInvalid => "請檢查檔名，並指定已存在的資料夾。",
         Msg::ItemGitSyncSetup => "開啟備份與同步",
         Msg::ItemGitSyncNow => "立即同步",
         Msg::ItemGitResolveConflict => "選擇筆記版本",
@@ -9718,6 +9763,7 @@ fn zh_hant(msg: Msg) -> &'static str {
         Msg::StatusImageUnavailable => "圖片無法使用：{0}（{1}）",
         Msg::StatusOpeningFolder => "正在開啟資料夾…",
         Msg::StatusChoosingSaveLocation => "請選擇儲存位置，按 Esc 取消。",
+        Msg::MacSaveLocationHint => "⇧⌘G 前往檔案夾 · Esc 取消",
         Msg::StatusEditMode => "原始碼模式",
         Msg::StatusVisualEditMode => "視覺化編輯模式",
         Msg::StatusSplitPreviewMode => "分割預覽模式",
@@ -10984,6 +11030,9 @@ mod tests {
             Msg::ItemClearRecentFiles,
             Msg::ItemSave,
             Msg::ItemSaveAs,
+            Msg::ItemSaveToPath,
+            Msg::MacSavePathHint,
+            Msg::MacSavePathInvalid,
             Msg::ItemGitSyncSetup,
             Msg::ItemGitSyncNow,
             Msg::ItemGitResolveConflict,
@@ -11121,6 +11170,7 @@ mod tests {
             Msg::StatusImageActionUnavailable,
             Msg::StatusOpeningFolder,
             Msg::StatusChoosingSaveLocation,
+            Msg::MacSaveLocationHint,
             Msg::StatusEditMode,
             Msg::StatusVisualEditMode,
             Msg::StatusSplitPreviewMode,

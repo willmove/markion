@@ -47,16 +47,39 @@ pub(crate) fn with_document_write_lock<T>(path: &Path, write: impl FnOnce() -> T
 /// `path`. The destination is never truncated before the complete replacement
 /// is ready, and the temporary file is removed on every error path.
 pub fn atomic_write(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Result<()> {
-    atomic_write_with(path.as_ref(), bytes.as_ref(), true)
+    publish_with_sync(
+        path.as_ref(),
+        bytes.as_ref(),
+        true,
+        fs::File::sync_all,
+        sync_parent,
+    )
 }
 
 /// Publishes a complete file without replacing an existing destination.
 pub(crate) fn atomic_create(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    atomic_write_with(path, bytes, false)
+    publish_with_sync(path, bytes, false, fs::File::sync_all, sync_parent)
 }
 
-fn atomic_write_with(path: &Path, bytes: &[u8], replace_existing: bool) -> io::Result<()> {
-    publish_with_sync(path, bytes, replace_existing, fs::File::sync_all)
+/// Document destinations may be individually authorized by the macOS save
+/// panel. Opening their containing folder can require a separate decision.
+pub(crate) fn publish_document(
+    path: &Path,
+    bytes: &[u8],
+    replace_existing: bool,
+) -> io::Result<()> {
+    publish_with_sync(
+        path,
+        bytes,
+        replace_existing,
+        fs::File::sync_all,
+        |parent| {
+            #[cfg(target_os = "macos")]
+            schedule_parent_sync(parent, |path| fs::File::open(path));
+            #[cfg(not(target_os = "macos"))]
+            sync_parent(parent);
+        },
+    )
 }
 
 fn publish_with_sync(
@@ -64,6 +87,7 @@ fn publish_with_sync(
     bytes: &[u8],
     replace_existing: bool,
     sync: impl FnOnce(&fs::File) -> io::Result<()>,
+    after_publish: impl FnOnce(&Path),
 ) -> io::Result<()> {
     let parent = path
         .parent()
@@ -95,7 +119,7 @@ fn publish_with_sync(
         sync(&file)?;
         drop(file);
         commit_file(&temp, path, replace_existing)?;
-        sync_parent(parent);
+        after_publish(parent);
         Ok(())
     })();
 
@@ -174,9 +198,85 @@ fn sync_parent(parent: &Path) {
 #[cfg(not(unix))]
 fn sync_parent(_parent: &Path) {}
 
+#[cfg(target_os = "macos")]
+fn schedule_parent_sync(
+    parent: &Path,
+    open: impl FnOnce(&Path) -> io::Result<fs::File> + Send + 'static,
+) {
+    use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier};
+    use std::collections::HashSet;
+
+    // Waiting for a folder prompt must never hold the editor, an autosave
+    // gate or a writer lock. Only the best-effort post-rename step is queued.
+    static OPENING: LazyLock<Mutex<HashSet<PathBuf>>> = LazyLock::new(Mutex::default);
+    let opening = || OPENING.lock().unwrap_or_else(|err| err.into_inner());
+    let Ok(parent) = std::path::absolute(parent) else {
+        return;
+    };
+    if !opening().insert(parent.clone()) {
+        return;
+    }
+    DispatchQueue::global_queue(GlobalQueueIdentifier::QualityOfService(
+        DispatchQoS::Utility,
+    ))
+    .exec_async(move || {
+        let directory = open(&parent);
+        // One sync covers all publications during open. Release the slot
+        // before syncing so a rename during sync gets a fresh pass.
+        opening().remove(&parent);
+        if let Ok(directory) = directory {
+            let _ = directory.sync_all();
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn folder_prompt_does_not_hold_document_writes_or_repeat_a_publication() {
+        use std::{sync::mpsc, time::Duration};
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("新建文档.md");
+        let (started, opening) = mpsc::channel();
+        let (deny, permission) = mpsc::channel();
+        let (finished, done) = mpsc::channel();
+        let writer = std::thread::current().id();
+        with_document_write_lock(&path, || {
+            publish_with_sync(&path, b"draft", false, fs::File::sync_all, |parent| {
+                schedule_parent_sync(parent, move |directory| {
+                    let _ = started.send((std::thread::current().id(), directory.to_owned()));
+                    let result = permission.recv_timeout(Duration::from_secs(10));
+                    let _ = finished.send(result);
+                    Err(io::ErrorKind::PermissionDenied.into())
+                });
+            })
+        })
+        .unwrap();
+        let (worker, parent) = opening.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_ne!(worker, writer);
+        assert_eq!(parent, dir.path());
+        assert_eq!(fs::read(&path).unwrap(), b"draft");
+
+        // While macOS is waiting, a second save can acquire the same lock.
+        let mut document = crate::MarkdownDocument::from_text("second");
+        document.save_as(&path).unwrap();
+        assert_eq!(document.path(), Some(path.as_path()));
+        assert!(!document.is_dirty());
+        let (second, duplicate) = mpsc::channel();
+        schedule_parent_sync(dir.path(), move |_| {
+            let _ = second.send(());
+            Err(io::ErrorKind::PermissionDenied.into())
+        });
+        assert_eq!(duplicate.try_recv(), Err(mpsc::TryRecvError::Disconnected));
+        deny.send(()).unwrap();
+        done.recv_timeout(Duration::from_secs(5)).unwrap().unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"second");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
 
     #[test]
     fn atomic_create_does_not_replace_an_existing_file() {
@@ -214,15 +314,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("draft.md");
         fs::write(&path, b"old").unwrap();
-        let error = super::publish_with_sync(&path, b"new text", true, |temp| {
-            assert_eq!(temp.metadata()?.len(), 8);
-            assert_eq!(fs::read(&path)?, b"old");
-            assert_eq!(
-                temp.metadata()?.permissions(),
-                fs::metadata(&path)?.permissions()
-            );
-            Err(std::io::Error::other("sync failed"))
-        })
+        let error = super::publish_with_sync(
+            &path,
+            b"new text",
+            true,
+            |temp| {
+                assert_eq!(temp.metadata()?.len(), 8);
+                assert_eq!(fs::read(&path)?, b"old");
+                assert_eq!(
+                    temp.metadata()?.permissions(),
+                    fs::metadata(&path)?.permissions()
+                );
+                Err(std::io::Error::other("sync failed"))
+            },
+            |_| panic!("failed file sync must not publish"),
+        )
         .unwrap_err();
         assert_eq!(error.to_string(), "sync failed");
         assert_eq!(fs::read(&path).unwrap(), b"old");
