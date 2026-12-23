@@ -32,17 +32,17 @@
 
 ## Téléchargez et commencez à écrire
 
-| Plateforme | Téléchargements v0.8.0 |
+| Plateforme | Téléchargements v0.8.1 |
 | --- | --- |
-| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.0/markion-0.8.0-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.1/markion-0.8.1-1-x86_64.pkg.tar.zst) |
 
 [Toutes les versions et vérifications](https://github.com/willmove/markion/releases)
 
 - **Windows :** lancez l’installateur ou décompressez le ZIP. Pas encore de signature Authenticode ; SmartScreen peut demander **Informations complémentaires → Exécuter quand même**.
 - **macOS :** ouvrez le DMG Apple Silicon ou Intel adapté à votre Mac, glissez Markion dans Applications puis double-cliquez dessus. Les deux DMG sont signés avec Developer ID et notarisés par Apple. [Premier lancement](docs/user-guide.md#install).
-- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.8.0-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
+- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.8.1-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
 
 Ouvrez un fichier ou dossier Markdown, ou parcourez **Aide → Exemples et modèles** directement dans l’application. Avant de modifier le dossier d’exemples sur disque, **copiez tout le dossier examples, images comprises**. [Premiers pas et modèles](assets/examples/README.md).
 
@@ -95,15 +95,15 @@ Lors d’un essai distinct de **1080 événements clavier système** sur 1 MiB, 
 
 ## Mises à jour récentes
 
-Points forts de la dernière version publiée (**v0.8.0**)
+Points forts de la dernière version publiée (**v0.8.1**)
 
 | Nouveauté | Pour votre écriture |
 | --- | --- |
-| **Ouverture rapide** | Recherchez les fichiers et les onglets avec Ctrl+P ou ⌘P. Saisissez `#` pour accéder aux titres ou `>` pour rechercher une commande. |
-| **Documents longs** | Retrouvez votre position de lecture après un redémarrage. En mode source ou en vue scindée, le curseur reste visible lorsque vous naviguez au clavier. |
-| **Vérification avant export** | Repérez les images manquantes avant l’export PDF ou DOCX et accédez au passage concerné pour le corriger. |
+| **Mise en page Markdown** | Les blocs de code prennent moins de place et le texte qui les suit reste dans le bon élément de liste. |
+| **Grands tableaux** | Les en-têtes restent visibles pendant le défilement. En mode visuel, appuyez sur Entrée dans la dernière cellule d’un tableau en fin de document pour écrire en dessous. |
+| **macOS et Linux** | Sur macOS, « Enregistrer sous » fonctionne après la sélection d’un dossier récent. Les paquets DEB et AppImage prennent en charge glibc 2.31 sur Kylin V10. |
 
-[Notes de version v0.8.0](docs/release-notes/release-notes-v0.8.0.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
+[Notes de version v0.8.1](docs/release-notes/release-notes-v0.8.1.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
 
 ## Compiler et contribuer
 

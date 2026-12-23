@@ -14,7 +14,7 @@ This update makes long Markdown documents easier to read, lets you continue writ
 
 **Downloads** Windows x64 (NSIS or ZIP), macOS Apple Silicon and Intel (DMG), Linux x86_64 (DEB, RPM, AppImage or pacman). On Arch or Omarchy, run `sudo pacman -U markion-0.8.1-1-x86_64.pkg.tar.zst`.
 
-**Verification** Workspace tests passed. The Windows portable candidate passed table, save and undo checks. The optional XeLaTeX test was skipped. Remaining desktop and IME cases, browser, WeChat and Office workflows, Mac first launch after browser download and seven upgrade paths remain unverified under [exception V081-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.1-preflight.md).
+**Verification** Workspace tests and all [release jobs](https://github.com/willmove/markion/actions/runs/51262843815) passed. Table, save and undo checks passed on the Windows candidate. A locked desktop blocked the final retest. The optional XeLaTeX test was skipped. Remaining desktop and IME cases, browser, WeChat and Office workflows, Mac first launch after browser download and seven upgrade paths remain unverified under [exception V081-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.1-preflight.md).
 
 [Full comparison](https://github.com/willmove/markion/compare/v0.8.0...v0.8.1)
 
@@ -36,6 +36,6 @@ This update makes long Markdown documents easier to read, lets you continue writ
 
 **下载** Windows x64（NSIS 或 ZIP）、macOS Apple Silicon 和 Intel（DMG）、Linux x86_64（DEB、RPM、AppImage 或 pacman）。Arch 或 Omarchy 用户可运行 `sudo pacman -U markion-0.8.1-1-x86_64.pkg.tar.zst` 安装。
 
-**验证** 工作区测试通过。Windows 便携候选版已验证表后续写、保存与撤销。未运行可选的 XeLaTeX 测试。其余桌面和输入法用例、浏览器／微信／Office 互操作、Mac 浏览器下载后首次启动及七条升级路径未完整验证，详见[本版验收例外 V081-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.1-preflight.md)。
+**验证** 工作区测试及[全部发布作业](https://github.com/willmove/markion/actions/runs/51262843815)通过。Windows 便携候选版已验证表后续写、保存与撤销，正式包因锁屏未复测这些操作。未运行可选的 XeLaTeX 测试。其余桌面和输入法用例、浏览器／微信／Office 互操作、Mac 浏览器下载后首次启动及七条升级路径未完整验证，详见[本版验收例外 V081-EX-01](https://github.com/willmove/markion/blob/main/docs/verification/release-v0.8.1-preflight.md)。
 
 [完整变更对比](https://github.com/willmove/markion/compare/v0.8.0...v0.8.1)

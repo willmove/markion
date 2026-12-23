@@ -34,17 +34,17 @@
 
 ## Download and start writing
 
-| Platform | v0.8.0 downloads |
+| Platform | v0.8.1 downloads |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.0/markion-0.8.0-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.1/markion-0.8.1-1-x86_64.pkg.tar.zst) |
 
 [All releases and verification](https://github.com/willmove/markion/releases)
 
 - **Windows:** run the installer or extract the ZIP. No Authenticode signature yet; SmartScreen may require **More info → Run anyway**.
 - **macOS:** choose the Apple Silicon or Intel DMG for your Mac, drag Markion to Applications, then double-click to open. Both DMGs are Developer ID signed and Apple notarized. [First-launch details](docs/user-guide.md#install).
-- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.8.0-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
+- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.8.1-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
 
 Open any Markdown file or folder to begin, or explore **Help → Examples and Templates** right inside the app. When opening the bundled folder directly on disk, **copy the entire examples folder, including images, before editing**. [Getting started](assets/examples/README.md).
 
@@ -107,15 +107,15 @@ In a separate **1080-system-key-event** run on a 1 MiB document, application cal
 
 ## Recent updates
 
-Highlights from the latest published release (**v0.8.0**)
+Highlights from the latest published release (**v0.8.1**)
 
 | Highlight | What it means for your writing |
 | --- | --- |
-| **Quick Open** | Press Ctrl+P or ⌘P to find files and tabs, `#` to jump to headings or `>` to search commands. |
-| **Long drafts** | Resume reading after a restart. Source and Split views keep the caret visible when you navigate with the keyboard. |
-| **Export review** | Check for missing images before exporting PDF or DOCX and jump back to the source to fix them. |
+| **Markdown layout** | Code blocks take up less space, and text after a code block stays in its list item. |
+| **Long tables** | Headers stay visible while you scroll. In Visual Edit, press Enter in the last cell of a table at the end of a document to write below it. |
+| **macOS and Linux** | Save As works after selecting a recent folder on macOS. The DEB and AppImage support glibc 2.31 on Kylin V10. |
 
-[v0.8.0 release notes](docs/release-notes/release-notes-v0.8.0.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
+[v0.8.1 release notes](docs/release-notes/release-notes-v0.8.1.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
 
 <a id="development"></a><a id="开发"></a>
 

@@ -32,17 +32,17 @@
 
 ## ダウンロードして書き始める
 
-| 環境 | v0.8.0のダウンロード |
+| 環境 | v0.8.1のダウンロード |
 | --- | --- |
-| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.0/Markion_0.8.0_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.0/markion_0.8.0_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.8.0/markion-0.8.0-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [インストーラー](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-setup.exe) · [ポータブルZIP](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.8.1/markion-0.8.1-1-x86_64.pkg.tar.zst) |
 
 [全リリースと検証情報](https://github.com/willmove/markion/releases)
 
 - **Windows：**インストーラーを実行、またはZIPを展開します。Authenticode署名は未対応のため、SmartScreenで**詳細情報 → 実行**が必要な場合があります。
 - **macOS：**お使いのMacに合ったApple SiliconまたはIntel用のDMGを開き、Markionを「アプリケーション」へドラッグしてダブルクリックします。どちらのDMGもDeveloper IDで署名済みかつAppleの公証を受けています。[初回起動](docs/user-guide.md#install)。
-- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.8.0-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
+- **Linux：**AppImageに実行権限を付けて起動（`chmod +x markion*.AppImage`）、またはDEB/RPM/pacmanをインストールします。Arch LinuxとOmarchyでは`sudo pacman -U markion-0.8.1-1-x86_64.pkg.tar.zst`を実行します。FUSEがない場合は`--appimage-extract-and-run`を使えます。
 
 Markdownファイルかフォルダーを開くだけで始められ、アプリ内の**ヘルプ → サンプルとテンプレート**からすぐに試すこともできます。ディスク上の同梱フォルダーを直接編集する場合は、**画像を含むexamplesフォルダー全体をコピーしてから編集してください**。[入門とテンプレート](assets/examples/README.md)。
 
@@ -95,15 +95,15 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 
 ## 最近の更新
 
-最新公開バージョン **v0.8.0** の主な変更点
+最新公開バージョン **v0.8.1** の主な変更点
 
 | 注目ポイント | 書きやすくなる変化 |
 | --- | --- |
-| **クイックオープン** | Ctrl+P または ⌘P でファイルやタブを検索できます。`#` で見出しに移動し、`>` でコマンドを検索できます。 |
-| **長文の読み書き** | 再起動後も前回の位置から読み続けられます。ソース表示と分割表示では、キーボードで移動してもカーソルが画面内に収まります。 |
-| **書き出し前の確認** | PDF や DOCX への書き出し前に、見つからない画像を確認し、原文の該当箇所に移動して修正できます。 |
+| **Markdown の表示** | コードブロックがコンパクトになり、その後の本文もリスト内の正しい位置に表示されます。 |
+| **長い表** | スクロール中も見出し行が表示されます。ビジュアル編集では、文末の表の最後のセルで Enter を押すと表の下に続きを書けます。 |
+| **macOS と Linux** | macOS の「別名で保存」で最近使ったフォルダを選択した後も保存できます。DEB と AppImage は Kylin V10 の glibc 2.31 に対応しました。 |
 
-[v0.8.0 リリースノート](docs/release-notes/release-notes-v0.8.0.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
+[v0.8.1 リリースノート](docs/release-notes/release-notes-v0.8.1.md) · [全リリース](https://github.com/willmove/markion/releases) · [開発状況と検証記録](docs/project-status.md)
 
 ## ビルドと貢献
 

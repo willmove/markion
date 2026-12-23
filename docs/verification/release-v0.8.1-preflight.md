@@ -26,3 +26,15 @@ Windows 11 专业版 x64 10.0.26300，Rust/Cargo 1.100.1，PowerShell 7.7.0，Py
 - 在可视编辑中点击合成文档的表格末格，按 Enter 后光标进入表下新段落，输入数字 7。保存、撤销输入后保存、再撤销换行后保存，分别为 37、36、33 字节，三次全文与独立预期完全一致。两次撤销后光标回到末格。证据路径相对上述运行目录。仅覆盖列明变体。
 
 [发布说明](../release-notes/release-notes-v0.8.1.md) · [版本对比](https://github.com/willmove/markion/compare/v0.8.0...v0.8.1)
+
+## 公开发布与复核 · 2026-12-23（UTC+8）
+
+[Markion v0.8.1](https://github.com/willmove/markion/releases/tag/v0.8.1) 于 14:43 公开。附注标签指向 [68467189](https://github.com/willmove/markion/commit/68467189a052f3edf474f3ad00746cf57b47ab14)。[标签工作流](https://github.com/willmove/markion/actions/runs/51262843815)首次运行的 11 个作业全部成功。[同一提交的 main 质量检查](https://github.com/willmove/markion/actions/runs/51262842623)通过。[发布提交的分支打包](https://github.com/willmove/markion/actions/runs/51262842823)在 Windows、Linux 和 Intel 上成功。Apple Silicon 两次未取得运行器，第三次排队时被 [#165](https://github.com/willmove/markion/pull/165) 合入触发的新任务取代。该变更只调整分支打包工作流。标签的两种 Mac 构建及安装后启动均已单独完成。
+
+- [公开资产记录](release-v0.8.1/public-verification.json)包含 GitHub 10 个发布包、7 份签名和 `update.json`。GitHub 的 NSIS 下载超时后续传成功。GitHub 与 OSS 分别下载的 10 个包逐一匹配 GitHub 资产摘要和镜像校验清单。OSS 的 21 个对象可下载，`manifest.json`、`update.json` 与 `packager.toml` 均为 0.8.1。两侧更新清单的 4 个平台和 3 个系统包均指向本渠道，格式、签名与附件一致。[签名作业](https://github.com/willmove/markion/actions/runs/51262843815/job/158361106030)使用 Minisign 验证了 7 个包。
+- [Apple Silicon](https://github.com/willmove/markion/actions/runs/51262843815/job/158361106179) 和 [Intel](https://github.com/willmove/markion/actions/runs/51262843815/job/158361106223) 在对应架构执行 `verify-macos-release.sh`，核验 DMG 和内嵌应用的 Developer ID 签名、公证票据和架构，安装后均打开可见窗口。两个公开 DMG 的 SHA-256 分别与启动记录一致。
+- [Linux 构建](https://github.com/willmove/markion/actions/runs/51262843815/job/158348810759)验证了 glibc 2.31、Mesa 20.0 llvmpipe 文字渲染、缺少桌面文件选择服务和仅支持文件的旧版服务、Arch 用户空间安装及四种包的资源。[AppImage 启动](https://github.com/willmove/markion/actions/runs/51262843815/job/158361106044)通过。未在银河麒麟或 Omarchy 桌面手动复测正式包。
+- [Windows 正式制品](https://github.com/willmove/markion/actions/runs/51262843815/job/158348811507)的 ZIP 和 NSIS 与两个渠道的公开包一致。两份程序相同且不同于候选，233 个资源的清单摘要与候选一致，逐包验证 146 个示例和 29 个 MarkNice 文件。[身份](release-v0.8.1/windows-final.json) · [结果](release-v0.8.1/windows-final.csv)
+- 正式版测试目录 `target/tmp/release-qa/v081-final-68467189-01` 使用新的素材副本和独立配置，素材清单与候选相同。PID 13748 启动并打开指定测试文件，桌面锁定使窗口无法激活。未验证窗口内容、表后续写、保存及撤销，保留 BLOCKED。复核时进程已退出，合成文件 33 字节未变。未安装 NSIS。
+
+V081-EX-01 继续适用于前述未验范围。正式包签名验证与自动启动不涵盖旧版到新版的实际升级。
