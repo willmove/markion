@@ -45,16 +45,17 @@ jobs:
             verify_formats: deb,appimage,rpm,pacman
             artifact_name: markion-linux-x86_64
             artifact_path: dist/*
-          - os: macos-latest
+          # Use the macOS 15 ARM image for branch checks when the latest
+          # image is short of hosted capacity. Release jobs use macos-latest.
+          - os: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'macos-15' || 'macos-latest' }}
             target: aarch64-apple-darwin
             formats: app,dmg
             verify_formats: app,dmg
             artifact_name: markion-macos-arm64
             artifact_path: dist/Markion_*_aarch64.*
-          # Cross-compiled on the arm64 runner: same-OS cross-compilation of
-          # the Metal backend is fully supported, and Intel macOS runners are
-          # being retired by GitHub.
-          - os: macos-latest
+          # Run branch checks on a native Intel host so they do not compete
+          # for ARM capacity. Releases cross-compile this target on Apple Silicon.
+          - os: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'macos-15-intel' || 'macos-latest' }}
             target: x86_64-apple-darwin
             formats: app,dmg
             verify_formats: app,dmg
@@ -127,10 +128,9 @@ jobs:
           # Host-side resource checks invoke Cargo. Keep those objects out of Focal's cache.
           echo "CARGO_TARGET_DIR=$RUNNER_TEMP/markion-verify" >> "$GITHUB_ENV"
 
-      # Each runner is native for its matrix target except the cross-compiled
-      # macOS x86_64 entry, which builds with an explicit --target into
-      # target/<triple>/release (the packaging step below points the packager
-      # there). All other entries keep the native target/release layout.
+      # The macOS x86_64 entry always builds with an explicit --target into
+      # target/<triple>/release. Other entries use the native target/release
+      # layout.
       - name: Build release binary
         if: runner.os != 'Linux'
         run: cargo build --release ${{ matrix.target == 'x86_64-apple-darwin' && '--target x86_64-apple-darwin' || '' }}
@@ -165,17 +165,17 @@ jobs:
       # reads binaries from packager.toml's `binaries-dir` (target/release),
       # where the cross build never puts anything. Stage the cross-built
       # binary at the path the config expects before packaging.
-      - name: Stage cross binary for packager
+      - name: Stage x86_64 binary for packager
         if: runner.os == 'macOS' && matrix.target == 'x86_64-apple-darwin'
         run: |
           mkdir -p target/release
           cp target/x86_64-apple-darwin/release/markion target/release/markion
 
-      # Cross-compiled x86_64: --target stamps the x64 arch into the DMG name
+      # For x86_64, --target stamps the x64 arch into the DMG name
       # (Markion_<version>_x64.dmg), and CARGO_BUILD_TARGET keeps the
       # packager's before-packaging-command rebuilding the same cross target
       # instead of clobbering anything with a host-arch rebuild.
-      - name: Package (${{ matrix.formats }}, cross x86_64)
+      - name: Package (${{ matrix.formats }}, x86_64)
         if: runner.os == 'macOS' && matrix.target == 'x86_64-apple-darwin'
         env:
           CARGO_BUILD_TARGET: x86_64-apple-darwin
