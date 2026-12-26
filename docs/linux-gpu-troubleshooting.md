@@ -169,7 +169,7 @@ For example:
 
 ```sh
 MARKION_SOFTWARE_VULKAN=1 markion
-MARKION_SOFTWARE_VULKAN=1 ./markion_*_x86_64.AppImage
+MARKION_SOFTWARE_VULKAN=1 ./markion_*_"$(uname -m)".AppImage
 ```
 
 ## Check what Vulkan sees

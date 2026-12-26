@@ -154,12 +154,13 @@ echo 'AppImage permissions OK: AppRun and directories are world-executable, file
             # The software Vulkan fallback (scripts/bundle-appimage-vulkan.sh)
             # is what lets the AppImage start on machines without a GPU driver.
             $vulkanStack = Join-Path $squashfsRoot "usr/lib/markion-vulkan"
-            foreach ($required in @("libvulkan_lvp.so", "libvulkan.so.1", "lvp_icd.x86_64.json", "VERSIONS")) {
+            $icdName = "lvp_icd.$(uname -m).json"
+            foreach ($required in @("libvulkan_lvp.so", "libvulkan.so.1", $icdName, "VERSIONS")) {
                 if (-not (Test-Path -LiteralPath (Join-Path $vulkanStack $required) -PathType Leaf)) {
                     throw "AppImage software Vulkan stack is missing usr/lib/markion-vulkan/$required"
                 }
             }
-            $icd = Get-Content -LiteralPath (Join-Path $vulkanStack "lvp_icd.x86_64.json") -Raw | ConvertFrom-Json
+            $icd = Get-Content -LiteralPath (Join-Path $vulkanStack $icdName) -Raw | ConvertFrom-Json
             if ($icd.ICD.library_path -ne "./libvulkan_lvp.so") {
                 throw "AppImage lavapipe ICD manifest must use the manifest-relative library path ./libvulkan_lvp.so, found '$($icd.ICD.library_path)'"
             }
@@ -175,6 +176,9 @@ echo 'AppImage permissions OK: AppRun and directories are world-executable, file
             if (-not $package) { throw "RPM package not found" }
             Invoke-Native "RPM extraction" {
                 bash -lc "cd '$($cleanupRoot -replace '\\','/')' && rpm2cpio '$($package.FullName -replace '\\','/')' | cpio -idmu --quiet"
+            }
+            Invoke-Native "RPM executable verification" {
+                python3 (Join-Path $PSScriptRoot "check-linux-glibc.py") (Join-Path $cleanupRoot "usr/bin/markion")
             }
         }
         "pacman" {

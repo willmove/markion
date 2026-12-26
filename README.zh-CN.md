@@ -38,6 +38,8 @@
 | **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_x64.dmg) |
 | **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.8.1/markion-0.8.1-1-x86_64.pkg.tar.zst) |
 
+**Linux ARM64** 用户可运行 `uname -m` 查看架构。若结果为 `aarch64`，请在[发布页](https://github.com/willmove/markion/releases)选择提供 `_arm64.deb`、`_aarch64.rpm` 或 `_aarch64.AppImage` 的版本。v0.8.1 的 Linux 包仅适用于 x86_64。
+
 [全部版本与资源校验信息](https://github.com/willmove/markion/releases)
 
 - **Windows：**运行安装程序或解压 ZIP。暂未提供 Authenticode 签名，SmartScreen 可能需要选择**更多信息 → 仍要运行**。

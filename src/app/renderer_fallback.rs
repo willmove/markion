@@ -19,7 +19,10 @@ pub(super) const MODE_ENV: &str = "MARKION_SOFTWARE_VULKAN";
 /// Set on the re-exec'd process so the fallback runs at most once.
 const ACTIVE_ENV: &str = "MARKION_SOFTWARE_VULKAN_ACTIVE";
 const STACK_DIR: &str = "markion-vulkan";
-const ICD_MANIFEST: &str = "lvp_icd.x86_64.json";
+
+fn icd_manifest() -> String {
+    format!("lvp_icd.{}.json", env::consts::ARCH)
+}
 
 #[cfg(target_os = "linux")]
 const PACMAN_RENDERER_STATE_ENV: &str = "MARKION_PACMAN_RENDERER_STATE";
@@ -90,14 +93,14 @@ pub(super) fn software_stack_active() -> bool {
 /// The bundled stack directory for an executable at `<root>/usr/bin/markion`.
 fn bundled_stack_dir(exe: &Path) -> Option<PathBuf> {
     let dir = exe.parent()?.parent()?.join("lib").join(STACK_DIR);
-    dir.join(ICD_MANIFEST).is_file().then_some(dir)
+    dir.join(icd_manifest()).is_file().then_some(dir)
 }
 
 fn fallback_environment(
     stack: &Path,
     ld_library_path: Option<&OsStr>,
 ) -> Vec<(&'static str, OsString)> {
-    let manifest = stack.join(ICD_MANIFEST).into_os_string();
+    let manifest = stack.join(icd_manifest()).into_os_string();
     let mut library_path = stack.as_os_str().to_os_string();
     if let Some(existing) = ld_library_path.filter(|path| !path.is_empty()) {
         library_path.push(":");
@@ -234,7 +237,9 @@ mod tests {
         std::fs::create_dir_all(&stack).unwrap();
         assert_eq!(bundled_stack_dir(&exe), None, "manifest is required");
 
-        std::fs::write(stack.join(ICD_MANIFEST), "{}").unwrap();
+        std::fs::write(stack.join("lvp_icd.foreign.json"), "{}").unwrap();
+        assert_eq!(bundled_stack_dir(&exe), None, "wrong CPU");
+        std::fs::write(stack.join(icd_manifest()), "{}").unwrap();
         assert_eq!(bundled_stack_dir(&exe), Some(stack));
         assert_eq!(bundled_stack_dir(Path::new("markion")), None);
     }
@@ -249,10 +254,10 @@ mod tests {
                 .find(|(key, _)| *key == name)
                 .map(|(_, value)| value.to_str().unwrap().to_string())
         };
-        let manifest = "/tmp/.mount_x/usr/lib/markion-vulkan/lvp_icd.x86_64.json";
+        let manifest = stack.join(icd_manifest());
         assert_eq!(get("WGPU_BACKEND").as_deref(), Some("vulkan"));
-        assert_eq!(get("VK_DRIVER_FILES").as_deref(), Some(manifest));
-        assert_eq!(get("VK_ICD_FILENAMES").as_deref(), Some(manifest));
+        assert_eq!(get("VK_DRIVER_FILES").as_deref(), manifest.to_str());
+        assert_eq!(get("VK_ICD_FILENAMES").as_deref(), manifest.to_str());
         assert_eq!(
             get("LD_LIBRARY_PATH").as_deref(),
             Some("/tmp/.mount_x/usr/lib/markion-vulkan:/tmp/.mount_x/usr/lib")

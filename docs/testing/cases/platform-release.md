@@ -16,7 +16,7 @@
 
 **预期：** 每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。
 
-**变体（逐项建行）：** README矩阵每包；Linux兼容发行版；Arch与可用的Omarchy pacman安装分别记录；有/无系统Vulkan；macOS arm64和真实Intel。
+**变体（逐项建行）：** README矩阵每包；Linux x86_64 与 ARM64 兼容发行版分别验证；Arch与可用的Omarchy pacman安装分别记录；有/无系统Vulkan；macOS arm64和真实Intel。
 
 **证据与收尾：** 安装日志、包/实际exe哈希、资源清单、首次启动截图、系统安全提示。
 
@@ -111,12 +111,12 @@
 | --- | --- |
 | Windows x64 已安装版本 | 验签后启动被动模式的 NSIS 安装器，安装完成后确认新版本。 |
 | macOS 已安装的应用，Apple Silicon 和 Intel 分开 | 下载对应架构的 `.app.tar.gz`，核验 Minisign 和代码签名，原子替换应用并重启。 |
-| Linux x86_64 运行中的 AppImage | 验签后原位替换并重启。 |
-| Linux DEB、RPM、pacman 各自的兼容发行版 | 验签后由 PolicyKit 和所属系统包管理器升级，重启 `/usr/bin/markion`。授权取消或不可用时验证手动恢复路径。 |
+| Linux x86_64 和 ARM64 运行中的 AppImage | 验签后原位替换并重启。 |
+| 两种 Linux 架构的 DEB、RPM 和 x86_64 的 pacman | 验签后由 PolicyKit 和所属系统包管理器升级，重启 `/usr/bin/markion`。授权取消或不可用时验证手动恢复路径。 |
 
 **预期：** 默认可后台下载并验证，关闭自动下载后等待用户操作。安装需要明确确认，有未保存文档时拒绝安装。「稍后」保留本会话已就绪包。未通过验证的安装包不得执行，失败后现有安装仍可用，并保留手动下载途径。
 
-**变体（逐项建行）：** 七条签名升级路径各自的成功与失败、自动下载开关、后台和手动检查、稍后重开、未保存文档保护、无公钥或不符合更新条件的手动回退。
+**变体（逐项建行）：** 十条签名升级路径各自的成功与失败、自动下载开关、后台和手动检查、稍后重开、未保存文档保护、无公钥或不符合更新条件的手动回退。
 
 **证据与收尾：** 旧新版本/hash、签名/manifest、安装日志和重开内容；禁止改生产latest或伪造新公开tag只为造场景。
 
@@ -128,7 +128,7 @@
 
 **步骤：**
 
-1. 按[发布流程](../../release-process.md)核对 GitHub 的 10 个包、7 份 `.sig` 和 `update.json`。Windows 有安装器及便携包，macOS 两种架构各有 DMG 和更新归档，Linux 有四种包。逐项核对 GitHub 与 OSS 的更新清单、各自下载域名、相同签名、镜像 manifest 和校验值。
+1. 按[发布流程](../../release-process.md)核对 GitHub 的 13 个包、10 份 `.sig` 和 `update.json`。Windows 有安装器及便携包，macOS 两种架构各有 DMG 和更新归档，Linux x86_64 有四种包，ARM64 有 DEB、RPM 和 AppImage。逐项核对 GitHub 与 OSS 的更新清单、各自下载域名、相同签名、镜像 manifest 和校验值。
 2. 下载最终包，记录哈希与候选的差别；安装实际包复测P01/P02和核心D01/E05/R02，再执行可用P06。
 3. 核对发布title/tag、非draft稳定状态、双语说明及报告链接，登记所有例外。
 4. 两个公开 DMG 各自比对相应安装启动作业的 SHA-256 并运行 `scripts/verify-macos-release.sh`。在对应架构 Mac 上通过浏览器下载，保持 Gatekeeper 开启，用 Finder 完成首次启动并记录结果。

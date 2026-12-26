@@ -38,6 +38,8 @@
 | **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_x64.dmg) |
 | **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.1/markion-0.8.1-1-x86_64.pkg.tar.zst) |
 
+En **Linux ARM64**, si `uname -m` devuelve `aarch64`, elige una [versión](https://github.com/willmove/markion/releases) que incluya `_arm64.deb`, `_aarch64.rpm` o `_aarch64.AppImage`. Los paquetes de Linux de la versión v0.8.1 son solo para x86_64.
+
 [Todas las versiones y verificaciones](https://github.com/willmove/markion/releases)
 
 - **Windows:** ejecuta el instalador o extrae el ZIP. Aún no hay firma Authenticode; SmartScreen puede requerir **Más información → Ejecutar de todas formas**.

@@ -74,7 +74,8 @@ echo "Repacking with appimagetool..."
 cd "$temp_extract"
 
 # Set ARCH for appimagetool (it reads this env var)
-export ARCH=x86_64
+ARCH="$(uname -m)"
+export ARCH
 
 # Repack: use gzip compression (same as cargo-packager default)
 # The -n flag skips the desktop integration prompt

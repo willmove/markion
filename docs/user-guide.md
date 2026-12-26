@@ -35,6 +35,7 @@ Download the latest build from [GitHub Releases](https://github.com/willmove/mar
 |---|---|---|
 | Windows | NSIS `.exe` installer and portable `.zip` | x86_64 |
 | Linux | `.deb`, `.rpm`, AppImage, and Arch/Omarchy-compatible pacman `.pkg.tar.zst` | x86_64 |
+| Linux ARM64 | `_arm64.deb`, `_aarch64.rpm`, `_aarch64.AppImage` | aarch64 |
 | macOS | DMGs containing the `.app` | Apple Silicon (arm64) and Intel (x64), macOS 11+ |
 
 Windows releases can trigger SmartScreen. Choose **More info → Run anyway** if prompted. The macOS release notes show the signing and notarization status of each DMG. **Help → Check for Updates…** offers an actionable update prompt on every platform: tagged builds on Windows x86_64 NSIS, installed macOS `.app` bundles (Apple Silicon and Intel), Linux AppImages, and Linux DEB/RPM/pacman installations (via PolicyKit `pkexec`) get cryptographically verified (Minisign) in-app updates that refuse to start while any document has unsaved changes and relaunch automatically after installation. Launches outside an updatable bundle (such as a mounted macOS DMG, keyless local builds, or Linux installs without `pkexec`) fall back to opening the matching release asset in the system browser. On Arch Linux and Omarchy, first-time installation uses `sudo pacman -U markion-<version>-1-x86_64.pkg.tar.zst`; pacman resolves the declared runtime dependencies. Apple Silicon and Intel Macs each get a native DMG; a universal binary is not currently provided.
@@ -347,6 +348,7 @@ Markion 是一款使用 Rust 和 GPUI 构建的原生桌面 Markdown 编辑器�
 |---|---|---|
 | Windows | NSIS `.exe` 安装程序与便携 `.zip` | x86_64 |
 | Linux | `.deb`、`.rpm`、AppImage，以及 Arch/Omarchy 兼容的 pacman `.pkg.tar.zst` | x86_64 |
+| Linux ARM64 | `_arm64.deb`、`_aarch64.rpm`、`_aarch64.AppImage` | aarch64 |
 | macOS | 内含 `.app` 的 DMG | Apple Silicon（arm64）与 Intel（x64），macOS 11+ |
 
 Windows 发布包可能触发 SmartScreen，可选择“更多信息 → 仍要运行”。macOS DMG 的签名和公证状态见各版本的发布说明。“帮助 → 检查更新…”在所有平台都提供可操作的更新提示：正式标签构建的 Windows x86_64 NSIS、已安装的 macOS `.app`（Apple Silicon 与 Intel）、Linux AppImage 以及 Linux DEB/RPM/pacman（通过 PolicyKit `pkexec` 调用系统包管理器）均支持经 Minisign 加密验证的应用内更新，安装前会检查是否存在未保存文档，完成后自动重启；其余场景（如直接从 DMG 运行、本地未嵌入公钥构建或缺少 `pkexec`）自动回退为浏览器下载。Arch Linux 与 Omarchy 首次安装可运行 `sudo pacman -U markion-<版本>-1-x86_64.pkg.tar.zst`，由 pacman 解析声明的运行依赖。Apple Silicon 与 Intel Mac 各有原生 DMG；目前尚不提供通用二进制。

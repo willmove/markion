@@ -10,8 +10,8 @@
 //!
 //! Tagged builds with an embedded Minisign public key use authenticated
 //! packages on Windows x86_64 (NSIS), macOS aarch64/x86_64 (updatable `.app`
-//! bundles), Linux x86_64 AppImage launches, and Linux x86_64 DEB/RPM/pacman
-//! installations (via PolicyKit `pkexec`). Downloads are staged independently
+//! bundles), Linux x86_64/aarch64 AppImage launches, DEB/RPM installations
+//! and x86_64 pacman (via PolicyKit `pkexec`). Downloads are staged independently
 //! of installation; only an explicit restart confirmation with clean documents
 //! permits installation. Other packages retain browser downloads. No update
 //! work invalidates version-cached Markdown state.
@@ -136,17 +136,21 @@ enum UpdatePrimaryAction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum LinuxPackageManager {
     Deb,
+    #[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
     Rpm,
     Pacman,
 }
 
 impl LinuxPackageManager {
-    #[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
-    fn manifest_key(self) -> &'static str {
-        match self {
-            Self::Deb => "linux-x86_64-deb",
-            Self::Rpm => "linux-x86_64-rpm",
-            Self::Pacman => "linux-x86_64-pacman",
+    /// Keep the signed manifest key and manual download suffix in sync.
+    fn release_asset(self, arch: &str) -> Option<(&'static str, &'static str)> {
+        match (self, arch) {
+            (Self::Deb, "x86_64") => Some(("linux-x86_64-deb", "_amd64.deb")),
+            (Self::Deb, "aarch64") => Some(("linux-aarch64-deb", "_arm64.deb")),
+            (Self::Rpm, "x86_64") => Some(("linux-x86_64-rpm", "_x86_64.rpm")),
+            (Self::Rpm, "aarch64") => Some(("linux-aarch64-rpm", "_aarch64.rpm")),
+            (Self::Pacman, "x86_64") => Some(("linux-x86_64-pacman", "-x86_64.pkg.tar.zst")),
+            _ => None,
         }
     }
 
@@ -159,7 +163,7 @@ impl LinuxPackageManager {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+    #[cfg(target_os = "linux")]
     fn staging_filename(self) -> &'static str {
         match self {
             Self::Deb => "markion-update.deb",
@@ -168,7 +172,7 @@ impl LinuxPackageManager {
         }
     }
 
-    #[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+    #[cfg(target_os = "linux")]
     fn staging_suffix(self) -> &'static str {
         match self {
             Self::Deb => ".deb",
@@ -229,11 +233,13 @@ fn signed_update_kind_for(env: UpdateEnvironment<'_>) -> Option<SignedUpdateKind
     }
     match (env.os, env.arch) {
         ("windows", "x86_64") => Some(SignedUpdateKind::WindowsNsis),
-        ("linux", "x86_64") => {
+        ("linux", "x86_64" | "aarch64") => {
             if env.appimage.is_some_and(|path| !path.trim().is_empty()) {
                 Some(SignedUpdateKind::LinuxAppImage)
             } else {
-                env.linux_package.map(SignedUpdateKind::LinuxSystemPackage)
+                env.linux_package
+                    .filter(|manager| manager.release_asset(env.arch).is_some())
+                    .map(SignedUpdateKind::LinuxSystemPackage)
             }
         }
         ("macos", "aarch64" | "x86_64") if env.macos_updatable_bundle => {
@@ -949,6 +955,7 @@ fn fetch_and_verify_signed_package(
     section: ManifestSection,
     key: &str,
     expected_format: &str,
+    expected_suffix: &str,
     public_key: &str,
 ) -> Result<Vec<u8>> {
     let mut manifest = None;
@@ -975,6 +982,9 @@ fn fetch_and_verify_signed_package(
     })?;
     ensure_update_version(expected_version, &manifest.version)?;
     let entry = select_manifest_entry(&manifest, section, key, expected_format)?;
+    if !entry.url.trim().ends_with(expected_suffix) {
+        return Err(anyhow!("signed manifest URL does not match {key}"));
+    }
     let bytes =
         network::fetch_url_bytes_with_timeout(entry.url.trim(), SIGNED_PACKAGE_DOWNLOAD_TIMEOUT)
             .context("downloading signed update package")?;
@@ -1028,8 +1038,14 @@ fn prepare_packager_update(expected_version: &str, public_key: &str) -> Result<P
     if !matches!(
         update.format,
         cargo_packager_updater::UpdateFormat::AppImage
-    ) {
-        return Err(anyhow!("the signed Linux update is not an AppImage"));
+    ) || !update
+        .download_url
+        .path()
+        .ends_with(&format!("_{}.AppImage", consts::ARCH))
+    {
+        return Err(anyhow!(
+            "the signed Linux update is not a compatible AppImage"
+        ));
     }
     update.timeout = Some(Duration::from_secs(30 * 60));
     let bytes = update
@@ -1051,12 +1067,16 @@ fn prepare_linux_system_update(
     manager: LinuxPackageManager,
 ) -> Result<PreparedUpdate> {
     let endpoints = signed_update_manifest_endpoints();
+    let (key, suffix) = manager
+        .release_asset(consts::ARCH)
+        .ok_or_else(|| anyhow!("unsupported Linux package architecture"))?;
     let bytes = fetch_and_verify_signed_package(
         &endpoints,
         expected_version,
         ManifestSection::SystemPackages,
-        manager.manifest_key(),
+        key,
         manager.expected_format(),
+        suffix,
         public_key,
     )?;
     let (file, digest) = stage_verified_bytes(&bytes, manager.staging_suffix())?;
@@ -1083,6 +1103,7 @@ fn prepare_macos_app_update(expected_version: &str, public_key: &str) -> Result<
         ManifestSection::Platforms,
         platform_key,
         "app",
+        ".app.tar.gz",
         public_key,
     )?;
     let (file, digest) = stage_verified_bytes(&bytes, ".app.tar.gz")?;
@@ -1895,13 +1916,20 @@ fn browser_download_url_with_os_release_and_package(
         // An AppImage install offers the AppImage on any distro — the user
         // picked that package type and the signed updater replaces it.
         ("linux", "x86_64") if appimage => "_x86_64.AppImage",
-        ("linux", "x86_64") if linux_package == Some(LinuxPackageManager::Rpm) => "_x86_64.rpm",
-        ("linux", "x86_64") if linux_package == Some(LinuxPackageManager::Pacman) => {
-            "-x86_64.pkg.tar.zst"
+        ("linux", "aarch64") if appimage => "_aarch64.AppImage",
+        ("linux", _) => {
+            let manager = linux_package.unwrap_or_else(|| {
+                if linux_is_arch_family(os_release) {
+                    LinuxPackageManager::Pacman
+                } else {
+                    LinuxPackageManager::Deb
+                }
+            });
+            let Some((_, suffix)) = manager.release_asset(arch) else {
+                return Ok(release.html_url.clone());
+            };
+            suffix
         }
-        ("linux", "x86_64") if linux_package == Some(LinuxPackageManager::Deb) => "_amd64.deb",
-        ("linux", "x86_64") if linux_is_arch_family(os_release) => "-x86_64.pkg.tar.zst",
-        ("linux", "x86_64") => "_amd64.deb",
         _ => return Ok(release.html_url.clone()),
     };
     release
@@ -1912,11 +1940,8 @@ fn browser_download_url_with_os_release_and_package(
         .ok_or_else(|| format!("latest GitHub Release has no asset ending with {asset_suffix:?}"))
 }
 
-/// Classifies a Linux system from its `/etc/os-release` contents: a
-/// pacman-based distribution — the `ID` value, or any token of the
-/// space-separated `ID_LIKE` list, equals `arch` (Arch, Omarchy, Manjaro,
-/// EndeavourOS, …) — takes the native pacman package unless the running
-/// installation is an AppImage. Every other or undecidable system keeps DEB.
+/// Arch-based distributions identify themselves with `ID=arch` or an
+/// `arch` token in the space-separated `ID_LIKE` list in `/etc/os-release`.
 fn linux_is_arch_family(os_release: Option<&str>) -> bool {
     let Some(text) = os_release else {
         return false;
@@ -2415,6 +2440,9 @@ mod tests {
                 ("markion_9.9.9_amd64.deb", "linux"),
                 ("markion_9.9.9_x86_64.rpm", "rpm"),
                 ("markion_9.9.9_x86_64.AppImage", "appimage"),
+                ("markion_9.9.9_arm64.deb", "arm-deb"),
+                ("markion_9.9.9_aarch64.rpm", "arm-rpm"),
+                ("markion_9.9.9_aarch64.AppImage", "arm-appimage"),
                 ("markion-9.9.9-1-x86_64.pkg.tar.zst", "arch"),
             ]
             .into_iter()
@@ -2525,6 +2553,33 @@ mod tests {
             "untagged/local builds embed no key"
         );
 
+        for manager in [LinuxPackageManager::Deb, LinuxPackageManager::Rpm] {
+            let mut linux = env("linux", "aarch64", key, None, Some(manager), false);
+            assert_eq!(
+                signed_update_kind_for(linux),
+                Some(SignedUpdateKind::LinuxSystemPackage(manager))
+            );
+            linux.appimage = appimage;
+            assert_eq!(
+                signed_update_kind_for(linux),
+                Some(SignedUpdateKind::LinuxAppImage)
+            );
+            linux.public_key = None;
+            assert_eq!(signed_update_kind_for(linux), None);
+            linux.appimage = None;
+            assert_eq!(signed_update_kind_for(linux), None);
+        }
+        assert_eq!(
+            signed_update_kind_for(env(
+                "linux",
+                "aarch64",
+                key,
+                None,
+                Some(LinuxPackageManager::Pacman),
+                false
+            )),
+            None
+        );
         for arch in ["aarch64", "x86_64"] {
             assert_eq!(
                 signed_update_kind_for(env("macos", arch, key, None, None, true)),
@@ -2639,6 +2694,11 @@ y/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+b
                   "signature": "{sig_b64}",
                   "format": "appimage"
                 }},
+                "linux-aarch64": {{
+                  "url": "https://example.com/markion_9.9.9_aarch64.AppImage",
+                  "signature": "{sig_b64}",
+                  "format": "appimage"
+                }},
                 "macos-aarch64": {{
                   "url": "https://example.com/Markion_9.9.9_aarch64.app.tar.gz",
                   "signature": "{sig_b64}",
@@ -2658,6 +2718,16 @@ y/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+b
                 }},
                 "linux-x86_64-rpm": {{
                   "url": "https://example.com/markion_9.9.9_x86_64.rpm",
+                  "signature": "{sig_b64}",
+                  "format": "rpm"
+                }},
+                "linux-aarch64-deb": {{
+                  "url": "https://example.com/markion_9.9.9_arm64.deb",
+                  "signature": "{sig_b64}",
+                  "format": "deb"
+                }},
+                "linux-aarch64-rpm": {{
+                  "url": "https://example.com/markion_9.9.9_aarch64.rpm",
                   "signature": "{sig_b64}",
                   "format": "rpm"
                 }},
@@ -2685,19 +2755,22 @@ y/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+b
             select_manifest_entry(&manifest, ManifestSection::Platforms, "macos-x86_64", "app")
                 .is_ok()
         );
-        for manager in [
-            LinuxPackageManager::Deb,
-            LinuxPackageManager::Rpm,
-            LinuxPackageManager::Pacman,
+        for (arch, manager) in [
+            ("x86_64", LinuxPackageManager::Deb),
+            ("x86_64", LinuxPackageManager::Rpm),
+            ("x86_64", LinuxPackageManager::Pacman),
+            ("aarch64", LinuxPackageManager::Deb),
+            ("aarch64", LinuxPackageManager::Rpm),
         ] {
+            let (key, suffix) = manager.release_asset(arch).unwrap();
             let entry = select_manifest_entry(
                 &manifest,
                 ManifestSection::SystemPackages,
-                manager.manifest_key(),
+                key,
                 manager.expected_format(),
             )
             .unwrap();
-            assert!(entry.url.starts_with("https://example.com/"));
+            assert!(entry.url.ends_with(suffix));
         }
         assert!(
             select_manifest_entry(
@@ -2724,6 +2797,10 @@ y/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+b
             assert_eq!(
                 compat.download_url("linux-x86_64").unwrap().as_str(),
                 "https://example.com/markion_9.9.9_x86_64.AppImage"
+            );
+            assert_eq!(
+                compat.download_url("linux-aarch64").unwrap().as_str(),
+                "https://example.com/markion_9.9.9_aarch64.AppImage"
             );
             assert_eq!(
                 compat.download_url("macos-aarch64").unwrap().as_str(),
@@ -2809,8 +2886,9 @@ y/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+b
             &[&primary_url, &fallback_url],
             "9.9.9",
             ManifestSection::SystemPackages,
-            LinuxPackageManager::Deb.manifest_key(),
+            "linux-x86_64-deb",
             LinuxPackageManager::Deb.expected_format(),
+            "_amd64.deb",
             &pub_key_b64,
         )
         .unwrap();
@@ -2957,6 +3035,51 @@ y/rUw2y8/hOUYjZU71eHp/Wo1KZ40fGy2VJEDl34XMJM+TX48Ss/17u3IvIfbVR1FkZZSNCisQbuQY+b
                 .to_string()
                 .contains("dpkg lock error")
         );
+    }
+
+    #[test]
+    fn linux_arm64_downloads_do_not_fall_back_to_x86_64() {
+        let mut release = release_with_version("9.9.9");
+        let url = |release: &GitHubRelease, image, owner, distro| {
+            browser_download_url_with_os_release_and_package(
+                release, "linux", "aarch64", image, owner, distro,
+            )
+        };
+        for (image, owner, distro, asset) in [
+            (false, None, None, "arm-deb"),
+            (
+                false,
+                Some(LinuxPackageManager::Deb),
+                Some("ID=arch"),
+                "arm-deb",
+            ),
+            (false, Some(LinuxPackageManager::Rpm), None, "arm-rpm"),
+            (
+                true,
+                Some(LinuxPackageManager::Rpm),
+                Some("ID=arch"),
+                "arm-appimage",
+            ),
+        ] {
+            assert_eq!(
+                url(&release, image, owner, distro).unwrap(),
+                format!("https://github.com/willmove/markion/releases/download/v9.9.9/{asset}")
+            );
+        }
+        assert_eq!(
+            url(&release, false, None, Some("ID=arch")).unwrap(),
+            release.html_url
+        );
+        assert_eq!(
+            url(&release, false, Some(LinuxPackageManager::Pacman), None).unwrap(),
+            release.html_url
+        );
+        release
+            .assets
+            .retain(|asset| !asset.browser_download_url.contains("/arm-"));
+        assert!(url(&release, false, None, None).is_err());
+        assert!(url(&release, true, None, None).is_err());
+        assert!(url(&release, false, Some(LinuxPackageManager::Rpm), None).is_err());
     }
 
     #[test]

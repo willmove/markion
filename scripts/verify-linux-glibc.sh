@@ -3,14 +3,17 @@
 set -euo pipefail
 [[ "$(getconf GNU_LIBC_VERSION)" == 'glibc 2.31' ]]
 shopt -s nullglob
-debs=(dist/*_amd64.deb)
-images=(dist/*_x86_64.AppImage)
+arch="$(uname -m)"
+deb_arch="$(dpkg --print-architecture)"
+debs=(dist/*_"$deb_arch".deb)
+images=(dist/*_"$arch".AppImage)
 [[ ${#debs[@]} == 1 && ${#images[@]} == 1 ]] || {
-    echo 'Expected exactly one amd64 DEB and one x86_64 AppImage in dist/' >&2
+    echo "Expected exactly one $deb_arch DEB and one $arch AppImage in dist/" >&2
     exit 1
 }
 deb="${debs[0]}"
 image="${images[0]}"
+[[ "$(dpkg-deb -f "$deb" Architecture)" == "$deb_arch" ]]
 dpkg-deb -f "$deb" Depends | tr ',' '\n' | grep -Ex ' *libc6 \(>= 2\.31\) *'
 
 work="$(mktemp -d)"
@@ -22,14 +25,14 @@ chmod 0755 "$work/Markion.AppImage"
 (cd "$work" && ./Markion.AppImage --appimage-extract >/dev/null)
 for root in "$work/deb" "$work/squashfs-root"; do
     test -x "$root/usr/bin/markion"
-    for file in libvulkan_lvp.so libvulkan.so.1 lvp_icd.x86_64.json VERSIONS; do
+    for file in libvulkan_lvp.so libvulkan.so.1 "lvp_icd.$arch.json" VERSIONS; do
         test -s "$root/usr/lib/markion-vulkan/$file"
     done
 done
 python3 scripts/check-linux-glibc.py "$image" "$work/deb" "$work/squashfs-root"
 
 # Separate homes and X servers prevent forwarding to an existing window.
-test -s /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+test -s "/usr/share/vulkan/icd.d/lvp_icd.$arch.json"
 chmod 0755 "$work"
 # A plain Cargo build has no adjacent lib/markion-vulkan directory.
 install -D -m 0755 /usr/bin/markion "$work/standalone/bin/markion"
@@ -50,7 +53,7 @@ for scenario in standalone-mesa20 standalone-gl standalone-vulkan deb-system deb
     home="$work/$scenario-home"
     install -d -m 0700 -o nobody "$home"
     runuser -u nobody -- env -i PATH=/usr/bin:/bin HOME="$home" LANG=C.UTF-8 \
-        XDG_RUNTIME_DIR="$home" RUST_LOG=info WGPU_BACKEND=vulkan \
+        XDG_RUNTIME_DIR="$home" RUST_LOG=info WGPU_BACKEND=vulkan arch="$arch" \
         xvfb-run -a -s '-screen 0 1200x800x24' bash -es -- "$scenario" "$work" <<'SMOKE'
 set -uo pipefail
 cd "$HOME"
@@ -58,7 +61,7 @@ printf '# Markion on glibc 2.31\n\nMarkdown smoke test\n' > "startup test.md"
 case "$1" in
     standalone-mesa20)
         unset WGPU_BACKEND
-        lib="$2/mesa20/usr/lib/x86_64-linux-gnu"
+        lib="$2/mesa20/usr/lib/$arch-linux-gnu"
         VK_ICD_FILENAMES="$HOME/missing.json" LIBGL_ALWAYS_SOFTWARE=1 \
             LD_LIBRARY_PATH="$lib" LIBGL_DRIVERS_PATH="$lib/dri" \
             "$2/standalone/bin/markion" "$HOME/startup test.md" >app.log 2>&1 &
@@ -73,7 +76,7 @@ case "$1" in
     standalone-vulkan)
         # Give the system loader a known-good ICD. The first Vulkan attempt
         # must work without an X11 EGL retry or a private loader.
-        export VK_ICD_FILENAMES=/usr/lib/markion-vulkan/lvp_icd.x86_64.json
+        export VK_ICD_FILENAMES="/usr/lib/markion-vulkan/lvp_icd.$arch.json"
         "$2/standalone/bin/markion" "$HOME/startup test.md" >app.log 2>&1 &
         ;;
     deb-system)
@@ -81,7 +84,7 @@ case "$1" in
         # lacks attachments and the OpenGL adapter needs X11 EGL.
         unset WGPU_BACKEND
         export LIBGL_ALWAYS_SOFTWARE=1
-        export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+        export VK_ICD_FILENAMES="/usr/share/vulkan/icd.d/lvp_icd.$arch.json"
         MARKION_SOFTWARE_VULKAN=0 /usr/bin/markion "$HOME/startup test.md" >app.log 2>&1 &
         ;;
     deb-retry)

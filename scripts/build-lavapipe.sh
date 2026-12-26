@@ -12,7 +12,7 @@
 # Output layout (copied verbatim into <root>/usr/lib/markion-vulkan/):
 #   libvulkan.so.1          Vulkan loader
 #   libvulkan_lvp.so        lavapipe ICD
-#   lvp_icd.x86_64.json     ICD manifest with a manifest-relative library path
+#   lvp_icd.<arch>.json     ICD manifest with a manifest-relative library path
 #   lib*.so.*               small X11/terminfo libraries the ICD needs that the
 #                           AppImage excludelist does not guarantee on the host
 #   licenses/               license texts of every bundled component
@@ -43,6 +43,9 @@ cleanup() {
 trap cleanup EXIT
 
 jobs="$(nproc)"
+arch="$(uname -m)"
+multiarch="$(gcc -print-multiarch)"
+icd="lvp_icd.$arch.json"
 llvm_config_path="$(command -v "$LLVM_CONFIG")"
 llvm_version="$("$llvm_config_path" --version)"
 
@@ -124,9 +127,9 @@ EOF
     -Dzstd=disabled
 ninja -C mesa-build -j "$jobs" \
     src/gallium/targets/lavapipe/libvulkan_lvp.so \
-    src/gallium/targets/lavapipe/lvp_icd.x86_64.json
+    "src/gallium/targets/lavapipe/$icd"
 
-lvp_api_version="$(python3 - "mesa-build/src/gallium/targets/lavapipe/lvp_icd.x86_64.json" <<'PY'
+lvp_api_version="$(python3 - "mesa-build/src/gallium/targets/lavapipe/$icd" <<'PY'
 import json, sys
 print(json.load(open(sys.argv[1]))["ICD"]["api_version"])
 PY
@@ -161,9 +164,9 @@ strip --strip-unneeded "$out_dir/libvulkan_lvp.so" "$out_dir/libvulkan.so.1"
 # the AppImage excludelist, https://github.com/AppImage/pkg2appimage/blob/master/excludelist,
 # so bundling it would be wrong) or bundled next to the ICD. An unclassified
 # dependency fails the build instead of silently relying on the host.
-host_libs=" libc.so.6 libm.so.6 libdl.so.2 libpthread.so.0 librt.so.1 ld-linux-x86-64.so.2 libgcc_s.so.1 libstdc++.so.6 \
+host_libs=" libc.so.6 libm.so.6 libdl.so.2 libpthread.so.0 librt.so.1 ld-linux-x86-64.so.2 ld-linux-aarch64.so.1 libgcc_s.so.1 libstdc++.so.6 \
 libz.so.1 libdrm.so.2 libxcb.so.1 libX11-xcb.so.1 libxcb-dri3.so.0 libwayland-client.so.0 "
-bundled_libs=" libtinfo.so.6 libxcb-randr.so.0 libxcb-present.so.0 libxcb-xfixes.so.0 \
+bundled_libs=" libtinfo.so.6 libatomic.so.1 libxcb-randr.so.0 libxcb-present.so.0 libxcb-xfixes.so.0 \
 libxcb-sync.so.1 libxcb-shm.so.0 libxshmfence.so.1 "
 for lib in "$out_dir/libvulkan_lvp.so" "$out_dir/libvulkan.so.1"; do
     for needed in $(readelf -d "$lib" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p'); do
@@ -171,7 +174,7 @@ for lib in "$out_dir/libvulkan_lvp.so" "$out_dir/libvulkan.so.1"; do
             continue
         elif [[ "$bundled_libs" == *" $needed "* ]]; then
             [[ -f "$out_dir/$needed" ]] && continue
-            source_path="$(ldconfig -p | awk -v name="$needed" '$1 == name && /x86-64/ && !found++ { print $NF }')"
+            source_path="$(ldconfig -p | awk -v name="$needed" -v abi="/$multiarch/" '$1 == name && index($NF, abi) && !found++ { print $NF }')"
             real_path="$(readlink -f "$source_path")"
             install -m 0644 "$real_path" "$out_dir/$needed"
             package="$(dpkg -S "*/$(basename "$real_path")" | head -n 1 | cut -d: -f1)"
@@ -185,7 +188,7 @@ done
 
 # A library_path containing a directory separator is resolved relative to the
 # manifest, which keeps the ICD valid at whatever path the AppImage mounts.
-cat > "$out_dir/lvp_icd.x86_64.json" <<EOF
+cat > "$out_dir/$icd" <<EOF
 {
     "file_format_version": "1.0.1",
     "ICD": {

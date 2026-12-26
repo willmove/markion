@@ -45,6 +45,12 @@ jobs:
             verify_formats: deb,appimage,rpm,pacman
             artifact_name: markion-linux-x86_64
             artifact_path: dist/*
+          - os: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+            formats: deb,appimage
+            verify_formats: deb,appimage,rpm
+            artifact_name: markion-linux-aarch64
+            artifact_path: dist/*
           # Use the macOS 15 ARM image for branch checks when the latest
           # image is short of hosted capacity. Release jobs use macos-latest.
           - os: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'macos-15' || 'macos-latest' }}
@@ -94,7 +100,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/markion-build/vulkan
-          key: markion-vulkan-glibc-2.31-${{ hashFiles('scripts/build-lavapipe.sh', 'scripts/linux-glibc-231.Dockerfile') }}
+          key: markion-vulkan-${{ matrix.target }}-glibc-2.31-${{ hashFiles('scripts/build-lavapipe.sh', 'scripts/linux-glibc-231.Dockerfile') }}
 
       # The public key is intentionally embedded only in tagged builds across
       # Windows, macOS, and Linux — enabling signed in-app updates (Windows
@@ -124,7 +130,7 @@ jobs:
             -v "$RUNNER_TEMP/markion-build:/tmp/markion" \
             -v "$HOME/.cargo/registry:/tmp/markion/.cargo/registry" \
             -e RUSTFLAGS -e MARKION_UPDATE_PUBLIC_KEY \
-            markion-focal bash scripts/build-linux.sh
+            markion-focal bash scripts/build-linux.sh "${{ matrix.target }}"
           # Host-side resource checks invoke Cargo. Keep those objects out of Focal's cache.
           echo "CARGO_TARGET_DIR=$RUNNER_TEMP/markion-verify" >> "$GITHUB_ENV"
 
@@ -187,7 +193,7 @@ jobs:
           docker run --rm -i -v "$PWD:/workspace:ro" -w /workspace \
             -e DEBIAN_FRONTEND=noninteractive ubuntu:20.04 bash -e <<'VERIFY'
           apt-get update
-          apt-get install -y --no-install-recommends ./dist/*_amd64.deb \
+          apt-get install -y --no-install-recommends ./dist/*_"$(dpkg --print-architecture)".deb \
             binutils python3 python3-dbus python3-gi xvfb xauth xdotool fonts-dejavu-core imagemagick libfuse2 dbus \
             mesa-vulkan-drivers libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri
           bash scripts/verify-linux-glibc.sh
@@ -239,7 +245,7 @@ jobs:
         run: bash scripts/build-linux-rpm.sh
 
       - name: Package and install-test Arch Linux pacman package
-        if: runner.os == 'Linux'
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: >-
           docker run --rm
           -v "${{ github.workspace }}:/workspace"
@@ -273,10 +279,18 @@ jobs:
   # driver on the system, so it can only pass through the bundled software
   # Vulkan fallback. Tagged releases are not published unless it passes.
   appimage-smoke:
-    name: AppImage smoke test (no GPU, no Vulkan driver)
+    name: AppImage smoke test (${{ matrix.arch }}, no GPU, no Vulkan driver)
     needs: build
     if: github.event_name != 'workflow_dispatch' || inputs.mirror_tag == ''
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            arch: x86_64
+          - os: ubuntu-22.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -284,7 +298,7 @@ jobs:
       - name: Download Linux packages
         uses: actions/download-artifact@v4
         with:
-          name: markion-linux-x86_64
+          name: markion-linux-${{ matrix.arch }}
           path: dist
 
       - name: Install the catalog test environment
@@ -302,6 +316,12 @@ jobs:
             libosmesa6 \
             mesa-utils \
             libvulkan1
+          # The catalog tarball below contains only Alpine x86_64 binaries.
+          if [[ "$(uname -m)" == aarch64 ]]; then
+            sudo apt-get install -y --no-install-recommends firejail
+            firejail --version
+            exit 0
+          fi
           # Same firejail build and install steps as the catalog's code/worker.sh.
           mkdir -p "$RUNNER_TEMP/firejail" && cd "$RUNNER_TEMP/firejail"
           wget -q https://github.com/AppImage/appimage.github.io/releases/download/deps/alpine-firejail-git20230825.tar.gz
@@ -332,13 +352,13 @@ jobs:
       - name: Start the AppImage under firejail and wait for its window
         env:
           MARKION_SMOKE_REQUIRE_NO_VULKAN_DRIVER: '1'
-        run: bash scripts/smoke-test-appimage.sh dist/*.AppImage "$RUNNER_TEMP/appimage-smoke"
+        run: bash scripts/smoke-test-appimage.sh dist/*_${{ matrix.arch }}.AppImage "$RUNNER_TEMP/appimage-smoke"
 
       - name: Upload smoke test screenshot and log
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appimage-smoke-test
+          name: appimage-smoke-test-${{ matrix.arch }}
           path: ${{ runner.temp }}/appimage-smoke
           if-no-files-found: ignore
           retention-days: 14
@@ -434,15 +454,20 @@ jobs:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          for package in \
-            "dist/markion_${VERSION}_x64-setup.exe" \
-            "dist/markion_${VERSION}_x86_64.AppImage" \
-            "dist/Markion_${VERSION}_aarch64.app.tar.gz" \
-            "dist/Markion_${VERSION}_x64.app.tar.gz" \
-            "dist/markion_${VERSION}_amd64.deb" \
-            "dist/markion_${VERSION}_x86_64.rpm" \
-            "dist/markion-${VERSION}-1-x86_64.pkg.tar.zst"
-          do
+          cat > "$RUNNER_TEMP/updatable-packages" <<EOF
+          dist/markion_${VERSION}_x64-setup.exe
+          dist/markion_${VERSION}_x86_64.AppImage
+          dist/Markion_${VERSION}_aarch64.app.tar.gz
+          dist/Markion_${VERSION}_x64.app.tar.gz
+          dist/markion_${VERSION}_amd64.deb
+          dist/markion_${VERSION}_x86_64.rpm
+          dist/markion-${VERSION}-1-x86_64.pkg.tar.zst
+          dist/markion_${VERSION}_arm64.deb
+          dist/markion_${VERSION}_aarch64.rpm
+          dist/markion_${VERSION}_aarch64.AppImage
+          EOF
+          mapfile -t assets < "$RUNNER_TEMP/updatable-packages"
+          for package in "${assets[@]}"; do
             test -f "$package" || { echo "Missing updatable package: $package" >&2; exit 1; }
             cargo packager signer sign "$package"
             test -s "$package.sig"
@@ -455,15 +480,8 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$CARGO_PACKAGER_SIGN_PUBLIC_KEY" | base64 --decode > updater-public.key
-          for package in \
-            "dist/markion_${VERSION}_x64-setup.exe" \
-            "dist/markion_${VERSION}_x86_64.AppImage" \
-            "dist/Markion_${VERSION}_aarch64.app.tar.gz" \
-            "dist/Markion_${VERSION}_x64.app.tar.gz" \
-            "dist/markion_${VERSION}_amd64.deb" \
-            "dist/markion_${VERSION}_x86_64.rpm" \
-            "dist/markion-${VERSION}-1-x86_64.pkg.tar.zst"
-          do
+          mapfile -t assets < "$RUNNER_TEMP/updatable-packages"
+          for package in "${assets[@]}"; do
             base64 --decode "$package.sig" > updater-signature.sig
             minisign -Vm "$package" -p updater-public.key -x updater-signature.sig
           done
@@ -506,12 +524,15 @@ jobs:
               "platforms": {
                   "windows-x86_64": entry(f"markion_{version}_x64-setup.exe", "nsis"),
                   "linux-x86_64": entry(f"markion_{version}_x86_64.AppImage", "appimage"),
+                  "linux-aarch64": entry(f"markion_{version}_aarch64.AppImage", "appimage"),
                   "macos-aarch64": entry(f"Markion_{version}_aarch64.app.tar.gz", "app"),
                   "macos-x86_64": entry(f"Markion_{version}_x64.app.tar.gz", "app"),
               },
               "system_packages": {
                   "linux-x86_64-deb": entry(f"markion_{version}_amd64.deb", "deb"),
                   "linux-x86_64-rpm": entry(f"markion_{version}_x86_64.rpm", "rpm"),
+                  "linux-aarch64-deb": entry(f"markion_{version}_arm64.deb", "deb"),
+                  "linux-aarch64-rpm": entry(f"markion_{version}_aarch64.rpm", "rpm"),
                   "linux-x86_64-pacman": entry(f"markion-{version}-1-x86_64.pkg.tar.zst", "pacman"),
               },
           }
@@ -526,13 +547,7 @@ jobs:
         with:
           name: markion-update-metadata
           path: |
-            dist/markion_${{ env.VERSION }}_x64-setup.exe.sig
-            dist/markion_${{ env.VERSION }}_x86_64.AppImage.sig
-            dist/Markion_${{ env.VERSION }}_aarch64.app.tar.gz.sig
-            dist/Markion_${{ env.VERSION }}_x64.app.tar.gz.sig
-            dist/markion_${{ env.VERSION }}_amd64.deb.sig
-            dist/markion_${{ env.VERSION }}_x86_64.rpm.sig
-            dist/markion-${{ env.VERSION }}-1-x86_64.pkg.tar.zst.sig
+            dist/*.sig
             dist/update.json
           if-no-files-found: error
           retention-days: 14
@@ -631,7 +646,25 @@ jobs:
             exit 1
           fi
           echo "RELEASE_TAG=${RELEASE_TAG}" >> "$GITHUB_ENV"
-          echo "VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+          VERSION="${RELEASE_TAG#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          # Required on new tags. Older releases may lack some of these files.
+          cat > "$RUNNER_TEMP/additional-assets" <<EOF
+          Markion_${VERSION}_aarch64.app.tar.gz
+          Markion_${VERSION}_x64.app.tar.gz
+          Markion_${VERSION}_aarch64.app.tar.gz.sig
+          Markion_${VERSION}_x64.app.tar.gz.sig
+          markion_${VERSION}_amd64.deb.sig
+          markion_${VERSION}_x86_64.rpm.sig
+          markion-${VERSION}-1-x86_64.pkg.tar.zst
+          markion-${VERSION}-1-x86_64.pkg.tar.zst.sig
+          markion_${VERSION}_arm64.deb
+          markion_${VERSION}_aarch64.rpm
+          markion_${VERSION}_aarch64.AppImage
+          markion_${VERSION}_arm64.deb.sig
+          markion_${VERSION}_aarch64.rpm.sig
+          markion_${VERSION}_aarch64.AppImage.sig
+          EOF
 
       - name: Download all artifacts
         if: github.event_name == 'push'
@@ -662,16 +695,8 @@ jobs:
             --pattern "markion_${VERSION}_x86_64.AppImage.sig" \
             --pattern "update.json"
           release_assets="$(gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name')"
-          for optional_asset in \
-            "Markion_${VERSION}_aarch64.app.tar.gz" \
-            "Markion_${VERSION}_x64.app.tar.gz" \
-            "Markion_${VERSION}_aarch64.app.tar.gz.sig" \
-            "Markion_${VERSION}_x64.app.tar.gz.sig" \
-            "markion_${VERSION}_amd64.deb.sig" \
-            "markion_${VERSION}_x86_64.rpm.sig" \
-            "markion-${VERSION}-1-x86_64.pkg.tar.zst" \
-            "markion-${VERSION}-1-x86_64.pkg.tar.zst.sig"
-          do
+          mapfile -t assets < "$RUNNER_TEMP/additional-assets"
+          for optional_asset in "${assets[@]}"; do
             if grep -Fqx "${optional_asset}" <<<"${release_assets}"; then
               gh release download "${RELEASE_TAG}" \
                 --repo "${GITHUB_REPOSITORY}" \
@@ -691,9 +716,10 @@ jobs:
           shopt -s nullglob
           packages=(*.exe *.dmg *.app.tar.gz *.deb *.rpm *.AppImage *.zip *.pkg.tar.zst)
           if [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
-            test -f "Markion_${VERSION}_aarch64.app.tar.gz"
-            test -f "Markion_${VERSION}_x64.app.tar.gz"
-            test -f "markion-${VERSION}-1-x86_64.pkg.tar.zst"
+            mapfile -t assets < "$RUNNER_TEMP/additional-assets"
+            for asset in "${assets[@]}"; do
+              test -s "$asset" || { echo "Missing release asset: $asset" >&2; exit 1; }
+            done
           fi
           sha256sum "${packages[@]}" > sha256sums.txt
           cat sha256sums.txt
@@ -756,6 +782,9 @@ jobs:
               ("macos-aarch64-updater", f"Markion_{version}_aarch64.app.tar.gz"),
               ("macos-x86_64-updater", f"Markion_{version}_x64.app.tar.gz"),
               ("linux-arch-x86_64", f"markion-{version}-1-x86_64.pkg.tar.zst"),
+              ("linux-arm64", f"markion_{version}_arm64.deb"),
+              ("linux-rpm-aarch64", f"markion_{version}_aarch64.rpm"),
+              ("linux-appimage-aarch64", f"markion_{version}_aarch64.AppImage"),
           ):
               candidate = pathlib.Path(f"dist/{filename}")
               if candidate.is_file():
@@ -977,16 +1006,8 @@ jobs:
           upload "dist/markion_${VERSION}_x86_64.AppImage" "${prefix_dir}/markion_${VERSION}_x86_64.AppImage"
           upload "dist/markion_${VERSION}_x64-setup.exe.sig" "${prefix_dir}/markion_${VERSION}_x64-setup.exe.sig"
           upload "dist/markion_${VERSION}_x86_64.AppImage.sig" "${prefix_dir}/markion_${VERSION}_x86_64.AppImage.sig"
-          for optional_asset in \
-            "Markion_${VERSION}_aarch64.app.tar.gz" \
-            "Markion_${VERSION}_x64.app.tar.gz" \
-            "Markion_${VERSION}_aarch64.app.tar.gz.sig" \
-            "Markion_${VERSION}_x64.app.tar.gz.sig" \
-            "markion_${VERSION}_amd64.deb.sig" \
-            "markion_${VERSION}_x86_64.rpm.sig" \
-            "markion-${VERSION}-1-x86_64.pkg.tar.zst" \
-            "markion-${VERSION}-1-x86_64.pkg.tar.zst.sig"
-          do
+          mapfile -t assets < "$RUNNER_TEMP/additional-assets"
+          for optional_asset in "${assets[@]}"; do
             if [[ -f "dist/${optional_asset}" ]]; then
               upload "dist/${optional_asset}" "${prefix_dir}/${optional_asset}"
             elif [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
@@ -1029,16 +1050,8 @@ jobs:
             }
             echo "Verified ${f}"
           done
-          for optional_asset in \
-            "Markion_${VERSION}_aarch64.app.tar.gz" \
-            "Markion_${VERSION}_x64.app.tar.gz" \
-            "Markion_${VERSION}_aarch64.app.tar.gz.sig" \
-            "Markion_${VERSION}_x64.app.tar.gz.sig" \
-            "markion_${VERSION}_amd64.deb.sig" \
-            "markion_${VERSION}_x86_64.rpm.sig" \
-            "markion-${VERSION}-1-x86_64.pkg.tar.zst" \
-            "markion-${VERSION}-1-x86_64.pkg.tar.zst.sig"
-          do
+          mapfile -t assets < "$RUNNER_TEMP/additional-assets"
+          for optional_asset in "${assets[@]}"; do
             if [[ -f "dist/${optional_asset}" || "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]]; then
               code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 30 --max-time 300 "${base}/${optional_asset}")"
               test "${code}" = "200" || {
@@ -1066,6 +1079,7 @@ jobs:
           }
           if event != "workflow_dispatch":
               expected_platforms["macos-aarch64"] = f"Markion_{version}_aarch64.app.tar.gz"
+              expected_platforms["linux-aarch64"] = f"markion_{version}_aarch64.AppImage"
               expected_platforms["macos-x86_64"] = f"Markion_{version}_x64.app.tar.gz"
           platforms = manifest.get("platforms", {})
           for key, filename in expected_platforms.items():
@@ -1076,6 +1090,8 @@ jobs:
               expected_sys = {
                   "linux-x86_64-deb": f"markion_{version}_amd64.deb",
                   "linux-x86_64-rpm": f"markion_{version}_x86_64.rpm",
+                  "linux-aarch64-deb": f"markion_{version}_arm64.deb",
+                  "linux-aarch64-rpm": f"markion_{version}_aarch64.rpm",
                   "linux-x86_64-pacman": f"markion-{version}-1-x86_64.pkg.tar.zst",
               }
               sys_pkgs = manifest.get("system_packages", {})

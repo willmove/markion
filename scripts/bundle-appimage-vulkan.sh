@@ -17,7 +17,8 @@ fi
 
 appimage_abs="$(realpath "$1")"
 stack_dir="$(realpath "$2")"
-for required in libvulkan_lvp.so libvulkan.so.1 lvp_icd.x86_64.json VERSIONS; do
+ARCH="$(uname -m)"
+for required in libvulkan_lvp.so libvulkan.so.1 "lvp_icd.$ARCH.json" VERSIONS; do
     if [[ ! -f "$stack_dir/$required" ]]; then
         echo "Software Vulkan stack is incomplete: $stack_dir/$required is missing" >&2
         exit 1
@@ -48,6 +49,6 @@ echo "Bundled software Vulkan stack ($(tr '\n' ' ' < "$target/VERSIONS")):"
 du -sh "$target"
 
 echo "Repacking with appimagetool..."
-export ARCH=x86_64
+export ARCH
 appimagetool --comp gzip -n "$extract_dir" "$appimage_abs" >/dev/null 2>&1
 echo "AppImage repacked: $(du -h "$appimage_abs" | cut -f1) $(basename "$appimage_abs")"

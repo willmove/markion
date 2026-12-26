@@ -59,5 +59,5 @@ P02,离线样例库与安装资源,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,实�
 P03,偏好、语言、主题与真实缩放,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,设置即时并正确持久化；重置有明确范围，不删除文档/恢复记录；无截断到无法操作，快捷键反馈正确；不改变源。,,,,,明/暗 × 代表长短语言 × 100/150/200%或macOS实际档位；小窗口/重启。
 P04,窗口边角、首帧与输入可见性,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,,Windows/macOS/X11/Wayland；窗口/最大化/fullscreen；typewriter开/关；HiDPI。
 P05,真实连续输入与内存观察,P1,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,,四大小；密集单行/全局引用/图多另列；无编译并行负载；同机旧版对照。
-P06,真实上一版本升级与失败回退,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,Windows NSIS、两种 macOS 架构、Linux AppImage、DEB、RPM、pacman 逐项成功与失败，自动下载开关、稍后重开、未保存保护、授权取消、无公钥回退。
-P07,最终标签包与公开元数据,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,核对 10 个包、7 份更新签名及 update.json，保留候选与最终包的对应关系。必需项未通过且无授权例外时不可报告完成。,,,,,GitHub 和 OSS、最终包安装与核心复测、两种 macOS 公开 DMG 的校验和 Gatekeeper 首启、发布说明与工作流。
+P06,真实上一版本升级与失败回退,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,Windows NSIS、两种 macOS 架构、两种 Linux 架构的 AppImage、DEB、RPM 和 x86_64 的 pacman 逐项成功与失败，自动下载开关、稍后重开、未保存保护、授权取消、无公钥回退。
+P07,最终标签包与公开元数据,P0,EXPAND_REQUIRED_VARIANTS,,,1,,NOT_RUN,核对 13 个包、10 份更新签名及 update.json，保留候选与最终包的对应关系。必需项未通过且无授权例外时不可报告完成。,,,,,GitHub 和 OSS、最终包安装与核心复测、两种 macOS 公开 DMG 的校验和 Gatekeeper 首启、发布说明与工作流。
