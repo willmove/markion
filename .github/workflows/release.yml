@@ -199,19 +199,6 @@ jobs:
           bash scripts/verify-linux-glibc.sh
           VERIFY
 
-      - name: Check automatic X11 and Wayland startup on Ubuntu 22.04
-        if: runner.os == 'Linux'
-        run: |
-          docker run --rm -i -v "$PWD:/workspace:ro" -w /workspace \
-            -e DEBIAN_FRONTEND=noninteractive ubuntu:22.04 bash -e <<'VERIFY'
-          apt-get update
-          apt-get install -y --no-install-recommends ./dist/*_"$(dpkg --print-architecture)".deb \
-            xvfb xauth xdotool fonts-dejavu-core imagemagick weston dbus gcc libc6-dev \
-            mesa-vulkan-drivers libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri
-          runuser -u nobody -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME=/tmp \
-            xvfb-run -a -s '-screen 0 1200x800x24' bash scripts/test-linux-renderer-startup.sh /usr/bin/markion
-          VERIFY
-
       # cargo-packager notarizes and staples the .app but only signs the DMG;
       # notarize the disk image too so it verifies offline when mounted.
       - name: Notarize and staple DMG
@@ -256,6 +243,30 @@ jobs:
       - name: Package Linux RPM from DEB payload
         if: runner.os == 'Linux'
         run: bash scripts/build-linux-rpm.sh
+
+      - name: Check DEB, RPM and AppImage rendering on Ubuntu 22.04
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -i -v "$PWD:/workspace:ro" -w /workspace \
+            -e DEBIAN_FRONTEND=noninteractive ubuntu:22.04 bash -e <<'VERIFY'
+          set -o pipefail
+          arch="$(uname -m)"
+          cat /etc/os-release
+          apt-get update
+          apt-get install -y --no-install-recommends ./dist/*_"$(dpkg --print-architecture)".deb \
+            xvfb xauth xdotool fonts-dejavu-core imagemagick weston dbus gcc libc6-dev \
+            mesa-vulkan-drivers libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri rpm2cpio cpio libfuse2
+          mkdir /tmp/rpm
+          rpm2cpio dist/*_"$arch".rpm | (cd /tmp/rpm && cpio -idm --quiet)
+          install -m755 dist/*_"$arch".AppImage /tmp/Markion.AppImage
+          (cd /tmp && ./Markion.AppImage --appimage-extract >/dev/null)
+          for binary in /usr/bin/markion /tmp/rpm/usr/bin/markion /tmp/squashfs-root/usr/bin/markion; do
+            echo "Checking $arch editor at $binary"
+            test -x "$binary"
+            runuser -u nobody -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME=/tmp \
+              xvfb-run -a -s '-screen 0 1200x800x24' bash scripts/test-linux-renderer-startup.sh "$binary"
+          done
+          VERIFY
 
       - name: Package and install-test Arch Linux pacman package
         if: matrix.target == 'x86_64-unknown-linux-gnu'

@@ -35,7 +35,10 @@ start_editor() {
     editor=$!
     for _ in {1..300}; do
         kill -0 "$editor" || return 1
-        if grep -Fq 'first frame submitted' app.log; then return 0; fi
+        if grep -Fq 'first frame submitted' app.log; then
+            grep -F 'Selected GPU adapter:' app.log
+            return 0
+        fi
         sleep 0.1
     done
     echo 'No first-frame confirmation' >&2
