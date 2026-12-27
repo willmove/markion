@@ -375,10 +375,20 @@ impl LinuxPlatform {
         };
         match backend {
             Some((backend, environment)) => {
+                #[cfg(target_os = "linux")]
+                gpui::linux_graphics::report(gpui::linux_graphics::Phase::Connecting);
                 let connection = self
                     .connect(backend, environment, startup)
-                    .unwrap_or_else(|error| panic!("{error:#}"));
+                    .unwrap_or_else(|error| {
+                        #[cfg(target_os = "linux")]
+                        gpui::linux_graphics::report(
+                            gpui::linux_graphics::Phase::ConnectionFailed(format!("{error:#}")),
+                        );
+                        panic!("{error:#}");
+                    });
                 self.replace_connection(connection);
+                #[cfg(target_os = "linux")]
+                gpui::linux_graphics::report(gpui::linux_graphics::Phase::Connected);
             }
             None => assert!(
                 self.allowed_modes.contains(WindowingModes::HEADLESS),

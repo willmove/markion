@@ -71,7 +71,7 @@ impl FallbackMode {
         }
     }
 
-    fn from_env() -> Self {
+    pub(super) fn from_env() -> Self {
         Self::parse(env::var_os(MODE_ENV).as_deref())
     }
 }
@@ -91,12 +91,12 @@ pub(super) fn software_stack_active() -> bool {
 }
 
 /// The bundled stack directory for an executable at `<root>/usr/bin/markion`.
-fn bundled_stack_dir(exe: &Path) -> Option<PathBuf> {
+pub(super) fn bundled_stack_dir(exe: &Path) -> Option<PathBuf> {
     let dir = exe.parent()?.parent()?.join("lib").join(STACK_DIR);
     dir.join(icd_manifest()).is_file().then_some(dir)
 }
 
-fn fallback_environment(
+pub(super) fn fallback_environment(
     stack: &Path,
     ld_library_path: Option<&OsStr>,
 ) -> Vec<(&'static str, OsString)> {

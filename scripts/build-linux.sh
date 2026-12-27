@@ -12,6 +12,7 @@ fi
 
 cargo build --locked --release
 cargo test --locked --release --test linux_font_styles
+cargo test --locked --release --bin markion linux_renderer::
 cargo install cargo-packager --version '=0.11.8' --locked
 
 # The launcher must be executable by all users before linuxdeploy packages it.

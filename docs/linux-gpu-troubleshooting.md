@@ -4,6 +4,36 @@ The standalone GPUI uses wgpu for both Wayland and X11. It tries the graphics
 adapters available to the session and can use Vulkan or OpenGL. Mesa's Lavapipe
 provides software Vulkan on systems without a usable hardware driver. [GPUI Linux documentation](https://gpui.rs/docs/platforms/linux/)
 
+## Automatic startup
+
+Launch Markion normally. The same policy runs on physical machines and VMs,
+on x86_64 and ARM64. It tests the actual application window. There is no
+requirement to select a GPU or set an environment variable.
+
+When only CPU adapters are usable, Markion prefers OpenGL over an equally
+ranked Vulkan adapter. On Ubuntu 22.04 with Xvfb we observed a black window
+after successful software Vulkan submission. Software OpenGL displayed the
+same document correctly.
+
+1. Try the system adapters on Wayland when advertised, then X11 when available.
+   An unreachable display is skipped for the rest of this launch.
+2. Try OpenGL and Vulkan separately, then Mesa software OpenGL and the
+   packaged software Vulkan stack when available. Each attempt runs in a fresh
+   process with the original file arguments. The supervisor can recover from
+   a graphics crash or a 15-second stall in display connection or first-frame
+   startup. It never restarts a session after the first submitted frame.
+3. Prefer a successful combination for up to seven days in the same environment.
+   A changed package, session, GPU or driver fingerprint resets this preference.
+   Explicit backend or software settings bypass the cache.
+
+Run `markion --diagnose` to inspect the architecture, advertised displays,
+driver directories and available startup plan without opening an editor.
+The log records each attempt and the first submitted frame. Submission is
+the signal from wgpu and cannot verify what a monitor actually displays.
+Graphics startup still needs a usable desktop session and a working driver,
+which can be software-only. A single-use inherited `WAYLAND_SOCKET` is passed
+directly to GPUI and cannot be replayed across attempts.
+
 If no adapter can initialize the window, Markion prints a message on stderr, shows a
 native dialog when `zenity`, `kdialog` or `xmessage` is available, and exits
 with status 1.
@@ -143,20 +173,14 @@ env WGPU_BACKEND=vulkan VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json \
 
 The glibc 2.31 workflow packages Mesa's Lavapipe driver, a Vulkan loader
 and supporting libraries under `usr/lib/markion-vulkan/` in each package.
-This adds about 20 MB to the DEB download. Markion uses the following order.
-
-1. The default launch tries the system graphics stack.
-2. If GPU initialization fails, Markion restarts once with Vulkan selected and the bundled
-   driver (`llvmpipe` in the log). Animations and
-   scrolling use the CPU and can feel less smooth on slow machines.
-3. If the bundled driver also fails, the error dialog says so and Markion
-   exits.
+This adds about 20 MB to the DEB download. The bundled driver
+(`llvmpipe` in the log) is an automatic fallback. Animations and
+scrolling use the CPU and can feel less smooth on slow machines.
 
 The original v0.8.0 DEB, RPM packages and source builds rely on a driver
 from your distribution as described below.
 
-If the system driver causes a segmentation fault during startup,
-force software Vulkan before startup to bypass the system driver.
+For troubleshooting, you can bypass the system driver on the first launch.
 
 Set `MARKION_SOFTWARE_VULKAN` to control the fallback.
 

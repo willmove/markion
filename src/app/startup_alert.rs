@@ -23,10 +23,15 @@ pub(super) const SIMULATED_RENDERER_FAILURE: &str =
 /// Substrings of the panics GPUI raises when no renderer can be created:
 /// the X11 client's `Failed to initialize X11 client` chain, the Wayland
 /// client's `expect`, and Markion's own main-window `expect`.
-const RENDERER_FAILURE_MARKERS: [&str; 3] = [
+const RENDERER_FAILURE_MARKERS: &[&str] = &[
     "Unable to init GPU context",
     "NoSupportedDeviceFound",
     "failed to open the Markion main window",
+    "No GPU adapters found",
+    "No GPU adapter found that can configure the display surface",
+    "Failed to create surface",
+    "surface configuration failed",
+    "Too many consecutive GPU errors",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -248,7 +253,15 @@ mod tests {
                    Caused by:\n    0: Unable to init GPU context\n    1: NoSupportedDeviceFound";
         let wayland = "Unable to init GPU context: Platform(Init(ERROR_INITIALIZATION_FAILED))";
         let window = "failed to open the Markion main window: NoSupportedDeviceFound";
-        for message in [x11, wayland, window, SIMULATED_RENDERER_FAILURE] {
+        for message in [
+            x11,
+            wayland,
+            window,
+            SIMULATED_RENDERER_FAILURE,
+            "No GPU adapters found",
+            "Failed to create surface: lost",
+            "surface configuration failed: unsupported",
+        ] {
             assert_eq!(classify_failure(message), StartupFailureKind::Renderer);
         }
         assert_eq!(

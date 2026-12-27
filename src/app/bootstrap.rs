@@ -500,6 +500,12 @@ pub(super) fn bind_app_keys(cx: &mut App, overrides: &BTreeMap<String, String>) 
 }
 
 pub(super) fn run() {
+    #[cfg(target_os = "linux")]
+    match linux_renderer::start() {
+        Ok(Some(code)) => std::process::exit(code),
+        Ok(None) => {}
+        Err(error) => eprintln!("Markion: Linux launch supervision unavailable ({error})"),
+    }
     run_with_startup_intent(StartupOpenIntent::from_env_args());
 }
 
@@ -558,7 +564,11 @@ pub(super) fn run_with_startup_intent(startup_intent: StartupOpenIntent) {
         );
     }));
     if let Err(payload) = outcome {
-        if STARTUP_COMPLETE.load(Ordering::Acquire) {
+        #[cfg(target_os = "linux")]
+        let awaiting_frame = linux_renderer::starting();
+        #[cfg(not(target_os = "linux"))]
+        let awaiting_frame = false;
+        if STARTUP_COMPLETE.load(Ordering::Acquire) && !awaiting_frame {
             panic::resume_unwind(payload);
         }
         report_startup_failure(&startup_alert::panic_message(&*payload), log_dir.as_deref());
@@ -570,6 +580,10 @@ static STARTUP_COMPLETE: AtomicBool = AtomicBool::new(false);
 fn report_startup_failure(detail: &str, log_dir: Option<&std::path::Path>) -> ! {
     let kind = startup_alert::classify_failure(detail);
     tracing::error!(?kind, error = %detail, "Markion failed to start");
+    #[cfg(target_os = "linux")]
+    if linux_renderer::startup_error(kind, detail) {
+        show_startup_failure(kind, false, detail, log_dir);
+    }
 
     let mut software_fallback_failed = false;
     if kind == StartupFailureKind::Renderer {
@@ -586,6 +600,15 @@ fn report_startup_failure(detail: &str, log_dir: Option<&std::path::Path>) -> ! 
         }
     }
 
+    show_startup_failure(kind, software_fallback_failed, detail, log_dir)
+}
+
+pub(super) fn show_startup_failure(
+    kind: StartupFailureKind,
+    software_fallback_failed: bool,
+    detail: &str,
+    log_dir: Option<&std::path::Path>,
+) -> ! {
     let language = Language::from_code(
         &load_app_preferences(default_preferences_path())
             .unwrap_or_default()
@@ -645,6 +668,8 @@ fn run_application(
     log_dir: Option<PathBuf>,
 ) {
     let application = gpui_platform::application().with_assets(crate::ui::icon::IconAssets);
+    #[cfg(target_os = "linux")]
+    let application = linux_renderer::windowing(application);
     let native_launch_paths = Rc::new(RefCell::new(Some(Vec::new())));
     #[cfg(target_os = "macos")]
     application.on_open_urls({
@@ -722,6 +747,8 @@ fn run_application(
 
         let session = load_session_state(default_session_path()).unwrap_or_default();
         let window_bounds = startup_window_bounds(&session.layout, cx);
+        #[cfg(target_os = "linux")]
+        gpui::linux_graphics::report(gpui::linux_graphics::Phase::Rendering);
         let opening = cx.open_window(
             WindowOptions {
                 titlebar: Some(TitlebarOptions {
@@ -764,7 +791,17 @@ fn run_application(
                 )
             });
             #[cfg(target_os = "linux")]
-            renderer_fallback::record_pacman_renderer_phase("ready");
+            {
+                // Some compositors submit the first frame after open_window
+                // resolves. Keep document restoration and recovery prompts
+                // outside the deadline for a disposable graphics attempt.
+                while linux_renderer::starting() {
+                    cx.background_executor()
+                        .timer(std::time::Duration::from_millis(10))
+                        .await;
+                }
+                renderer_fallback::record_pacman_renderer_phase("ready");
+            }
 
             if let Err(error) = main_window.update(cx, |app, window, cx| {
                 install_window_close_guard(window, cx.entity(), cx);

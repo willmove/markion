@@ -43,6 +43,9 @@ mod inspector;
 mod interactive;
 mod key_dispatch;
 mod keymap;
+#[cfg(target_os = "linux")]
+#[doc(hidden)]
+pub mod linux_graphics;
 mod path_builder;
 mod path_winding;
 mod platform;

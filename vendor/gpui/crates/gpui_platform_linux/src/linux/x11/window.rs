@@ -1894,7 +1894,10 @@ impl PlatformWindow for X11Window {
             return;
         }
 
-        renderer.draw(scene);
+        if renderer.draw(scene) {
+            #[cfg(target_os = "linux")]
+            gpui::linux_graphics::report(gpui::linux_graphics::Phase::Presented);
+        }
 
         if renderer.needs_redraw() {
             inner.force_render_after_recovery = true;

@@ -3318,6 +3318,8 @@ mod git_sync;
 mod image_operations;
 mod image_preferences;
 pub(super) mod layout;
+#[cfg(target_os = "linux")]
+mod linux_renderer;
 mod math_render;
 mod memory;
 mod native_smoke;

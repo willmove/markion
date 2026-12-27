@@ -267,7 +267,8 @@ pub struct WgpuRenderer {
     failed_frame_count: u32,
     device_errors: Arc<DeviceErrorState>,
     observed_error_generation: u64,
-    last_surface_error: Option<String>,
+    #[cfg(target_os = "linux")]
+    recovery_after: Option<std::time::Instant>,
     needs_redraw: bool,
 }
 
@@ -501,7 +502,8 @@ impl WgpuRenderer {
             failed_frame_count: 0,
             device_errors: Arc::clone(context.errors()),
             observed_error_generation: 0,
-            last_surface_error: None,
+            #[cfg(target_os = "linux")]
+            recovery_after: None,
             needs_redraw: false,
         })
     }
@@ -1088,27 +1090,11 @@ impl WgpuRenderer {
             return false;
         };
 
-        if let Some(error) = self.last_surface_error.take().or_else(|| {
-            self.device_errors
-                .observe_error(&mut self.observed_error_generation)
-        }) {
-            self.failed_frame_count += 1;
-            log::error!(
-                "GPU error during frame (failure {} of 10): {error}",
-                self.failed_frame_count
-            );
-
-            // TBD. Does retrying more actually help?
-            if self.failed_frame_count > 10 {
-                panic!("Too many consecutive GPU errors. Last error: {error}");
-            } else if self.failed_frame_count > 5 {
-                self.atlas.clear();
-                self.needs_redraw = true;
-                self.failed_frame_count = 0;
-                return false;
-            }
-        } else {
-            self.failed_frame_count = 0;
+        if let Some(error) = self
+            .device_errors
+            .observe_error(&mut self.observed_error_generation)
+        {
+            return self.frame_failed(&error);
         }
 
         let frame = match surface.get_current_texture() {
@@ -1117,18 +1103,21 @@ impl WgpuRenderer {
                 // Textures must be destroyed before the surface can be reconfigured.
                 drop(frame);
                 surface.configure(&core.resources.device, &self.surface_config);
+                self.needs_redraw = true;
                 return false;
             }
             wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
                 surface.configure(&core.resources.device, &self.surface_config);
+                self.needs_redraw = true;
                 return false;
             }
-            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+            wgpu::CurrentSurfaceTexture::Timeout => {
+                self.needs_redraw = true;
                 return false;
             }
+            wgpu::CurrentSurfaceTexture::Occluded => return false,
             wgpu::CurrentSurfaceTexture::Validation => {
-                self.last_surface_error = Some("Surface texture validation error".to_string());
-                return false;
+                return self.frame_failed("Surface texture validation error");
             }
         };
 
@@ -1144,16 +1133,44 @@ impl WgpuRenderer {
         if let Err(error) =
             core.render_frame(scene, &frame_view, size, wgpu::Color::TRANSPARENT, None)
         {
-            log::error!("{error:#}");
-            return false;
+            return self.frame_failed(&format!("{error:#}"));
         }
 
+        // Validation callbacks can run during encoding or queue submission.
+        // Do not signal a successful startup for a rejected frame.
+        if let Some(error) = self
+            .device_errors
+            .observe_error(&mut self.observed_error_generation)
+        {
+            return self.frame_failed(&error);
+        }
         core.resources.queue.present(frame);
+        self.failed_frame_count = 0;
         #[cfg(not(target_family = "wasm"))]
         if core.atlas.take_dropped_textures() {
             core.atlas.schedule_reclaim_poll();
         }
         true
+    }
+
+    fn frame_failed(&mut self, error: &str) -> bool {
+        self.failed_frame_count += 1;
+        log::error!(
+            "GPU error during frame (failure {} of 10): {error}",
+            self.failed_frame_count
+        );
+        self.needs_redraw = true;
+        if self.failed_frame_count == 5 {
+            self.atlas.clear();
+        } else if self.failed_frame_count >= 10 {
+            // Stop forcing redraws on a broken surface. The next user-driven
+            // repaint can still succeed without destroying a live document.
+            self.needs_redraw = false;
+            self.failed_frame_count = 0;
+            #[cfg(target_os = "linux")]
+            gpui::linux_graphics::report(gpui::linux_graphics::Phase::Exhausted);
+        }
+        false
     }
 }
 
@@ -2174,6 +2191,15 @@ impl WgpuRenderer {
     where
         W: HasWindowHandle + HasDisplayHandle + std::fmt::Debug + Send + Sync + Clone + 'static,
     {
+        #[cfg(target_os = "linux")]
+        {
+            // Failed recovery must not repeatedly sleep on the event loop.
+            let now = std::time::Instant::now();
+            if self.recovery_after.is_some_and(|next| now < next) {
+                return Ok(());
+            }
+            self.recovery_after = Some(now + std::time::Duration::from_millis(350));
+        }
         let gpu_context = self.context.as_ref().expect("recover requires gpu_context");
 
         // Check if another window already recovered the context
@@ -2202,10 +2228,9 @@ impl WgpuRenderer {
             self.state = RendererState::Released;
             *gpu_context.borrow_mut() = None;
 
-            // Wait briefly for the GPU driver to stabilize, then try to
-            // recreate the context without software renderers. If this fails
-            // the caller should request another frame and retry — the real GPU
-            // may need more time to come back (e.g. after suspend/resume).
+            // Linux may have only a software adapter, including when the
+            // application was launched with a private software Vulkan ICD.
+            #[cfg(not(target_os = "linux"))]
             std::thread::sleep(std::time::Duration::from_millis(350));
 
             let (new_context, surface) = create_window_context(
@@ -2213,7 +2238,7 @@ impl WgpuRenderer {
                 window_handle.as_raw(),
                 &config,
                 self.compositor_gpu,
-                true,
+                !cfg!(target_os = "linux"),
             )?;
             *gpu_context.borrow_mut() = Some(new_context);
             surface

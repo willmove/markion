@@ -2125,6 +2125,8 @@ impl PlatformWindow for WaylandWindow {
             state.pending_frame_callback = Some(callback);
         }
         if renderer.draw(scene) {
+            #[cfg(target_os = "linux")]
+            gpui::linux_graphics::report(gpui::linux_graphics::Phase::Presented);
             state.presentation = PresentationState::Presented;
             self.0.frame_loop.set(FrameLoop::AwaitingCallback);
         } else {

@@ -309,6 +309,12 @@ async fn receive(
     if paths.is_empty() || paths.iter().any(|path| !path.is_absolute()) {
         return Ok(());
     }
+    // Do not acknowledge paths in a process that may be discarded before
+    // first presentation. The existing handoff timeout bounds this wait.
+    #[cfg(target_os = "linux")]
+    while linux_renderer::starting() {
+        tokio::time::sleep(LOCK_POLL_INTERVAL).await;
+    }
     incoming
         .send(OpenRequest {
             paths,
