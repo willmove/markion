@@ -1,0 +1,455 @@
+case_id,title,priority,variant,environment_id,artifact_sha256,attempt,method,result,expected,actual,evidence,defect,exception,reason
+P01,逐包安装、启动与用户数据保留,P0,DMG/isolated-copy/open,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Open the specified Markdown with visible text and table,"QA.md visible with CJK, emoji and a two-column table",candidate.json,,,
+P03,偏好、语言、主题与真实缩放,P1,Outline/show,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Show the outline and isolate state,Outline shows Markion QA. Test config and session stored in profile/config/markion,candidate.json,,,
+P02,离线样例库与安装资源,P1,DMG/examples/file-comparison,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,CLI_CHECK,PASS,Packaged files match checkout or pinned manifest,146 files identical to checkout,candidate.json,,,
+P02,离线样例库与安装资源,P1,DMG/MarkNice/manifest,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,CLI_CHECK,PASS,Packaged files match checkout or pinned manifest,29 pinned files verified,candidate.json,,,
+E05,真实 IME 组合、停顿与撤销,P0,Visual/last cell/SCIM nihao/Space/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Commit 你好 in the last cell,"Save 1 matches cell-ime.md, 77 bytes",candidate.json,,,
+D01,新建、保存与另存为,P0,LF/existing/Visual/last cell/SCIM nihao/Space,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Save the expected UTF-8 file,Full comparison at save 1,candidate.json,,,
+E05,真实 IME 组合、停顿与撤销,P0,Visual/last cell/SCIM nihao/Space/Undo/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Restore baseline in one Undo and save,"Save 2 matches original.md, 71 bytes",candidate.json,,,
+R02,表格换行、遍历与末格加行,P0,Visual/last cell/Tab/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Add one aligned empty row,"Save 3 matches aligned.md, 93 bytes",candidate.json,,,
+D01,新建、保存与另存为,P0,LF/existing/Visual/last cell/Tab,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Save the expected UTF-8 file,Full comparison at save 3,candidate.json,,,
+R02,表格换行、遍历与末格加行,P0,Visual/last cell/Tab/Undo/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Restore baseline in one Undo and save,"Save 4 matches original.md, 71 bytes",candidate.json,,,
+E02,键鼠选择与导航,P1,Visual/double-click/HELLO/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Replace only hello,"Save 5 matches upper.md, 71 bytes",candidate.json,,,
+D01,新建、保存与另存为,P0,LF/existing/Visual/double-click/HELLO,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Save the expected UTF-8 file,Full comparison at save 5,candidate.json,,,
+E02,键鼠选择与导航,P1,Visual/double-click/HELLO/Undo/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Restore baseline in one Undo and save,"Save 6 matches original.md, 71 bytes",candidate.json,,,
+E01,四模式往返与只读边界,P0,Source/insert 7/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Preserve document across view changes,"Save 7 matches digit.md, 72 bytes",candidate.json,,,
+D01,新建、保存与另存为,P0,LF/existing/Source/insert 7,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Save the expected UTF-8 file,Full comparison at save 7,candidate.json,,,
+E01,四模式往返与只读边界,P0,Source/insert 7/Undo/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Restore baseline in one Undo and save,"Save 8 matches original.md, 71 bytes",candidate.json,,,
+R02,表格换行、遍历与末格加行,P0,Visual/last cell/Tab/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,2,OS_INPUT,PASS,Add one aligned empty row,"Save 9 matches aligned.md, 93 bytes",candidate.json,,,
+D01,新建、保存与另存为,P0,LF/existing/Visual/last cell/Tab,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,2,OS_INPUT,PASS,Save the expected UTF-8 file,Full comparison at save 9,candidate.json,,,
+R02,表格换行、遍历与末格加行,P0,Visual/last cell/Tab/Undo/Cmd+S,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,2,OS_INPUT,PASS,Restore baseline in one Undo and save,"Save 10 matches original.md, 71 bytes",candidate.json,,,
+E01,四模式往返与只读边界,P0,Visual/Source/Split/Read/Visual,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Preserve document across view changes,Four views displayed the same document. Split showed Markdown and preview,candidate.json,,,
+E01,四模式往返与只读边界,P0,Read/digit+Backspace,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,OS_INPUT,PASS,Preserve document across view changes,Returned to Visual with clean title and 63 characters,candidate.json,,,
+P01,逐包安装、启动与用户数据保留,P0,NSIS/clean installation on dedicated desktop,Windows-x64,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,NSIS/uninstall and preserve documents,Windows-x64,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,NSIS/offline gallery and relative links,Windows-x64,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,NSIS/upgrade from v0.8.1,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,NSIS/dirty document,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,NSIS/authorization cancelled,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,NSIS/signature failure,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,NSIS/manual recovery,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,NSIS/postpone,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,NSIS/automatic download on,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,NSIS/automatic download off,Windows-x64,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,ZIP/clean installation on dedicated desktop,Windows-x64,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,ZIP/uninstall and preserve documents,Windows-x64,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,ZIP/offline gallery and relative links,Windows-x64,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+X05,MarkNice 正常流程和查看器,P1,browser preview,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,WeChat paste,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Markdown copy,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,HTML download,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word export,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word import,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,print to PDF,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Microsoft Word,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,secondary viewer,Windows-x64,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+P01,逐包安装、启动与用户数据保留,P0,DMG/clean installation on dedicated desktop,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No dedicated installation account or snapshot
+P01,逐包安装、启动与用户数据保留,P0,DMG/uninstall and preserve documents,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No dedicated installation account or snapshot
+P01,逐包安装、启动与用户数据保留,P0,DMG/browser download and Finder launch,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No dedicated installation account or snapshot
+P02,离线样例库与安装资源,P1,DMG/offline gallery and relative links,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,DMG/upgrade from v0.8.1,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+P06,真实上一版本升级与失败回退,P0,DMG/dirty document,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+P06,真实上一版本升级与失败回退,P0,DMG/authorization cancelled,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+P06,真实上一版本升级与失败回退,P0,DMG/signature failure,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+P06,真实上一版本升级与失败回退,P0,DMG/manual recovery,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+P06,真实上一版本升级与失败回退,P0,DMG/postpone,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+P06,真实上一版本升级与失败回退,P0,DMG/automatic download on,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+P06,真实上一版本升级与失败回退,P0,DMG/automatic download off,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No dedicated installation account or snapshot
+X05,MarkNice 正常流程和查看器,P1,browser preview,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,WeChat paste,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Markdown copy,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,HTML download,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word export,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word import,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,print to PDF,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Microsoft Word,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,secondary viewer,macOS-arm64,b9527e146f077509502e08496fcb19337b71e0a38f9dda4c888f464db56f0bf9,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+P01,逐包安装、启动与用户数据保留,P0,DMG/clean installation on dedicated desktop,macOS-Intel,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,DMG/uninstall and preserve documents,macOS-Intel,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,DMG/browser download and Finder launch,macOS-Intel,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,DMG/offline gallery and relative links,macOS-Intel,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,DMG/upgrade from v0.8.1,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DMG/dirty document,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DMG/authorization cancelled,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DMG/signature failure,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DMG/manual recovery,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DMG/postpone,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DMG/automatic download on,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DMG/automatic download off,macOS-Intel,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+X05,MarkNice 正常流程和查看器,P1,browser preview,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,WeChat paste,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Markdown copy,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,HTML download,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word export,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word import,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,print to PDF,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Microsoft Word,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,secondary viewer,macOS-Intel,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+P01,逐包安装、启动与用户数据保留,P0,DEB/clean installation on dedicated desktop,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,DEB/uninstall and preserve documents,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,DEB/offline gallery and relative links,Linux-x86_64-X11,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,DEB/upgrade from v0.8.1,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/dirty document,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/authorization cancelled,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/signature failure,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/manual recovery,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/postpone,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download on,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download off,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/clean installation on dedicated desktop,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/uninstall and preserve documents,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,RPM/offline gallery and relative links,Linux-x86_64-X11,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,RPM/upgrade from v0.8.1,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/dirty document,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/authorization cancelled,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/signature failure,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/manual recovery,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/postpone,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download on,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download off,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/clean installation on dedicated desktop,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/uninstall and preserve documents,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,AppImage/offline gallery and relative links,Linux-x86_64-X11,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,AppImage/upgrade from v0.8.1,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/dirty document,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/authorization cancelled,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/signature failure,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/manual recovery,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/postpone,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download on,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download off,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,pacman/clean installation on dedicated desktop,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,pacman/uninstall and preserve documents,Linux-x86_64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,pacman/offline gallery and relative links,Linux-x86_64-X11,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,pacman/upgrade from v0.8.1,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/dirty document,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/authorization cancelled,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/signature failure,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/manual recovery,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/postpone,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/automatic download on,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/automatic download off,Linux-x86_64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+X05,MarkNice 正常流程和查看器,P1,browser preview,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,WeChat paste,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Markdown copy,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,HTML download,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word export,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word import,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,print to PDF,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Microsoft Word,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,secondary viewer,Linux-x86_64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+P01,逐包安装、启动与用户数据保留,P0,DEB/clean installation on dedicated desktop,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,DEB/uninstall and preserve documents,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,DEB/offline gallery and relative links,Linux-x86_64-Wayland,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,DEB/upgrade from v0.8.1,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/dirty document,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/authorization cancelled,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/signature failure,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/manual recovery,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/postpone,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download on,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download off,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/clean installation on dedicated desktop,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/uninstall and preserve documents,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,RPM/offline gallery and relative links,Linux-x86_64-Wayland,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,RPM/upgrade from v0.8.1,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/dirty document,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/authorization cancelled,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/signature failure,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/manual recovery,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/postpone,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download on,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download off,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/clean installation on dedicated desktop,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/uninstall and preserve documents,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,AppImage/offline gallery and relative links,Linux-x86_64-Wayland,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,AppImage/upgrade from v0.8.1,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/dirty document,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/authorization cancelled,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/signature failure,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/manual recovery,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/postpone,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download on,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download off,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,pacman/clean installation on dedicated desktop,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,pacman/uninstall and preserve documents,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,pacman/offline gallery and relative links,Linux-x86_64-Wayland,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,pacman/upgrade from v0.8.1,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/dirty document,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/authorization cancelled,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/signature failure,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/manual recovery,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/postpone,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/automatic download on,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,pacman/automatic download off,Linux-x86_64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+X05,MarkNice 正常流程和查看器,P1,browser preview,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,WeChat paste,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Markdown copy,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,HTML download,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word export,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word import,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,print to PDF,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Microsoft Word,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,secondary viewer,Linux-x86_64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+P01,逐包安装、启动与用户数据保留,P0,DEB/clean installation on dedicated desktop,Linux-ARM64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,DEB/uninstall and preserve documents,Linux-ARM64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,DEB/offline gallery and relative links,Linux-ARM64-X11,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,DEB/upgrade from v0.8.1,Linux-ARM64-X11,,1,HUMAN,N/A,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,First Linux ARM64 release
+P06,真实上一版本升级与失败回退,P0,DEB/dirty document,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/authorization cancelled,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/signature failure,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/manual recovery,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/postpone,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download on,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download off,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/clean installation on dedicated desktop,Linux-ARM64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/uninstall and preserve documents,Linux-ARM64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,RPM/offline gallery and relative links,Linux-ARM64-X11,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,RPM/upgrade from v0.8.1,Linux-ARM64-X11,,1,HUMAN,N/A,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,First Linux ARM64 release
+P06,真实上一版本升级与失败回退,P0,RPM/dirty document,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/authorization cancelled,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/signature failure,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/manual recovery,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/postpone,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download on,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download off,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/clean installation on dedicated desktop,Linux-ARM64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/uninstall and preserve documents,Linux-ARM64-X11,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,AppImage/offline gallery and relative links,Linux-ARM64-X11,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,AppImage/upgrade from v0.8.1,Linux-ARM64-X11,,1,HUMAN,N/A,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,First Linux ARM64 release
+P06,真实上一版本升级与失败回退,P0,AppImage/dirty document,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/authorization cancelled,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/signature failure,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/manual recovery,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/postpone,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download on,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download off,Linux-ARM64-X11,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+X05,MarkNice 正常流程和查看器,P1,browser preview,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,WeChat paste,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Markdown copy,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,HTML download,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word export,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word import,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,print to PDF,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Microsoft Word,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,secondary viewer,Linux-ARM64-X11,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+P01,逐包安装、启动与用户数据保留,P0,DEB/clean installation on dedicated desktop,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,DEB/uninstall and preserve documents,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,DEB/offline gallery and relative links,Linux-ARM64-Wayland,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,DEB/upgrade from v0.8.1,Linux-ARM64-Wayland,,1,HUMAN,N/A,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,First Linux ARM64 release
+P06,真实上一版本升级与失败回退,P0,DEB/dirty document,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/authorization cancelled,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/signature failure,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/manual recovery,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/postpone,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download on,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,DEB/automatic download off,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/clean installation on dedicated desktop,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,RPM/uninstall and preserve documents,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,RPM/offline gallery and relative links,Linux-ARM64-Wayland,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,RPM/upgrade from v0.8.1,Linux-ARM64-Wayland,,1,HUMAN,N/A,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,First Linux ARM64 release
+P06,真实上一版本升级与失败回退,P0,RPM/dirty document,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/authorization cancelled,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/signature failure,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/manual recovery,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/postpone,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download on,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,RPM/automatic download off,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/clean installation on dedicated desktop,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P01,逐包安装、启动与用户数据保留,P0,AppImage/uninstall and preserve documents,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,每格式可用、架构正确，打包资源可找到；不会借仓库回退掩盖缺包；升级不丢文档/配置；如未公证按实际说明反馈，不宣称已公证。,,,,V082-EX-01,No local desktop for this platform
+P02,离线样例库与安装资源,P1,AppImage/offline gallery and relative links,Linux-ARM64-Wayland,,1,HUMAN,SKIP,实际安装资源完整可离线使用；复制后可编辑，安装原件哈希不变；入口缺资源时报可理解反馈而不崩溃。,,,,V082-EX-01,Partial manual matrix
+P06,真实上一版本升级与失败回退,P0,AppImage/upgrade from v0.8.1,Linux-ARM64-Wayland,,1,HUMAN,N/A,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,,First Linux ARM64 release
+P06,真实上一版本升级与失败回退,P0,AppImage/dirty document,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/authorization cancelled,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/signature failure,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/manual recovery,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/postpone,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download on,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+P06,真实上一版本升级与失败回退,P0,AppImage/automatic download off,Linux-ARM64-Wayland,,1,HUMAN,BLOCKED,安装需确认，未保存时拒绝，签名失败不执行。核对各平台安装、重启、用户数据及手动回退。,,,,V082-EX-01,No local desktop for this platform
+X05,MarkNice 正常流程和查看器,P1,browser preview,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,WeChat paste,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Markdown copy,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,HTML download,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word export,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Word import,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,print to PDF,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,Microsoft Word,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+X05,MarkNice 正常流程和查看器,P1,secondary viewer,Linux-ARM64-Wayland,,1,HUMAN,SKIP,Copy MD 等于当前 textarea；浏览器操作不写回原 Markdown；微信/Word 格式可用；PDF 不含工具栏/手机框，实际落盘。,,,,V082-EX-01,Full external application matrix deferred
+D01,新建、保存与另存为,P0,未覆盖部分/已有文件／未命名,manual matrix,,1,HUMAN,NOT_RUN,完整 UTF-8 内容符合独立预期；原文件不受副本后续编辑影响；成功保存后路径、标题和 dirty 指示正确。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D01,新建、保存与另存为,P0,未覆盖部分/Source／Visual,manual matrix,,1,HUMAN,NOT_RUN,完整 UTF-8 内容符合独立预期；原文件不受副本后续编辑影响；成功保存后路径、标题和 dirty 指示正确。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D01,新建、保存与另存为,P0,未覆盖部分/LF／CRLF,manual matrix,,1,HUMAN,NOT_RUN,完整 UTF-8 内容符合独立预期；原文件不受副本后续编辑影响；成功保存后路径、标题和 dirty 指示正确。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D02,保存取消、覆盖确认与不可写错误,P0,未覆盖部分/保存／另存为,manual matrix,,1,HUMAN,NOT_RUN,取消不改路径或旧文件；失败保留 dirty 文本和先前路径，有可理解反馈；确认覆盖只写指定目标。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D02,保存取消、覆盖确认与不可写错误,P0,未覆盖部分/未命名／已命名,manual matrix,,1,HUMAN,NOT_RUN,取消不改路径或旧文件；失败保留 dirty 文本和先前路径，有可理解反馈；确认覆盖只写指定目标。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D02,保存取消、覆盖确认与不可写错误,P0,未覆盖部分/只读文件／不可写目录,manual matrix,,1,HUMAN,NOT_RUN,取消不改路径或旧文件；失败保留 dirty 文本和先前路径，有可理解反馈；确认覆盖只写指定目标。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D03,自动保存设置与多标签写入,P0,未覆盖部分/两个文件,manual matrix,,1,HUMAN,NOT_RUN,关闭时不自动保存正文；开启时各文件内容与对应标签一致；状态反馈正确，无旧内容回写或跨标签覆盖。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D03,自动保存设置与多标签写入,P0,未覆盖部分/快速连续编辑／等待后编辑,manual matrix,,1,HUMAN,NOT_RUN,关闭时不自动保存正文；开启时各文件内容与对应标签一致；状态反馈正确，无旧内容回写或跨标签覆盖。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D03,自动保存设置与多标签写入,P0,未覆盖部分/正常／D04 外部冲突,manual matrix,,1,HUMAN,NOT_RUN,关闭时不自动保存正文；开启时各文件内容与对应标签一致；状态反馈正确，无旧内容回写或跨标签覆盖。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D04,外部修改、删除与冲突选择,P0,未覆盖部分/修改、删除、仅改时间，手动与自动保存，各操作独立。取消提示及取消选址后延时重做，另记旧检查晚到的 GPUI 测试,manual matrix,,1,HUMAN,NOT_RUN,取消冲突或选址后仍能延时重做。保留冲突和外部原件，副本与本地内容一致。只有明确覆盖才替换原件，仅改时间不误报。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D05,脏文档离开保护,P0,未覆盖部分/命名／未命名,manual matrix,,1,HUMAN,NOT_RUN,未保存内容不被静默替换；取消保持原标签／内容，放弃是显式选择；保存失败不能当作成功离开。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D05,脏文档离开保护,P0,未覆盖部分/欢迎／普通／图片标签,manual matrix,,1,HUMAN,NOT_RUN,未保存内容不被静默替换；取消保持原标签／内容，放弃是显式选择；保存失败不能当作成功离开。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D05,脏文档离开保护,P0,未覆盖部分/打开当前标签偏好开／关,manual matrix,,1,HUMAN,NOT_RUN,未保存内容不被静默替换；取消保持原标签／内容，放弃是显式选择；保存失败不能当作成功离开。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D06,标签休眠后的历史与选区,P0,未覆盖部分/Visual／Source／Split,manual matrix,,1,HUMAN,NOT_RUN,内容、选区、滚动与各自历史不串标签；缓存休眠不产生编辑；A 的 Undo 不改变 B。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D06,标签休眠后的历史与选区,P0,未覆盖部分/两个长文件和一个图片标签混合,manual matrix,,1,HUMAN,NOT_RUN,内容、选区、滚动与各自历史不串标签；缓存休眠不产生编辑；A 的 Undo 不改变 B。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D07,强制中断后的文档恢复,P0,未覆盖部分/命名／未命名,manual matrix,,1,HUMAN,NOT_RUN,恢复未保存正文且标为 dirty；不覆盖 EXTERNAL-NEW；原路径上下文清楚；成功保存或显式丢弃后对应旧快照退休。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D07,强制中断后的文档恢复,P0,未覆盖部分/磁盘未变／外部变化／路径已删除,manual matrix,,1,HUMAN,NOT_RUN,恢复未保存正文且标为 dirty；不覆盖 EXTERNAL-NEW；原路径上下文清楚；成功保存或显式丢弃后对应旧快照退休。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D08,恢复管理器逐项处理与再次中断,P0,未覆盖部分/单项／全部,manual matrix,,1,HUMAN,NOT_RUN,坏格式项显示不可读且 Restore All 不删除它；未选择项保留；恢复后再次中断仍能找回；已有同路径干净 session 标签不重复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D08,恢复管理器逐项处理与再次中断,P0,未覆盖部分/可读／不可读,manual matrix,,1,HUMAN,NOT_RUN,坏格式项显示不可读且 Restore All 不删除它；未选择项保留；恢复后再次中断仍能找回；已有同路径干净 session 标签不重复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D08,恢复管理器逐项处理与再次中断,P0,未覆盖部分/立即再中断,manual matrix,,1,HUMAN,NOT_RUN,坏格式项显示不可读且 Restore All 不删除它；未选择项保留；恢复后再次中断仍能找回；已有同路径干净 session 标签不重复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D08,恢复管理器逐项处理与再次中断,P0,未覆盖部分/同路径 session 已恢复,manual matrix,,1,HUMAN,NOT_RUN,坏格式项显示不可读且 Restore All 不删除它；未选择项保留；恢复后再次中断仍能找回；已有同路径干净 session 标签不重复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D09,UTF-8、行尾与 EOF 保真,P0,未覆盖部分/三种行尾,manual matrix,,1,HUMAN,NOT_RUN,纯切换不修改源；改动局限于目标字节，LF／CRLF 和无末尾换行保持；中文、emoji、组合字符没有拆坏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D09,UTF-8、行尾与 EOF 保真,P0,未覆盖部分/Source／Visual 修改,manual matrix,,1,HUMAN,NOT_RUN,纯切换不修改源；改动局限于目标字节，LF／CRLF 和无末尾换行保持；中文、emoji、组合字符没有拆坏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D09,UTF-8、行尾与 EOF 保真,P0,未覆盖部分/文件首／中／末,manual matrix,,1,HUMAN,NOT_RUN,纯切换不修改源；改动局限于目标字节，LF／CRLF 和无末尾换行保持；中文、emoji、组合字符没有拆坏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D10,纯文本与数据文件,P1,未覆盖部分/四种文件,manual matrix,,1,HUMAN,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D10,纯文本与数据文件,P1,未覆盖部分/重启 session,manual matrix,,1,HUMAN,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D10,纯文本与数据文件,P1,未覆盖部分/系统拖入,manual matrix,,1,HUMAN,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+D10,纯文本与数据文件,P1,未覆盖部分/无效 JSON 仍可编辑,manual matrix,,1,HUMAN,NOT_RUN,数据文件使用源码／代码字体及适用高亮，无 Markdown 预览大纲；纯文本不被格式化；dirty、保存和扩展名正确；Markdown 模式恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E01,四模式往返与只读边界,P0,未覆盖部分/长短文档、同步滚动开关、各模式重启恢复、阅读长文连续两次切回,manual matrix,,1,HUMAN,NOT_RUN,切换不改源码，历史和选区保留。阅读模式只读，跨标签两次返回均保留位置。分栏同步滚动定位正确。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E02,键鼠选择与导航,P1,未覆盖部分/Source／Visual，从其他段切入和同段双击，轻微移动与主动拖选，键盘扩选对照，正向／反向选区，窄窗口折行，macOS Option 词键,manual matrix,,1,HUMAN,NOT_RUN,双击后替换整词无残留，段落和整篇范围准确，无隐藏语法边界误删，光标与选择可见，撤销恢复原文。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E03,自动配对与即时输入规则,P1,未覆盖部分/Source／Visual,manual matrix,,1,HUMAN,NOT_RUN,列表前缀不被配对破坏；普通 URL 按当前规则转换；受限字段和组合输入不误转换；每次语义动作可撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E03,自动配对与即时输入规则,P1,未覆盖部分/配对开／关,manual matrix,,1,HUMAN,NOT_RUN,列表前缀不被配对破坏；普通 URL 按当前规则转换；受限字段和组合输入不误转换；每次语义动作可撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E03,自动配对与即时输入规则,P1,未覆盖部分/有／无选区,manual matrix,,1,HUMAN,NOT_RUN,列表前缀不被配对破坏；普通 URL 按当前规则转换；受限字段和组合输入不误转换；每次语义动作可撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E04,空结构与连续 Enter／Backspace,P0,未覆盖部分/无序／有序／任务／引用,manual matrix,,1,HUMAN,NOT_RUN,光标与新增空行可见；合法缩进保留完整子树；退出列表不吞后续块；引用拆分保持顺序；独立动作一次撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E04,空结构与连续 Enter／Backspace,P0,未覆盖部分/空标题,manual matrix,,1,HUMAN,NOT_RUN,光标与新增空行可见；合法缩进保留完整子树；退出列表不吞后续块；引用拆分保持顺序；独立动作一次撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E04,空结构与连续 Enter／Backspace,P0,未覆盖部分/LF／CRLF,manual matrix,,1,HUMAN,NOT_RUN,光标与新增空行可见；合法缩进保留完整子树；退出列表不吞后续块；引用拆分保持顺序；独立动作一次撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E04,空结构与连续 Enter／Backspace,P0,未覆盖部分/EOF,manual matrix,,1,HUMAN,NOT_RUN,光标与新增空行可见；合法缩进保留完整子树；退出列表不吞后续块；引用拆分保持顺序；独立动作一次撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E05,真实 IME 组合、停顿与撤销,P0,未覆盖部分/Source／Visual,manual matrix,,1,HUMAN,NOT_RUN,候选窗随光标；提交为完整中文，一次 Undo 恢复组合前文本而非拼音；取消不残留；无 UTF-8 崩溃或跳屏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E05,真实 IME 组合、停顿与撤销,P0,未覆盖部分/段落／代码／表格,manual matrix,,1,HUMAN,NOT_RUN,候选窗随光标；提交为完整中文，一次 Undo 恢复组合前文本而非拼音；取消不残留；无 UTF-8 崩溃或跳屏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E05,真实 IME 组合、停顿与撤销,P0,未覆盖部分/Windows Pinyin,manual matrix,,1,HUMAN,NOT_RUN,候选窗随光标；提交为完整中文，一次 Undo 恢复组合前文本而非拼音；取消不残留；无 UTF-8 崩溃或跳屏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E05,真实 IME 组合、停顿与撤销,P0,未覆盖部分/Linux IBus/Fcitx 中韩文,manual matrix,,1,HUMAN,NOT_RUN,候选窗随光标；提交为完整中文，一次 Undo 恢复组合前文本而非拼音；取消不残留；无 UTF-8 崩溃或跳屏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E05,真实 IME 组合、停顿与撤销,P0,未覆盖部分/macOS 系统 IME,manual matrix,,1,HUMAN,NOT_RUN,候选窗随光标；提交为完整中文，一次 Undo 恢复组合前文本而非拼音；取消不残留；无 UTF-8 崩溃或跳屏。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E06,真实剪贴板与富文本粘贴,P0,未覆盖部分/Windows CF_HTML／macOS public.html／Linux X11、Wayland,manual matrix,,1,HUMAN,NOT_RUN,纯文本原样，富文本转换到受支持 Markdown；只作用选区／光标；外部接收的文本／HTML 正确，整次粘贴可撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E06,真实剪贴板与富文本粘贴,P0,未覆盖部分/prose／单元格,manual matrix,,1,HUMAN,NOT_RUN,纯文本原样，富文本转换到受支持 Markdown；只作用选区／光标；外部接收的文本／HTML 正确，整次粘贴可撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E06,真实剪贴板与富文本粘贴,P0,未覆盖部分/无 HTML clipboard,manual matrix,,1,HUMAN,NOT_RUN,纯文本原样，富文本转换到受支持 Markdown；只作用选区／光标；外部接收的文本／HTML 正确，整次粘贴可撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E07,多块、列表子树与重排分隔,P0,未覆盖部分/多块／完整子树,manual matrix,,1,HUMAN,NOT_RUN,子项和嵌套代码完整跟随；独立段落／引用不合并；无自／后代落点破坏；鼠标、键盘和菜单语义一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E07,多块、列表子树与重排分隔,P0,未覆盖部分/LF／CRLF／无 EOF 换行,manual matrix,,1,HUMAN,NOT_RUN,子项和嵌套代码完整跟随；独立段落／引用不合并；无自／后代落点破坏；鼠标、键盘和菜单语义一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E07,多块、列表子树与重排分隔,P0,未覆盖部分/正反向拖动,manual matrix,,1,HUMAN,NOT_RUN,子项和嵌套代码完整跟随；独立段落／引用不合并；无自／后代落点破坏；鼠标、键盘和菜单语义一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E07,多块、列表子树与重排分隔,P0,未覆盖部分/Shift+click,manual matrix,,1,HUMAN,NOT_RUN,子项和嵌套代码完整跟随；独立段落／引用不合并；无自／后代落点破坏；鼠标、键盘和菜单语义一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E08,选区格式与捕获目标,P0,未覆盖部分/Source／Visual,manual matrix,,1,HUMAN,NOT_RUN,只改变精确范围；链接取消不编辑；旧目标失效，不能改其他块／标签；跨单元格不猜测格式化范围。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E08,选区格式与捕获目标,P0,未覆盖部分/普通／跨块选区,manual matrix,,1,HUMAN,NOT_RUN,只改变精确范围；链接取消不编辑；旧目标失效，不能改其他块／标签；跨单元格不猜测格式化范围。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E08,选区格式与捕获目标,P0,未覆盖部分/选区和右键块不同,manual matrix,,1,HUMAN,NOT_RUN,只改变精确范围；链接取消不编辑；旧目标失效，不能改其他块／标签；跨单元格不猜测格式化范围。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E09,斜杠面板及开关,P1,未覆盖部分/行首／空白后,manual matrix,,1,HUMAN,NOT_RUN,命令只替换合法查询；不误触 URL；取消不执行命令；禁用后字面输入保留，emoji／块菜单不被禁用。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E09,斜杠面板及开关,P1,未覆盖部分/Source／Visual,manual matrix,,1,HUMAN,NOT_RUN,命令只替换合法查询；不误触 URL；取消不执行命令；禁用后字面输入保留，emoji／块菜单不被禁用。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E09,斜杠面板及开关,P1,未覆盖部分/窄窗口、明暗主题,manual matrix,,1,HUMAN,NOT_RUN,命令只替换合法查询；不误触 URL；取消不执行命令；禁用后字面输入保留，emoji／块菜单不被禁用。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E10,emoji 补全完整可达,P1,未覆盖部分/Source／Visual,manual matrix,,1,HUMAN,NOT_RUN,候选立即显示且末项可达；面板贴近光标、不被裁切；插入正确 shortcode／显示 glyph，源文本可完整恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E10,emoji 补全完整可达,P1,未覆盖部分/文档底部／窄窗口,manual matrix,,1,HUMAN,NOT_RUN,候选立即显示且末项可达；面板贴近光标、不被裁切；插入正确 shortcode／显示 glyph，源文本可完整恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E10,emoji 补全完整可达,P1,未覆盖部分/明暗主题,manual matrix,,1,HUMAN,NOT_RUN,候选立即显示且末项可达；面板贴近光标、不被裁切；插入正确 shortcode／显示 glyph，源文本可完整恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E11,紧凑菜单、空段落插入与提示块,P0,未覆盖部分/指针／键盘菜单／grip,manual matrix,,1,HUMAN,NOT_RUN,转换与插入不混淆；精确使用点击空行，不跳到整个空白区末尾；邻块不改；新提示块光标进入正文；H6 不出现在此菜单。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E11,紧凑菜单、空段落插入与提示块,P0,未覆盖部分/有无其他选区,manual matrix,,1,HUMAN,NOT_RUN,转换与插入不混淆；精确使用点击空行，不跳到整个空白区末尾；邻块不改；新提示块光标进入正文；H6 不出现在此菜单。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E11,紧凑菜单、空段落插入与提示块,P0,未覆盖部分/LF／CRLF,manual matrix,,1,HUMAN,NOT_RUN,转换与插入不混淆；精确使用点击空行，不跳到整个空白区末尾；邻块不改；新提示块光标进入正文；H6 不出现在此菜单。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E11,紧凑菜单、空段落插入与提示块,P0,未覆盖部分/五种 callout,manual matrix,,1,HUMAN,NOT_RUN,转换与插入不混淆；精确使用点击空行，不跳到整个空白区末尾；邻块不改；新提示块光标进入正文；H6 不出现在此菜单。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E12,菜单生命周期、子菜单与焦点,P0,未覆盖部分/菜单根／二级,manual matrix,,1,HUMAN,NOT_RUN,飞出菜单可达且不越界；外部点击和文档转场关闭旧菜单，无崩溃；字段输入不触发正文快捷键；取消无正文更改。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E12,菜单生命周期、子菜单与焦点,P0,未覆盖部分/各转场独立,manual matrix,,1,HUMAN,NOT_RUN,飞出菜单可达且不越界；外部点击和文档转场关闭旧菜单，无崩溃；字段输入不触发正文快捷键；取消无正文更改。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E12,菜单生命周期、子菜单与焦点,P0,未覆盖部分/明暗主题,manual matrix,,1,HUMAN,NOT_RUN,飞出菜单可达且不越界；外部点击和文档转场关闭旧菜单，无崩溃；字段输入不触发正文快捷键；取消无正文更改。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E12,菜单生命周期、子菜单与焦点,P0,未覆盖部分/最小支持窗口,manual matrix,,1,HUMAN,NOT_RUN,飞出菜单可达且不越界；外部点击和文档转场关闭旧菜单，无崩溃；字段输入不触发正文快捷键；取消无正文更改。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E13,查找替换与过期搜索,P0,未覆盖部分/Source／Visual／Split／Read,manual matrix,,1,HUMAN,NOT_RUN,匹配范围／数量正确；非法正则有反馈不崩溃；Read 只查可见 label，不改源，回编辑后替换状态可恢复；旧查询结果不落到新文档。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E13,查找替换与过期搜索,P0,未覆盖部分/大小写开关,manual matrix,,1,HUMAN,NOT_RUN,匹配范围／数量正确；非法正则有反馈不崩溃；Read 只查可见 label，不改源，回编辑后替换状态可恢复；旧查询结果不落到新文档。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E13,查找替换与过期搜索,P0,未覆盖部分/正则捕获替换,manual matrix,,1,HUMAN,NOT_RUN,匹配范围／数量正确；非法正则有反馈不崩溃；Read 只查可见 label，不改源，回编辑后替换状态可恢复；旧查询结果不落到新文档。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+E13,查找替换与过期搜索,P0,未覆盖部分/密集单行,manual matrix,,1,HUMAN,NOT_RUN,匹配范围／数量正确；非法正则有反馈不崩溃；Read 只查可见 label，不改源，回编辑后替换状态可恢复；旧查询结果不落到新文档。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R01,表格光标、空格与列导航,P1,未覆盖部分/三列／不齐行,manual matrix,,1,HUMAN,NOT_RUN,光标可见，上下保持逻辑列、不停在 Markdown delimiter；空单元格点击不插入文本，跨表格不串归属。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R01,表格光标、空格与列导航,P1,未覆盖部分/Source 行尾 LF／CRLF,manual matrix,,1,HUMAN,NOT_RUN,光标可见，上下保持逻辑列、不停在 Markdown delimiter；空单元格点击不插入文本，跨表格不串归属。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R01,表格光标、空格与列导航,P1,未覆盖部分/窄窗口折行,manual matrix,,1,HUMAN,NOT_RUN,光标可见，上下保持逻辑列、不停在 Markdown delimiter；空单元格点击不插入文本，跨表格不串归属。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R02,表格换行、遍历与末格加行,P0,未覆盖部分/空格／选区替换,manual matrix,,1,HUMAN,NOT_RUN,Shift+Enter 为单元格内硬换行，不拆成新表；普通 Enter／Tab 导航正常；末格只加一行；每次编辑可一次撤销，周边字节不变。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R02,表格换行、遍历与末格加行,P0,未覆盖部分/中文/emoji,manual matrix,,1,HUMAN,NOT_RUN,Shift+Enter 为单元格内硬换行，不拆成新表；普通 Enter／Tab 导航正常；末格只加一行；每次编辑可一次撤销，周边字节不变。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R02,表格换行、遍历与末格加行,P0,未覆盖部分/表头／末格,manual matrix,,1,HUMAN,NOT_RUN,Shift+Enter 为单元格内硬换行，不拆成新表；普通 Enter／Tab 导航正常；末格只加一行；每次编辑可一次撤销，周边字节不变。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R02,表格换行、遍历与末格加行,P0,未覆盖部分/literal <br> 在代码中不当硬换行,manual matrix,,1,HUMAN,NOT_RUN,Shift+Enter 为单元格内硬换行，不拆成新表；普通 Enter／Tab 导航正常；末格只加一行；每次编辑可一次撤销，周边字节不变。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R03,矩形、行列选择与矩阵剪贴板,P0,未覆盖部分/矩形／整行／整列,manual matrix,,1,HUMAN,NOT_RUN,只改变选区内单元格；矩阵方向和内容正确；清空保留结构；清空／Undo 视口稳定，矩阵粘贴作为一次编辑撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R03,矩形、行列选择与矩阵剪贴板,P0,未覆盖部分/反向选区,manual matrix,,1,HUMAN,NOT_RUN,只改变选区内单元格；矩阵方向和内容正确；清空保留结构；清空／Undo 视口稳定，矩阵粘贴作为一次编辑撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R03,矩形、行列选择与矩阵剪贴板,P0,未覆盖部分/空与不足列,manual matrix,,1,HUMAN,NOT_RUN,只改变选区内单元格；矩阵方向和内容正确；清空保留结构；清空／Undo 视口稳定，矩阵粘贴作为一次编辑撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R03,矩形、行列选择与矩阵剪贴板,P0,未覆盖部分/外部 Excel/WPS/LibreOffice 记录版本,manual matrix,,1,HUMAN,NOT_RUN,只改变选区内单元格；矩阵方向和内容正确；清空保留结构；清空／Undo 视口稳定，矩阵粘贴作为一次编辑撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R04,完整行列工具与列宽,P0,未覆盖部分/记录实际菜单完整目录,manual matrix,,1,HUMAN,NOT_RUN,操作右键目标；另一个表和周边源字节保持；禁用项不执行；持久列宽／对齐重开保持，结构动作一次撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R04,完整行列工具与列宽,P0,未覆盖部分/7 个行／10 个列命令如仍适用逐项建行,manual matrix,,1,HUMAN,NOT_RUN,操作右键目标；另一个表和周边源字节保持；禁用项不执行；持久列宽／对齐重开保持，结构动作一次撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R04,完整行列工具与列宽,P0,未覆盖部分/首／中／末／表头,manual matrix,,1,HUMAN,NOT_RUN,操作右键目标；另一个表和周边源字节保持；禁用项不执行；持久列宽／对齐重开保持，结构动作一次撤销。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R05,代码正文、语言与折叠,P1,未覆盖部分/围栏／缩进／未闭合,manual matrix,,1,HUMAN,NOT_RUN,保留围栏、缩进和正文；未闭合围栏仍可编辑；折叠不改源，进入正文会展开；Copy 位置和背景受栏宽约束。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R05,代码正文、语言与折叠,P1,未覆盖部分/明暗主题,manual matrix,,1,HUMAN,NOT_RUN,保留围栏、缩进和正文；未闭合围栏仍可编辑；折叠不改源，进入正文会展开；Copy 位置和背景受栏宽约束。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R05,代码正文、语言与折叠,P1,未覆盖部分/行号／换行开关,manual matrix,,1,HUMAN,NOT_RUN,保留围栏、缩进和正文；未闭合围栏仍可编辑；折叠不改源，进入正文会展开；Copy 位置和背景受栏宽约束。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R05,代码正文、语言与折叠,P1,未覆盖部分/小窗口,manual matrix,,1,HUMAN,NOT_RUN,保留围栏、缩进和正文；未闭合围栏仍可编辑；折叠不改源，进入正文会展开；Copy 位置和背景受栏宽约束。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R06,公式与异步图表,P1,未覆盖部分/正确／错误,manual matrix,,1,HUMAN,NOT_RUN,Ready/Pending/Error 均可理解且不丢源；定界符保留；旧任务不把旧图贴到新文档；错误不冻结 UI。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R06,公式与异步图表,P1,未覆盖部分/重复相同／不同源,manual matrix,,1,HUMAN,NOT_RUN,Ready/Pending/Error 均可理解且不丢源；定界符保留；旧任务不把旧图贴到新文档；错误不冻结 UI。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R06,公式与异步图表,P1,未覆盖部分/CJK/emoji 组合输入,manual matrix,,1,HUMAN,NOT_RUN,Ready/Pending/Error 均可理解且不丢源；定界符保留；旧任务不把旧图贴到新文档；错误不冻结 UI。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R06,公式与异步图表,P1,未覆盖部分/Source/Visual/Split/Read,manual matrix,,1,HUMAN,NOT_RUN,Ready/Pending/Error 均可理解且不丢源；定界符保留；旧任务不把旧图贴到新文档；错误不冻结 UI。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R07,前言、TOC、脚注、锚点和 HTML,P1,未覆盖部分/四模式,manual matrix,,1,HUMAN,NOT_RUN,纯显示／跳转不改源；标题定位准确；脚注预览有来源；已支持实体/HTML 显示正确，未知或畸形保守保留；不把 GFM pipe table 当合并表格。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R07,前言、TOC、脚注、锚点和 HTML,P1,未覆盖部分/不匹配锚点／脚注,manual matrix,,1,HUMAN,NOT_RUN,纯显示／跳转不改源；标题定位准确；脚注预览有来源；已支持实体/HTML 显示正确，未知或畸形保守保留；不把 GFM pipe table 当合并表格。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R07,前言、TOC、脚注、锚点和 HTML,P1,未覆盖部分/正确／畸形 YAML,manual matrix,,1,HUMAN,NOT_RUN,纯显示／跳转不改源；标题定位准确；脚注预览有来源；已支持实体/HTML 显示正确，未知或畸形保守保留；不把 GFM pipe table 当合并表格。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R07,前言、TOC、脚注、锚点和 HTML,P1,未覆盖部分/稳定行内开关,manual matrix,,1,HUMAN,NOT_RUN,纯显示／跳转不改源；标题定位准确；脚注预览有来源；已支持实体/HTML 显示正确，未知或畸形保守保留；不把 GFM pipe table 当合并表格。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R08,图片对象、属性与源保真,P0,未覆盖部分/block／inline／reference／HTML img／畸形多行,manual matrix,,1,HUMAN,NOT_RUN,只改目标 occurrence；属性取消不写源；引用不能误改所有引用；失效资源有反馈不冻结；当前图片对象不因 hover/选中暴露大段隐藏源码。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R08,图片对象、属性与源保真,P0,未覆盖部分/明暗／HiDPI,manual matrix,,1,HUMAN,NOT_RUN,只改目标 occurrence；属性取消不写源；引用不能误改所有引用；失效资源有反馈不冻结；当前图片对象不因 hover/选中暴露大段隐藏源码。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+R08,图片对象、属性与源保真,P0,未覆盖部分/合法控件与保守回退分开,manual matrix,,1,HUMAN,NOT_RUN,只改目标 occurrence；属性取消不写源；引用不能误改所有引用；失效资源有反馈不冻结；当前图片对象不因 hover/选中暴露大段隐藏源码。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W01,文件树层级、筛选与隐藏,P1,未覆盖部分/隐藏开/关,manual matrix,,1,HUMAN,NOT_RUN,逐级展开且空目录可见；滚动条／滚轮可达；清空筛选恢复；hidden 偏好即时生效，始终排除噪声目录仍隐藏；大树不冻结。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W01,文件树层级、筛选与隐藏,P1,未覆盖部分/窗口缩窄,manual matrix,,1,HUMAN,NOT_RUN,逐级展开且空目录可见；滚动条／滚轮可达；清空筛选恢复；hidden 偏好即时生效，始终排除噪声目录仍隐藏；大树不冻结。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W01,文件树层级、筛选与隐藏,P1,未覆盖部分/侧栏拖宽,manual matrix,,1,HUMAN,NOT_RUN,逐级展开且空目录可见；滚动条／滚轮可达；清空筛选恢复；hidden 偏好即时生效，始终排除噪声目录仍隐藏；大树不冻结。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W01,文件树层级、筛选与隐藏,P1,未覆盖部分/重启,manual matrix,,1,HUMAN,NOT_RUN,逐级展开且空目录可见；滚动条／滚轮可达；清空筛选恢复；hidden 偏好即时生效，始终排除噪声目录仍隐藏；大树不冻结。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W02,文件创建、改名、移动、复制和删除,P0,未覆盖部分/文件／含子目录文件夹,manual matrix,,1,HUMAN,NOT_RUN,操作仅在目标；同名不覆盖；取消不删；完整复制且使用可用名称，Duplicate 复制磁盘内容而非未保存缓冲区；打开标签与路径按操作一致，dirty 内容不静默丢失。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W02,文件创建、改名、移动、复制和删除,P0,未覆盖部分/中文/空格,manual matrix,,1,HUMAN,NOT_RUN,操作仅在目标；同名不覆盖；取消不删；完整复制且使用可用名称，Duplicate 复制磁盘内容而非未保存缓冲区；打开标签与路径按操作一致，dirty 内容不静默丢失。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W02,文件创建、改名、移动、复制和删除,P0,未覆盖部分/目的权限失败,manual matrix,,1,HUMAN,NOT_RUN,操作仅在目标；同名不覆盖；取消不删；完整复制且使用可用名称，Duplicate 复制磁盘内容而非未保存缓冲区；打开标签与路径按操作一致，dirty 内容不静默丢失。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W02,文件创建、改名、移动、复制和删除,P0,未覆盖部分/侧栏隐藏下标签改名入口,manual matrix,,1,HUMAN,NOT_RUN,操作仅在目标；同名不覆盖；取消不删；完整复制且使用可用名称，Duplicate 复制磁盘内容而非未保存缓冲区；打开标签与路径按操作一致，dirty 内容不静默丢失。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W03,外部文件变化与旧监听,P0,未覆盖部分/本地外部变化／G03 pull 删除和重命名,manual matrix,,1,HUMAN,NOT_RUN,树正确更新且不重置无关展开/滚动；dirty 缓冲区保留；远程删除的原文可恢复且自动保存不悄悄重建旧路径；旧监听不污染新根。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W03,外部文件变化与旧监听,P0,未覆盖部分/隐藏目录变化,manual matrix,,1,HUMAN,NOT_RUN,树正确更新且不重置无关展开/滚动；dirty 缓冲区保留；远程删除的原文可恢复且自动保存不悄悄重建旧路径；旧监听不污染新根。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W04,打开入口与当前标签偏好,P1,未覆盖部分/欢迎／干净／dirty／图片当前标签,manual matrix,,1,HUMAN,NOT_RUN,安全复用当前标签或开新标签符合偏好；脏文档保留；重复路径聚焦唯一已有标签；数据/图片类型正确，失败有反馈。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W04,打开入口与当前标签偏好,P1,未覆盖部分/单/多文件,manual matrix,,1,HUMAN,NOT_RUN,安全复用当前标签或开新标签符合偏好；脏文档保留；重复路径聚焦唯一已有标签；数据/图片类型正确，失败有反馈。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W04,打开入口与当前标签偏好,P1,未覆盖部分/新标签显式入口,manual matrix,,1,HUMAN,NOT_RUN,安全复用当前标签或开新标签符合偏好；脏文档保留；重复路径聚焦唯一已有标签；数据/图片类型正确，失败有反馈。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W05,标签溢出与长名称,P1,未覆盖部分/最小窗口／放大,manual matrix,,1,HUMAN,NOT_RUN,所有标签可达；激活项自动露出；关闭和 dirty 标记不被截掉；新建按钮固定；去掉溢出后滚动位置合法。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W05,标签溢出与长名称,P1,未覆盖部分/dirty 长标题,manual matrix,,1,HUMAN,NOT_RUN,所有标签可达；激活项自动露出；关闭和 dirty 标记不被截掉；新建按钮固定；去掉溢出后滚动位置合法。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W05,标签溢出与长名称,P1,未覆盖部分/鼠标／触控板（可用时）,manual matrix,,1,HUMAN,NOT_RUN,所有标签可达；激活项自动露出；关闭和 dirty 标记不被截掉；新建按钮固定；去掉溢出后滚动位置合法。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W06,只读图片标签,P1,未覆盖部分/PNG／可用 JPEG/SVG 额外样本,manual matrix,,1,HUMAN,NOT_RUN,图片适配显示、无编辑 dirty；不可用命令禁用或安全无效；旧菜单不渲染错误类型；其他标签内容和模式正常。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W06,只读图片标签,P1,未覆盖部分/损坏图片,manual matrix,,1,HUMAN,NOT_RUN,图片适配显示、无编辑 dirty；不可用命令禁用或安全无效；旧菜单不渲染错误类型；其他标签内容和模式正常。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+W06,只读图片标签,P1,未覆盖部分/长路径,manual matrix,,1,HUMAN,NOT_RUN,图片适配显示、无编辑 dirty；不可用命令禁用或安全无效；旧菜单不渲染错误类型；其他标签内容和模式正常。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X01,内置导出逐格式检查,P1,未覆盖部分/字体、纸张、方向、页边距、图片策略、长文多页、PNG/JPEG、DOCX 有无封面、完整目录刷新和脚注逆序定义,manual matrix,,1,HUMAN,NOT_RUN,按受支持语义逐格式打开，取消不落半成品，原文不变。DOCX 标题与目录无额外 YAML，脚注引用与注释一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X02,Pandoc 与工具失败,P1,未覆盖部分/工具存在／缺失,manual matrix,,1,HUMAN,NOT_RUN,实际执行工具且产物正确；错误/回退行为有反馈，不伪报成功；不损原文；内置和外部引擎结果各自标注。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X02,Pandoc 与工具失败,P1,未覆盖部分/合法／缺字体,manual matrix,,1,HUMAN,NOT_RUN,实际执行工具且产物正确；错误/回退行为有反馈，不伪报成功；不损原文；内置和外部引擎结果各自标注。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X02,Pandoc 与工具失败,P1,未覆盖部分/内置与 Pandoc 分开,manual matrix,,1,HUMAN,NOT_RUN,实际执行工具且产物正确；错误/回退行为有反馈，不伪报成功；不损原文；内置和外部引擎结果各自标注。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X03,真实 Office 来源导入资格,P1,未覆盖部分/三类 producer，Markion/MarkNice 导出再导入另列,manual matrix,,1,HUMAN,NOT_RUN,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X03,真实 Office 来源导入资格,P1,未覆盖部分/小/图多/近限制,manual matrix,,1,HUMAN,NOT_RUN,每个真实来源分别有结果；插入/move-to 保留、删除/move-from 省略；不支持内容显式诊断；未有真实样本就不声称兼容资格。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X04,导入取消、目标与资源发布,P0,未覆盖部分/合成有效／坏 ZIP／真实有损 corpus,manual matrix,,1,HUMAN,NOT_RUN,源 DOCX/原标签不变；不覆盖已有目标；资源完整后才出现 Markdown；取消不遗留可误认成功的半文档；无需外部 converter。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X04,导入取消、目标与资源发布,P0,未覆盖部分/每个取消点,manual matrix,,1,HUMAN,NOT_RUN,源 DOCX/原标签不变；不覆盖已有目标；资源完整后才出现 Markdown；取消不遗留可误认成功的半文档；无需外部 converter。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X04,导入取消、目标与资源发布,P0,未覆盖部分/保存阶段完成边界单列,manual matrix,,1,HUMAN,NOT_RUN,源 DOCX/原标签不变；不覆盖已有目标；资源完整后才出现 Markdown；取消不遗留可误认成功的半文档；无需外部 converter。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X06,MarkNice 权限、会话与资源失败,P1,未覆盖部分/Windows/macOS/X11/Wayland 默认浏览器,manual matrix,,1,HUMAN,NOT_RUN,错误/限制明确；不泄露工作区外路径；大图有可见回退；纯本地 runtime 不依赖 CDN；远程图片不被承诺离线；原文完整。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X06,MarkNice 权限、会话与资源失败,P1,未覆盖部分/HTML/Word/PDF 独立,manual matrix,,1,HUMAN,NOT_RUN,错误/限制明确；不泄露工作区外路径；大图有可见回退；纯本地 runtime 不依赖 CDN；远程图片不被承诺离线；原文完整。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X07,图片资源策略、路径与取消,P0,未覆盖部分/文件/剪贴板图片/远程下载,manual matrix,,1,HUMAN,NOT_RUN,策略只在显式插入/操作触发；开/渲染/保存不自动传输；取消不遗留资源；相对URL可移植；失效传输不写错新目标，恢复入口可找回。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X07,图片资源策略、路径与取消,P0,未覆盖部分/重复资源,manual matrix,,1,HUMAN,NOT_RUN,策略只在显式插入/操作触发；开/渲染/保存不自动传输；取消不遗留资源；相对URL可移植；失效传输不写错新目标，恢复入口可找回。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X07,图片资源策略、路径与取消,P0,未覆盖部分/引用同 URL 的两个 occurrence,manual matrix,,1,HUMAN,NOT_RUN,策略只在显式插入/操作触发；开/渲染/保存不自动传输；取消不遗留资源；相对URL可移植；失效传输不写错新目标，恢复入口可找回。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X08,外部上传与失败恢复,P0,未覆盖部分/HTTP/Core/command,manual matrix,,1,HUMAN,NOT_RUN,仅接受一个合法HTTP(S) URL；失败/过期不写错源；恢复保留可恢复信息；Undo/Redo 不重复传输；Windows 无多余控制台。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X08,外部上传与失败恢复,P0,未覆盖部分/成功/失败/超时,manual matrix,,1,HUMAN,NOT_RUN,仅接受一个合法HTTP(S) URL；失败/过期不写错源；恢复保留可恢复信息；Undo/Redo 不重复传输；Windows 无多余控制台。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X08,外部上传与失败恢复,P0,未覆盖部分/真实服务缺失 BLOCKED,manual matrix,,1,HUMAN,NOT_RUN,仅接受一个合法HTTP(S) URL；失败/过期不写错源；恢复保留可恢复信息；Undo/Redo 不重复传输；Windows 无多余控制台。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+X08,外部上传与失败恢复,P0,未覆盖部分/无需真实云密钥,manual matrix,,1,HUMAN,NOT_RUN,仅接受一个合法HTTP(S) URL；失败/过期不写错源；恢复保留可恢复信息；Undo/Redo 不重复传输；Windows 无多余控制台。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G01,同步配置与本地 remote,P1,未覆盖部分/专用笔记仓库／普通／空／混合,manual matrix,,1,HUMAN,NOT_RUN,默认路线和提示符合实际目录；取消不改仓库；不把日常仓库或真实账号带入测试；已有安全 origin 可用。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G01,同步配置与本地 remote,P1,未覆盖部分/取消／确认,manual matrix,,1,HUMAN,NOT_RUN,默认路线和提示符合实际目录；取消不改仓库；不把日常仓库或真实账号带入测试；已有安全 origin 可用。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G01,同步配置与本地 remote,P1,未覆盖部分/无 Git 可执行程序,manual matrix,,1,HUMAN,NOT_RUN,默认路线和提示符合实际目录；取消不改仓库；不把日常仓库或真实账号带入测试；已有安全 origin 可用。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G02,双端同步与暂存区所有权,P0,未覆盖部分/仅本地／仅远端／双方不同文件,manual matrix,,1,HUMAN,NOT_RUN,双方预期修改完整；无关已暂存内容按受支持同步路径被安全保护/拒绝，不悄悄混入提交；同步状态与实际 ahead/behind 一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G02,双端同步与暂存区所有权,P0,未覆盖部分/已暂存／未暂存,manual matrix,,1,HUMAN,NOT_RUN,双方预期修改完整；无关已暂存内容按受支持同步路径被安全保护/拒绝，不悄悄混入提交；同步状态与实际 ahead/behind 一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G02,双端同步与暂存区所有权,P0,未覆盖部分/自动保存进行中,manual matrix,,1,HUMAN,NOT_RUN,双方预期修改完整；无关已暂存内容按受支持同步路径被安全保护/拒绝，不悄悄混入提交；同步状态与实际 ahead/behind 一致。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G03,冲突、远程删除和重命名,P0,未覆盖部分/文本冲突／修改删除／重命名,manual matrix,,1,HUMAN,NOT_RUN,冲突明确且双方内容可恢复；合并/取消不丢工作；干净重命名可准确映射，远程删除不被自动保存复活；dirty 不静默覆盖。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G03,冲突、远程删除和重命名,P0,未覆盖部分/干净／dirty 打开标签,manual matrix,,1,HUMAN,NOT_RUN,冲突明确且双方内容可恢复；合并/取消不丢工作；干净重命名可准确映射，远程删除不被自动保存复活；dirty 不静默覆盖。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G03,冲突、远程删除和重命名,P0,未覆盖部分/每个解决选择,manual matrix,,1,HUMAN,NOT_RUN,冲突明确且双方内容可恢复；合并/取消不丢工作；干净重命名可准确映射，远程删除不被自动保存复活；dirty 不静默覆盖。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G04,中断与陈旧 checkpoint,P0,未覆盖部分/解决中／本地操作中／投递未知,manual matrix,,1,HUMAN,NOT_RUN,不会重复生成内容快照/提交；未解决工作保留；外部新内容不被覆盖；已完成 checkpoint 不永久锁住编辑；未知投递状态需要核对不盲重放。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G04,中断与陈旧 checkpoint,P0,未覆盖部分/继续／取消／外部变化,manual matrix,,1,HUMAN,NOT_RUN,不会重复生成内容快照/提交；未解决工作保留；外部新内容不被覆盖；已完成 checkpoint 不永久锁住编辑；未知投递状态需要核对不盲重放。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G05,局部版本、历史比较与恢复,P0,未覆盖部分/干净／dirty 当前文档,manual matrix,,1,HUMAN,NOT_RUN,提交只含审阅路径并保留暂存区所有权；比较不改文件；恢复为当前文档未保存编辑且可撤销，不直接改其他文件或执行 checkout。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G05,局部版本、历史比较与恢复,P0,未覆盖部分/历史文件已删/重命名,manual matrix,,1,HUMAN,NOT_RUN,提交只含审阅路径并保留暂存区所有权；比较不改文件；恢复为当前文档未保存编辑且可撤销，不直接改其他文件或执行 checkout。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+G05,局部版本、历史比较与恢复,P0,未覆盖部分/分页/切仓库过期结果,manual matrix,,1,HUMAN,NOT_RUN,提交只含审阅路径并保留暂存区所有权；比较不改文件；恢复为当前文档未保存编辑且可撤销，不直接改其他文件或执行 checkout。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A01,无密钥配置与工具能力,P1,未覆盖部分/自定义/本地,manual matrix,,1,HUMAN,NOT_RUN,测试不附带笔记；草稿保存/启用顺序清楚，能力随配置失效/重验；持久配置保留，session-only 对话和授权不自动恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A01,无密钥配置与工具能力,P1,未覆盖部分/服务未启动,manual matrix,,1,HUMAN,NOT_RUN,测试不附带笔记；草稿保存/启用顺序清楚，能力随配置失效/重验；持久配置保留，session-only 对话和授权不自动恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A01,无密钥配置与工具能力,P1,未覆盖部分/text-only／tools,manual matrix,,1,HUMAN,NOT_RUN,测试不附带笔记；草稿保存/启用顺序清楚，能力随配置失效/重验；持久配置保留，session-only 对话和授权不自动恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A01,无密钥配置与工具能力,P1,未覆盖部分/取消设置草稿,manual matrix,,1,HUMAN,NOT_RUN,测试不附带笔记；草稿保存/启用顺序清楚，能力随配置失效/重验；持久配置保留，session-only 对话和授权不自动恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A02,输入隔离、流式与停止,P0,未覆盖部分/实际IMEs／英文,manual matrix,,1,HUMAN,NOT_RUN,输入/快捷键留在 composer，不改文档；组合 Enter 不误发；停止保留不完整结果且不可 Apply；关闭面板不谎报任务已停止。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A02,输入隔离、流式与停止,P0,未覆盖部分/长多行,manual matrix,,1,HUMAN,NOT_RUN,输入/快捷键留在 composer，不改文档；组合 Enter 不误发；停止保留不完整结果且不可 Apply；关闭面板不谎报任务已停止。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A02,输入隔离、流式与停止,P0,未覆盖部分/窄面板,manual matrix,,1,HUMAN,NOT_RUN,输入/快捷键留在 composer，不改文档；组合 Enter 不误发；停止保留不完整结果且不可 Apply；关闭面板不谎报任务已停止。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A02,输入隔离、流式与停止,P0,未覆盖部分/会话切换保留草稿,manual matrix,,1,HUMAN,NOT_RUN,输入/快捷键留在 composer，不改文档；组合 Enter 不误发；停止保留不完整结果且不可 Apply；关闭面板不谎报任务已停止。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A03,显式上下文、预算与来源,P0,未覆盖部分/选区/文档/文件,manual matrix,,1,HUMAN,NOT_RUN,仅显式上下文进入请求；使用dirty缓冲区；超限阻止当前请求、不静默截断；来源只对应真实附件/读取，不能把模型编造路径当验证链接。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A03,显式上下文、预算与来源,P0,未覆盖部分/CJK字节,manual matrix,,1,HUMAN,NOT_RUN,仅显式上下文进入请求；使用dirty缓冲区；超限阻止当前请求、不静默截断；来源只对应真实附件/读取，不能把模型编造路径当验证链接。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A03,显式上下文、预算与来源,P0,未覆盖部分/历史预算,manual matrix,,1,HUMAN,NOT_RUN,仅显式上下文进入请求；使用dirty缓冲区；超限阻止当前请求、不静默截断；来源只对应真实附件/读取，不能把模型编造路径当验证链接。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A03,显式上下文、预算与来源,P0,未覆盖部分/原文件被移动/替换,manual matrix,,1,HUMAN,NOT_RUN,仅显式上下文进入请求；使用dirty缓冲区；超限阻止当前请求、不静默截断；来源只对应真实附件/读取，不能把模型编造路径当验证链接。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A04,写作审阅与失效目标,P0,未覆盖部分/全部12写作预设至少可达,manual matrix,,1,HUMAN,NOT_RUN,审阅前无源改动；只应用捕获目标，inactive不转投当前标签；已改或关闭目标拒绝；独立一次Undo恢复；Read无法映射选区只分析。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A04,写作审阅与失效目标,P0,未覆盖部分/翻译语言/语气必填,manual matrix,,1,HUMAN,NOT_RUN,审阅前无源改动；只应用捕获目标，inactive不转投当前标签；已改或关闭目标拒绝；独立一次Undo恢复；Read无法映射选区只分析。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A04,写作审阅与失效目标,P0,未覆盖部分/Source/Visual/Read,manual matrix,,1,HUMAN,NOT_RUN,审阅前无源改动；只应用捕获目标，inactive不转投当前标签；已改或关闭目标拒绝；独立一次Undo恢复；Read无法映射选区只分析。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A05,授权、文件提案与恢复,P0,未覆盖部分/无授权/撤销,manual matrix,,1,HUMAN,NOT_RUN,未批准不写盘；依赖检查正确；Apply只改审阅范围；恢复不覆盖新内容；完成项不重放；恢复记录独立于对话、AI开关，授权不随历史恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A05,授权、文件提案与恢复,P0,未覆盖部分/dirty move Save First,manual matrix,,1,HUMAN,NOT_RUN,未批准不写盘；依赖检查正确；Apply只改审阅范围；恢复不覆盖新内容；完成项不重放；恢复记录独立于对话、AI开关，授权不随历史恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+A05,授权、文件提案与恢复,P0,未覆盖部分/collision/部分失败/中断（无法可靠造出写BLOCKED）,manual matrix,,1,HUMAN,NOT_RUN,未批准不写盘；依赖检查正确；Apply只改审阅范围；恢复不覆盖新内容；完成项不重放；恢复记录独立于对话、AI开关，授权不随历史恢复。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P03,偏好、语言、主题与真实缩放,P1,未覆盖部分/明/暗 × 代表长短语言 × 100/150/200%或macOS实际档位,manual matrix,,1,HUMAN,NOT_RUN,设置即时并正确持久化；重置有明确范围，不删除文档/恢复记录；无截断到无法操作，快捷键反馈正确；不改变源。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P03,偏好、语言、主题与真实缩放,P1,未覆盖部分/小窗口/重启,manual matrix,,1,HUMAN,NOT_RUN,设置即时并正确持久化；重置有明确范围，不删除文档/恢复记录；无截断到无法操作，快捷键反馈正确；不改变源。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P04,窗口边角、首帧与输入可见性,P1,未覆盖部分/Windows/macOS/X11/Wayland,manual matrix,,1,HUMAN,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P04,窗口边角、首帧与输入可见性,P1,未覆盖部分/窗口/最大化/fullscreen,manual matrix,,1,HUMAN,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P04,窗口边角、首帧与输入可见性,P1,未覆盖部分/typewriter开/关,manual matrix,,1,HUMAN,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P04,窗口边角、首帧与输入可见性,P1,未覆盖部分/HiDPI,manual matrix,,1,HUMAN,NOT_RUN,按钮/边角命中正确；内容不被阴影边框遮住；光标与前文始终可见，无第一次缺caret或交替隐藏；拖动不与菜单混淆。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P05,真实连续输入与内存观察,P1,未覆盖部分/四大小,manual matrix,,1,HUMAN,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P05,真实连续输入与内存观察,P1,未覆盖部分/密集单行/全局引用/图多另列,manual matrix,,1,HUMAN,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P05,真实连续输入与内存观察,P1,未覆盖部分/无编译并行负载,manual matrix,,1,HUMAN,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,V082-EX-01,Only explicitly recorded variants above exercised
+P05,真实连续输入与内存观察,P1,未覆盖部分/同机旧版对照,manual matrix,,1,HUMAN,NOT_RUN,保存无丢重键；交互无新冻结/视口错误；记录全部样本、P50/P95/max和回落趋势；不把模型benchmark当键盘到GPU延迟。,,,,V082-EX-01,Only explicitly recorded variants above exercised
