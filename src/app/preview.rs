@@ -2911,24 +2911,22 @@ pub(super) fn code_line_text(
     )
 }
 
-/// All highlighted code lines joined into a single shaped text element (used
-/// when line numbers are hidden); one element instead of one per token.
-pub(super) fn code_block_text(
+/// Color the displayed text in place. The lexer strips line endings, but
+/// editable projections retain CRLF and any final newline for caret mapping.
+fn code_block_text(
+    code: &str,
     lines: &[Vec<HighlightedSpan>],
     palette: &CodePalette,
-) -> (StyledText, String) {
-    let mut text = String::new();
+) -> StyledText {
     let mut highlights = Vec::new();
-    for (index, line) in lines.iter().enumerate() {
-        if index > 0 {
-            text.push('\n');
-        }
+    let starts = std::iter::once(0).chain(code.match_indices('\n').map(|(i, _)| i + 1));
+    for (mut offset, line) in starts.zip(lines) {
         for span in line {
-            let start = text.len();
-            text.push_str(&span.text);
+            let start = offset;
+            offset += span.text.len();
             if span.kind != HighlightKind::Plain {
                 highlights.push((
-                    start..text.len(),
+                    start..offset,
                     HighlightStyle {
                         color: Some(palette.token_color(span.kind).into()),
                         ..HighlightStyle::default()
@@ -2937,14 +2935,8 @@ pub(super) fn code_block_text(
             }
         }
     }
-    let plain = text.clone();
-    if text.is_empty() {
-        text.push(' ');
-    }
-    (
-        StyledText::new(SharedString::from(text)).with_highlights(highlights),
-        plain,
-    )
+    let text = if code.is_empty() { " " } else { code };
+    StyledText::new(SharedString::from(text.to_owned())).with_highlights(highlights)
 }
 
 /// Compute the minimal [`ListState::splice`] arguments to turn `old` into
@@ -7496,9 +7488,10 @@ fn visual_code_editor(
     let projection = visual_editor_field_projection(app.active_tab().document.text(), payload);
     let code = projection.text.as_str();
     let highlighted = app.highlighted_code(language, code);
-    let (styled, plain) = code_block_text(&highlighted, palette);
+    let styled = code_block_text(code, &highlighted, palette);
     let block = &app.active_tab().visual_list_blocks[block_index];
     let numbers = app.visual_source_lines.then(|| {
+        let plain = code.to_owned();
         let line = app
             .active_tab()
             .shared_line_offsets()
@@ -7912,7 +7905,13 @@ fn visual_diagram_editor(
     };
     let payload_editor = move |cx: &mut Context<MarkionApp>| {
         let text = app.active_tab().document.text();
+        let colors = code_palette(app, app.code_theme);
+        let projection = visual_editor_field_projection(text, payload);
+        let highlighted = app.highlighted_code(language, &projection.text);
+        let styled = code_block_text(&projection.text, &highlighted, colors);
         visual_source_payload_container(palette)
+            .bg(colors.bg)
+            .text_color(colors.text)
             .font(code_slot_font(&app.resolved_font_families.code))
             .text_size(px(typography.code_font_size))
             .line_height(px(typography.code_line_height))
@@ -7922,7 +7921,7 @@ fn visual_diagram_editor(
                     language,
                     markion::fenced_code_copy_text(text, block.source_range.clone())
                         .unwrap_or_else(|| text[payload.source_range.clone()].to_owned()),
-                    code_palette(app, app.code_theme),
+                    colors,
                     // The header only exists inside the payload editor, which is
                     // mounted when the user expanded the source — so the language
                     // chip is always editable while it is on screen.
@@ -7937,7 +7936,7 @@ fn visual_diagram_editor(
                 block_index,
                 payload,
                 ElementId::from(("visual-diagram-payload", block.id.as_u64())),
-                None,
+                Some((styled, projection)),
                 None,
                 cx,
             ))
@@ -9751,12 +9750,12 @@ fn code_block_view(
             )
         }
     } else {
-        let (styled, plain) = code_block_text(&highlighted, palette);
+        let styled = code_block_text(code, &highlighted, palette);
         let code_text = div().min_w_full().child(selectable_plain_text(
             app,
             ElementId::from(("preview-code", block_index)),
             styled,
-            plain,
+            code.to_owned(),
             block_index,
             PreviewTextRunId::CodeBody,
             cx,

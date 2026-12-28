@@ -214,6 +214,8 @@ const SUPPORTED_HIGHLIGHT_LANGUAGES: &[&str] = &[
     "lua",
     "makefile",
     "markdown",
+    "mermaid-source",
+    "mmd",
     "nix",
     "objective-c",
     "perl",
@@ -282,6 +284,15 @@ pub fn highlight_code(code: &str, language: Option<&str>) -> Vec<Vec<Highlighted
         .next()
         .unwrap_or_default()
         .trim_start_matches('.');
+
+    // Diagram dispatch happens before highlighting. A "mermaid" block reaches
+    // here only when its editable source or fallback is visible.
+    if ["mmd", "mermaid-source", "mermaid"]
+        .iter()
+        .any(|name| raw_language.eq_ignore_ascii_case(name))
+    {
+        return highlight_mermaid_lines(code);
+    }
 
     // Only named languages consult the registry or the fallback lexer.
     if !raw_language.is_empty()
@@ -921,6 +932,19 @@ fn highlight_mermaid_line(line: &str) -> Vec<HighlightedSpan> {
             let end = consume_string(line, index, ch);
             push_highlight_span(&mut spans, &line[index..end], HighlightKind::String);
             index = end;
+        } else if matches!(ch, '-' | '<' | '=')
+            && let Some(arrow) = ["<-->", "-->>", "-.->", "-->", "==>", "->>", "->", "---"]
+                .into_iter()
+                .find(|arrow| rest.starts_with(arrow))
+        {
+            push_highlight_span(&mut spans, arrow, HighlightKind::Keyword);
+            index += arrow.len();
+        } else if ch == '#'
+            && let end = consume_while(line, index + 1, |c| c.is_ascii_hexdigit())
+            && matches!(end - index - 1, 3 | 4 | 6 | 8)
+        {
+            push_highlight_span(&mut spans, &line[index..end], HighlightKind::Number);
+            index = end;
         } else if ch.is_ascii_digit() {
             let end = consume_while(line, index, |c| {
                 c.is_ascii_alphanumeric() || matches!(c, '_' | '.')
@@ -931,7 +955,8 @@ fn highlight_mermaid_line(line: &str) -> Vec<HighlightedSpan> {
             let end = consume_while(line, index, |c| {
                 c == '_' || c == '-' || c.is_ascii_alphanumeric()
             });
-            let word = &line[index..end];
+            // Keep hyphenated names (stateDiagram-v2) but leave the edge in A-->B.
+            let word = line[index..end].trim_end_matches('-');
             let kind = if matches!(
                 word,
                 "flowchart"
@@ -984,7 +1009,7 @@ fn highlight_mermaid_line(line: &str) -> Vec<HighlightedSpan> {
                 HighlightKind::Plain
             };
             push_highlight_span(&mut spans, word, kind);
-            index = end;
+            index += word.len();
         } else {
             let end = index + ch.len_utf8();
             push_highlight_span(&mut spans, &line[index..end], HighlightKind::Plain);
@@ -1000,16 +1025,12 @@ fn highlight_mermaid_line(line: &str) -> Vec<HighlightedSpan> {
     spans
 }
 
-fn highlight_mermaid_document(text: &str) -> Vec<HighlightedSpan> {
-    let lines: Vec<Vec<HighlightedSpan>> = if text.is_empty() {
-        vec![vec![HighlightedSpan {
-            text: String::new(),
-            kind: HighlightKind::Plain,
-        }]]
+fn highlight_mermaid_lines(text: &str) -> Vec<Vec<HighlightedSpan>> {
+    if text.is_empty() {
+        vec![highlight_mermaid_line("")]
     } else {
         text.lines().map(highlight_mermaid_line).collect()
-    };
-    flatten_highlighted_lines(text, lines)
+    }
 }
 
 /// Highlights a whole configuration, academic, diagram, or source-code
@@ -1024,7 +1045,10 @@ pub fn highlight_source_document(text: &str, path: &Path) -> Option<Vec<Highligh
         return None;
     }
     if is_mermaid_path(path) {
-        return Some(highlight_mermaid_document(text));
+        return Some(flatten_highlighted_lines(
+            text,
+            highlight_mermaid_lines(text),
+        ));
     }
     let syntax = resolve_source_syntax(text, path)?;
     let lines = syntect_highlight_with_syntax(text, syntax)?;
@@ -1070,6 +1094,55 @@ mod tests {
 
     fn joined_text(spans: &[HighlightedSpan]) -> String {
         spans.iter().map(|span| span.text.as_str()).collect()
+    }
+
+    #[test]
+    fn mermaid_fences_and_diagram_source_share_standalone_colors() {
+        let source = "flowchart TD\r\n  A[\"业务<br/>①\"]-->B\r\n\r\n  %% 注释\r\n  style B fill:#fff7e6,stroke-width:2px\r\n";
+        let standalone = highlight_source_document(source, Path::new("flow.mmd")).unwrap();
+        for language in [
+            "mmd",
+            "MMD extra",
+            "Mermaid-Source",
+            "mermaid",
+            "MerMaid title",
+        ] {
+            let lines = highlight_code(source, Some(language));
+            assert_eq!(lines.len(), source.lines().count());
+            for (spans, line) in lines.iter().zip(source.lines()) {
+                assert_eq!(joined_text(spans), line);
+            }
+            assert_eq!(
+                flatten_highlighted_lines(source, lines),
+                standalone,
+                "{language}"
+            );
+        }
+        for (token, kind) in [
+            ("flowchart", HighlightKind::Keyword),
+            ("TD", HighlightKind::Type),
+            ("\"业务<br/>①\"", HighlightKind::String),
+            ("-->", HighlightKind::Keyword),
+            ("%% 注释", HighlightKind::Comment),
+            ("style", HighlightKind::Keyword),
+            ("#fff7e6", HighlightKind::Number),
+            ("2px", HighlightKind::Number),
+        ] {
+            assert!(
+                standalone.iter().any(|s| s.text == token && s.kind == kind),
+                "{token}"
+            );
+        }
+        for alias in ["mmd", "mermaid-source"] {
+            assert!(supported_highlight_languages().contains(&alias));
+            assert_eq!(highlight_code("", Some(alias)), highlight_code("", None));
+        }
+        assert!(
+            highlight_code(source, None)
+                .iter()
+                .flatten()
+                .all(|s| s.kind == HighlightKind::Plain)
+        );
     }
 
     #[test]

@@ -11895,8 +11895,9 @@ fn visual_math_pending_or_error_is_not_a_source_island(cx: &mut TestAppContext) 
 
 #[gpui::test]
 fn visual_diagram_source_expands_and_collapses_without_editing(cx: &mut TestAppContext) {
-    let source = "```mermaid\nflowchart LR\nA --> B\n```\n\nAfter";
-    let document = MarkdownDocument::from_text(source);
+    let body = "flowchart LR\r\n  A[\"入口\"] --> B\r\n";
+    let source = format!("```mermaid\r\n{body}\r\n```\r\n\r\nAfter");
+    let document = MarkdownDocument::from_text(&source);
     let diagram_id = document
         .visual_blocks()
         .into_iter()
@@ -11923,14 +11924,27 @@ fn visual_diagram_source_expands_and_collapses_without_editing(cx: &mut TestAppC
 
     let version = app.update(cx, |app, _| app.active_tab().document.version());
     app.update(cx, |app, cx| {
+        // Ignore any source shown while the diagram was loading.
+        app.highlight_cache.borrow_mut().clear();
         app.active_tab_mut()
             .set_visual_source_expanded(diagram_id, true);
         assert!(app.active_tab().is_visual_source_expanded(diagram_id));
+        cx.notify();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        let cache = app.highlight_cache.borrow();
+        let highlighted = cache
+            .get(&(Some("mermaid".into()), body.into()))
+            .expect("the expanded editor highlights the exact editable source");
+        assert_eq!(highlighted[0][0].kind, HighlightKind::Keyword);
+        drop(cache);
         app.active_tab_mut().retain_visual_source_expand = None;
         app.active_tab_mut().apply_visual_source_outside_click();
         assert!(!app.active_tab().is_visual_source_expanded(diagram_id));
         assert_eq!(app.active_tab().document.version(), version);
         assert_eq!(app.active_tab().document.text(), source);
+        assert!(app.active_tab().undo_stack.is_empty());
         cx.notify();
     });
 }

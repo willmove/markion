@@ -127,6 +127,28 @@ Rendered preview supports:
 - ` ```mermaid ` fenced diagrams (flowcharts, sequence diagrams, and more) rendered to sanitized, cached SVG.
 - Syntax-highlighted fenced code using syntect and the two-face extended grammar set, with a fallback lexer and optional line numbers.
 
+### Show Mermaid source
+
+Use `mermaid` to draw the diagram. To show only the highlighted source in Markion, label the code block `mmd` or `mermaid-source`. Other Markdown readers may show plain code.
+
+~~~markdown
+```mmd
+flowchart TD
+  A["Input"] --> B["Output"]
+```
+~~~
+
+To include the opening and closing lines in the example, use four backticks on the outside and three on the inside. **Copy** includes the inner fences.
+
+~~~markdown
+````mmd
+```mermaid
+flowchart TD
+  A["Input"] --> B["Output"]
+```
+````
+~~~
+
 ## Themes, languages, and preferences
 
 **Find a setting.** With Preferences open, press Tab or Ctrl+F (⌘F on macOS). Search for a translated label or a keyword such as `font`. Use ↑/↓ or Tab/Shift+Tab to choose a result and Enter to open its tab or section. Esc clears the query, then closes Preferences. With focus on the panel, ←/→ switch tabs.
@@ -439,6 +461,28 @@ Markion 提供四种视图模式，默认使用可视化编辑。
 - `$...$` 行内公式和 `$$...$$` 块级公式，由内嵌的 RaTeX（兼容 KaTeX）引擎离线排版为带内嵌字体的 SVG 并缓存——无需联网，也无需安装外部 LaTeX。
 - ` ```mermaid ` 围栏图表（流程图、时序图等）渲染为经过消毒处理的 SVG 并缓存。
 - 使用 syntect 和 two-face 扩展语法集高亮围栏代码，对未覆盖语言使用后备词法分析，并可显示行号。
+
+### 展示 Mermaid 源码
+
+用 `mermaid` 可以渲染图表。只想展示高亮源码时，在 Markion 中把代码块的语言填成 `mmd` 或 `mermaid-source`。其他 Markdown 阅读器可能只显示纯文本代码。
+
+~~~markdown
+```mmd
+flowchart TD
+  A["输入"] --> B["输出"]
+```
+~~~
+
+如果示例需要显示开头的 ` ```mermaid ` 和结尾的三个反引号，外层用四个反引号，内层保留三个。点击「复制」会一起复制内层的围栏。
+
+~~~markdown
+````mmd
+```mermaid
+flowchart TD
+  A["输入"] --> B["输出"]
+```
+````
+~~~
 
 ## 主题、语言与偏好设置
 

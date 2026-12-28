@@ -12936,6 +12936,54 @@ Intro.
     // ── Diagram rendering ──
 
     #[test]
+    fn mermaid_source_fences_keep_examples_as_copyable_code() {
+        let body = "flowchart TD\n  A[\"输入\"] --> B[\"输出\"]";
+        for (fence, label, example) in [
+            ("```", "mmd", body.to_owned()),
+            ("```", "Mermaid-Source", body.to_owned()),
+            ("````", "mmd", format!("```mermaid\n{body}\n```")),
+        ] {
+            let source = format!("{fence}{label}\n{example}\n{fence}");
+            let doc = MarkdownDocument::from_text(&source);
+            let blocks = doc.preview_blocks();
+            let [
+                PreviewBlock::CodeBlock {
+                    language,
+                    code,
+                    source_range,
+                    ..
+                },
+            ] = blocks.as_slice()
+            else {
+                panic!("expected a single code example");
+            };
+            assert_eq!(language.as_deref(), Some(label));
+            assert_eq!(diagram_backend_id(language.as_deref()), None);
+            assert_eq!(code, &example);
+            assert_eq!(
+                fenced_code_copy_text(&source, source_range.clone()).unwrap(),
+                format!("{example}\n")
+            );
+            let visual = doc.visual_blocks();
+            assert!(matches!(
+                visual[0].kind,
+                VisualBlockKind::CodeBlock {
+                    diagram_source: None,
+                    ..
+                }
+            ));
+            let Some(VisualBlockEditor::Code { payload, .. }) = &visual[0].editor else {
+                panic!("expected an editable code example");
+            };
+            assert_eq!(&source[payload.source_range.clone()], example);
+            let html = doc.render_html_fragment();
+            assert!(html.contains(&format!("class=\"language-{label}\"")));
+            assert!(html.contains(&example.replace('>', "&gt;")));
+            assert!(!html.contains("<svg"));
+        }
+    }
+
+    #[test]
     fn mermaid_html_export_embeds_sanitized_static_svg_in_both_html_modes() {
         let doc = MarkdownDocument::from_text("```mermaid\nflowchart LR\nA[Start] --> B[End]\n```");
         let fragment = doc.render_html_fragment();
