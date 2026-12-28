@@ -32,19 +32,20 @@
 
 ## 下载，即刻开始
 
-| 平台 | v0.8.1 下载 |
+| 平台 | v0.8.2 下载 |
 | --- | --- |
-| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.8.1/markion-0.8.1-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.8.2/markion-0.8.2-1-x86_64.pkg.tar.zst) |
+| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.rpm) |
 
-**Linux ARM64** 用户可运行 `uname -m` 查看架构。若结果为 `aarch64`，请在[发布页](https://github.com/willmove/markion/releases)选择提供 `_arm64.deb`、`_aarch64.rpm` 或 `_aarch64.AppImage` 的版本。v0.8.1 的 Linux 包仅适用于 x86_64。
+运行 `uname -m` 查看架构。若结果为 `aarch64`，请选择 Linux ARM64 安装包。
 
 [全部版本与资源校验信息](https://github.com/willmove/markion/releases)
 
 - **Windows：**运行安装程序或解压 ZIP。暂未提供 Authenticode 签名，SmartScreen 可能需要选择**更多信息 → 仍要运行**。
 - **macOS：**下载与芯片对应的 Apple Silicon 或 Intel DMG，打开后将 Markion 拖入「应用程序」，双击即可启动。两个安装包均已通过 Developer ID 签名和 Apple 公证。[首次启动说明](docs/user-guide.md#安装)。
-- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.8.1-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
+- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.8.2-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
 
 打开任意 Markdown 文件或文件夹即可写作，也可以在应用内通过**帮助 → 示例与模板**直接浏览并试用示例。若直接从磁盘打开内置样例目录，请**先复制整个 examples 文件夹及其中的图片再编辑**。[上手与模板](assets/examples/README.md)。
 
@@ -97,15 +98,15 @@
 
 ## 近期更新
 
-最新正式版本 **v0.8.1** 的主要更新
+最新正式版本 **v0.8.2** 的主要更新
 
 | 亮点 | 带来的改变 |
 | --- | --- |
-| **Markdown 排版** | 代码块更紧凑，列表中代码块后的正文保持正确的顺序和缩进。 |
-| **长表格** | 滚动时表头保持可见。可视编辑时，在文末表格的最后一格按 Enter，即可在表格下方续写。 |
-| **macOS 与 Linux** | 修复 macOS 另存为时选择最近使用的文件夹后无法点击保存的问题。DEB 和 AppImage 支持银河麒麟 V10 的 glibc 2.31 环境。 |
+| **Linux ARM64** | 新增原生 DEB、RPM 和 AppImage，支持签名更新。 |
+| **Linux 启动** | 如果启动时显示服务或显卡驱动异常，Markion 会尝试其他可用的渲染方式，继续打开指定文档。 |
+| **启动诊断** | 运行 `markion --diagnose`，无需打开窗口即可查看显示服务和驱动信息。 |
 
-[v0.8.1 完整发布说明](docs/release-notes/release-notes-v0.8.1.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
+[v0.8.2 完整发布说明](docs/release-notes/release-notes-v0.8.2.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
 
 ## 构建与贡献
 

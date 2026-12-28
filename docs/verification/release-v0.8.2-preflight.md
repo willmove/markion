@@ -29,3 +29,22 @@
 - 在可视编辑末格逐键输入 nihao，观察组合态后按空格得到「2你好」，保存 77 字节。未单独验证系统候选窗位置。末格按 Tab 只增加一行，首次预期漏算列宽填充，按 [Markdown 列宽规则](../../src/table.rs)生成独立预期后复测，两次均为 93 字节。
 - 双击 hello 选词并一次粘贴 HELLO，保存 71 字节。源码模式在 hello 后输入 7，保存 72 字节。分栏显示源码和对应的预览。阅读模式尝试输入及退格，返回可视编辑后无未保存标记。
 - 每次编辑后保存、撤销一次再保存，五次均恢复原始 71 字节，全文比较一致。截图由桌面会话观察，归档以脱敏逐项记录及文件摘要为准。未发现未解决的 P0 失败。正式包身份和公开渠道另行核验。
+
+### 补充浏览器自检与 Apple Silicon 正式包
+
+使用发布提交构建的 preview-workspace 显式加载候选包内 assets/marknice-workspace，在 ChatGPT 内置浏览器（未提供引擎版本）打开本地 static/self-test.html，显示 `PASS (15 themes + formatting + exports + skin + word + pdf)`。这项检查使用内置样本，未覆盖外部应用互操作或实际打印。服务已退出。
+
+[正式包构建](https://github.com/willmove/markion/actions/runs/52223164921/job/161493595882)的制品 ZIP 摘要为 `d3a1b765acbccd11a9ca143804f88de5091981ffc21121385e2053186833a9bd`。使用新目录 `target/tmp/release-qa/v082/final` 和相同隔离方式，核对 config、session、日志路径与合成文件。启用 Gatekeeper，DMG 和内嵌应用均通过 verify-macos-release.sh。只读挂载 DMG 后复制到测试目录，直接启动 Contents/MacOS/markion，PID 73735 正常退出。没有覆盖系统安装。
+
+- [正式包身份及八次文件比较](release-v0.8.2/final.json)和[逐项结果](release-v0.8.2/final.csv)记录了 v0.8.2 的复测。程序摘要不同于候选，233 项资源的路径与摘要相同。146 个示例和 29 个固定资源通过校验。
+- 在同一合成样本上重复系统拼音输入、末格 Tab、双击选词替换和源码数字输入，四次保存结果依次为 77、93、71、72 字节，逐字节与独立预期一致。四次单步撤销后保存均与 71 字节的原文一致。四种模式切换正常，阅读模式下数字键、退格键未改变文档。
+- 在英文界面打开示例缩略图库，Daily note 以草稿打开，在阅读模式点击 Template index 后应用内打开英文 README.md。重新校验包内资源未变。发布前手动检查更新显示 Up to Date，未安装更新。日志出现输入法端口和缺少 JetBrains Mono 提示，实测中文与示例文字可读。
+
+## 正式发布与公开复核 · 2026-12-28（UTC+8）
+
+[Markion v0.8.2](https://github.com/willmove/markion/releases/tag/v0.8.2) 于 13:37 公开，已确认为最新稳定版。附注标签指向 [722a926e](https://github.com/willmove/markion/commit/722a926e29ab517376a320ea3f2ec534e2ed792b)。[中英文说明](../release-notes/release-notes-v0.8.2.md)与 GitHub 正文一致。[同一提交的主分支质量检查](https://github.com/willmove/markion/actions/runs/52223164755)和[分支打包](https://github.com/willmove/markion/actions/runs/52223164782)均成功。
+
+- [标签工作流](https://github.com/willmove/markion/actions/runs/52223164921)第 3 次运行的 13 个作业均成功。Intel 交叉构建[第一次](https://github.com/willmove/markion/actions/runs/52223164921/job/161493595555)和[第二次](https://github.com/willmove/markion/actions/runs/52223164921/job/161505803626)因 GitHub 托管运行器容量不足未获分配，未执行构建步骤。两次均只重跑该作业及其依赖的后续工作，标签未变。Windows 质量检查 2715 项通过、0 项失败、6 项默认忽略，含需桌面环境的透明度测试。OpenSpec 严格检查 139 项通过。
+- 在 Ubuntu 22.04 上，[x86_64](https://github.com/willmove/markion/actions/runs/52223164921/job/161493596075) 和 [ARM64](https://github.com/willmove/markion/actions/runs/52223164921/job/161493595827) 分别验证安装后的 DEB、解包的 RPM 和 AppImage 内的编辑器，覆盖 X11 文档内容、显示回退、文档转交、启动缓存、故障驱动和 Wayland 首帧提交。DEB 与 AppImage 另有 glibc 2.31 环境验证。x86_64 在 Arch 容器安装 pacman 包。无系统 Vulkan 驱动的两项 Firejail 启动检查均使用随包提供的 Lavapipe，截图显示标题、输入提示和工具栏，见 [x86_64](release-v0.8.2/appimage-x86_64.png) 与 [ARM64](release-v0.8.2/appimage-aarch64.png)。未在 RPM 发行版或 Omarchy 真机安装。
+- [Apple Silicon](https://github.com/willmove/markion/actions/runs/52223164921/job/161522349020) 和 [Intel](https://github.com/willmove/markion/actions/runs/52223164921/job/161522349004) 分别在原生主机从最终 DMG 安装并打开可见窗口。两份公开 DMG 与构建制品逐字节相同，均匹配相应启动作业的 SHA-256，且在启用 Gatekeeper 的本机重新通过 verify-macos-release.sh，含 DMG 和应用的 Developer ID 签名、公证票据及程序架构。
+- [签名作业](https://github.com/willmove/markion/actions/runs/52223164921/job/161522349017)逐一用 Minisign 验证 10 个更新包。[公开核验结果](release-v0.8.2/public-verification.json)列出两个渠道独立下载的摘要。GitHub 24 个附件均匹配资产摘要。OSS 27 个对象均可访问。13 个包逐一匹配镜像 SHA-256 清单。两个 update.json 版本均为 0.8.2，5 个平台及 5 个系统包的文件名、格式、渠道 URL 和签名均符合预期。镜像 manifest.json 与 packager.toml 也已核对。旧版本升级及未完成的人工矩阵仍适用 V082-EX-01。

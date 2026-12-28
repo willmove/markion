@@ -1,6 +1,6 @@
 # Project status / 项目进展
 
-Updated 2026-12-17 · 本页按开发分支记录实现与验证。发行状态单列。
+Updated 2026-12-28 · 本页按开发分支记录实现与验证。发行状态单列。
 
 [轻量化与写作体验路线图](lightweight-workspace-roadmap.md) · [第一阶段验证记录](verification/lightweight-workspace-phase1.md) · [第二阶段 macOS 验证记录](verification/comfortable-writing-phase2.md) · [第三阶段导航与恢复验证](verification/efficient-navigation-phase3.md)
 
@@ -17,6 +17,8 @@ The phase-six development branch improves the default writing column, active fil
 The phase-seven branch adds local Quick Open scope shortcuts and avoids full-document parsing while drawing standalone Markdown images. It also updates caret tracking, navigation and durable saves. 本轮已在 Apple Silicon Mac 复核，其他平台和完整读屏流程仍待验证。
 
 ## Release state / 发布状态
+
+- [Markion v0.8.2](release-notes/release-notes-v0.8.2.md) adds native Linux ARM64 packages and graphics startup recovery. [Verification and manual exceptions](verification/release-v0.8.2-preflight.md) · [Package digests](verification/release-v0.8.2/public-verification.json). 本版新增 Linux ARM64 安装包与图形启动恢复。发布、镜像与签名检查已通过，其他桌面和旧版升级等人工验收范围见本版记录。
 
 - [v0.7.6 public verification · 主干发布核验记录](verification/release-v0.7.6/public-verification.json) · [Release notes · 发行说明](release-notes/release-notes-v0.7.6.md)。该版本未包含第四至第六阶段的开发分支改动。
 

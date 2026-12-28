@@ -32,19 +32,20 @@
 
 ## Descarga y empieza a escribir
 
-| Plataforma | Descargas v0.8.1 |
+| Plataforma | Descargas v0.8.2 |
 | --- | --- |
-| **Windows x64** | [Instalador](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-setup.exe) · [ZIP portátil](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.1/Markion_0.8.1_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.1/markion_0.8.1_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.1/markion-0.8.1-1-x86_64.pkg.tar.zst) |
+| **Windows x64** | [Instalador](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-setup.exe) · [ZIP portátil](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.2/markion-0.8.2-1-x86_64.pkg.tar.zst) |
+| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.rpm) |
 
-En **Linux ARM64**, si `uname -m` devuelve `aarch64`, elige una [versión](https://github.com/willmove/markion/releases) que incluya `_arm64.deb`, `_aarch64.rpm` o `_aarch64.AppImage`. Los paquetes de Linux de la versión v0.8.1 son solo para x86_64.
+Si `uname -m` devuelve `aarch64`, descarga un paquete de Linux ARM64.
 
 [Todas las versiones y verificaciones](https://github.com/willmove/markion/releases)
 
 - **Windows:** ejecuta el instalador o extrae el ZIP. Aún no hay firma Authenticode; SmartScreen puede requerir **Más información → Ejecutar de todas formas**.
 - **macOS:** abre el DMG de Apple Silicon o Intel según tu Mac, arrastra Markion a Aplicaciones y haz doble clic para abrirlo. Ambos DMG están firmados con Developer ID y notarizados por Apple. [Primer inicio](docs/user-guide.md#install).
-- **Linux:** permite ejecutar el AppImage (`chmod +x markion*.AppImage`) y ábrelo, o instala DEB/RPM/pacman. En Arch Linux y Omarchy, ejecuta `sudo pacman -U markion-0.8.1-1-x86_64.pkg.tar.zst`. Sin FUSE, usa `--appimage-extract-and-run`.
+- **Linux:** permite ejecutar el AppImage (`chmod +x markion*.AppImage`) y ábrelo, o instala DEB/RPM/pacman. En Arch Linux y Omarchy, ejecuta `sudo pacman -U markion-0.8.2-1-x86_64.pkg.tar.zst`. Sin FUSE, usa `--appimage-extract-and-run`.
 
 Abre un archivo o carpeta Markdown para empezar, o explora **Ayuda → Ejemplos y plantillas** dentro de la app. Si abres directamente la carpeta de ejemplos en disco, **copia toda la carpeta examples, incluidas las imágenes, antes de editar**. [Primeros pasos y plantillas](assets/examples/README.md).
 
@@ -97,15 +98,15 @@ En otra prueba con **1080 eventos de teclado del sistema** sobre 1 MiB, el tiemp
 
 ## Actualizaciones recientes
 
-Aspectos destacados de la última versión publicada (**v0.8.1**)
+Aspectos destacados de la última versión publicada (**v0.8.2**)
 
 | Destacado | Para tu escritura |
 | --- | --- |
-| **Formato Markdown** | Los bloques de código ocupan menos espacio y el texto que les sigue se mantiene en el mismo elemento de la lista. |
-| **Tablas largas** | La cabecera sigue visible al desplazarte. En la edición visual, pulsa Intro en la última celda de una tabla al final del documento para escribir debajo. |
-| **macOS y Linux** | En macOS, «Guardar como» funciona al elegir una carpeta reciente. Los paquetes DEB y AppImage admiten glibc 2.31 en Kylin V10. |
+| **Linux ARM64** | Los paquetes nativos DEB, RPM y AppImage admiten actualizaciones firmadas. |
+| **Inicio en Linux** | Si falla el servidor gráfico o el controlador al arrancar, Markion intenta abrir el mismo archivo con otro motor gráfico. |
+| **Diagnóstico** | Ejecuta `markion --diagnose` para consultar las opciones de pantalla y los controladores sin abrir una ventana. |
 
-[Notas de versión v0.8.1](docs/release-notes/release-notes-v0.8.1.md) · [Todas las versiones](https://github.com/willmove/markion/releases) · [Estado del proyecto y verificaciones](docs/project-status.md)
+[Notas de versión v0.8.2](docs/release-notes/release-notes-v0.8.2.md) · [Todas las versiones](https://github.com/willmove/markion/releases) · [Estado del proyecto y verificaciones](docs/project-status.md)
 
 ## Compilar y contribuir
 
