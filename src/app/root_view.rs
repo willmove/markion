@@ -29,6 +29,13 @@ impl Render for MarkionApp {
         }
         self.note_visual_input_stage("render_begin");
         self.discard_stale_visual_menus();
+        if self
+            .code_language_menu
+            .as_ref()
+            .is_some_and(|menu| !menu.current(self))
+        {
+            self.close_language_menu(window, cx);
+        }
         // Dropdown anchors follow the rendered labels; re-measure only when
         // the interface language changed since the cached table was built.
         if !self.compact_interface {
@@ -1233,6 +1240,9 @@ impl Render for MarkionApp {
                 )
             })
             )
+            .when_some(self.code_language_menu.as_ref(), |outer, menu| {
+                outer.child(code_language::overlay(menu, self, window, cx))
+            })
             .when(self.picker.open, |outer| outer.child(quick_open::overlay(self,window,cx)))
             .into_any_element()
     }
@@ -3033,7 +3043,8 @@ pub(super) fn visual_edit_surface_view(
         .relative()
         .flex_1()
         .min_h_0()
-        .on_scroll(cx.listener(|app, event: &gpui::ScrollEvent, _, cx| {
+        .on_scroll(cx.listener(|app, event: &gpui::ScrollEvent, window, cx| {
+            app.close_language_menu(window, cx);
             app.handle_visual_block_menu_scroll(event, cx);
         }))
         // Resolve pending grip clicks in Bubble phase (not Capture with

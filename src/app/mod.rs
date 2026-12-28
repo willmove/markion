@@ -3300,6 +3300,7 @@ mod appearance;
 mod application;
 mod bootstrap;
 mod code_format_prefs;
+mod code_language;
 mod compact_chrome;
 mod delivery;
 mod diagram;
@@ -3688,6 +3689,7 @@ struct MarkionApp {
     dismissed_emoji_query: Option<EmojiQuery>,
     block_menu: Option<BlockMenuState>,
     visual_table_menu: Option<VisualTableMenuState>,
+    code_language_menu: Option<code_language::LanguageMenu>,
     /// Accumulated scroll distance while a Visual Edit block or table menu is
     /// open; resets whenever a menu opens or closes.
     visual_menu_scroll_dismiss_accum: f32,

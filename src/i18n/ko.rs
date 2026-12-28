@@ -171,6 +171,9 @@ pub(super) fn t(msg: Msg) -> &'static str {
         Msg::LabelImageDestination => "대상",
         Msg::LabelImageTitle => "제목",
         Msg::CodeLanguage => "언어",
+        Msg::CodePlainText => "일반 텍스트",
+        Msg::CodeLanguageHint => "언어 검색 또는 입력",
+        Msg::CodeUseLanguage => "“{0}” 사용",
 
         Msg::SearchFind => "찾기",
         Msg::SearchReplace => "바꾸기",

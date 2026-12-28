@@ -2253,9 +2253,25 @@ fn resolved_script_metrics(
     ))
 }
 
+/// A soft break divides the layout, but only the span's outer edges own
+/// padding and rounded corners. Adjacent fragments meet flush on one line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FragmentEdges {
+    first: bool,
+    last: bool,
+}
+
+impl FragmentEdges {
+    const BOTH: Self = Self {
+        first: true,
+        last: true,
+    };
+}
+
 fn script_fragment(
     child: gpui::AnyElement,
     style: InlineStyle,
+    edges: FragmentEdges,
     metrics: (f32, f32),
     app: &MarkionApp,
     cx: &App,
@@ -2265,8 +2281,8 @@ fn script_fragment(
             .font(code_slot_font(&app.resolved_font_families.code))
             .text_size(px(metrics.0 * 0.94))
             .line_height(px(metrics.1))
-            .px(px(3.))
-            .rounded_sm()
+            .when(edges.first, |part| part.pl(px(3.)).rounded_l_sm())
+            .when(edges.last, |part| part.pr(px(3.)).rounded_r_sm())
             .bg(Rgba {
                 a: 0.085,
                 ..app.palette().text
@@ -2322,7 +2338,7 @@ fn rich_inline_fragments(
         for piece in span.text.split_inclusive('\n') {
             let content = piece.strip_suffix('\n').unwrap_or(piece);
             let content_range = offset..offset + content.len();
-            for (range, can_wrap_after) in breaks.fragments(content_range, span.style.code) {
+            for (range, can_wrap_after, edges) in breaks.fragments(content_range, span.style.code) {
                 let fragment = &rich.text[range.clone()];
                 let style = preview_span_highlight(span)
                     .map(|style| vec![(0..fragment.len(), style)])
@@ -2347,7 +2363,7 @@ fn rich_inline_fragments(
                 )
                 .into_any_element();
                 prose.push_text(
-                    script_fragment(child, span.style, metrics, app, cx),
+                    script_fragment(child, span.style, edges, metrics, app, cx),
                     can_wrap_after,
                 );
                 index += 1;
@@ -2789,6 +2805,7 @@ pub(super) fn rich_text_with_math_element(
                     ))),
                 ),
                 span.style,
+                FragmentEdges::BOTH,
                 (font_size, line_height),
                 app,
                 cx,
@@ -2801,7 +2818,8 @@ pub(super) fn rich_text_with_math_element(
         for piece in span.text.split_inclusive('\n') {
             let content = piece.strip_suffix('\n').unwrap_or(piece);
             let content_range = piece_start..piece_start + content.len();
-            for (fragment_range, can_wrap_after) in breaks.fragments(content_range, span.style.code)
+            for (fragment_range, can_wrap_after, edges) in
+                breaks.fragments(content_range, span.style.code)
             {
                 let fragment = &rich.text[fragment_range.clone()];
                 let local_range = 0..fragment.len();
@@ -2837,6 +2855,7 @@ pub(super) fn rich_text_with_math_element(
                         .with_links(links, urls)
                         .into_any_element(),
                         span.style,
+                        edges,
                         (font_size, line_height),
                         app,
                         cx,
@@ -3721,7 +3740,7 @@ impl ProseWrapBreaks {
         &self,
         range: Range<usize>,
         code: bool,
-    ) -> impl Iterator<Item = (Range<usize>, bool)> + '_ {
+    ) -> impl Iterator<Item = (Range<usize>, bool, FragmentEdges)> + '_ {
         // Keep short command names together while preserving the Unicode
         // break decision at the boundary (including following punctuation).
         let atomic = code && range.len() <= 32;
@@ -3741,7 +3760,11 @@ impl ProseWrapBreaks {
             .filter_map(move |(end, can_wrap_after)| {
                 let fragment = start..end;
                 start = end;
-                (!fragment.is_empty()).then_some((fragment, can_wrap_after))
+                let edges = FragmentEdges {
+                    first: fragment.start == range.start,
+                    last: fragment.end == range.end,
+                };
+                (!fragment.is_empty()).then_some((fragment, can_wrap_after, edges))
             })
     }
 
@@ -3760,6 +3783,10 @@ fn short_inline_commands_stay_whole_but_long_ones_keep_breaks() {
         let fragments = breaks.fragments(0..code.len(), true).collect::<Vec<_>>();
         assert_eq!(fragments.len() == 1, code.len() <= 32);
         assert_eq!(fragments.last().unwrap().0.end, code.len());
+        for (i, (_, _, edges)) in fragments.iter().enumerate() {
+            assert_eq!(edges.first, i == 0);
+            assert_eq!(edges.last, i + 1 == fragments.len());
+        }
     }
 }
 
@@ -4007,9 +4034,9 @@ pub(super) fn visual_text_with_math_element(
             };
             let atomic = (!can_split && !content.is_empty()).then(|| {
                 let can_wrap_after = breaks.can_wrap_at(content_range.end);
-                (content_range, can_wrap_after)
+                (content_range, can_wrap_after, FragmentEdges::BOTH)
             });
-            for (range, can_wrap_after) in fragments.into_iter().flatten().chain(atomic) {
+            for (range, can_wrap_after, edges) in fragments.into_iter().flatten().chain(atomic) {
                 // Non-identity segments use their original source bounds for
                 // hit testing, even when visible and source byte lengths differ.
                 let local_start = range.start - segment.display_range.start;
@@ -4053,6 +4080,7 @@ pub(super) fn visual_text_with_math_element(
                         } else {
                             projected_span.style
                         },
+                        edges,
                         inline_metrics,
                         app,
                         cx,
@@ -6859,7 +6887,7 @@ fn visual_table_cell_element(
         for piece in span.text.split_inclusive('\n') {
             let content = piece.strip_suffix('\n').unwrap_or(piece);
             let content_range = piece_start..piece_start + content.len();
-            for (range, can_wrap_after) in breaks.fragments(content_range, span.style.code) {
+            for (range, can_wrap_after, edges) in breaks.fragments(content_range, span.style.code) {
                 let fragment_source = table_fragment_source_range(
                     source_projection.as_ref(),
                     range.clone(),
@@ -6884,7 +6912,7 @@ fn visual_table_cell_element(
                     None,
                 );
                 prose.push_text(
-                    script_fragment(child, span.style, metrics, app, cx),
+                    script_fragment(child, span.style, edges, metrics, app, cx),
                     can_wrap_after,
                 );
                 index += 1;
@@ -7543,13 +7571,16 @@ fn visual_code_editor(
         .h_full()
     });
     let copy_text = (visual_block_owns_caret(app, block_index)
-        || app.active_tab().hovered_visual_code_block == Some(block_id))
+        || app.active_tab().hovered_visual_code_block == Some(block_id)
+        || app
+            .code_language_menu
+            .as_ref()
+            .is_some_and(|menu| menu.belongs_to(block_id)))
     .then(|| {
         markion::fenced_code_copy_text(app.active_tab().document.text(), block.source_range.clone())
             .unwrap_or_else(|| code.to_string())
     });
-    // The language chip appears only while the pointer is inside the fence or
-    // the fence owns the caret; otherwise the header shows no label at all.
+    // Keep the header mounted as the pointer moves from it into the menu.
     // Indented code has no info string to edit, so it never shows the chip.
     let show_info = !indented && copy_text.is_some();
     let label = if show_info {
@@ -9587,9 +9618,8 @@ fn code_block_header_with_language(
     header.child(actions)
 }
 
-/// Compact, obviously-clickable editable chip for the fence's first info-string
-/// token. A bare fence (empty token) shows the localized placeholder text and
-/// the whole chip moves the caret into the empty insertion range on click.
+/// The text and arrow have separate hit targets so an author can still
+/// position the caret in the first info token without opening the menu.
 fn code_info_chip(
     app: &MarkionApp,
     info: &VisualEditorField,
@@ -9597,12 +9627,12 @@ fn code_info_chip(
     block_id: VisualBlockId,
     palette: &CodePalette,
     cx: &mut Context<MarkionApp>,
-) -> Stateful<Div> {
+) -> Div {
     let typography = app.typography_metrics();
     let token = &app.active_tab().document.text()[info.source_range.clone()];
     let empty = token.is_empty();
     let info_start = info.source_range.start;
-    let chip = div()
+    let field = div()
         .id(ElementId::from((
             "visual-code-info-chip",
             block_id.as_u64(),
@@ -9610,27 +9640,30 @@ fn code_info_chip(
         .debug_selector(move || format!("visual-code-info-chip-{block_index}"))
         .relative()
         .min_w(px(44.))
-        .px_2()
-        .py(px(0.5))
-        .rounded_sm()
-        .border_1()
-        .border_color(palette.accent)
-        .text_size(px(typography.small_font_size))
+        .pl_2()
+        .pr_1()
         .cursor(CursorStyle::IBeam)
         .when(empty, |chip| {
             chip.on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |app, _, _, cx| app.move_to(info_start, cx)),
+                cx.listener(move |app, _, window, cx| {
+                    cx.stop_propagation();
+                    window.focus(&app.focus_handle, cx);
+                    app.file_tree_query_focused = false;
+                    app.search_focus = None;
+                    app.search_control_focus = None;
+                    app.move_to(info_start, cx);
+                }),
             )
         });
-    if empty {
-        chip.child(
+    let field = if empty {
+        field.child(
             div()
                 .text_color(palette.gutter)
                 .child(app.tr(Msg::CodeLanguage)),
         )
     } else {
-        chip.child(visual_editor_field_element(
+        field.child(visual_editor_field_element(
             app,
             block_index,
             info,
@@ -9639,7 +9672,47 @@ fn code_info_chip(
             None,
             cx,
         ))
-    }
+    };
+    let target = code_language::LanguageTarget::new(app, block_id, info);
+    let anchor = Rc::new(Cell::new(Bounds::default()));
+    let measured = anchor.clone();
+    let hover = palette.copy_bg;
+    let arrow = div()
+        .id(("visual-code-languages", block_id.as_u64()))
+        .debug_selector(move || format!("visual-code-languages-{block_index}"))
+        .role(gpui::Role::Button)
+        .aria_label(app.tr(Msg::CodeLanguage))
+        .w(px(18.))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .hover(move |style| style.bg(hover))
+        .child(crate::ui::icon::icon(
+            crate::ui::icon::Icon::ChevronDown,
+            12.,
+            palette.accent,
+        ))
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(cx.listener(move |app, _, window, cx| {
+            cx.stop_propagation();
+            app.toggle_language_menu(target.clone(), anchor.get(), window, cx);
+        }));
+    div()
+        .flex()
+        .py(px(0.5))
+        .rounded_sm()
+        .border_1()
+        .border_color(palette.accent)
+        .text_size(px(typography.small_font_size))
+        .on_children_prepainted(move |children, _, _| {
+            if let Some(&bounds) = children.last() {
+                measured.set(bounds);
+            }
+        })
+        .child(field)
+        .child(arrow)
 }
 
 fn code_block_view(

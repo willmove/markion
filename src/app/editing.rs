@@ -578,6 +578,7 @@ impl MarkionApp {
             || self.preview_context_menu.is_some()
             || self.tab_context_menu.is_some()
             || self.visual_table_menu.is_some()
+            || self.code_language_menu.is_some()
             || self.recovery_manager.is_some()
             || self.preferences_panel_open
             || self.ai_ui.open

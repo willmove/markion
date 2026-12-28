@@ -224,6 +224,7 @@ impl MarkionApp {
             || self.git_ui.conflict_surface_open
             || self.block_menu.is_some()
             || self.visual_table_menu.is_some()
+            || self.code_language_menu.is_some()
         {
             return;
         }

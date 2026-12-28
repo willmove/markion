@@ -560,6 +560,7 @@ impl MarkionApp {
             dismissed_emoji_query: None,
             block_menu: None,
             visual_table_menu: None,
+            code_language_menu: None,
             visual_menu_scroll_dismiss_accum: 0.0,
             pending_block_grip: None,
             recent_ime_commit: None,

@@ -12467,6 +12467,60 @@ API Key: `BSA2IC_xxxxxxx`\n";
 }
 
 #[gpui::test]
+fn long_inline_code_has_no_gap_at_unused_breaks(cx: &mut TestAppContext) {
+    let head = "example_aaaa_bbbb_aaaa_bbbb_aaaa_bbbb-";
+    let source = format!("ID: `{head}suffix` and `other`");
+    for mode in [ViewMode::VisualEdit, ViewMode::Read, ViewMode::Split] {
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+            app.view_mode = mode;
+            app.sidebar_visible = false;
+            app.preview_adaptive_width = true;
+            app
+        });
+        preview::PREVIEW_TEXT_LAYOUTS.with_borrow_mut(|layouts| *layouts = Some(Vec::new()));
+        cx.simulate_resize(size(px(1600.), px(700.)));
+        cx.run_until_parked();
+        let mut layouts = preview::PREVIEW_TEXT_LAYOUTS
+            .with_borrow_mut(Option::take)
+            .unwrap();
+        let mut start = "ID: ".len();
+        if mode == ViewMode::VisualEdit {
+            start += 1; // The source range includes the opening backtick.
+            layouts = app.update(cx, |app, _| {
+                app.active_tab().visual_navigation_snapshots[&0]
+                    .lines
+                    .iter()
+                    .flat_map(|line| &line.windows)
+                    .map(|w| {
+                        (
+                            w.projection.segments[0].source_range.start,
+                            w.layout.clone(),
+                        )
+                    })
+                    .collect()
+            });
+        }
+        let fragment = |offset| {
+            &layouts
+                .iter()
+                .rev()
+                .find(|(s, _)| *s == offset)
+                .unwrap_or_else(|| panic!("missing fragment at {offset} in {mode:?}"))
+                .1
+        };
+        let left = fragment(start).position_for_index(head.len()).unwrap();
+        let right = fragment(start + head.len()).position_for_index(0).unwrap();
+        assert_eq!(left.y, right.y, "{mode:?}");
+        assert!(
+            (left.x - right.x).abs() <= px(1.),
+            "{mode:?}: {left:?} to {right:?}"
+        );
+    }
+}
+
+#[gpui::test]
 fn rendered_punctuation_stays_with_bold_text_in_mixed_prose(cx: &mut TestAppContext) {
     const BOLD: &str = "激活函数与分离容量";
     const LAST_BOLD: &str = "量";
