@@ -32,12 +32,12 @@
 
 ## Téléchargez et commencez à écrire
 
-| Plateforme | Téléchargements v0.8.2 |
+| Plateforme | Téléchargements v0.8.3 |
 | --- | --- |
-| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.2/markion-0.8.2-1-x86_64.pkg.tar.zst) |
-| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.rpm) |
+| **Windows x64** | [Installateur](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-setup.exe) · [ZIP portable](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.3/markion-0.8.3-1-x86_64.pkg.tar.zst) |
+| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.rpm) |
 
 Si `uname -m` affiche `aarch64`, choisissez un paquet Linux ARM64.
 
@@ -45,7 +45,7 @@ Si `uname -m` affiche `aarch64`, choisissez un paquet Linux ARM64.
 
 - **Windows :** lancez l’installateur ou décompressez le ZIP. Pas encore de signature Authenticode ; SmartScreen peut demander **Informations complémentaires → Exécuter quand même**.
 - **macOS :** ouvrez le DMG Apple Silicon ou Intel adapté à votre Mac, glissez Markion dans Applications puis double-cliquez dessus. Les deux DMG sont signés avec Developer ID et notarisés par Apple. [Premier lancement](docs/user-guide.md#install).
-- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.8.2-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
+- **Linux :** rendez l’AppImage exécutable (`chmod +x markion*.AppImage`) puis lancez-la, ou installez le DEB/RPM/pacman. Sous Arch Linux et Omarchy, exécutez `sudo pacman -U markion-0.8.3-1-x86_64.pkg.tar.zst`. Sans FUSE, utilisez `--appimage-extract-and-run`.
 
 Ouvrez un fichier ou dossier Markdown, ou parcourez **Aide → Exemples et modèles** directement dans l’application. Avant de modifier le dossier d’exemples sur disque, **copiez tout le dossier examples, images comprises**. [Premiers pas et modèles](assets/examples/README.md).
 
@@ -98,15 +98,15 @@ Lors d’un essai distinct de **1080 événements clavier système** sur 1 MiB, 
 
 ## Mises à jour récentes
 
-Points forts de la dernière version publiée (**v0.8.2**)
+Points forts de la dernière version publiée (**v0.8.3**)
 
 | Nouveauté | Pour votre écriture |
 | --- | --- |
-| **Linux ARM64** | Les paquets natifs DEB, RPM et AppImage prennent en charge les mises à jour signées. |
-| **Démarrage sous Linux** | En cas de panne du serveur d’affichage ou du pilote graphique au démarrage, Markion peut ouvrir le même fichier avec un autre moteur de rendu. |
-| **Diagnostic** | Exécutez `markion --diagnose` pour vérifier l’affichage et les pilotes sans ouvrir de fenêtre. |
+| **Menu du langage de code** | Recherchez et choisissez le langage des blocs en édition visuelle (dont Texte brut et Mermaid), ou saisissez une étiquette personnalisée ; seul l’identifiant de langage change. |
+| **Source Mermaid** | Étiquetez les blocs `mmd` ou `mermaid-source` pour afficher le code coloré au lieu du diagramme. Quatre accents graves externes incluent les délimiteurs internes à la copie. |
+| **Retour à la ligne du code en ligne** | Le code en ligne avec tirets garde un fond continu et un espacement naturel sur chaque ligne, sans marge ni coupure interne aux tirets. |
 
-[Notes de version v0.8.2](docs/release-notes/release-notes-v0.8.2.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
+[Notes de version v0.8.3](docs/release-notes/release-notes-v0.8.3.md) · [Toutes les versions](https://github.com/willmove/markion/releases) · [État du projet et vérifications](docs/project-status.md)
 
 ## Compiler et contribuer
 

@@ -39,12 +39,12 @@
 
 ## 다운로드하고 바로 시작하세요
 
-| 플랫폼 | v0.8.2 다운로드 |
+| 플랫폼 | v0.8.3 다운로드 |
 | --- | --- |
-| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.2/Markion_0.8.2_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.2/markion-0.8.2-1-x86_64.pkg.tar.zst) |
-| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.2/markion_0.8.2_aarch64.rpm) |
+| **Windows x64** | [설치 프로그램](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-setup.exe) · [포터블 ZIP](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.rpm) · [pacman(Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.3/markion-0.8.3-1-x86_64.pkg.tar.zst) |
+| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.rpm) |
 
 `uname -m` 결과가 `aarch64`라면 Linux ARM64 패키지를 선택하세요.
 
@@ -52,7 +52,7 @@
 
 - **Windows:** 설치 프로그램을 실행하거나 ZIP을 풀어 주세요. 아직 Authenticode 서명이 없어 SmartScreen에서 **추가 정보 → 실행**이 필요할 수 있습니다.
 - **macOS:** Mac에 맞는 Apple Silicon 또는 Intel DMG를 열고 Markion을 응용 프로그램 폴더로 옮긴 다음 두 번 클릭하세요. 두 DMG 모두 Developer ID 서명과 Apple 공증을 받았습니다. [첫 실행 안내](docs/user-guide.md#install).
-- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.8.2-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
+- **Linux:** AppImage에 실행 권한을 부여한 뒤(`chmod +x markion*.AppImage`) 실행하거나 DEB/RPM/pacman을 설치하세요. Arch Linux와 Omarchy에서는 `sudo pacman -U markion-0.8.3-1-x86_64.pkg.tar.zst`를 실행하세요. FUSE가 없으면 `--appimage-extract-and-run`을 사용하세요.
 
 Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **도움말 → 예제 및 템플릿**을 열어 보세요. 디스크의 내장 예제 폴더를 직접 수정할 때는 **이미지를 포함한 examples 폴더 전체를 먼저 복사하세요**. [시작 안내와 템플릿](assets/examples/README.md).
 
@@ -105,15 +105,15 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 ## 최근 업데이트
 
-최신 정식 릴리스(**v0.8.2**)의 주요 변경 사항
+최신 정식 릴리스(**v0.8.3**)의 주요 변경 사항
 
 | 주요 내용 | 글쓰기가 더 편해지는 변화 |
 | --- | --- |
-| **Linux ARM64** | 서명된 업데이트를 지원하는 네이티브 DEB, RPM, AppImage 패키지를 제공합니다. |
-| **Linux 시작** | 시작할 때 디스플레이 서버나 그래픽 드라이버에 문제가 생기면 다른 렌더링 방식으로 같은 문서를 엽니다. |
-| **시작 진단** | `markion --diagnose`를 실행하면 창을 열지 않고도 디스플레이와 드라이버 정보를 확인할 수 있습니다. |
+| **코드 언어 메뉴** | 시각 편집에서 코드 블록 언어를 검색해 선택(일반 텍스트, Mermaid 포함)하거나 사용자 지정 태그를 입력할 수 있으며, 언어 토큰만 바뀝니다. |
+| **Mermaid 소스** | 펜스를 `mmd` 또는 `mermaid-source`로 지정하면 다이어그램 대신 색상이 적용된 소스를 보여줍니다. 바깥 펜스를 백틱 4개로 쓰면 안쪽 펜스까지 포함한 예시를 복사할 수 있습니다. |
+| **인라인 코드 줄바꿈** | 하이픈이 있는 인라인 코드는 줄이 바뀌어도 줄마다 배경이 이어지고 글자 간격이 자연스러워 하이픈 주변에 안쪽 여백이나 틈이 생기지 않습니다. |
 
-[v0.8.2 릴리스 노트](docs/release-notes/release-notes-v0.8.2.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
+[v0.8.3 릴리스 노트](docs/release-notes/release-notes-v0.8.3.md) · [모든 릴리스](https://github.com/willmove/markion/releases) · [프로젝트 현황과 검증 기록](docs/project-status.md)
 
 ## 빌드와 기여
 

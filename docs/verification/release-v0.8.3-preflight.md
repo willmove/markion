@@ -61,3 +61,20 @@
 分支 CI 两张无 GPU Firejail AppImage 冒烟截图已下载并目视核对：x86_64 与 ARM64 均为非空白窗口，有标题栏、`Untitled.md` 标签页、`Start writing...`、Open / Examples and Templates / Quick Open 按钮和底部状态栏。分别归档为 [appimage-x86_64.png](release-v0.8.3/appimage-x86_64.png) 与 [appimage-aarch64.png](release-v0.8.3/appimage-aarch64.png)。
 
 正式标签包身份、Developer ID 签名与公证、原生安装启动冒烟、GitHub/OSS 公开渠道与清单复核，以及最终包上的 P01/P02/P06/P07 子集复核，均须在标签工作流完成后另行记录（见本文件后续章节）。
+
+## 正式发布与公开复核 · 2026-12-29（UTC+8）
+
+[Markion v0.8.3](https://github.com/willmove/markion/releases/tag/v0.8.3) 已公开为最新稳定版（非草稿、非预发布），附注标签指向发布提交 [`3155bde8`](https://github.com/willmove/markion/commit/3155bde80ec6a083e502950af6c5bac2fa6a3791)。[中英文说明](../release-notes/release-notes-v0.8.3.md)与 GitHub Release 正文逐字一致，含 `v0.8.2...v0.8.3` 完整对比链接。[标签工作流](https://github.com/willmove/markion/actions/runs/52437219413)第 1 次运行全部作业通过（同提交 main 质量门禁 run 52437219336 也通过）。
+
+### 标签构建、签名与冒烟核验
+
+- 标签质量门禁（Windows 上格式、Clippy、全工作区测试、固定 MarkNice 包、OpenSpec 1.13.0 严格检查）通过。macOS arm64 构建首次排队等 `macos-latest` 运行器约一小时后于 11:58:49 获得运行器并一次构建成功；其余构建和下游作业均按工作流推进，标签 `v0.8.3` 始终指向原提交未改动、未重建。
+- 本版 macOS 两个标签作业均为 Developer ID 签名并附加公证票据。在开启 Gatekeeper 的本机对标签 arm64 DMG 和下载的两份公开 DMG 运行 `scripts/verify-macos-release.sh`，均通过：DMG 与应用 `codesign --verify --deep --strict`、`xcrun stapler validate`、`spctl` 显示 `source=Notarized Developer ID`、架构分别为 `arm64` / `x86_64`，Developer ID Application 团队 `MY2Y7T53XG`。两份公开 DMG 的 SHA-256 与 `macos-launch-arm64`、`macos-launch-x86_64` 原生安装启动任务的记录逐字节一致，两个启动任务均确认打开了可见窗口。
+- 两种 Linux AppImage（x86_64 与 ARM64）在无系统 GPU／Vulkan 驱动的 Firejail 冒烟均通过，标签冒烟截图已核对为非空白窗口（标题、`Start writing...` 与工具栏可见），见 [tag-appimage-x86_64.png](release-v0.8.3/tag-appimage-x86_64.png) 与 [tag-appimage-aarch64.png](release-v0.8.3/tag-appimage-aarch64.png)。Linux 构建作业验证了 glibc 2.31 依赖、Focal Mesa 20.0 回退、Arch 用户空间 pacman 安装启动及各安装格式 146 个示例与 29 个 MarkNice 文件。签名作业对十个更新包逐一用 Minisign 验签通过。
+
+### 正式包 Apple Silicon 实测与公开渠道复核
+
+- [正式包本机结果](release-v0.8.3/final.json)与[逐项结果](release-v0.8.3/final.csv)记录了 v0.8.3 标签 arm64 DMG（SHA-256 `928aafc8172e97a25f9a8030e27dcfbca8407be27781f6591c331ff1522aba43`，程序 SHA-256 `a6ec493a1a32fca10a9bb65a68b6522b923bf21eaf610f224f328972e686f5e7`）在本机的复核。包 `CFBundleShortVersionString` 为 `0.8.3`、启动日志为 `version="0.8.3"`，程序为 arm64；包内 146 个示例和 MarkNice 文件与检出一致且 `verify-bundle` 通过，233 个资源文件摘要已记录。测试均使用 `ditto` 独立副本和 run 内 HOME/XDG 配置缓存，进程未打开用户配置或日志目录，退出后已确认全部退出。
+- 正式包实测通过项：隔离副本打开可见窗口与大纲写入隔离配置；双击 `hello` 一次粘贴 `HELLO` 保存 310 字节精确匹配、一次撤销回 310 字节原文；表格末格 `Tab` 只加一行对齐空行（68 字节匹配规则）及一次撤销回 46 字节基线；**真实 `Ctrl+Space` 快捷键切换输入法路径**下首键 `n` 即进入拼音组合，`nihao` 组合 4 秒以上候选窗显示后空格提交 `你好`（18 字节精确匹配 `hello world你好`）、一次撤销回原文（12 字节）、Redo 恢复 `你好`（18 字节）、再撤销回基线（12 字节）；表格末格另以真实 `Ctrl+Space` 切拼音输入 `nihao` 提交 `2你好`（52 字节精确匹配）并一次撤销回 46 字节基线。上述各项连续多次干净往返均通过。
+- **正式包保留的首轮观察披露（适用 V083-EX-01 已授权的首轮观察范围）**：在本机正式包第一次脚本批次中，先切到 ABC 再经外部 CLI `TISSelectInputSource` 切回 ITABC 后约 2.4 秒输入拼音，`nihao` 未进入组合而落成字面字母并插入空格（记录为两行 `FAIL`，状态未改为通过，标 `V083-EX-01`）；随后同一正式包专项复测（上一条）在真实 `Ctrl+Space` 切换路径和再次 CLI 切换路径下共 8 次组合全部正常通过，证明不是稳定的产品 P0 功能失效，而为偶发输入法会话激活时序现象。其余未在本机重跑的全矩阵项与未验升级路径在 `final.csv` 保持 `NOT_RUN`/`BLOCKED` 并标 `V083-EX-01`，不计为通过。
+- [公开核验结果](release-v0.8.3/public-verification.json)记录了两个渠道独立下载的哈希。GitHub Release 共 **24 个附件**（13 个安装包/应用归档、10 个 `.sig`、`update.json`）名称齐全且与资产摘要一致；**OSS `latest/` 共 27 个对象**均可下载，13 个包逐一匹配 `sha256sums.txt` 并与 GitHub 对应包字节相同。两侧 `update.json` 版本均为 `0.8.3`，5 个 `platforms` 与 5 个 `system_packages` 的文件名、格式、各自渠道 URL 和签名内容一致（同签名）；OSS `manifest.json`（13 个资产）、`packager.toml`（与标签提交一致且版本 `0.8.3`）均已核对。未实测的旧版升级路径和未完成人工矩阵继续适用 **V083-EX-01** 披露，不声明已通过。

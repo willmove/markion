@@ -1,0 +1,1011 @@
+{
+  "dmg_name": "Markion_0.8.3_aarch64.dmg",
+  "dmg_sha256": "928aafc8172e97a25f9a8030e27dcfbca8407be27781f6591c331ff1522aba43",
+  "executable_sha256": "a6ec493a1a32fca10a9bb65a68b6522b923bf21eaf610f224f328972e686f5e7",
+  "short_version": "0.8.3",
+  "release_commit": "3155bde80ec6a083e502950af6c5bac2fa6a3791",
+  "tag_workflow": "https://github.com/willmove/markion/actions/runs/52437219413",
+  "local_signature_verification": "scripts/verify-macos-release.sh PASS (Developer ID Application MY2Y7T53XG, stapler tickets, spctl Notarized Developer ID, arm64)",
+  "asset_count": 233,
+  "examples_files": 146,
+  "examples_identical": true,
+  "marknice_files": 29,
+  "marknice_verify_bundle": true,
+  "runs": {
+    "run-final-a": {
+      "pid": 66736,
+      "exited_cleanly": true,
+      "log_has_version_0_8_3": true
+    },
+    "run-final-b": {
+      "pid": 66882,
+      "exited_cleanly": true,
+      "log_has_version_0_8_3": true
+    },
+    "run-final-ime": {
+      "pid": 67062,
+      "exited_cleanly": true,
+      "log_has_version_0_8_3": true
+    },
+    "run-final-table-ime": {
+      "pid": 67973,
+      "exited_cleanly": true,
+      "log_has_version_0_8_3": true
+    }
+  },
+  "steps": [
+    {
+      "kind": "screenshot",
+      "ts": 1798517983.0196228,
+      "name": "final-p01-launch",
+      "path": "evidence/shots/final-p01-launch.png",
+      "window": {
+        "x": 370.0,
+        "y": 134.0,
+        "w": 1180.0,
+        "h": 760.0,
+        "title": "Markion - 01-editing.md",
+        "rc": 0
+      },
+      "run": "run-final-a"
+    },
+    {
+      "kind": "click",
+      "ts": 1798517983.667735,
+      "x": 451,
+      "y": 179,
+      "label": "click Show outline",
+      "out": "clicked (451.0,179.0) frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517984.884764,
+      "key": "f6",
+      "mods": "",
+      "label": "F6 toggle outline off",
+      "out": "key f6 flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798517985.60301,
+      "source": "com.apple.keylayout.ABC",
+      "out": "selected com.apple.keylayout.ABC status=0",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "dblclick",
+      "ts": 1798517986.474211,
+      "x": 569,
+      "y": 283,
+      "label": "final Visual double-click hello",
+      "out": "doubleclicked (569.0,283.0) frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "screenshot",
+      "ts": 1798517986.724981,
+      "name": "final-e02-selection",
+      "path": "evidence/shots/final-e02-selection.png",
+      "window": {
+        "x": 370.0,
+        "y": 134.0,
+        "w": 1180.0,
+        "h": 760.0,
+        "title": "Markion - 01-editing.md",
+        "rc": 0
+      },
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517987.231667,
+      "key": "v",
+      "mods": "cmd",
+      "label": "paste HELLO",
+      "out": "key v flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517987.978334,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save",
+      "out": "key s flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798517988.675529,
+      "case": "E02",
+      "variant": "final/DMG/Visual/dblclick-paste-HELLO",
+      "priority": "P1",
+      "method": "OS_INPUT",
+      "doc": "extra/01-editing.md",
+      "expected": "evidence/expected/final-e02-upper.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 310,
+      "expected_bytes": 310,
+      "actual_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "expected_sha256": "b347ecd40bdebf588c5edf700023b204488933a8d04618cea1a30eba1fc462e4",
+      "actual_text": "# 编辑验收 QA\n\nHELLO world second paragraph\n\n中文输入、emoji 😀、组合字符 é；这是下一段，不应被误修改。\n\n格式 **bold 中文**、*italic*、~~strike~~、`inline code`、[label](https://example.com/path \"title\")。\n\n## Next heading\n\n结尾用于滚动、选区和 EOF 操作。\n",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517989.157857,
+      "key": "z",
+      "mods": "cmd",
+      "label": "Undo",
+      "out": "key z flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517989.96259,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save Undo",
+      "out": "key s flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798517990.662894,
+      "case": "E02",
+      "variant": "final/DMG/Visual/dblclick-paste-HELLO/Undo",
+      "priority": "P1",
+      "method": "OS_INPUT",
+      "doc": "extra/01-editing.md",
+      "expected": "evidence/baseline-copy.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 310,
+      "expected_bytes": 310,
+      "actual_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "actual_text": "# 编辑验收 QA\n\nhello world second paragraph\n\n中文输入、emoji 😀、组合字符 é；这是下一段，不应被误修改。\n\n格式 **bold 中文**、*italic*、~~strike~~、`inline code`、[label](https://example.com/path \"title\")。\n\n## Next heading\n\n结尾用于滚动、选区和 EOF 操作。\n",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798517990.9967911,
+      "source": "com.apple.inputmethod.SCIM.ITABC",
+      "out": "selected com.apple.inputmethod.SCIM.ITABC status=0",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "click",
+      "ts": 1798517992.1766121,
+      "x": 569,
+      "y": 283,
+      "label": "click line 3 hello for IME",
+      "out": "clicked (569.0,283.0) frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517992.6266398,
+      "key": "end",
+      "mods": "",
+      "label": "End to end of line 3",
+      "out": "key end flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517993.398988,
+      "key": "n",
+      "mods": "",
+      "label": "",
+      "out": "key n flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517993.9834628,
+      "key": "i",
+      "mods": "",
+      "label": "",
+      "out": "key i flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517994.579347,
+      "key": "h",
+      "mods": "",
+      "label": "",
+      "out": "key h flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517995.180007,
+      "key": "a",
+      "mods": "",
+      "label": "",
+      "out": "key a flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517995.769016,
+      "key": "o",
+      "mods": "",
+      "label": "",
+      "out": "key o flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517997.802807,
+      "key": "space",
+      "mods": "",
+      "label": "Space commit Pinyin",
+      "out": "key space flags= frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798517998.899316,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save IME",
+      "out": "key s flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798517999.5942478,
+      "case": "E05",
+      "variant": "final/DMG/Visual/body/Pinyin-nihao-Space",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/01-editing.md",
+      "expected": "evidence/expected/final-e05-body.md",
+      "exact": false,
+      "compare_rc": 1,
+      "actual_bytes": 316,
+      "expected_bytes": 316,
+      "actual_sha256": "281ed1d26e8297cc0fece5c046b0a773bb6eb7baa14927eaf2a28360fd7e3c04",
+      "expected_sha256": "133e1612f93b32c6f171b65d032927bddc445fad726b26e1c2a4a5ce7314df6f",
+      "actual_text": "# 编辑验收 QA\n\nhello world second paragraphnihao \n\n中文输入、emoji 😀、组合字符 é；这是下一段，不应被误修改。\n\n格式 **bold 中文**、*italic*、~~strike~~、`inline code`、[label](https://example.com/path \"title\")。\n\n## Next heading\n\n结尾用于滚动、选区和 EOF 操作。\n",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "screenshot",
+      "ts": 1798518000.0316002,
+      "name": "FAIL-E05",
+      "path": "evidence/shots/FAIL-E05.png",
+      "window": {
+        "x": 370.0,
+        "y": 134.0,
+        "w": 1180.0,
+        "h": 760.0,
+        "title": "Markion - 01-editing.md",
+        "rc": 0
+      },
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518000.522836,
+      "key": "z",
+      "mods": "cmd",
+      "label": "Undo IME",
+      "out": "key z flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518001.431829,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save Undo IME",
+      "out": "key s flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518002.1211221,
+      "case": "E05",
+      "variant": "final/DMG/Visual/body/Pinyin-nihao-Space/Undo",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/01-editing.md",
+      "expected": "evidence/baseline-copy.md",
+      "exact": false,
+      "compare_rc": 1,
+      "actual_bytes": 315,
+      "expected_bytes": 310,
+      "actual_sha256": "e905903dd5084e759a0f44523e2d6f6d4e5b7b912a957f9f4de68c289c1e6c4d",
+      "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+      "actual_text": "# 编辑验收 QA\n\nhello world second paragraphnihao\n\n中文输入、emoji 😀、组合字符 é；这是下一段，不应被误修改。\n\n格式 **bold 中文**、*italic*、~~strike~~、`inline code`、[label](https://example.com/path \"title\")。\n\n## Next heading\n\n结尾用于滚动、选区和 EOF 操作。\n",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "screenshot",
+      "ts": 1798518002.467498,
+      "name": "FAIL-E05",
+      "path": "evidence/shots/FAIL-E05.png",
+      "window": {
+        "x": 370.0,
+        "y": 134.0,
+        "w": 1180.0,
+        "h": 760.0,
+        "title": "Markion - 01-editing.md",
+        "rc": 0
+      },
+      "run": "run-final-a"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518002.918754,
+      "key": "q",
+      "mods": "cmd",
+      "label": "quit final run A",
+      "out": "key q flags=cmd frontmost=66736",
+      "run": "run-final-a"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798518011.7822819,
+      "source": "com.apple.keylayout.ABC",
+      "out": "selected com.apple.keylayout.ABC status=0",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "click",
+      "ts": 1798518012.4263418,
+      "x": 978,
+      "y": 334,
+      "label": "click last cell 2",
+      "out": "clicked (978.0,334.0) frontmost=66882",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518012.882891,
+      "key": "tab",
+      "mods": "",
+      "label": "Tab last cell add row",
+      "out": "key tab flags= frontmost=66882",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518013.852043,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save Tab",
+      "out": "key s flags=cmd frontmost=66882",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518014.561197,
+      "case": "R02",
+      "variant": "final/DMG/Visual/last-cell/Tab",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/table-qa.md",
+      "expected": "evidence/expected/final-tab-row.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 68,
+      "expected_bytes": 68,
+      "actual_sha256": "9d9c176f7955e783f0d811b1e9a9907643dd8a5a1e6be0de1d69c5d9de03ed7e",
+      "expected_sha256": "9d9c176f7955e783f0d811b1e9a9907643dd8a5a1e6be0de1d69c5d9de03ed7e",
+      "actual_text": "# Table QA\n\n| A   | B   |\n| --- | --- |\n| 1   | 2   |\n|     |     |\n",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518015.055329,
+      "key": "z",
+      "mods": "cmd",
+      "label": "Undo Tab",
+      "out": "key z flags=cmd frontmost=66882",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518015.841923,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save Undo",
+      "out": "key s flags=cmd frontmost=66882",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518016.5494778,
+      "case": "R02",
+      "variant": "final/DMG/Visual/last-cell/Tab/Undo",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/table-qa.md",
+      "expected": "evidence/table-orig.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 46,
+      "expected_bytes": 46,
+      "actual_sha256": "1df6d5987f2e1e813167e3b4f6d9919f7f45207e9b25921eb876f7e39fb3844a",
+      "expected_sha256": "1df6d5987f2e1e813167e3b4f6d9919f7f45207e9b25921eb876f7e39fb3844a",
+      "actual_text": "# Table QA\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518017.028391,
+      "key": "q",
+      "mods": "cmd",
+      "label": "quit final run B",
+      "out": "key q flags=cmd frontmost=66882",
+      "run": "run-final-b"
+    },
+    {
+      "kind": "screenshot",
+      "ts": 1798518062.130552,
+      "name": "final-ime-initial",
+      "path": "evidence/shots/final-ime-initial.png",
+      "window": {
+        "x": 370.0,
+        "y": 134.0,
+        "w": 1180.0,
+        "h": 760.0,
+        "title": "Markion - ime-body.md",
+        "rc": 0
+      },
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798518062.464569,
+      "source": "com.apple.keylayout.ABC",
+      "out": "selected com.apple.keylayout.ABC status=0",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "click",
+      "ts": 1798518063.701032,
+      "x": 600,
+      "y": 219,
+      "label": "click on line 1 hello world",
+      "out": "clicked (600.0,219.0) frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518064.13999,
+      "key": "end",
+      "mods": "",
+      "label": "End",
+      "out": "key end flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518064.940025,
+      "key": "space",
+      "mods": "ctrl",
+      "label": "real Ctrl+Space switch to previous input source (Pinyin)",
+      "out": "key space flags=ctrl frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518066.946383,
+      "key": "n",
+      "mods": "",
+      "label": "n after Ctrl+Space switch",
+      "out": "key n flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518068.8052459,
+      "key": "i",
+      "mods": "",
+      "label": "",
+      "out": "key i flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518069.402164,
+      "key": "h",
+      "mods": "",
+      "label": "",
+      "out": "key h flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518069.983656,
+      "key": "a",
+      "mods": "",
+      "label": "",
+      "out": "key a flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518070.565124,
+      "key": "o",
+      "mods": "",
+      "label": "",
+      "out": "key o flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518075.572621,
+      "key": "space",
+      "mods": "",
+      "label": "Space commit",
+      "out": "key space flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518076.675699,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save",
+      "out": "key s flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518077.362803,
+      "case": "E05",
+      "variant": "final/DMG/Real-CtrlSpace-switch/nihao+Space",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/ime-body.md",
+      "expected": "evidence/expected/final-ctrlspace-nihao.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 18,
+      "expected_bytes": 18,
+      "actual_sha256": "b6fd1592a9d1358f9ae127fe06dd02de8e0d5cf8bad140143d91e3d67e11ded6",
+      "expected_sha256": "b6fd1592a9d1358f9ae127fe06dd02de8e0d5cf8bad140143d91e3d67e11ded6",
+      "actual_text": "hello world你好\n",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518077.843977,
+      "key": "z",
+      "mods": "cmd",
+      "label": "Undo",
+      "out": "key z flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518078.727596,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save Undo",
+      "out": "key s flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518079.414742,
+      "case": "E05",
+      "variant": "final/DMG/Real-CtrlSpace-switch/Undo1",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/ime-body.md",
+      "expected": "evidence/ime-orig.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 12,
+      "expected_bytes": 12,
+      "actual_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "expected_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "actual_text": "hello world\n",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518079.927603,
+      "key": "z",
+      "mods": "shift+cmd",
+      "label": "Redo",
+      "out": "key z flags=shift+cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518080.818469,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save Redo",
+      "out": "key s flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518081.5108638,
+      "case": "E05",
+      "variant": "final/DMG/Real-CtrlSpace-switch/Undo/Redo",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/ime-body.md",
+      "expected": "evidence/expected/final-ctrlspace-nihao.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 18,
+      "expected_bytes": 18,
+      "actual_sha256": "b6fd1592a9d1358f9ae127fe06dd02de8e0d5cf8bad140143d91e3d67e11ded6",
+      "expected_sha256": "b6fd1592a9d1358f9ae127fe06dd02de8e0d5cf8bad140143d91e3d67e11ded6",
+      "actual_text": "hello world你好\n",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518081.99873,
+      "key": "z",
+      "mods": "cmd",
+      "label": "Undo back to baseline",
+      "out": "key z flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518082.8912482,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save baseline",
+      "out": "key s flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518083.592639,
+      "case": "E05",
+      "variant": "final/DMG/Real-CtrlSpace-switch/final-baseline",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/ime-body.md",
+      "expected": "evidence/ime-orig.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 12,
+      "expected_bytes": 12,
+      "actual_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "expected_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "actual_text": "hello world\n",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798518083.9244502,
+      "source": "com.apple.keylayout.ABC",
+      "out": "selected com.apple.keylayout.ABC status=0",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798518084.861443,
+      "source": "com.apple.inputmethod.SCIM.ITABC",
+      "out": "selected com.apple.inputmethod.SCIM.ITABC status=0",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "click",
+      "ts": 1798518086.351357,
+      "x": 600,
+      "y": 219,
+      "label": "click line 1 for Variant B",
+      "out": "clicked (600.0,219.0) frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518086.8388329,
+      "key": "end",
+      "mods": "",
+      "label": "",
+      "out": "key end flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518087.5921128,
+      "key": "n",
+      "mods": "",
+      "label": "first n after CLI TIS switch",
+      "out": "key n flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "screenshot",
+      "ts": 1798518089.260117,
+      "name": "final-cli-tis-n1",
+      "path": "evidence/shots/final-cli-tis-n1.png",
+      "window": {
+        "x": 370.0,
+        "y": 134.0,
+        "w": 1180.0,
+        "h": 760.0,
+        "title": "Markion - ime-body.md *",
+        "rc": 0
+      },
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518089.7161658,
+      "key": "esc",
+      "mods": "",
+      "label": "Esc cancel composition",
+      "out": "key esc flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518090.724824,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save clean before second n",
+      "out": "key s flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518091.423522,
+      "case": "E05",
+      "variant": "final/cleanup-B1-baseline",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/ime-body.md",
+      "expected": "evidence/ime-orig.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 12,
+      "expected_bytes": 12,
+      "actual_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "expected_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "actual_text": "hello world\n",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518091.874284,
+      "key": "n",
+      "mods": "",
+      "label": "second n after CLI TIS switch",
+      "out": "key n flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518093.54761,
+      "key": "esc",
+      "mods": "",
+      "label": "Esc cancel second n",
+      "out": "key esc flags= frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518094.544405,
+      "key": "s",
+      "mods": "cmd",
+      "label": "",
+      "out": "key s flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518095.245806,
+      "case": "E05",
+      "variant": "final/B-final-baseline-exact",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/ime-body.md",
+      "expected": "evidence/ime-orig.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 12,
+      "expected_bytes": 12,
+      "actual_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "expected_sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447",
+      "actual_text": "hello world\n",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798518095.572695,
+      "source": "com.apple.inputmethod.SCIM.ITABC",
+      "out": "selected com.apple.inputmethod.SCIM.ITABC status=0",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518096.02143,
+      "key": "q",
+      "mods": "cmd",
+      "label": "quit run-final-ime",
+      "out": "key q flags=cmd frontmost=67062",
+      "run": "run-final-ime"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798518434.090981,
+      "source": "com.apple.keylayout.ABC",
+      "out": "selected com.apple.keylayout.ABC status=0",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "click",
+      "ts": 1798518435.384712,
+      "x": 978,
+      "y": 334,
+      "label": "click last cell 2 on final DMG",
+      "out": "clicked (978.0,334.0) frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518435.861454,
+      "key": "end",
+      "mods": "",
+      "label": "End in last cell",
+      "out": "key end flags= frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518436.3720782,
+      "key": "space",
+      "mods": "ctrl",
+      "label": "Ctrl+Space switch to Pinyin",
+      "out": "key space flags=ctrl frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518438.38216,
+      "key": "n",
+      "mods": "",
+      "label": "",
+      "out": "key n flags= frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518438.980862,
+      "key": "i",
+      "mods": "",
+      "label": "",
+      "out": "key i flags= frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518439.577174,
+      "key": "h",
+      "mods": "",
+      "label": "",
+      "out": "key h flags= frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518440.133701,
+      "key": "a",
+      "mods": "",
+      "label": "",
+      "out": "key a flags= frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518440.725951,
+      "key": "o",
+      "mods": "",
+      "label": "",
+      "out": "key o flags= frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518443.032876,
+      "key": "space",
+      "mods": "",
+      "label": "Space commit",
+      "out": "key space flags= frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518444.1214678,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save",
+      "out": "key s flags=cmd frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518444.8267741,
+      "case": "E05",
+      "variant": "final/DMG/Visual/table-last-cell/Pinyin-nihao-Space",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/table-qa.md",
+      "expected": "evidence/expected/final-table-2nihao.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 52,
+      "expected_bytes": 52,
+      "actual_sha256": "31e481fa30db316e25ca1d6e0402696eb708b8e09418d353cad7153dd99a70eb",
+      "expected_sha256": "31e481fa30db316e25ca1d6e0402696eb708b8e09418d353cad7153dd99a70eb",
+      "actual_text": "# Table QA\n\n| A | B |\n| --- | --- |\n| 1 | 2你好 |\n",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518445.3260381,
+      "key": "z",
+      "mods": "cmd",
+      "label": "Undo",
+      "out": "key z flags=cmd frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518446.189945,
+      "key": "s",
+      "mods": "cmd",
+      "label": "save Undo",
+      "out": "key s flags=cmd frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "compare",
+      "ts": 1798518446.8874938,
+      "case": "E05",
+      "variant": "final/DMG/Visual/table-last-cell/Pinyin-nihao-Space/Undo",
+      "priority": "P0",
+      "method": "OS_INPUT",
+      "doc": "extra/table-qa.md",
+      "expected": "evidence/table-orig.md",
+      "exact": true,
+      "compare_rc": 0,
+      "actual_bytes": 46,
+      "expected_bytes": 46,
+      "actual_sha256": "1df6d5987f2e1e813167e3b4f6d9919f7f45207e9b25921eb876f7e39fb3844a",
+      "expected_sha256": "1df6d5987f2e1e813167e3b4f6d9919f7f45207e9b25921eb876f7e39fb3844a",
+      "actual_text": "# Table QA\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "key",
+      "ts": 1798518447.373676,
+      "key": "q",
+      "mods": "cmd",
+      "label": "quit",
+      "out": "key q flags=cmd frontmost=67973",
+      "run": "run-final-table-ime"
+    },
+    {
+      "kind": "ime",
+      "ts": 1798518450.720712,
+      "source": "com.apple.inputmethod.SCIM.ITABC",
+      "out": "selected com.apple.inputmethod.SCIM.ITABC status=0",
+      "run": "run-final-table-ime"
+    }
+  ],
+  "summary_note": "Final DMG version 0.8.3 verified. Save/Undo, table Tab add row/Undo, Pinyin via real Ctrl+Space switch and full nihao commit/Undo/Redo all passed byte-exact. One non-composing programmatic-TIS-switch attempt retained as FAIL under V083-EX-01 and disclosed."
+}
