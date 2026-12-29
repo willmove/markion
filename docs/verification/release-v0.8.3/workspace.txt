@@ -1,0 +1,50 @@
+Markion v0.8.3 local workspace gates and package resource checks
+Date: 2026-12-29 (UTC+8)
+Host: macOS 27.2.1 (26B131), Darwin 27.2.0 arm64, Apple M4 (T8132), screen 1920x1080 @1x scale
+Rust/Cargo: 1.100.1 (20ddd0171 2026-11-25)
+Python: /opt/homebrew/bin/python3.15 (Python 3.15.0); system /usr/bin/python3 is 3.9.6 and was not used for prepare.py
+PowerShell: pwsh not installed on this Mac; scripts/check-quality.ps1 ran in quality.yml run 52270595803 (windows-latest, PASS), packaged workspace/example checks ran in release.yml branch jobs (PASS).
+OpenSpec: local CLI 1.14.1 and CI-pinned 1.13.0 (via npx -y @fission-ai/openspec@1.13.0)
+
+Version metadata:
+- cargo check --workspace: exit 0 (non-blocking manifest warnings: unused dependency tree-sitter/tracing etc. in crates/markdown)
+- cargo metadata --no-deps --format-version 1: all 11 workspace packages resolve to 0.8.3:
+  markion, markion-ai, markion-diagram, markion-doc-import, markion-docx-import, markion-git-sync, markion-html-import, markion-pdf, markdown, export, wechat-workspace
+- Cargo.lock entries for all 11 workspace packages = 0.8.3 (11 insertions, 11 deletions)
+- Changed release files: Cargo.toml, Cargo.lock, packager.toml only
+- Git binary patch SHA-256 (git diff --binary -- Cargo.toml Cargo.lock packager.toml):
+  5a3a946b187b56e11415265eb09d467b7c0578722d0fdd27339f537f243bf602
+
+Local automated gate results (run-gates.zsh; logs under target/tmp/release-qa/v083/gates):
+- cargo fmt --all -- --check: exit 0
+- cargo clippy --workspace: exit 0 (warnings non-blocking)
+- cargo test --workspace: exit 0 -> 54 test binaries/suites, 2731 passed, 0 failed, 5 ignored
+- cargo run -p wechat-workspace --bin verify-bundle -- assets/marknice-workspace: exit 0 -> verified 29 files (6800543 bytes), MarkNice c009c1ec7e7c92f89afa5a32edcb126b5296bda7
+- python3.15 docs/testing/fixtures/prepare.py check: exit 0 -> Checked 62 cases, blank result rows, and 14 documentation pages
+- openspec validate --all --strict --no-interactive (local 1.14.1): exit 1 -> 58 passed, 81 failed (same long-requirement-text >500 char warnings promoted to strict errors as recorded for v0.8.2; no spec edits made)
+- npx -y @fission-ai/openspec@1.13.0 validate --all --strict --no-interactive (CI quality.yml pin): exit 0 -> 139 passed, 0 failed (139 items)
+- openspec doctor: OpenSpec root ok
+- git diff --check: exit 0
+
+Branch CI evidence for candidate commit 3c318352bc792447796b3e193dd457eb22ef363e:
+- quality.yml run 52270595803 (Format, workspace tests, and specs on windows-latest, OpenSpec 1.13.0): conclusion success
+  https://github.com/willmove/markion/actions/runs/52270595803
+- release.yml branch packaging run 52270595753: conclusion success
+  https://github.com/willmove/markion/actions/runs/52270595753
+  - Build & package (windows-latest) job 161646352531: success; NSIS and ZIP both verified 146 example files and 29 MarkNice files.
+  - Build & package (macos-15, arm64) job 161646352532: success; APP and DMG verified 146 examples and MarkNice; branch builds use ad-hoc identity (not notarized on branch).
+  - Build & package (macos-15-intel, x86_64) job 161646352595: success; APP and DMG verified 146 examples and MarkNice; built on cross-compile job, not run on real Intel hardware.
+  - Build & package (ubuntu-22.04, x86_64) job 161646352138: success; DEB/RPM/AppImage/pacman verified (146 examples and 29 MarkNice files each); pacman installed in Arch userspace and opened Markion window after software Vulkan fallback; libc6 (>= 2.31) check, Focal Mesa 20.0.4 llvmpipe and Linux launch checks present in log.
+  - Build & package (ubuntu-22.04-arm, aarch64) job 161646352650: success; DEB/RPM/AppImage verified 146 examples and MarkNice 29 files.
+  - AppImage smoke test (x86_64, no GPU, no Vulkan driver) job 161669146534: success; screenshot non-blank with title bar, Untitled.md, Start writing..., Open/Examples and Templates/Quick Open buttons and status bar (saved as appimage-x86_64.png).
+  - AppImage smoke test (aarch64, no GPU, no Vulkan driver) job 161669146532: success; screenshot non-blank and visually checked (saved as appimage-aarch64.png).
+
+Candidate macOS arm64 DMG identity (built from 3c318352 before version bump, so package label is 0.8.2):
+- Branch CI artifact: markion-macos-arm64 (id 18040473556), artifact digest sha256:0330968315cfd81556bb1b6ba5c2cec0c5aedfa986d6c7a441488bae714921a3
+- DMG file: Markion_0.8.2_aarch64.dmg, SHA-256 5e9ee31bf50688e444de92d9474879bb5b0d67067d8cbd0c641d49493a10ec19
+- Executable Contents/MacOS/markion SHA-256: 9688cafab94ae1f9ece65154369aa667e2b352c9a3a49591def1819f0e83629c (Mach-O arm64)
+- codesign --verify --deep --strict: OK; Signature=adhoc, flags=0x10002(adhoc,runtime), Runtime Version 15.5.0 (expected ad-hoc on branch builds)
+- Packaged assets: 233 files hashed; manifest SHA-256 1f7f5ad6a873f7ae908284ffec81d0ba15164eb9b348259e251cabbafdc428b3
+- Packaged assets/examples: 146 files byte-identical to checkout assets/examples (also matched after gallery use).
+- Packaged assets/marknice-workspace: 30 files (manifest + 29 files) byte-identical to checkout; verify-bundle on packaged directory passed (29 files, 6800543 bytes).
+- Fixture manifest SHA-256 across runs: ed19e977d4f540a1ff60f4f32149985bf6a59bc2edea6f88db46a7708b886ab2
