@@ -347,6 +347,25 @@ impl MarkionApp {
             .max_h((viewport.height - px(top + 8.)).max(px(40.)))
             .overflow_y_scroll()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+        if self.rendered_view_mode() == ViewMode::Read
+            && viewport.width < px(if self.compact_interface { 740. } else { 990. })
+        {
+            panel = panel
+                .child(
+                    root_view::menu_action_button(
+                        None,
+                        desktop_t(self.language, DesktopMsg::Resume),
+                        None,
+                        p,
+                        cx.listener(|app, _, w, cx| {
+                            app.toggle_direct_read(cx);
+                            w.focus(&app.focus_handle, cx);
+                        }),
+                    )
+                    .debug_selector(|| "writing-resume-overflow".into()),
+                )
+                .child(root_view::menu_separator(p));
+        }
         for (i, mode) in [
             ViewMode::VisualEdit,
             ViewMode::Edit,
@@ -634,7 +653,9 @@ pub(super) fn track_prose_anchor(
     }
     let mode = app.rendered_view_mode();
     let entity = entity.downgrade();
-    w.on_next_frame(move |_, cx| {
+    // Commit after paint, before the next frame is requested. Waiting for
+    // another frame can leave a settled (especially idle) window uncorrected.
+    w.defer(cx, move |_, cx| {
         let _ = entity.update(cx, |app, cx| {
             if app.active_tab().is_image()
                 || app.active_document_target() != owner
@@ -735,6 +756,7 @@ pub(super) struct MenuNavigation {
     selected: Option<usize>,
     previous: Option<usize>,
     pub(super) scroll: ScrollHandle,
+    pub(super) viewport: Size<Pixels>,
 }
 impl MenuNavigation {
     pub(super) fn register(
@@ -770,7 +792,8 @@ impl MarkionApp {
             0
         }
     }
-    pub(super) fn begin_menu_frame(&mut self) {
+    pub(super) fn begin_menu_frame(&mut self, viewport: Size<Pixels>) {
+        self.menu_navigation.viewport = viewport;
         let layer = (self.active_menu, self.menu_depth());
         let nav = &mut self.menu_navigation;
         if layer != nav.layer {
@@ -981,5 +1004,66 @@ mod tests {
                 (source_size, rendered)
             );
         })
+    }
+}
+
+#[cfg(test)]
+mod reflow_tests {
+    use super::*;
+    use gpui::TestAppContext;
+
+    #[gpui::test]
+    fn tall_paragraph_keeps_the_first_visible_line_during_resize(cx: &mut TestAppContext) {
+        let source = "潮汐 tide and time 123 ".repeat(500);
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut a = MarkionApp::new(cx);
+            a.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+            a.active_tab = 0;
+            a.sidebar_visible = false;
+            a.outline_visible = false;
+            a.view_mode = ViewMode::VisualEdit;
+            a.preview_adaptive_width = true;
+            a
+        });
+        cx.simulate_resize(size(px(990.), px(550.)));
+        cx.run_until_parked();
+        app.update(cx, |a, cx| {
+            a.active_tab().visual_list.scroll_to(gpui::ListOffset {
+                item_ix: 0,
+                offset_in_item: px(450.),
+            });
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let read = |a: &MarkionApp| a.active_tab().reflow[0].get().expect("first painted line");
+        let before = app.read_with(cx, |a, _| read(a));
+        cx.simulate_resize(size(px(620.), px(550.)));
+        cx.run_until_parked();
+        let after = app.read_with(cx, |a, _| read(a));
+        assert!(
+            after.offset.abs_diff(before.offset) <= 92,
+            "before={} after={} top {:?} to {:?}",
+            before.offset,
+            after.offset,
+            before.top,
+            after.top
+        );
+        app.update(cx, |a, cx| {
+            a.active_tab().visual_list.scroll_to(gpui::ListOffset {
+                item_ix: 0,
+                offset_in_item: px(1000.),
+            });
+            cx.notify();
+        });
+        cx.run_until_parked();
+        app.read_with(cx, |a, _| {
+            assert_eq!(
+                a.active_tab()
+                    .visual_list
+                    .logical_scroll_top()
+                    .offset_in_item,
+                px(1000.)
+            )
+        });
     }
 }

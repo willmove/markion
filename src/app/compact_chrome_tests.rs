@@ -763,6 +763,10 @@ fn windows_desktop_review_gallery() {
                         "layout",
                         "standard",
                         "dark",
+                        "structures-dark",
+                        "structures-light",
+                        "zoom",
+                        "immersion",
                     ] {
                         handle.update(cx, |app, w, cx| {
                             let doc = &app.active_tab().document;
@@ -805,6 +809,31 @@ fn windows_desktop_review_gallery() {
                                     app.compact_interface = false;
                                     app.language = Language::En;
                                     app.status = "".into();
+                                }
+                                "structures-light" | "structures-dark" | "zoom" | "immersion" => {
+                                    if scenario == "structures-light" {
+                                        app.set_theme_selection("Paper");
+                                    }
+                                    if scenario == "zoom" {
+                                        w.set_content_zoom(2.);
+                                    }
+                                    if scenario == "immersion" {
+                                        w.set_content_zoom(1.);
+                                        app.toggle_immersion(&ToggleImmersion, w, cx);
+                                    }
+                                    let tab = app.active_tab();
+                                    let index = tab
+                                        .preview_list_blocks
+                                        .iter()
+                                        .position(|b| {
+                                            tab.document.text()[b.source_range().clone()]
+                                                .contains("潮汐记录")
+                                        })
+                                        .unwrap();
+                                    tab.preview_list.scroll_to(gpui::ListOffset {
+                                        item_ix: index,
+                                        offset_in_item: px(0.),
+                                    });
                                 }
                                 "dark" => {
                                     app.compact_interface = true;
@@ -871,4 +900,59 @@ fn application_menu_arrows_and_enter_keep_selection(cx: &mut TestAppContext) {
         assert_eq!(a.active_tab().document.text(), "Sea mist");
         assert_eq!(a.active_menu, None);
     })
+}
+
+#[gpui::test]
+fn writing_actions_remain_reachable_in_eight_languages(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut a = MarkionApp::new(cx);
+        a.tabs = (0..10)
+            .map(|i| {
+                let mut tab = EditorTab::new(MarkdownDocument::from_text("# Hello"));
+                tab.draft_title = Some(format!("A long file name with 中文 and spaces {i}.md"));
+                tab
+            })
+            .collect();
+        a.active_tab = 3;
+        a
+    });
+    cx.update(|w, cx| {
+        w.focus(&app.read(cx).focus_handle.clone(), cx);
+        w.activate_window()
+    });
+    for lang in [
+        Language::ZhHans,
+        Language::En,
+        Language::ZhHant,
+        Language::Ja,
+        Language::Fr,
+        Language::De,
+        Language::Es,
+        Language::Ko,
+    ] {
+        for (compact, width) in [(true, 1180.), (false, 1180.), (true, 560.)] {
+            app.update(cx, |a, cx| {
+                a.language = lang;
+                a.compact_interface = compact;
+                cx.notify()
+            });
+            cx.simulate_resize(size(px(width), px(720.)));
+            cx.run_until_parked();
+            let mode = cx.debug_bounds("writing-mode").unwrap();
+            assert!(
+                mode.left() >= px(0.) && mode.right() <= px(width),
+                "{mode:?} {lang:?}"
+            );
+            if width >= 1000. {
+                let read = cx.debug_bounds("writing-read").unwrap();
+                assert!(
+                    mode.right() <= read.left() && read.right() <= px(width),
+                    "{lang:?} {read:?}"
+                );
+            } else {
+                let quick = cx.debug_bounds("writing-quick-open").unwrap();
+                assert!(!quick.intersects(&mode));
+            }
+        }
+    }
 }
