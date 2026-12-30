@@ -45,6 +45,48 @@ fn block_grip_formats_a_list_parent_without_losing_its_child(cx: &mut TestAppCon
 }
 
 #[gpui::test]
+fn compact_heading_actions_show_scoped_hover_hints_without_editing(cx: &mut TestAppContext) {
+    let source = "### 方法一\n\n下一段";
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.view_mode = ViewMode::VisualEdit;
+        app.language = Language::ZhHans;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    app.update(cx, |app, cx| {
+        let doc = &app.active_tab().document;
+        let title = BlockTarget::from_block(doc.version(), &doc.visual_blocks_shared()[0]);
+        app.open_visual_block_grip_menu(title, point(px(200.), px(130.)), cx);
+    });
+    cx.run_until_parked();
+    for (id, expected) in [
+        ("visual-block-copy", "tooltip-复制标题"),
+        ("visual-block-cut", "tooltip-剪切标题"),
+        ("visual-block-insert-link", "tooltip-链接"),
+        ("visual-block-insert-formula", "tooltip-公式"),
+        ("visual-block-insert-image", "tooltip-图片"),
+    ] {
+        let cell = cx.debug_bounds(id).unwrap();
+        cx.simulate_mouse_move(cell.center(), None, Modifiers::none());
+        cx.run_until_parked();
+        cx.executor()
+            .advance_clock(std::time::Duration::from_secs(1));
+        cx.run_until_parked();
+        assert!(cx.debug_bounds(expected).is_some(), "{id}: {expected}");
+    }
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source);
+        assert!(app.active_tab().undo_stack.is_empty());
+    });
+}
+
+#[gpui::test]
 fn block_grip_click_menu_transform_and_exclusive_boundary(cx: &mut TestAppContext) {
     const SOURCE: &str = "Paragraph **bold**\n\n### Next heading\n";
     let (app, cx) = cx.add_window_view(|_, cx| {
