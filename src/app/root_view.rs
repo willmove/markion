@@ -161,6 +161,9 @@ impl Render for MarkionApp {
             } else {
                 std::sync::Arc::new(Vec::new())
             };
+        if !active_is_image && view_mode == ViewMode::Read {
+            self.align_read_entry();
+        }
         self.restore_reading_once(view_mode);
         self.note_visual_input_stage("visual_model_ready");
         let document_dir = self

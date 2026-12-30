@@ -27,6 +27,7 @@ pub(super) struct ReadingOrigin {
     visual: Option<gpui::ListOffset>,
     split: Option<gpui::ListOffset>,
     navigated: bool,
+    entry: Option<(usize, Pixels)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -178,7 +179,16 @@ impl MarkionApp {
 
     pub(super) fn toggle_direct_read(&mut self, cx: &mut Context<Self>) {
         if self.rendered_view_mode() != ViewMode::Read {
+            let entry = self
+                .active_tab()
+                .document_tab()
+                .and_then(|tab| tab.reading_entry(self.rendered_view_mode()));
             self.set_view_mode(ViewMode::Read, cx);
+            if self.rendered_view_mode() == ViewMode::Read
+                && let Some(origin) = &mut self.reading_origin
+            {
+                origin.entry = entry;
+            }
             return;
         }
         if self.active_tab().is_image() {
@@ -241,6 +251,7 @@ impl MarkionApp {
                 split: (mode == ViewMode::Split && tab.preview_list.item_count() > 0)
                     .then(|| tab.preview_list.logical_scroll_top()),
                 navigated: false,
+                entry: None,
             })
         } else {
             None
@@ -252,6 +263,50 @@ impl MarkionApp {
         {
             origin.navigated = true;
         }
+    }
+
+    pub(super) fn cancel_read_entry(&mut self) {
+        if let Some(origin) = &mut self.reading_origin {
+            origin.entry = None;
+        }
+    }
+
+    /// The first frame can still hold the preceding debounced parse. Consume
+    /// the source anchor exactly once, after syncing the matching list.
+    pub(super) fn align_read_entry(&mut self) {
+        let Some(origin) = self.reading_origin.as_ref() else {
+            return;
+        };
+        let Some((offset, inset)) = origin.entry else {
+            return;
+        };
+        if origin.owner != self.active_document_target() || origin.navigated || self.search_visible
+        {
+            self.cancel_read_entry();
+            return;
+        }
+        if self.active_tab().preview_reflects_version != Some(origin.owner.1) {
+            return;
+        }
+        self.cancel_read_entry();
+        let tab = self.active_tab();
+        let blocks = &tab.preview_list_blocks;
+        let item_ix =
+            match preview_anchor_for_source_offset(blocks, offset, tab.document.text().len()) {
+                Some(PreviewScrollAnchor::Start) => 0,
+                Some(PreviewScrollAnchor::End) => blocks.len() - 1,
+                Some(PreviewScrollAnchor::Block { item_ix }) => item_ix,
+                None => return,
+            };
+        let offset_in_item = if blocks[item_ix].source_range().start == offset {
+            inset
+        } else {
+            px(0.)
+        };
+        tab.preview_list.scroll_to(gpui::ListOffset {
+            item_ix,
+            offset_in_item,
+        });
     }
     pub(super) fn set_read_edit_target(&mut self, caret: PreviewCaret) {
         if self.rendered_view_mode() != ViewMode::Read
@@ -885,6 +940,68 @@ impl MarkionApp {
 mod tests {
     use super::*;
     use gpui::TestAppContext;
+
+    #[gpui::test]
+    fn direct_read_aligns_once_and_manual_scroll_wins_over_a_late_parse(cx: &mut TestAppContext) {
+        let source = "春天 morning\n\n".repeat(180);
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut a = MarkionApp::new(cx);
+            a.tabs = vec![EditorTab::new(MarkdownDocument::from_text(&source))];
+            a.active_tab = 0;
+            a.view_mode = ViewMode::VisualEdit;
+            a
+        });
+        cx.simulate_resize(size(px(920.), px(580.)));
+        cx.run_until_parked();
+        app.update(cx, |a, cx| {
+            a.active_tab().visual_list.scroll_to(gpui::ListOffset {
+                item_ix: 62,
+                offset_in_item: px(4.),
+            });
+            cx.notify();
+        });
+        cx.run_until_parked();
+        let expected = app.update(cx, |a, cx| {
+            let tab = a.active_tab();
+            let top = tab.visual_list.logical_scroll_top();
+            let offset = tab.visual_list_blocks[top.item_ix].source_range.start;
+            assert!(offset > 0);
+            a.toggle_direct_read(cx);
+            offset
+        });
+        cx.run_until_parked();
+        app.update(cx, |a, cx| {
+            let tab = a.active_tab();
+            let top = tab.preview_list.logical_scroll_top();
+            assert_eq!(
+                tab.preview_list_blocks[top.item_ix].source_range().start,
+                expected
+            );
+            assert!(a.reading_origin.as_ref().unwrap().entry.is_none());
+            a.toggle_direct_read(cx);
+            a.toggle_direct_read(cx);
+            let v = a.active_tab().document.version();
+            a.active_tab_mut().preview_reflects_version = None;
+            a.align_read_entry();
+            assert!(a.reading_origin.as_ref().unwrap().entry.is_some());
+            a.mark_sync_scroll_driver(PaneScrollTarget::Preview);
+            a.active_tab()
+                .preview_list
+                .scroll_to(gpui::ListOffset::default());
+            a.active_tab_mut().preview_reflects_version = Some(v);
+            a.align_read_entry();
+            assert_eq!(a.active_tab().preview_list.logical_scroll_top().item_ix, 0);
+            a.toggle_direct_read(cx);
+            let tab = a.active_tab();
+            let top = tab.visual_list.logical_scroll_top();
+            assert_eq!(
+                tab.visual_list_blocks[top.item_ix].source_range.start,
+                expected
+            );
+            assert_eq!(tab.document.text(), source);
+            assert!(tab.undo_stack.is_empty());
+        });
+    }
 
     #[gpui::test]
     fn read_roundtrip_respects_origin_navigation_and_stale_versions(cx: &mut TestAppContext) {

@@ -1001,6 +1001,10 @@ impl MarkionApp {
         if !matches!(driver, PaneScrollTarget::Editor | PaneScrollTarget::Preview) {
             return;
         }
+        if matches!(driver, PaneScrollTarget::Preview) {
+            // Manual scrolling cancels a late alignment but keeps Return available.
+            self.cancel_read_entry();
+        }
         if let Some(tab) = self.active_tab_mut().document_tab_mut() {
             if matches!(driver, PaneScrollTarget::Preview) {
                 tab.read_outline_jump = None;
