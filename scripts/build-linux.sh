@@ -37,5 +37,6 @@ trap 'rm -f "$config"' EXIT
 cp packager.toml "$config"
 printf '\n[deb.files]\n"%s/vulkan" = "usr/lib/markion-vulkan"\n' "$HOME" >> "$config"
 cargo packager --release --config "$config" --formats deb,appimage
+bash scripts/compress-linux-deb.sh dist/*.deb
 bash scripts/bundle-appimage-vulkan.sh dist/*.AppImage "$HOME/vulkan"
 bash scripts/fix-appimage-permissions.sh dist/*.AppImage

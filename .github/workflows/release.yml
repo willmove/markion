@@ -284,6 +284,19 @@ jobs:
             ./scripts/verify-packaged-workspace.ps1 -Format $_ -ArtifactsRoot dist
           }
 
+      - name: Report package sizes
+        shell: pwsh
+        run: |
+          $packages = Get-ChildItem -Path '${{ matrix.artifact_path }}' -File |
+            Where-Object Name -Match '\.(exe|zip|deb|rpm|AppImage|pkg\.tar\.zst|dmg|app\.tar\.gz)$'
+          foreach ($package in $packages) {
+            $size = "$($package.Name)  $($package.Length) bytes"
+            Write-Host $size
+            if ($package.Length -gt 60000000) {
+              Write-Host "::warning::Package exceeds the 60 MB download target — $size"
+            }
+          }
+
       # macOS artifacts upload the architecture-qualified DMG and .app.tar.gz
       # updater archive only: the unpacked dist/Markion.app is never published
       # or mirrored (its verification ran above), and with two macOS matrix

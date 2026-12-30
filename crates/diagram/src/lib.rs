@@ -13,7 +13,7 @@ use std::{
 };
 
 #[cfg(feature = "mermaid")]
-mod mermaid;
+pub mod mermaid;
 
 #[cfg(feature = "mermaid")]
 pub use mermaid::MermaidBackend;
@@ -93,6 +93,11 @@ impl DiagramRender {
 
     pub fn intrinsic_size(&self) -> Option<DiagramSize> {
         self.intrinsic_size
+    }
+
+    /// The renderer can pad the layout with a non-zero (even negative) origin.
+    pub fn view_box(&self) -> Option<[f32; 4]> {
+        svg_view_box(svg_root(&self.svg)?)
     }
 }
 
@@ -296,49 +301,65 @@ impl DiagramRegistry {
         source: &str,
         theme: DiagramTheme,
     ) -> Result<DiagramRender, DiagramError> {
-        if source.len() > self.limits.max_source_bytes {
+        self.limits
+            .render_checked(backend_id, source, theme, |request| {
+                let id = normalize_name(backend_id).ok_or_else(|| {
+                    DiagramError::new(
+                        DiagramErrorKind::UnsupportedBackend,
+                        "diagram backend identifier is empty",
+                    )
+                })?;
+                let entry = self.backends.get(&id).ok_or_else(|| {
+                    DiagramError::new(
+                        DiagramErrorKind::UnsupportedBackend,
+                        format!("diagram backend '{backend_id}' is not registered"),
+                    )
+                })?;
+                entry.backend.render(request).map(|raw| (raw, ()))
+            })
+            .map(|(render, ())| render)
+    }
+
+    pub fn backend_ids(&self) -> impl Iterator<Item = &str> {
+        self.backends.values().map(|entry| entry.id.as_str())
+    }
+}
+
+impl DiagramLimits {
+    fn render_checked<T>(
+        self,
+        backend_id: &str,
+        source: &str,
+        theme: DiagramTheme,
+        render: impl FnOnce(&DiagramRenderRequest) -> Result<(RawDiagramRender, T), DiagramError>,
+    ) -> Result<(DiagramRender, T), DiagramError> {
+        if source.len() > self.max_source_bytes {
             return Err(DiagramError::new(
                 DiagramErrorKind::InputTooLarge,
                 format!(
                     "diagram source is {} bytes; limit is {} bytes",
                     source.len(),
-                    self.limits.max_source_bytes
+                    self.max_source_bytes
                 ),
             ));
         }
-        let id = normalize_name(backend_id).ok_or_else(|| {
-            DiagramError::new(
-                DiagramErrorKind::UnsupportedBackend,
-                "diagram backend identifier is empty",
-            )
-        })?;
-        let entry = self.backends.get(&id).ok_or_else(|| {
-            DiagramError::new(
-                DiagramErrorKind::UnsupportedBackend,
-                format!("diagram backend '{backend_id}' is not registered"),
-            )
-        })?;
         let request = DiagramRenderRequest {
             source: source.to_string(),
             theme,
-            limits: self.limits,
+            limits: self,
         };
         // A backend panic (e.g. an adversarial diagram source hitting a parser
         // bug in a third-party renderer) must not unwind into the live preview
         // path; mirror the math renderer's containment and surface it as an
         // ordinary render failure.
-        let raw =
-            catch_unwind(AssertUnwindSafe(|| entry.backend.render(&request))).map_err(|_| {
+        let (raw, extra) =
+            catch_unwind(AssertUnwindSafe(|| render(&request))).map_err(|_| {
                 DiagramError::new(
                     DiagramErrorKind::RenderFailed,
                     format!("diagram backend '{backend_id}' panicked while rendering"),
                 )
             })??;
-        sanitize_svg(raw, self.limits)
-    }
-
-    pub fn backend_ids(&self) -> impl Iterator<Item = &str> {
-        self.backends.values().map(|entry| entry.id.as_str())
+        Ok((sanitize_svg(raw, self)?, extra))
     }
 }
 
@@ -410,10 +431,30 @@ fn sanitize_svg(
     })
 }
 
-fn extract_svg_size(svg: &str) -> Option<DiagramSize> {
+fn svg_root(svg: &str) -> Option<&str> {
     let start = svg.find("<svg")?;
     let end = svg[start..].find('>')? + start;
-    let tag = &svg[start..=end];
+    Some(&svg[start..=end])
+}
+
+fn svg_view_box(tag: &str) -> Option<[f32; 4]> {
+    let view_box = attribute_value(tag, "viewBox").or_else(|| attribute_value(tag, "viewbox"))?;
+    let mut parts = view_box
+        .split(|ch: char| ch.is_ascii_whitespace() || ch == ',')
+        .filter(|value| !value.is_empty());
+    let mut values = [0.0_f32; 4];
+    for value in &mut values {
+        *value = parts.next()?.parse().ok()?;
+    }
+    (parts.next().is_none()
+        && values.iter().all(|v| v.is_finite())
+        && values[2] > 0.0
+        && values[3] > 0.0)
+        .then_some(values)
+}
+
+fn extract_svg_size(svg: &str) -> Option<DiagramSize> {
+    let tag = svg_root(svg)?;
     let width = numeric_attribute(tag, "width");
     let height = numeric_attribute(tag, "height");
     match (width, height) {
@@ -421,18 +462,8 @@ fn extract_svg_size(svg: &str) -> Option<DiagramSize> {
             Some(DiagramSize { width, height })
         }
         _ => {
-            let view_box =
-                attribute_value(tag, "viewBox").or_else(|| attribute_value(tag, "viewbox"))?;
-            let values = view_box
-                .split(|character: char| character.is_ascii_whitespace() || character == ',')
-                .filter(|value| !value.is_empty())
-                .map(str::parse::<f32>)
-                .collect::<Result<Vec<_>, _>>()
-                .ok()?;
-            (values.len() == 4 && values[2] > 0.0 && values[3] > 0.0).then_some(DiagramSize {
-                width: values[2],
-                height: values[3],
-            })
+            let [_, _, width, height] = svg_view_box(tag)?;
+            Some(DiagramSize { width, height })
         }
     }
 }

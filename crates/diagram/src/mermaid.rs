@@ -1,8 +1,15 @@
-use mermaid_rs_renderer::{ParseError, RenderOptions, Theme, render_strict};
+pub use mermaid_rs_renderer::{
+    DiagramKind, EdgeArrowhead, EdgeDecoration, EdgeLayout, EdgeStyle, Layout, NodeLayout,
+    NodeShape,
+    layout::{DiagramData, TextBlock},
+};
+use mermaid_rs_renderer::{
+    ParseError, RenderOptions, Theme, compute_layout, parse_mermaid_strict, render_svg,
+};
 
 use crate::{
-    DiagramBackend, DiagramError, DiagramErrorKind, DiagramRenderRequest, DiagramTheme,
-    RawDiagramRender,
+    DiagramBackend, DiagramError, DiagramErrorKind, DiagramLimits, DiagramRender,
+    DiagramRenderRequest, DiagramTheme, RawDiagramRender,
 };
 
 // The renderer uses this budget for both the grid area and each search.
@@ -23,6 +30,25 @@ impl DiagramBackend for MermaidBackend {
     }
 
     fn render(&self, request: &DiagramRenderRequest) -> Result<RawDiagramRender, DiagramError> {
+        Self::render_layout(request).map(|(svg, _)| svg)
+    }
+}
+
+impl MermaidBackend {
+    /// Exporters can reuse the renderer's geometry without a second parse or
+    /// adding layout data to the preview cache. Layout strings are untrusted.
+    pub fn render_for_export(
+        self,
+        source: &str,
+        theme: DiagramTheme,
+        limits: DiagramLimits,
+    ) -> Result<(DiagramRender, Layout), DiagramError> {
+        limits.render_checked(self.id(), source, theme, Self::render_layout)
+    }
+
+    fn render_layout(
+        request: &DiagramRenderRequest,
+    ) -> Result<(RawDiagramRender, Layout), DiagramError> {
         let mut options = RenderOptions {
             theme: match request.theme {
                 DiagramTheme::Light => Theme::mermaid_default(),
@@ -31,9 +57,10 @@ impl DiagramBackend for MermaidBackend {
             ..RenderOptions::default()
         };
         options.layout.flowchart.routing.max_steps = GRID_ROUTING_STEP_LIMIT;
-        render_strict(&request.source, options)
-            .map(RawDiagramRender::svg)
-            .map_err(map_parse_error)
+        let parsed = parse_mermaid_strict(&request.source).map_err(map_parse_error)?;
+        let layout = compute_layout(&parsed.graph, &options.theme, &options.layout);
+        let svg = render_svg(&layout, &options.theme, &options.layout);
+        Ok((RawDiagramRender::svg(svg), layout))
     }
 }
 
@@ -64,6 +91,43 @@ mod tests {
         let mut registry = DiagramRegistry::new();
         registry.register(MermaidBackend).unwrap();
         registry
+    }
+
+    #[test]
+    fn export_layout_shares_preview_svg_and_limits() {
+        let registry = registry();
+        let source = "flowchart LR\nA[开始] --> B[结束]";
+        let render = |limits| MermaidBackend.render_for_export(source, DiagramTheme::Light, limits);
+        let (export, layout) = render(registry.limits()).unwrap();
+        let preview = registry
+            .render_info("mermaid", source, DiagramTheme::Light)
+            .unwrap();
+        assert_eq!(export.svg(), preview.svg());
+        assert_eq!(layout.nodes.len(), 2);
+        assert_eq!(layout.edges.len(), 1);
+        assert_eq!(
+            render(DiagramLimits {
+                max_source_bytes: 1,
+                ..Default::default()
+            })
+            .unwrap_err()
+            .kind(),
+            DiagramErrorKind::InputTooLarge
+        );
+        assert_eq!(
+            render(DiagramLimits {
+                max_output_bytes: 1,
+                ..Default::default()
+            })
+            .unwrap_err()
+            .kind(),
+            DiagramErrorKind::UnsafeOutput
+        );
+        assert!(
+            MermaidBackend
+                .render_for_export("not a diagram", DiagramTheme::Light, registry.limits())
+                .is_err()
+        );
     }
 
     #[test]

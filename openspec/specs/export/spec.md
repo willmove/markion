@@ -604,11 +604,22 @@ When the built-in PDF writer selects a font face it cannot load for embedding, i
 
 ### Requirement: DOCX embeds rendered Mermaid diagrams
 
-Desktop DOCX export SHALL place supported Mermaid fences in document order as self-contained, proportionally sized images when embedding is enabled. A renderer failure or the text-only image policy SHALL retain readable diagram source. Other code fences SHALL keep their code formatting.
+Desktop DOCX export SHALL place supported Mermaid fences in document order as self-contained, proportionally sized diagrams when embedding is enabled. The built-in writer SHALL provide native editable Word shapes, text and lines for representable flowcharts, sequence diagrams, class diagrams, state diagrams and ER diagrams. It SHALL preserve graph endpoint connections where supported by Word and retain the meaning of edge labels and relationship markers.
+
+The built-in writer SHALL include sanitized SVG and PNG representations for compatibility. Readers SHALL be offered one drawing at each location. Diagrams outside the native mapping SHALL use the vector picture with bitmap fallback. A renderer failure or the text-only image policy SHALL retain readable diagram source. Other code fences SHALL keep their code formatting.
 
 #### Scenario: Diagram in a document with code
 - **WHEN** Markdown contains a valid Mermaid flowchart and a Rust fence
 - **THEN** Word shows the diagram and Rust code in order
+
+#### Scenario: Edit a diagram in Word
+- **WHEN** an author opens a built-in export containing examples of all five supported diagram families in desktop Word
+- **THEN** they can move shapes, edit text and adjust connectors, save the document and reopen their edits
+- **AND** Markion leaves the source and versioned preview caches unchanged
+
+#### Scenario: Compatible diagram display
+- **WHEN** a reader cannot display the native canvas or a diagram has no native mapping
+- **THEN** the document supplies a local SVG with a PNG backup at the same size, without duplicating the figure or its caption
 
 #### Scenario: Unavailable diagram
 - **WHEN** one Mermaid diagram is invalid or image embedding is disabled
@@ -635,7 +646,7 @@ The writer SHALL preserve authored line breaks from the rich text preview as lin
 
 ### Requirement: Built-in Word publication layouts
 
-The built-in writer SHALL apply the selected Standard, Report or Compact layout and user overrides. A separate cover SHALL use editable text with optional local artwork from an image or the full-page picture in a DOCX cover. No template body, code, external resource or original title SHALL be imported. An invalid selected template SHALL produce a clear failure before writing the destination. Automatic contents SHALL have internal links and a Word TOC field. Optional page numbering SHALL start on the body and continue across orientation changes.
+The built-in writer SHALL apply the selected Standard, Report or Compact layout and user overrides. A separate cover SHALL use editable text with optional local artwork from an image or the full-page picture in a DOCX cover. No template body, code, external resource or original title SHALL be imported. An invalid selected template SHALL produce a clear failure before writing the destination. Automatic contents SHALL have internal links and a Word TOC field. Optional page numbering SHALL start on the body and continue across orientation changes. The writer SHALL keep section breaks on body paragraphs, outside drawing text boxes. Contents SHALL stay in portrait and editable Mermaid drawings and their picture alternatives SHALL fit within the printable width and height of their own section.
 
 #### Scenario: A technical report with a cover
 - **WHEN** the user exports a titled report with cover, contents, page numbers and large diagram rotation enabled
@@ -650,6 +661,12 @@ The built-in writer SHALL apply the selected Standard, Report or Compact layout 
 #### Scenario: Unusable template
 - **WHEN** a selected DOCX has no supported cover artwork
 - **THEN** export reports a cover error and preserves the existing destination
+
+#### Scenario: A wide editable diagram follows portrait text
+- **WHEN** a document has automatic contents, a wide Mermaid diagram without a caption and subsequent prose
+- **THEN** only the diagram section uses landscape when automatic rotation is enabled
+- **AND** with rotation disabled the whole drawing is scaled to fit portrait
+- **AND** both exports retain editable nodes and connectors and the following prose is in portrait
 
 ### Requirement: Repeated DOCX footnote cross-references
 The built-in DOCX writer SHALL emit one native reference per referenced footnote definition. Later uses SHALL point to the first mark and supply its superscript number for readers that do not refresh fields.

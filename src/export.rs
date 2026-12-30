@@ -10,6 +10,7 @@
 //! requires external tools.
 
 mod word;
+mod word_diagram;
 use crate::i18n::WordLabel;
 
 use std::{
@@ -1441,6 +1442,7 @@ struct DocxRenderState {
     wide_heading: bool,
     authored_widths: HashMap<usize, Vec<u8>>,
     figures: usize,
+    next_shape_id: u32,
     tables: usize,
     equations: usize,
     body: String,
@@ -1478,6 +1480,7 @@ impl Default for DocxRenderState {
             wide_heading: false,
             authored_widths: HashMap::new(),
             figures: 0,
+            next_shape_id: 1_000_000,
             tables: 0,
             equations: 0,
             body: String::new(),
@@ -1574,15 +1577,7 @@ impl DocxRenderState {
         Some(self.image_run(alt, kind, bytes, width_px, height_px, 0.0))
     }
 
-    fn image_run(
-        &mut self,
-        alt: &str,
-        kind: DocxImageKind,
-        bytes: Vec<u8>,
-        width_px: u32,
-        height_px: u32,
-        descent_px: f32,
-    ) -> String {
+    fn image_extent(&self, width_px: u32, height_px: u32) -> (u32, u32, f64) {
         let scale = if self.wide {
             let height = self.page_height_twips
                 - 1920
@@ -1604,16 +1599,40 @@ impl DocxRenderState {
                 .round()
                 .max(1.0) as u32
         };
+        (emu(width_px), emu(height_px), scale)
+    }
+
+    fn add_image(
+        &mut self,
+        extension: &'static str,
+        content_type: &'static str,
+        bytes: Vec<u8>,
+    ) -> (u32, u32, String) {
         let doc_pr_id = self.images.len() as u32 + 1;
         let rid = DOCX_FIRST_IMAGE_RID + self.images.len() as u32;
-        let part_name = format!("media/image{doc_pr_id}.{}", kind.extension());
+        let part_name = format!("media/image{doc_pr_id}.{extension}");
         self.images.push(DocxImage {
             rid,
             part_name: part_name.clone(),
-            content_type: kind.content_type(),
-            extension: kind.extension(),
+            content_type,
+            extension,
             bytes,
         });
+        (rid, doc_pr_id, part_name)
+    }
+
+    fn image_run(
+        &mut self,
+        alt: &str,
+        kind: DocxImageKind,
+        bytes: Vec<u8>,
+        width_px: u32,
+        height_px: u32,
+        descent_px: f32,
+    ) -> String {
+        let (cx, cy, scale) = self.image_extent(width_px, height_px);
+        let (rid, doc_pr_id, part_name) =
+            self.add_image(kind.extension(), kind.content_type(), bytes);
         // Word positions runs in half-points. Lower the bottom edge of inline
         // math by its measured descent, accounting for any column scaling.
         let position = (-f64::from(descent_px) * scale * 1.5).round() as i32;
@@ -1621,8 +1640,8 @@ impl DocxRenderState {
             rid,
             doc_pr_id,
             &part_name,
-            emu(width_px),
-            emu(height_px),
+            cx,
+            cy,
             alt,
             DrawingPlacement::Inline(position),
         )
@@ -2134,16 +2153,8 @@ fn render_docx_block(state: &mut DocxRenderState, block: &PreviewBlock) {
         PreviewBlock::CodeBlock { language, code, .. } => {
             state.end_list_group();
             if state.embed_images
-                && let Some((png, width, height)) = docx_diagram(language.as_deref(), code)
+                && let Some(runs) = state.diagram_run(language.as_deref(), code)
             {
-                if state.layout.landscape
-                    && width >= 800
-                    && width as f32 >= height as f32 * 1.1
-                    && (height >= 300 || code.contains("subgraph"))
-                {
-                    state.orientation(true);
-                }
-                let runs = state.image_run("Mermaid", DocxImageKind::Png, png, width, height, 0.0);
                 state.figure(&runs);
                 return;
             }
@@ -2541,6 +2552,10 @@ fn docx_image_dimensions(bytes: &[u8]) -> Option<(DocxImageKind, u32, u32)> {
 /// positioned behind the editable cover paragraphs relative to the page.
 enum DrawingPlacement {
     Inline(i32),
+    Diagram {
+        svg_rid: u32,
+        canvas: Option<String>,
+    },
     Cover,
 }
 
@@ -2553,12 +2568,11 @@ fn docx_drawing_run(
     alt: &str,
     placement: DrawingPlacement,
 ) -> String {
-    let (start, wrap, end, position) = match placement {
-        DrawingPlacement::Inline(position) => (
+    let (start, wrap, end) = match placement {
+        DrawingPlacement::Inline(_) | DrawingPlacement::Diagram { .. } => (
             r#"<wp:inline distT="0" distB="0" distL="0" distR="0">"#,
             "",
             "</wp:inline>",
-            position,
         ),
         DrawingPlacement::Cover => (
             concat!(
@@ -2568,19 +2582,30 @@ fn docx_drawing_run(
             ),
             "<wp:wrapNone/>",
             "</wp:anchor>",
-            0,
         ),
     };
-    let properties = if position == 0 {
-        String::new()
-    } else {
-        format!(r#"<w:rPr><w:position w:val="{position}"/></w:rPr>"#)
+    let properties = match placement {
+        DrawingPlacement::Inline(position) if position != 0 => {
+            format!(r#"<w:rPr><w:position w:val="{position}"/></w:rPr>"#)
+        }
+        _ => String::new(),
+    };
+    let blip = match placement {
+        DrawingPlacement::Diagram { svg_rid, .. } => word_diagram::svg_blip(rid, svg_rid),
+        _ => format!(r#"<a:blip r:embed="rId{rid}"/>"#),
     };
     let alt = escape_xml_text(alt);
     let name = escape_xml_text(part_name.rsplit('/').next().unwrap_or(part_name));
-    format!(
-        "<w:r>{properties}<w:drawing>{start}<wp:extent cx=\"{cx}\" cy=\"{cy}\"/>{wrap}<wp:docPr id=\"{doc_pr_id}\" name=\"Picture {doc_pr_id}\" descr=\"{alt}\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{doc_pr_id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rId{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>{end}</w:drawing></w:r>"
-    )
+    let picture = format!(
+        "<w:drawing>{start}<wp:extent cx=\"{cx}\" cy=\"{cy}\"/>{wrap}<wp:docPr id=\"{doc_pr_id}\" name=\"Picture {doc_pr_id}\" descr=\"{alt}\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:nvPicPr><pic:cNvPr id=\"{doc_pr_id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill>{blip}<a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>{end}</w:drawing>"
+    );
+    match placement {
+        DrawingPlacement::Diagram {
+            canvas: Some(canvas),
+            ..
+        } => word_diagram::alternate_run(doc_pr_id, cx, cy, &canvas, &picture),
+        _ => format!("<w:r>{properties}{picture}</w:r>"),
+    }
 }
 
 /// Builds `word/numbering.xml`: one shared bullet abstract definition plus a
@@ -3313,6 +3338,99 @@ mod tests {
         fs::write(&template, docx_parts(&doc)).unwrap();
         assert!(write_docx(&dest, &doc, &options, &HashMap::new()).is_err());
         assert_eq!(fs::read(dest).unwrap(), bytes);
+    }
+
+    #[test]
+    fn docx_editable_diagram_fits_its_own_section_after_portrait_contents() {
+        let document = MarkdownDocument::from_text(
+            "# Report\n\nBefore\n\n~~~mermaid\nflowchart TD\n\
+             A[Office documents] --> B{Document type}\n\
+             B -->|Text| C[Extract native PDF text]\n\
+             B -->|Image| D[Recognize screenshots]\n\
+             B -->|Scan| E[Recognize scanned pages]\n\
+             B -->|Table| F[Analyze complex tables]\n\
+             B -->|Chart| G[Parse flowcharts and diagrams]\n\
+             C --> H[Combine results]\nD --> H\nE --> H\nF --> H\nG --> H\n\
+             H --> I[Output]\n~~~\n\nAfter",
+        );
+        let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        for (rotate, captions) in [(true, false), (false, false), (true, true)] {
+            let mut options = DocxExportOptions {
+                toc: true,
+                ..Default::default()
+            };
+            options.layout.landscape = rotate;
+            options.layout.captions = captions;
+            let bytes = build_docx_bytes(&document, &options, &HashMap::new()).unwrap();
+            let xml = entry(&bytes, "word/document.xml");
+            let doc = roxmltree::Document::parse(&xml).unwrap();
+            let body = doc.root_element().first_element_child().unwrap();
+            let sections: Vec<_> = doc
+                .descendants()
+                .filter(|n| n.has_tag_name((w, "sectPr")))
+                .collect();
+            assert_eq!(sections.len(), if rotate { 4 } else { 2 });
+            for (i, section) in sections.iter().enumerate() {
+                if section.parent() != Some(body) {
+                    let ppr = section.parent().unwrap();
+                    assert!(ppr.has_tag_name((w, "pPr")));
+                    let p = ppr.parent().unwrap();
+                    assert!(p.has_tag_name((w, "p")));
+                    assert_eq!(p.parent(), Some(body), "section break inside a drawing");
+                }
+                let page = section
+                    .children()
+                    .find(|n| n.has_tag_name((w, "pgSz")))
+                    .unwrap();
+                assert_eq!(
+                    page.attribute((w, "orient")) == Some("landscape"),
+                    rotate && i == 2
+                );
+            }
+            let canvas = doc
+                .descendants()
+                .find(|n| n.tag_name().name() == "wpc")
+                .unwrap();
+            assert!(
+                canvas
+                    .descendants()
+                    .any(|n| n.tag_name().name() == "cNvCnPr")
+            );
+            let figure = canvas
+                .ancestors()
+                .find(|n| n.parent() == Some(body))
+                .unwrap();
+            let section = sections[if rotate { 2 } else { 1 }];
+            if rotate && !captions {
+                assert!(section.ancestors().any(|n| n == figure));
+            }
+            let dim = |tag, attr| {
+                section
+                    .children()
+                    .find(|n| n.has_tag_name((w, tag)))
+                    .unwrap()
+                    .attribute((w, attr))
+                    .unwrap()
+                    .parse::<u32>()
+                    .unwrap()
+            };
+            let width = dim("pgSz", "w") - dim("pgMar", "left") - dim("pgMar", "right");
+            let height = dim("pgSz", "h") - dim("pgMar", "top") - dim("pgMar", "bottom");
+            let sizes: Vec<_> = figure
+                .descendants()
+                .filter(|n| n.tag_name().name() == "extent")
+                .map(|n| {
+                    (
+                        n.attribute("cx").unwrap().parse::<u32>().unwrap(),
+                        n.attribute("cy").unwrap().parse::<u32>().unwrap(),
+                    )
+                })
+                .collect();
+            assert_eq!(sizes.len(), 2);
+            assert_eq!(sizes[0], sizes[1]);
+            // One twip is 635 English Metric Units.
+            assert!(sizes[0].0 <= width * 635 && sizes[0].1 <= height * 635);
+        }
     }
 
     #[test]
@@ -4103,17 +4221,102 @@ mod tests {
     }
 
     #[test]
+    fn docx_diagrams_offer_one_editable_canvas_per_supported_family() {
+        let examples = [
+            "flowchart LR\nA[开始] --> B{通过?}\nB -->|是| C[完成]\nB -->|否| D[撤回]\nD --> A",
+            "sequenceDiagram\nautonumber\nparticipant A as 客户\nparticipant B as 银行\nA->>B: 确认订单\nB-->>A: 核对成功\nNote over A,B: 完成",
+            "classDiagram\nclass Animal {\n+String name\n+eat()\n}\nAnimal <|-- Dog\nDog \"1\" o-- \"*\" Toy : has",
+            "stateDiagram-v2\n[*] --> Ready\nReady --> Busy: start\nBusy --> [*]",
+            "erDiagram\nCUSTOMER ||--o{ ORDER : places\nCUSTOMER {\nint id PK\nstring name\n}\nORDER {\nint id PK\nint customer FK\n}",
+            "pie title Pets\n\"Dogs\" : 60\n\"Cats\" : 40",
+        ];
+        let markdown = examples
+            .iter()
+            .map(|s| format!("~~~mermaid\n{s}\n~~~\n\n"))
+            .collect::<String>();
+        let bytes = docx_parts(&MarkdownDocument::from_text(&markdown));
+        let xml = entry(&bytes, "word/document.xml");
+        let doc = roxmltree::Document::parse(&xml).unwrap();
+        let elements = |tag| {
+            doc.descendants()
+                .filter(move |n| n.tag_name().name() == tag)
+        };
+        assert_eq!(elements("wpc").count(), 5);
+        assert_eq!(elements("Fallback").count(), 5);
+        assert_eq!(elements("svgBlip").count(), 6);
+        assert_eq!(elements("pic").count(), 6);
+        let mut ids = std::collections::HashSet::new();
+        for (index, canvas) in elements("wpc").enumerate() {
+            let mut local = std::collections::HashSet::new();
+            for n in canvas
+                .descendants()
+                .filter(|n| n.tag_name().name() == "cNvPr")
+            {
+                let id = n.attribute("id").unwrap();
+                assert!(ids.insert(id));
+                local.insert(id);
+            }
+            let mut connected = 0;
+            for c in canvas
+                .descendants()
+                .filter(|n| n.tag_name().name() == "cNvCnPr")
+            {
+                for site in c.children().filter(|n| n.is_element()) {
+                    assert!(local.contains(site.attribute("id").unwrap()));
+                    connected += 1;
+                }
+            }
+            assert_eq!(connected, [8, 0, 4, 6, 2][index]);
+            let extents = canvas
+                .ancestors()
+                .find(|n| n.tag_name().name() == "AlternateContent")
+                .unwrap()
+                .descendants()
+                .filter(|n| n.tag_name().name() == "extent")
+                .map(|n| (n.attribute("cx"), n.attribute("cy")))
+                .collect::<Vec<_>>();
+            assert_eq!(extents.len(), 2);
+            assert_eq!(extents[0], extents[1]);
+        }
+        for label in [
+            "通过?",
+            "确认订单",
+            "核对成功",
+            "+eat()",
+            "Ready",
+            "start",
+            "int customer FK",
+            "0..*",
+            "places",
+        ] {
+            assert!(
+                elements("t").any(|n| n.text() == Some(label)),
+                "missing {label}"
+            );
+        }
+        assert!(!xml.contains("pie title"));
+        assert!(xml.contains("straightConnector1") && xml.contains("bentConnector"));
+    }
+
+    #[test]
     fn docx_diagrams_embed_with_source_fallback_and_respect_policy() {
         let source = "~~~MerMaid title\nflowchart LR\nA[开始] --> B[结束]\n~~~\n\n~~~rust\nlet x = 1;\n~~~\n\n~~~mermaid\nnot a diagram <&>\n~~~";
         let document = MarkdownDocument::from_text(source);
         let bytes = docx_parts(&document);
         let xml = entry(&bytes, "word/document.xml");
-        assert_eq!(xml.matches("<w:drawing>").count(), 1, "{xml}");
+        assert_eq!(xml.matches("<mc:AlternateContent ").count(), 1);
+        assert_eq!(xml.matches("<wpc:wpc>").count(), 1);
+        assert_eq!(xml.matches("<mc:Fallback>").count(), 1);
+        assert!(xml.contains("开始") && xml.contains("结束"));
         assert!(!xml.contains("flowchart LR"));
         assert!(xml.contains("let x = 1;") && xml.contains("not a diagram &lt;&amp;&gt;"));
         assert!(xml.contains(r#"r:embed="rId1000""#));
         let rels = entry(&bytes, "word/_rels/document.xml.rels");
         assert!(rels.contains("rId1000") && rels.contains("media/image1.png"));
+        assert!(rels.contains("rId1001") && rels.contains("media/image2.svg"));
+        assert!(xml.contains("asvg:svgBlip") && xml.contains(r#"r:embed="rId1001""#));
+        assert!(entry(&bytes, "[Content_Types].xml").contains("image/svg+xml"));
+        assert!(entry(&bytes, "word/media/image2.svg").contains("<svg"));
         assert!(entry(&bytes, "[Content_Types].xml").contains("image/png"));
         let png = read_zip_entry(&bytes, "word/media/image1.png").unwrap();
         let image = image::load_from_memory(&png).unwrap().to_rgba8();
@@ -4127,6 +4330,7 @@ mod tests {
         let bytes = build_docx_bytes(&document, &options, &HashMap::new()).unwrap();
         assert!(entry(&bytes, "word/document.xml").contains("flowchart LR"));
         assert!(read_zip_entry(&bytes, "word/media/image1.png").is_none());
+        assert!(read_zip_entry(&bytes, "word/media/image2.svg").is_none());
 
         let mut transient = Parser::default().parse(source).unwrap();
         prepare_pandoc_diagrams(&mut transient.blocks, DocxPageSize::A4);

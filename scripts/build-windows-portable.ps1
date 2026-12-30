@@ -41,7 +41,9 @@ try {
     if (Test-Path -LiteralPath $zipPath) {
         Remove-Item -LiteralPath $zipPath -Force
     }
-    Compress-Archive -Path (Join-Path $stageRoot "Markion") -DestinationPath $zipPath -CompressionLevel Optimal
+    # Standard DEFLATE at maximum compression. Only packaging pays the extra cost.
+    [System.IO.Compression.ZipFile]::CreateFromDirectory(
+        $stageApp, $zipPath, [System.IO.Compression.CompressionLevel]::SmallestSize, $true)
     Write-Host "Wrote $zipPath"
 }
 finally {

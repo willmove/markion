@@ -172,6 +172,7 @@ All of these jobs must succeed:
 
 - Check tagged commit quality. The shared repository gate runs formatting, Clippy, all workspace tests, pinned MarkNice bundle verification, and strict OpenSpec validation. Both GitHub publication and the tag's OSS mirror upload require this job to succeed.
 - Build and package on `windows-latest`.
+- Review the per-download byte counts before upload. The 60,000,000-byte target generates a warning. Keep all runtime resources and optimizations. The Windows ZIP uses maximum DEFLATE compression. During Linux packaging, `scripts/compress-linux-deb.sh` replaces the gzip data stream with XZ only after comparing the original control files and uncompressed tar payload and confirming a smaller archive. This runs before installer verification and signing.
 - Build and package on `macos-latest` (arm64 native).
 - Build and package on `macos-latest` (cross-compiled `x86_64-apple-darwin`). Both tag jobs log `macOS signing mode: developer-id; notarize: true` and verify the Developer ID signatures and stapled notarization tickets on the final DMG and its mounted app before upload.
 - The `ubuntu-22.04` and `ubuntu-22.04-arm` runners build native DEBs and AppImages in Ubuntu 20.04 containers. Each builds an RPM from its own DEB payload. `scripts/linux-glibc-231.Dockerfile` and `scripts/build-linux.sh` keep Rust compilation, font tests, cargo-packager's rebuild, library discovery and the private Lavapipe fallback on glibc 2.31. Only the x86_64 job builds and installs the pacman package in a disposable Arch userspace.

@@ -68,6 +68,7 @@
 | **技术与学术写作** | GFM 表格（支持均分列宽与矩阵粘贴）、代码高亮（可选折叠与格式化）、LaTeX 公式、Mermaid 图表、脚注、提示块与可跳转大纲。 |
 | **迁入既有内容** | 本地 DOCX 导入（保留结构、格式与公式），HTML/ODT/EPUB 可导入为 Markdown 草稿；粘贴 Word、Google Docs 或网页中的富文本。[Word 导入](docs/word-import.md) |
 | **导出与发布** | Markdown、带样式/纯 HTML、LaTeX、DOCX、PDF、PNG/JPEG，以及本地 MarkNice 公众号排版工作区。[发布指南](docs/marknice-workspace.md) |
+| **在 Word 中编辑 Mermaid** | 使用内置 DOCX 导出并启用图片嵌入。在桌面版 Word 中单击流程图、时序图、类图、状态图或 ER 图，再选中画布内的节点、文字或连线即可编辑。时序图的消息线可独立移动，ER 图用 `0..*` 等文字表示关系数量。其他阅读器或无法转成原生图形的图表可显示 SVG 或 PNG。Word 中的修改仅保存在 DOCX 中。 |
 | **图片与资源** | 粘贴、拖入、本地整理/复制/下载，或通过 PicGo、自定义命令上传。[图片指南](docs/image-handling.md) |
 | **调整到顺手** | 在**首选项 → 外观**中配置主题、各编辑平面字体、行距/段距及代码块选项；支持专注/打字机模式与自定义快捷键。 |
 | **按需连接工具** | Git 驱动的备份与同步及文件历史；支持自备密钥或本地模型的 AI Agent（**默认关闭**）。[同步](docs/git-sync.md) · [AI](docs/ai-agent-guide.md) |
