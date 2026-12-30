@@ -58,10 +58,14 @@
 | **分栏预览** | 源码与预览并排，可开启同步滚动。 |
 | **阅读** | 干净、无干扰、不可编辑的阅读视图。 |
 
-随时切换模式，光标位置、选区与撤销历史完整保留。[快捷键](docs/keyboard-shortcuts.md)。
+在工具栏选择模式。点**阅读**可以临时浏览文稿，点**返回编辑**回到之前的编辑模式和选区。阅读中点击大纲或定位搜索结果时，以新位置为准。在能精确定位的正文上右击，选择**从这里编辑**即可从该处续写。
 
-<p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Markion 实机块菜单：标题层级、列表、块操作与行内格式"></p>
-<p align="center"><sub>可视化编辑块菜单 · Windows 实机拍摄，v0.6.0</sub></p>
+- 在可视化或阅读模式展开模式菜单，可预览 800 px、44 em、全宽和已有的自定义行宽。点**应用**保存，Esc 放弃本次预览。详细排版中的行距也会影响源码。
+- 右击正文，先操作已选文字。要改动鼠标下的整段，展开**此段落**或点段首手柄。手柄支持正文、H1–H6、列表、移动和创建副本。右键的**插入**保留 H1–H5 和下方插表。
+- 通过**编辑 → 查找**或 Ctrl+F 查找。快捷键已自定义时以菜单显示为准。[快捷键说明](docs/keyboard-shortcuts.md)
+
+<p align="center"><img src="docs/verification/desktop-ui/images/object.png" width="860" alt="Windows 上的 Markion，选区操作与此段落子菜单"></p>
+<p align="center"><sub>Windows 原生窗口 · <a href="docs/verification/desktop-ui/images/layout.png">页宽预览</a> · <a href="docs/verification/desktop-ui/images/dark.png">深色阅读</a></sub></p>
 
 | 从构思到交付 | 已有能力 |
 | --- | --- |

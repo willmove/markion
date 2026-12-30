@@ -27,10 +27,12 @@ def report(name):
     out.write_bytes(gzip.compress(json.dumps(data,separators=(",",":")).encode(), mtime=0))
     samples = defaultdict(list)
     memory = []
+    cases = set()
     rounds = 0
     for r in data["observations"]:
         if "case" in r:
             assert r["exact"] and len(r["callback_us"]) == 34
+            cases.add((r["kb"], r["position"], r["case"], r["round"]))
             rounds += 1
             key = f'{r["kb"]} KiB {r["position"]} {r["case"]}'
             samples[key + " callback"].extend(r["callback_us"])
@@ -39,9 +41,15 @@ def report(name):
             key = r.get("menu") or f'scroll {r["scroll_px"]} px'
             samples[key].extend(r["frame_us"])
         if "tabs" in r:
+            assert len(r["resident_commit"]) == 6
             ram = [f"{max(values)/1048576:.1f}" for values in zip(*r["resident_commit"])]
             memory.append(f'| {r["tabs"]} | ' + " | ".join(ram) + " |")
     assert rounds == 54 and len(memory) == 3
+    assert cases == {(kb, position, case, n) for kb in (100, 1024)
+                     for position in ("start", "middle", "end")
+                     for case in ("single", "continuous", "dense") for n in range(3)}
+    assert all(len(samples[key]) == 100 for key in ("context", "grip", "quick"))
+    assert all(samples[key] for key in ("scroll 12.0 px", "scroll 64.0 px"))
     rows = [f"| {key} | {distribution(values)} |" for key, values in samples.items()]
     lines = [f"# Windows · {name}", "",
         f"All {rounds} final documents matched exactly. [Raw observations]({out.name}).",

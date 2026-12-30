@@ -62,10 +62,14 @@ Open any Markdown file or folder to begin, or explore **Help → Examples and Te
 | **Split Preview** | Source and rendered preview side by side, with optional synchronized scrolling. |
 | **Read** | A clean, distraction-free, non-editing reading view. |
 
-Switch modes at any time while keeping your cursor, selection and undo history. [Shortcuts](docs/keyboard-shortcuts.md).
+Pick a mode from the top bar. **Read** opens a temporary reading view. **Return to editing** restores your previous editing mode and selection, unless you navigated to a new location. Right-click a passage with an exact source mapping to **Edit from here**.
 
-<p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Actual Markion block menu: heading levels, lists, block actions and inline formatting"></p>
-<p align="center"><sub>Visual Edit block menu · actual Windows capture, v0.6.0</sub></p>
+- In Visual or Read, open the mode menu to preview an 800 px column, 44 em, full width or your existing custom measure. Apply saves the choice. Escape discards the preview. Detailed typography includes line spacing shared with Source.
+- Right-click text for selection actions. The named block submenu acts on the paragraph under the pointer. The block handle offers text, H1–H6, lists, movement and duplication. **Insert** retains H1–H5 and inserts tables below the target.
+- Find is under **Edit → Find**. The menu shows the effective binding if you changed the [default shortcuts](docs/keyboard-shortcuts.md).
+
+<p align="center"><img src="docs/verification/desktop-ui/images/standard.png" width="860" alt="Markion on Windows with the standard menu and reading controls"></p>
+<p align="center"><sub>Windows desktop · <a href="docs/verification/desktop-ui/images/object.png">Context menu</a> · <a href="docs/verification/desktop-ui/images/dark.png">Dark reading view</a></sub></p>
 
 <a id="documents-and-workspace"></a><a id="文档与工作区"></a>
 <a id="markdown-editing-and-preview"></a><a id="markdown-编辑与预览"></a>
