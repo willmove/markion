@@ -1,0 +1,80 @@
+{
+  "gpui": {
+    "version": "0.3.0",
+    "sha256": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",
+    "omit": [
+      ".cargo_vcs_info.json",
+      "Cargo.lock",
+      "Cargo.toml.orig",
+      "examples",
+      "tests"
+    ],
+    "changes": [
+      "01-manifest.patch",
+      "02-desktop.patch",
+      "03-test-support.patch",
+      "04-layout.patch",
+      "05-text.patch"
+    ]
+  },
+  "gpui_platform_linux": {
+    "version": "0.3.0",
+    "sha256": "661f1ddbc3dd778f083f4bdffc931dfc13ad02c6d4c1b6b434c4b85dbcf12f51",
+    "omit": [
+      ".cargo_vcs_info.json",
+      "Cargo.lock",
+      "Cargo.toml.orig"
+    ],
+    "changes": [
+      "01-manifest.patch",
+      "02-desktop.patch",
+      "03-file-chooser.patch",
+      "04-wayland.patch",
+      "05-x11.patch"
+    ]
+  },
+  "gpui_platform_macos": {
+    "version": "0.3.0",
+    "sha256": "c824aeadb7d718d6407c7cb61912844a89e948085419446b641af737657d3afd",
+    "omit": [
+      ".cargo_vcs_info.json",
+      "Cargo.lock",
+      "Cargo.toml.orig"
+    ],
+    "changes": [
+      "01-manifest.patch",
+      "02-desktop.patch",
+      "03-clipboard.patch"
+    ]
+  },
+  "gpui_platform_windows": {
+    "version": "0.3.0",
+    "sha256": "95287a8a84146797f782a341fabb59650cb433cb24c5b02711406c3a5b30b700",
+    "omit": [
+      ".cargo_vcs_info.json",
+      "Cargo.lock",
+      "Cargo.toml.orig"
+    ],
+    "changes": [
+      "01-manifest.patch",
+      "02-desktop.patch",
+      "03-clipboard.patch",
+      "04-input-frames.patch"
+    ]
+  },
+  "gpui_renderer_wgpu": {
+    "version": "0.3.0",
+    "sha256": "4e18c61ed6fc8c58788a14d847138a601f80e35298c7a51c03e5063624ab1a60",
+    "omit": [
+      ".cargo_vcs_info.json",
+      "Cargo.lock",
+      "Cargo.toml.orig",
+      "benches"
+    ],
+    "changes": [
+      "01-manifest.patch",
+      "02-desktop.patch",
+      "03-text.patch"
+    ]
+  }
+}

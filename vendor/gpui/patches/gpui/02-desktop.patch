@@ -1,0 +1,1374 @@
+--- a/LICENSE-APACHE
++++ b/LICENSE-APACHE
+@@ -1,222 +1,222 @@
+-Copyright 2022 - 2025 Zed Industries, Inc.
+-
+-
+-   Licensed under the Apache License, Version 2.0 (the "License");
+-   you may not use this file except in compliance with the License.
+-   You may obtain a copy of the License at
+-
+-
+-       http://www.apache.org/licenses/LICENSE-2.0
+-
+-
+-   Unless required by applicable law or agreed to in writing, software
+-   distributed under the License is distributed on an "AS IS" BASIS,
+-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-   See the License for the specific language governing permissions and
+-   limitations under the License.
+-
+-
+-
+-
+-Apache License
+-                           Version 2.0, January 2004
+-                        http://www.apache.org/licenses/
+-
+-
+-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+-
+-
+-   1. Definitions.
+-
+-
+-      "License" shall mean the terms and conditions for use, reproduction,
+-      and distribution as defined by Sections 1 through 9 of this document.
+-
+-
+-      "Licensor" shall mean the copyright owner or entity authorized by
+-      the copyright owner that is granting the License.
+-
+-
+-      "Legal Entity" shall mean the union of the acting entity and all
+-      other entities that control, are controlled by, or are under common
+-      control with that entity. For the purposes of this definition,
+-      "control" means (i) the power, direct or indirect, to cause the
+-      direction or management of such entity, whether by contract or
+-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+-      outstanding shares, or (iii) beneficial ownership of such entity.
+-
+-
+-      "You" (or "Your") shall mean an individual or Legal Entity
+-      exercising permissions granted by this License.
+-
+-
+-      "Source" form shall mean the preferred form for making modifications,
+-      including but not limited to software source code, documentation
+-      source, and configuration files.
+-
+-
+-      "Object" form shall mean any form resulting from mechanical
+-      transformation or translation of a Source form, including but
+-      not limited to compiled object code, generated documentation,
+-      and conversions to other media types.
+-
+-
+-      "Work" shall mean the work of authorship, whether in Source or
+-      Object form, made available under the License, as indicated by a
+-      copyright notice that is included in or attached to the work
+-      (an example is provided in the Appendix below).
+-
+-
+-      "Derivative Works" shall mean any work, whether in Source or Object
+-      form, that is based on (or derived from) the Work and for which the
+-      editorial revisions, annotations, elaborations, or other modifications
+-      represent, as a whole, an original work of authorship. For the purposes
+-      of this License, Derivative Works shall not include works that remain
+-      separable from, or merely link (or bind by name) to the interfaces of,
+-      the Work and Derivative Works thereof.
+-
+-
+-      "Contribution" shall mean any work of authorship, including
+-      the original version of the Work and any modifications or additions
+-      to that Work or Derivative Works thereof, that is intentionally
+-      submitted to Licensor for inclusion in the Work by the copyright owner
+-      or by an individual or Legal Entity authorized to submit on behalf of
+-      the copyright owner. For the purposes of this definition, "submitted"
+-      means any form of electronic, verbal, or written communication sent
+-      to the Licensor or its representatives, including but not limited to
+-      communication on electronic mailing lists, source code control systems,
+-      and issue tracking systems that are managed by, or on behalf of, the
+-      Licensor for the purpose of discussing and improving the Work, but
+-      excluding communication that is conspicuously marked or otherwise
+-      designated in writing by the copyright owner as "Not a Contribution."
+-
+-
+-      "Contributor" shall mean Licensor and any individual or Legal Entity
+-      on behalf of whom a Contribution has been received by Licensor and
+-      subsequently incorporated within the Work.
+-
+-
+-   2. Grant of Copyright License. Subject to the terms and conditions of
+-      this License, each Contributor hereby grants to You a perpetual,
+-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+-      copyright license to reproduce, prepare Derivative Works of,
+-      publicly display, publicly perform, sublicense, and distribute the
+-      Work and such Derivative Works in Source or Object form.
+-
+-
+-   3. Grant of Patent License. Subject to the terms and conditions of
+-      this License, each Contributor hereby grants to You a perpetual,
+-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+-      (except as stated in this section) patent license to make, have made,
+-      use, offer to sell, sell, import, and otherwise transfer the Work,
+-      where such license applies only to those patent claims licensable
+-      by such Contributor that are necessarily infringed by their
+-      Contribution(s) alone or by combination of their Contribution(s)
+-      with the Work to which such Contribution(s) was submitted. If You
+-      institute patent litigation against any entity (including a
+-      cross-claim or counterclaim in a lawsuit) alleging that the Work
+-      or a Contribution incorporated within the Work constitutes direct
+-      or contributory patent infringement, then any patent licenses
+-      granted to You under this License for that Work shall terminate
+-      as of the date such litigation is filed.
+-
+-
+-   4. Redistribution. You may reproduce and distribute copies of the
+-      Work or Derivative Works thereof in any medium, with or without
+-      modifications, and in Source or Object form, provided that You
+-      meet the following conditions:
+-
+-
+-      (a) You must give any other recipients of the Work or
+-          Derivative Works a copy of this License; and
+-
+-
+-      (b) You must cause any modified files to carry prominent notices
+-          stating that You changed the files; and
+-
+-
+-      (c) You must retain, in the Source form of any Derivative Works
+-          that You distribute, all copyright, patent, trademark, and
+-          attribution notices from the Source form of the Work,
+-          excluding those notices that do not pertain to any part of
+-          the Derivative Works; and
+-
+-
+-      (d) If the Work includes a "NOTICE" text file as part of its
+-          distribution, then any Derivative Works that You distribute must
+-          include a readable copy of the attribution notices contained
+-          within such NOTICE file, excluding those notices that do not
+-          pertain to any part of the Derivative Works, in at least one
+-          of the following places: within a NOTICE text file distributed
+-          as part of the Derivative Works; within the Source form or
+-          documentation, if provided along with the Derivative Works; or,
+-          within a display generated by the Derivative Works, if and
+-          wherever such third-party notices normally appear. The contents
+-          of the NOTICE file are for informational purposes only and
+-          do not modify the License. You may add Your own attribution
+-          notices within Derivative Works that You distribute, alongside
+-          or as an addendum to the NOTICE text from the Work, provided
+-          that such additional attribution notices cannot be construed
+-          as modifying the License.
+-
+-
+-      You may add Your own copyright statement to Your modifications and
+-      may provide additional or different license terms and conditions
+-      for use, reproduction, or distribution of Your modifications, or
+-      for any such Derivative Works as a whole, provided Your use,
+-      reproduction, and distribution of the Work otherwise complies with
+-      the conditions stated in this License.
+-
+-
+-   5. Submission of Contributions. Unless You explicitly state otherwise,
+-      any Contribution intentionally submitted for inclusion in the Work
+-      by You to the Licensor shall be under the terms and conditions of
+-      this License, without any additional terms or conditions.
+-      Notwithstanding the above, nothing herein shall supersede or modify
+-      the terms of any separate license agreement you may have executed
+-      with Licensor regarding such Contributions.
+-
+-
+-   6. Trademarks. This License does not grant permission to use the trade
+-      names, trademarks, service marks, or product names of the Licensor,
+-      except as required for reasonable and customary use in describing the
+-      origin of the Work and reproducing the content of the NOTICE file.
+-
+-
+-   7. Disclaimer of Warranty. Unless required by applicable law or
+-      agreed to in writing, Licensor provides the Work (and each
+-      Contributor provides its Contributions) on an "AS IS" BASIS,
+-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+-      implied, including, without limitation, any warranties or conditions
+-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+-      PARTICULAR PURPOSE. You are solely responsible for determining the
+-      appropriateness of using or redistributing the Work and assume any
+-      risks associated with Your exercise of permissions under this License.
+-
+-
+-   8. Limitation of Liability. In no event and under no legal theory,
+-      whether in tort (including negligence), contract, or otherwise,
+-      unless required by applicable law (such as deliberate and grossly
+-      negligent acts) or agreed to in writing, shall any Contributor be
+-      liable to You for damages, including any direct, indirect, special,
+-      incidental, or consequential damages of any character arising as a
+-      result of this License or out of the use or inability to use the
+-      Work (including but not limited to damages for loss of goodwill,
+-      work stoppage, computer failure or malfunction, or any and all
+-      other commercial damages or losses), even if such Contributor
+-      has been advised of the possibility of such damages.
+-
+-
+-   9. Accepting Warranty or Additional Liability. While redistributing
+-      the Work or Derivative Works thereof, You may choose to offer,
+-      and charge a fee for, acceptance of support, warranty, indemnity,
+-      or other liability obligations and/or rights consistent with this
+-      License. However, in accepting such obligations, You may act only
+-      on Your own behalf and on Your sole responsibility, not on behalf
+-      of any other Contributor, and only if You agree to indemnify,
+-      defend, and hold each Contributor harmless for any liability
+-      incurred by, or claims asserted against, such Contributor by reason
+-      of your accepting any such warranty or additional liability.
+-
+-
+-   END OF TERMS AND CONDITIONS
++Copyright 2022 - 2025 Zed Industries, Inc.
++
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
++
++
++
++
++Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++
++   1. Definitions.
++
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++
++   END OF TERMS AND CONDITIONS
+--- a/resources/windows/gpui.manifest.xml
++++ b/resources/windows/gpui.manifest.xml
+@@ -1,33 +1,33 @@
+-<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+-    <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
+-        <security>
+-            <requestedPrivileges>
+-                <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+-            </requestedPrivileges>
+-        </security>
+-    </trustInfo>
+-    <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
+-        <application>
+-            <!-- Windows 10 -->
+-            <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
+-        </application>
+-    </compatibility>
+-    <application xmlns="urn:schemas-microsoft-com:asm.v3">
+-        <windowsSettings>
+-            <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
+-            <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+-            <heapType xmlns="http://schemas.microsoft.com/SMI/2020/WindowsSettings">SegmentHeap</heapType>
+-        </windowsSettings>
+-    </application>
+-    <dependency>
+-        <dependentAssembly>
+-            <assemblyIdentity
+-                type='win32'
+-                name='Microsoft.Windows.Common-Controls'
+-                version='6.0.0.0'
+-                processorArchitecture='*'
+-                publicKeyToken='6595b64144ccf1df'
+-            />
+-        </dependentAssembly>
+-    </dependency>
+-</assembly>
++<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
++    <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
++        <security>
++            <requestedPrivileges>
++                <requestedExecutionLevel level="asInvoker" uiAccess="false" />
++            </requestedPrivileges>
++        </security>
++    </trustInfo>
++    <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
++        <application>
++            <!-- Windows 10 -->
++            <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
++        </application>
++    </compatibility>
++    <application xmlns="urn:schemas-microsoft-com:asm.v3">
++        <windowsSettings>
++            <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
++            <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
++            <heapType xmlns="http://schemas.microsoft.com/SMI/2020/WindowsSettings">SegmentHeap</heapType>
++        </windowsSettings>
++    </application>
++    <dependency>
++        <dependentAssembly>
++            <assemblyIdentity
++                type='win32'
++                name='Microsoft.Windows.Common-Controls'
++                version='6.0.0.0'
++                processorArchitecture='*'
++                publicKeyToken='6595b64144ccf1df'
++            />
++        </dependentAssembly>
++    </dependency>
++</assembly>
+--- a/resources/windows/gpui.rc
++++ b/resources/windows/gpui.rc
+@@ -1,2 +1,2 @@
+-#define RT_MANIFEST 24
+-1 RT_MANIFEST "gpui.manifest.xml"
++#define RT_MANIFEST 24
++1 RT_MANIFEST "gpui.manifest.xml"
+--- a/src/elements/div.rs
++++ b/src/elements/div.rs
+@@ -1638,6 +1638,16 @@
+         Self: Sized,
+     {
+         self.interactivity().on_click(listener);
++        self
++    }
++
++    /// Set the pointer travel threshold before [`Self::on_drag`] starts a drag.
++    /// Defaults to 2 px when unset.
++    fn drag_threshold(mut self, threshold: Pixels) -> Self
++    where
++        Self: Sized,
++    {
++        self.interactivity().drag_threshold = Some(threshold);
+         self
+     }
+ 
+@@ -2270,6 +2280,7 @@
+     pub(crate) click_listeners: Vec<ClickListener>,
+     pub(crate) aux_click_listeners: Vec<ClickListener>,
+     pub(crate) drag_listener: Option<DragListener>,
++    pub(crate) drag_threshold: Option<Pixels>,
+     pub(crate) hover_listener: Option<Box<dyn Fn(&bool, &mut Window, &mut App)>>,
+     pub(crate) hover_listener_mode: HoverListenerMode,
+     pub(crate) tooltip_builder: Option<TooltipBuilder>,
+@@ -3014,6 +3025,10 @@
+         }
+ 
+         let drag_cursor_style = self.base_style.as_ref().mouse_cursor;
++        let drag_threshold = self
++            .drag_threshold
++            .map(|threshold| f64::from(f32::from(threshold)).max(0.))
++            .unwrap_or(DRAG_THRESHOLD);
+ 
+         let mut drag_listener = mem::take(&mut self.drag_listener);
+         let drop_listeners = mem::take(&mut self.drop_listeners);
+@@ -3100,7 +3115,7 @@
+                         let mut pending_mouse_down = pending_mouse_down.borrow_mut();
+                         if let Some(mouse_down) = pending_mouse_down.clone()
+                             && !cx.has_active_drag()
+-                            && (event.position - mouse_down.position).magnitude() > DRAG_THRESHOLD
++                            && (event.position - mouse_down.position).magnitude() > drag_threshold
+                             && let Some(listener) = drag_listener.take()
+                             && mouse_down.button == MouseButton::Left
+                         {
+--- a/src/gpui.rs
++++ b/src/gpui.rs
+@@ -43,6 +43,9 @@
+ mod interactive;
+ mod key_dispatch;
+ mod keymap;
++#[cfg(target_os = "linux")]
++#[doc(hidden)]
++pub mod linux_graphics;
+ mod path_builder;
+ mod path_winding;
+ mod platform;
+--- /dev/null
++++ b/src/linux_graphics.rs
+@@ -0,0 +1,36 @@
++//! Optional startup observer shared by the Linux platform and its renderer.
++//! The observer is process-wide and retired after the first presented window.
++
++use std::sync::{
++    OnceLock,
++    atomic::{AtomicBool, Ordering},
++};
++
++#[derive(Debug, PartialEq, Eq)]
++pub enum Phase {
++    Connecting,
++    ConnectionFailed(String),
++    Connected,
++    Rendering,
++    Presented,
++    Exhausted,
++}
++
++static OBSERVER: OnceLock<fn(Phase)> = OnceLock::new();
++static FINISHED: AtomicBool = AtomicBool::new(false);
++
++pub fn observe(observer: fn(Phase)) {
++    let _ = OBSERVER.set(observer);
++}
++
++pub fn report(phase: Phase) {
++    if FINISHED.load(Ordering::Relaxed) {
++        return;
++    }
++    if let Some(observer) = OBSERVER.get() {
++        if matches!(phase, Phase::Presented | Phase::Exhausted) {
++            FINISHED.store(true, Ordering::Relaxed);
++        }
++        observer(phase);
++    }
++}
+--- a/src/platform.rs
++++ b/src/platform.rs
+@@ -1334,6 +1334,10 @@
+         answers: &[PromptButton],
+     ) -> Option<oneshot::Receiver<usize>>;
+     fn activate(&self);
++    /// Activate this window using a token supplied by a desktop launcher.
++    fn activate_with_token(&self, _token: String) {
++        self.activate();
++    }
+     /// Requests that the operating system draw attention to this window.
+     fn request_attention(&self) {}
+     fn is_active(&self) -> bool;
+@@ -1344,6 +1348,19 @@
+     fn background_appearance(&self) -> WindowBackgroundAppearance;
+     fn set_title(&mut self, title: &str);
+     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance);
++    /// Apply Windows Desktop Acrylic and report whether the surface now has a backdrop.
++    #[cfg(target_os = "windows")]
++    fn set_desktop_acrylic(&self, _enabled: bool) -> bool {
++        false
++    }
++    /// Whether the window compositor supports blur behind translucent surfaces.
++    fn backdrop_blur_supported(&self) -> bool {
++        true
++    }
++    /// Whether the window manager requests an integrated app-drawn title bar.
++    fn uses_integrated_titlebar(&self) -> bool {
++        false
++    }
+     fn minimize(&self);
+     fn zoom(&self);
+     fn toggle_fullscreen(&self);
+@@ -1445,6 +1462,10 @@
+     fn set_native_titlebar_visibility(&self, _visible: bool) {}
+     fn show_character_palette(&self) {}
+     fn titlebar_double_click(&self, _is_resizable: bool, _is_minimizable: bool) {}
++    /// Height occupied by the native title bar inside the content view.
++    fn titlebar_height(&self) -> Pixels {
++        px(0.)
++    }
+     fn on_move_tab_to_new_window(&self, _callback: Box<dyn FnMut()>) {}
+     fn on_merge_all_windows(&self, _callback: Box<dyn FnMut()>) {}
+     fn on_select_previous_tab(&self, _callback: Box<dyn FnMut()>) {}
+@@ -2370,7 +2391,11 @@
+ 
+     pub fn bounds_for_range(&mut self, range_utf16: Range<usize>) -> Option<Bounds<Pixels>> {
+         self.cx
+-            .update(|window, cx| self.handler.bounds_for_range(range_utf16, window, cx))
++            .update(|window, cx| {
++                self.handler
++                    .bounds_for_range(range_utf16, window, cx)
++                    .map(|bounds| bounds.map(|length| length * window.content_zoom()))
++            })
+             .ok()
+             .flatten()
+     }
+@@ -2380,6 +2405,9 @@
+             .update(|window, cx| {
+                 self.handler
+                     .selection_bounds_for_range(range_utf16, window, cx)
++                    .into_iter()
++                    .map(|bounds| bounds.map(|length| length * window.content_zoom()))
++                    .collect()
+             })
+             .unwrap_or_default()
+     }
+@@ -2440,6 +2468,7 @@
+         Self::compute_ime_candidate_bounds(marked_range, &selection, |range| {
+             self.handler.bounds_for_range(range, window, cx)
+         })
++        .map(|bounds| bounds.map(|length| length * window.content_zoom()))
+     }
+ 
+     pub fn ime_candidate_bounds(&mut self) -> Option<Bounds<Pixels>> {
+@@ -2453,7 +2482,13 @@
+     #[allow(unused)]
+     pub fn character_index_for_point(&mut self, point: Point<Pixels>) -> Option<usize> {
+         self.cx
+-            .update(|window, cx| self.handler.character_index_for_point(point, window, cx))
++            .update(|window, cx| {
++                self.handler.character_index_for_point(
++                    point * window.content_zoom().recip(),
++                    window,
++                    cx,
++                )
++            })
+             .ok()
+             .flatten()
+     }
+@@ -2471,7 +2506,11 @@
+     /// See [`InputHandler::element_bounds`].
+     pub fn element_bounds(&mut self) -> Option<Bounds<Pixels>> {
+         self.cx
+-            .update(|window, cx| self.handler.element_bounds(window, cx))
++            .update(|window, cx| {
++                self.handler
++                    .element_bounds(window, cx)
++                    .map(|bounds| bounds.map(|length| length * window.content_zoom()))
++            })
+             .ok()
+             .flatten()
+     }
+@@ -3332,6 +3371,8 @@
+ pub struct ClipboardItem {
+     /// The entries in this clipboard item.
+     pub entries: Vec<ClipboardEntry>,
++    #[cfg(not(target_family = "wasm"))]
++    html: Option<String>,
+ }
+ 
+ /// An error produced by [`Platform::read_from_clipboard_async`].
+@@ -3380,37 +3421,57 @@
+ }
+ 
+ impl ClipboardItem {
++    /// Create an item from entries provided by a clipboard backend.
++    pub fn new(entries: Vec<ClipboardEntry>) -> Self {
++        Self {
++            entries,
++            #[cfg(not(target_family = "wasm"))]
++            html: None,
++        }
++    }
++
++    /// Create matching plain-text and HTML representations of the same item.
++    #[cfg(not(target_family = "wasm"))]
++    pub fn new_html(text: String, html: String) -> Self {
++        Self::new_string(text).with_html(html)
++    }
++
++    /// Attach an HTML representation offered by a native clipboard.
++    #[cfg(not(target_family = "wasm"))]
++    pub fn with_html(mut self, html: String) -> Self {
++        self.html = Some(html);
++        self
++    }
++
++    /// The HTML representation of this item, if the clipboard offers one.
++    #[cfg(not(target_family = "wasm"))]
++    pub fn html(&self) -> Option<&str> {
++        self.html.as_deref()
++    }
++
+     /// Create a new ClipboardItem::String with no associated metadata
+     pub fn new_string(text: String) -> Self {
+-        Self {
+-            entries: vec![ClipboardEntry::String(ClipboardString::new(text))],
+-        }
++        Self::new(vec![ClipboardEntry::String(ClipboardString::new(text))])
+     }
+ 
+     /// Create a new ClipboardItem::String with the given text and associated metadata
+     pub fn new_string_with_metadata(text: String, metadata: String) -> Self {
+-        Self {
+-            entries: vec![ClipboardEntry::String(ClipboardString {
+-                text,
+-                metadata: Some(metadata),
+-            })],
+-        }
++        Self::new(vec![ClipboardEntry::String(ClipboardString {
++            text,
++            metadata: Some(metadata),
++        })])
+     }
+ 
+     /// Create a new ClipboardItem::String with the given text and associated metadata
+     pub fn new_string_with_json_metadata<T: Serialize>(text: String, metadata: T) -> Self {
+-        Self {
+-            entries: vec![ClipboardEntry::String(
+-                ClipboardString::new(text).with_json_metadata(metadata),
+-            )],
+-        }
++        Self::new(vec![ClipboardEntry::String(
++            ClipboardString::new(text).with_json_metadata(metadata),
++        )])
+     }
+ 
+     /// Create a new ClipboardItem::Image with the given image with no associated metadata
+     pub fn new_image(image: &Image) -> Self {
+-        Self {
+-            entries: vec![ClipboardEntry::Image(image.clone())],
+-        }
++        Self::new(vec![ClipboardEntry::Image(image.clone())])
+     }
+ 
+     /// Concatenates together all the ClipboardString entries in the item.
+@@ -3484,9 +3545,7 @@
+ 
+ impl From<ClipboardEntry> for ClipboardItem {
+     fn from(value: ClipboardEntry) -> Self {
+-        Self {
+-            entries: vec![value],
+-        }
++        Self::new(vec![value])
+     }
+ }
+ 
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -1566,6 +1566,7 @@
+     modifiers: Modifiers,
+     capslock: Capslock,
+     scale_factor: f32,
++    content_zoom: f32,
+     pub(crate) bounds_observers: SingleSubscriberSet<AnyObserver>,
+     appearance: WindowAppearance,
+     pub(crate) appearance_observers: SingleSubscriberSet<AnyObserver>,
+@@ -2741,6 +2742,7 @@
+             rem_size: px(16.),
+             rem_size_override_stack: SmallVec::new(),
+             viewport_size: content_size,
++            content_zoom: 1.,
+             layout_engine: Some(TaffyLayoutEngine::new()),
+             root: None,
+             element_id_stack: ElementIdStack::default(),
+@@ -3462,7 +3464,7 @@
+         }
+         self.viewport_size = self.platform_window.content_size();
+         cx.sync_window_update_display(self);
+-        self.mouse_position = self.platform_window.mouse_position();
++        self.mouse_position = self.platform_window.mouse_position() * self.content_zoom.recip();
+ 
+         self.refresh();
+ 
+@@ -3617,6 +3619,7 @@
+     /// Returns the size of the drawable area within the window.
+     pub fn viewport_size(&self) -> Size<Pixels> {
+         self.viewport_size
++            .map(|length| length * self.content_zoom.recip())
+     }
+ 
+     /// Returns the platform's visible viewport in window-local logical pixels.
+@@ -3686,7 +3689,8 @@
+ 
+     /// Opens the native title bar context menu, useful when implementing client side decorations (Wayland and X11)
+     pub fn show_window_menu(&self, position: Point<Pixels>) {
+-        self.platform_window.show_window_menu(position)
++        self.platform_window
++            .show_window_menu(position * self.content_zoom)
+     }
+ 
+     /// Handle window movement for Linux and macOS.
+@@ -3700,12 +3704,14 @@
+     /// When using client side decorations, set this to the width of the invisible decorations (Wayland and X11)
+     pub fn set_client_inset(&mut self, inset: Pixels) {
+         self.client_inset = Some(inset);
+-        self.platform_window.set_client_inset(inset);
++        self.platform_window
++            .set_client_inset(inset * self.content_zoom);
+     }
+ 
+     /// Sets the client-drawn corner radii so platform effects can match the window's shape.
+     pub fn set_client_corner_radii(&mut self, radii: Corners<Pixels>) {
+-        self.platform_window.set_client_corner_radii(radii);
++        self.platform_window
++            .set_client_corner_radii(radii.map(|radius| *radius * self.content_zoom));
+     }
+ 
+     /// Returns the client_inset value by [`Self::set_client_inset`].
+@@ -3760,6 +3766,13 @@
+     pub fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
+         self.platform_window
+             .set_background_appearance(background_appearance);
++    }
++
++    /// Use Windows Desktop Acrylic with native window controls. Returns true
++    /// only when the renderer can expose a successfully installed backdrop.
++    #[cfg(target_os = "windows")]
++    pub fn set_desktop_acrylic(&self, enabled: bool) -> bool {
++        self.platform_window.set_desktop_acrylic(enabled)
+     }
+ 
+     /// Mark the window as dirty at the platform level.
+@@ -3816,7 +3829,38 @@
+     /// return 2.0 for a "retina" display, indicating that each logical pixel should actually
+     /// be rendered as two pixels on screen.
+     pub fn scale_factor(&self) -> f32 {
+-        self.scale_factor
++        self.scale_factor * self.content_zoom
++    }
++
++    /// Scale of content independently of display scaling.
++    pub fn content_zoom(&self) -> f32 {
++        self.content_zoom
++    }
++
++    /// Change the layout scale without resizing the native window.
++    pub fn set_content_zoom(&mut self, zoom: f32) {
++        if !zoom.is_finite() || zoom <= 0. || zoom == self.content_zoom {
++            return;
++        }
++        self.mouse_position *= self.content_zoom / zoom;
++        self.content_zoom = zoom;
++        self.refresh();
++        self.invalidate_character_coordinates();
++    }
++
++    /// Height occupied by native title bar controls in layout pixels.
++    pub fn titlebar_height(&self) -> Pixels {
++        self.platform_window.titlebar_height() * self.content_zoom.recip()
++    }
++
++    /// Whether the compositor can blur the background behind this window.
++    pub fn backdrop_blur_supported(&self) -> bool {
++        self.platform_window.backdrop_blur_supported()
++    }
++
++    /// Whether the native title bar should be drawn inside the app.
++    pub fn uses_integrated_titlebar(&self) -> bool {
++        self.platform_window.uses_integrated_titlebar()
+     }
+ 
+     /// Overrides the display scale factor for tests.
+@@ -4222,12 +4266,12 @@
+             }
+         }
+         if !cx.mode.skip_drawing() {
++            let scale_factor = self.scale_factor();
+             self.layout_engine
+                 .as_mut()
+                 .unwrap()
+-                .clear_if_scale_factor_changed(self.scale_factor);
+-            if self.scale_factor != self.last_atlas_scale_factor && self.refreshing {
+-                let scale_factor = self.scale_factor;
++                .clear_if_scale_factor_changed(scale_factor);
++            if scale_factor != self.last_atlas_scale_factor && self.refreshing {
+                 self.sprite_atlas.remove_where(&mut |key| match key {
+                     AtlasKey::Glyph(params) => params.scale_factor != scale_factor,
+                     AtlasKey::Svg(_) => true,
+@@ -4242,7 +4286,7 @@
+             self.draw_roots(cx);
+             #[cfg(feature = "profiler")]
+             {
+-                let viewport_size = self.viewport_size;
++                let viewport_size = self.viewport_size();
+                 let scale_factor = self.scale_factor();
+                 self.debug_frame_overlay.paint(
+                     &mut self.next_frame.scene,
+@@ -4466,16 +4510,16 @@
+             #[cfg(any(feature = "inspector", debug_assertions))]
+             {
+                 if self.inspector.is_some() {
+-                    let mut size = self.viewport_size;
++                    let mut size = self.viewport_size();
+                     size.width = (size.width - _inspector_width).max(px(0.0));
+                     size
+                 } else {
+-                    self.viewport_size
++                    self.viewport_size()
+                 }
+             }
+             #[cfg(not(any(feature = "inspector", debug_assertions)))]
+             {
+-                self.viewport_size
++                self.viewport_size()
+             }
+         };
+ 
+@@ -4566,8 +4610,8 @@
+             // Harvest frame metadata for the debug dump while the live window
+             // and frame are still in scope.
+             let frame_info = crate::window::a11y::debug::FrameDebugInfo {
+-                viewport_size: self.viewport_size,
+-                scale_factor: self.scale_factor,
++                viewport_size: self.viewport_size(),
++                scale_factor: self.scale_factor(),
+                 tab_stop_count: self.next_frame.tab_stops.tab_stop_count(),
+             };
+             // clear the builder state regardless
+@@ -5125,7 +5169,7 @@
+             .unwrap_or_else(|| ContentMask {
+                 bounds: Bounds {
+                     origin: Point::default(),
+-                    size: self.viewport_size,
++                    size: self.viewport_size(),
+                 },
+             })
+     }
+@@ -6612,7 +6656,15 @@
+         let old_modality = self.last_input_modality;
+         self.last_input_modality = match &event {
+             PlatformInput::KeyDown(_) => InputModality::Keyboard,
+-            PlatformInput::MouseMove(_) | PlatformInput::MouseDown(_) => InputModality::Mouse,
++            // A native file drag may enter directly after a key press. Its
++            // synthetic move/up events below need hovered drop targets.
++            PlatformInput::MouseMove(_)
++            | PlatformInput::MouseDown(_)
++            | PlatformInput::FileDrop(
++                FileDropEvent::Entered { .. }
++                | FileDropEvent::Pending { .. }
++                | FileDropEvent::Submit { .. },
++            ) => InputModality::Mouse,
+             PlatformInput::Touch(_) => InputModality::Touch,
+             _ => self.last_input_modality,
+         };
+@@ -6625,20 +6677,24 @@
+         // Handlers may set this to true by calling `prevent_default`.
+         self.default_prevented = false;
+ 
++        let to_layout = self.content_zoom.recip();
+         let event = match event {
+             // Track the mouse position with our own state, since accessing the platform
+             // API for the mouse position can only occur on the main thread.
+-            PlatformInput::MouseMove(mouse_move) => {
++            PlatformInput::MouseMove(mut mouse_move) => {
++                mouse_move.position *= to_layout;
+                 self.mouse_position = mouse_move.position;
+                 self.modifiers = mouse_move.modifiers;
+                 PlatformInput::MouseMove(mouse_move)
+             }
+-            PlatformInput::MouseDown(mouse_down) => {
++            PlatformInput::MouseDown(mut mouse_down) => {
++                mouse_down.position *= to_layout;
+                 self.mouse_position = mouse_down.position;
+                 self.modifiers = mouse_down.modifiers;
+                 PlatformInput::MouseDown(mouse_down)
+             }
+-            PlatformInput::MouseUp(mouse_up) => {
++            PlatformInput::MouseUp(mut mouse_up) => {
++                mouse_up.position *= to_layout;
+                 self.mouse_position = mouse_up.position;
+                 self.modifiers = mouse_up.modifiers;
+                 PlatformInput::MouseUp(mouse_up)
+@@ -6646,7 +6702,8 @@
+             PlatformInput::MousePressure(mouse_pressure) => {
+                 PlatformInput::MousePressure(mouse_pressure)
+             }
+-            PlatformInput::MouseExited(mouse_exited) => {
++            PlatformInput::MouseExited(mut mouse_exited) => {
++                mouse_exited.position *= to_layout;
+                 self.modifiers = mouse_exited.modifiers;
+                 PlatformInput::MouseExited(mouse_exited)
+             }
+@@ -6655,12 +6712,17 @@
+                 self.capslock = modifiers_changed.capslock;
+                 PlatformInput::ModifiersChanged(modifiers_changed)
+             }
+-            PlatformInput::Scroll(scroll_wheel) => {
++            PlatformInput::Scroll(mut scroll_wheel) => {
++                scroll_wheel.position *= to_layout;
++                if let crate::ScrollDelta::Pixels(delta) = &mut scroll_wheel.delta {
++                    *delta *= to_layout;
++                }
+                 self.mouse_position = scroll_wheel.position;
+                 self.modifiers = scroll_wheel.modifiers;
+                 PlatformInput::Scroll(scroll_wheel)
+             }
+-            PlatformInput::Pinch(pinch) => {
++            PlatformInput::Pinch(mut pinch) => {
++                pinch.position *= to_layout;
+                 self.mouse_position = pinch.position;
+                 self.modifiers = pinch.modifiers;
+                 PlatformInput::Pinch(pinch)
+@@ -6669,6 +6731,7 @@
+             // to internal drag and drop events.
+             PlatformInput::FileDrop(file_drop) => match file_drop {
+                 FileDropEvent::Entered { position, paths } => {
++                    let position = position * to_layout;
+                     self.mouse_position = position;
+                     let source_window = self.handle.window_id();
+                     if !cx.restore_platform_drag(source_window) && cx.active_drag.is_none() {
+@@ -6687,6 +6750,7 @@
+                     })
+                 }
+                 FileDropEvent::Pending { position } => {
++                    let position = position * to_layout;
+                     self.mouse_position = position;
+                     PlatformInput::MouseMove(MouseMoveEvent {
+                         position,
+@@ -6695,6 +6759,7 @@
+                     })
+                 }
+                 FileDropEvent::Submit { position } => {
++                    let position = position * to_layout;
+                     cx.activate(true);
+                     self.mouse_position = position;
+                     PlatformInput::MouseUp(MouseUpEvent {
+@@ -6783,7 +6848,7 @@
+         if mouse_move.pressed_button != Some(MouseButton::Left) {
+             return;
+         }
+-        if Bounds::new(Point::default(), self.viewport_size).contains(&mouse_move.position) {
++        if Bounds::new(Point::default(), self.viewport_size()).contains(&mouse_move.position) {
+             return;
+         }
+         if !self.platform_window.can_start_external_drag() {
+@@ -7661,6 +7726,15 @@
+         self.platform_window.activate();
+     }
+ 
++    /// Activate the window, passing a launcher-provided activation token when available.
++    pub fn activate_window_with_token(&self, token: Option<String>) {
++        if let Some(token) = token {
++            self.platform_window.activate_with_token(token);
++        } else {
++            self.activate_window();
++        }
++    }
++
+     /// Requests that the operating system draw attention to this window.
+     pub fn request_attention(&self) {
+         self.platform_window.request_attention();
+@@ -7753,6 +7827,26 @@
+         receiver
+     }
+ 
++    /// Wait until the current in-window prompt closes or is replaced.
++    pub fn prompt_dismissal(&mut self) -> Option<impl Future<Output = ()> + use<>> {
++        let dismissal = self.prompt.as_mut()?.dismissal();
++        Some(async move {
++            let _ = dismissal.await;
++        })
++    }
++
++    /// Present an application-owned view on the prompt layer.
++    pub fn show_prompt_view<V: Prompt + Render>(
++        &mut self,
++        view: Entity<V>,
++        cx: &mut App,
++    ) -> oneshot::Receiver<usize> {
++        let (sender, receiver) = oneshot::channel();
++        self.prompt = Some(PromptHandle::new(sender).with_view(view, self, cx));
++        self.refresh();
++        receiver
++    }
++
+     /// Returns whether a prompt rendered by GPUI is currently active in this window.
+     ///
+     /// This is only true for prompts rendered in the window (see
+@@ -8090,7 +8184,7 @@
+         match request.action {
+             accesskit::Action::Click => {
+                 if let Some(bounds) = self.a11y.node_bounds.get(&request.target_node).copied() {
+-                    let center = bounds.center();
++                    let center = bounds.center() * self.content_zoom;
+                     let mouse_down = PlatformInput::MouseDown(crate::MouseDownEvent {
+                         button: MouseButton::Left,
+                         position: center,
+@@ -8201,8 +8295,8 @@
+         if let Some(inspector) = self.inspector.take() {
+             let mut inspector_element = AnyView::from(inspector.clone()).into_any_element();
+             inspector_element.prepaint_as_root(
+-                point(self.viewport_size.width - inspector_width, px(0.0)),
+-                size(inspector_width, self.viewport_size.height).into(),
++                point(self.viewport_size().width - inspector_width, px(0.0)),
++                size(inspector_width, self.viewport_size().height).into(),
+                 self,
+                 cx,
+             );
+--- a/src/window/prompts.rs
++++ b/src/window/prompts.rs
+@@ -38,7 +38,12 @@
+         cx: &mut App,
+     ) -> RenderablePromptHandle {
+         let mut sender = Some(self.sender);
+-        let previous_focus = window.focused(cx);
++        // Replacement prompts restore the focus beneath the prompt layer.
++        let previous_focus = match &window.prompt {
++            Some(prompt) => prompt.previous_focus.clone(),
++            None => window.focused(cx),
++        };
++        let restore_focus = previous_focus.clone();
+         let window_handle = window.window_handle();
+         cx.subscribe(&view, move |_: Entity<V>, e: &PromptResponse, cx| {
+             if let Some(sender) = sender.take() {
+@@ -46,8 +51,10 @@
+                 window_handle
+                     .update(cx, |_, window, cx| {
+                         window.prompt.take();
+-                        if let Some(previous_focus) = &previous_focus {
++                        if let Some(previous_focus) = &restore_focus {
+                             window.focus(previous_focus, cx);
++                        } else {
++                            window.blur(cx);
+                         }
+                     })
+                     .ok();
+@@ -59,6 +66,8 @@
+ 
+         RenderablePromptHandle {
+             view: Box::new(view),
++            previous_focus,
++            dismissal_waiters: Vec::new(),
+         }
+     }
+ }
+@@ -66,6 +75,16 @@
+ /// A prompt handle capable of being rendered in a window.
+ pub struct RenderablePromptHandle {
+     pub(crate) view: Box<dyn PromptViewHandle>,
++    previous_focus: Option<FocusHandle>,
++    dismissal_waiters: Vec<oneshot::Sender<()>>,
++}
++
++impl RenderablePromptHandle {
++    pub(super) fn dismissal(&mut self) -> oneshot::Receiver<()> {
++        let (sender, receiver) = oneshot::channel();
++        self.dismissal_waiters.push(sender);
++        receiver
++    }
+ }
+ 
+ /// Use this function in conjunction with [App::set_prompt_builder] to force
+--- a/test_fonts/make_test_color_font.py
++++ b/test_fonts/make_test_color_font.py
+@@ -1,73 +1,73 @@
+-#!/usr/bin/env python3
+-"""Generate GpuiTestColor.ttf: one COLRv0 color glyph ("A").
+-
+-Tests use this to verify that color-glyph capability is detected from font
+-tables (COLR/CPAL), not from a font's PostScript name.
+-
+-Run from this directory: `python3 make_test_color_font.py`.
+-"""
+-
+-from fontTools.colorLib.builder import buildCOLR, buildCPAL
+-from fontTools.fontBuilder import FontBuilder
+-from fontTools.pens.ttGlyphPen import TTGlyphPen
+-
+-UPEM = 1000
+-OUT = "GpuiTestColor.ttf"
+-
+-
+-def glyph(contours=()):
+-    pen = TTGlyphPen(None)
+-    for contour in contours:
+-        pen.moveTo(contour[0])
+-        for point in contour[1:]:
+-            pen.lineTo(point)
+-        pen.closePath()
+-    return pen.glyph()
+-
+-
+-def main():
+-    builder = FontBuilder(UPEM, isTTF=True)
+-    builder.setupGlyphOrder([".notdef", "A", "layer0", "space"])
+-    builder.setupCharacterMap({0x41: "A", 0x6D: "space"})
+-    builder.setupGlyf(
+-        {
+-            ".notdef": glyph(),
+-            "A": glyph(),
+-            "layer0": glyph([[(200, 0), (800, 0), (800, 600), (200, 600)]]),
+-            "space": glyph(),
+-        }
+-    )
+-    builder.setupHorizontalMetrics(
+-        {
+-            ".notdef": (500, 0),
+-            "A": (600, 0),
+-            "layer0": (600, 0),
+-            "space": (600, 0),
+-        }
+-    )
+-    builder.setupHorizontalHeader(ascent=800, descent=-200)
+-    builder.setupNameTable(
+-        {
+-            "familyName": "GpuiTestColor",
+-            "styleName": "Regular",
+-            "uniqueFontIdentifier": "GpuiTestColor-Regular",
+-            "fullName": "GpuiTestColor",
+-            "psName": "GpuiTestColor-Regular",
+-            "version": "Version 1.0",
+-        }
+-    )
+-    builder.setupOS2(
+-        sTypoAscender=800,
+-        sTypoDescender=-200,
+-        usWinAscent=800,
+-        usWinDescent=200,
+-    )
+-    builder.setupPost()
+-
+-    builder.font["CPAL"] = buildCPAL([[(1.0, 0.0, 0.0, 1.0)]])
+-    builder.font["COLR"] = buildCOLR({"A": [("layer0", 0)]}, version=0)
+-    builder.save(OUT)
+-
+-
+-if __name__ == "__main__":
+-    main()
++#!/usr/bin/env python3
++"""Generate GpuiTestColor.ttf: one COLRv0 color glyph ("A").
++
++Tests use this to verify that color-glyph capability is detected from font
++tables (COLR/CPAL), not from a font's PostScript name.
++
++Run from this directory: `python3 make_test_color_font.py`.
++"""
++
++from fontTools.colorLib.builder import buildCOLR, buildCPAL
++from fontTools.fontBuilder import FontBuilder
++from fontTools.pens.ttGlyphPen import TTGlyphPen
++
++UPEM = 1000
++OUT = "GpuiTestColor.ttf"
++
++
++def glyph(contours=()):
++    pen = TTGlyphPen(None)
++    for contour in contours:
++        pen.moveTo(contour[0])
++        for point in contour[1:]:
++            pen.lineTo(point)
++        pen.closePath()
++    return pen.glyph()
++
++
++def main():
++    builder = FontBuilder(UPEM, isTTF=True)
++    builder.setupGlyphOrder([".notdef", "A", "layer0", "space"])
++    builder.setupCharacterMap({0x41: "A", 0x6D: "space"})
++    builder.setupGlyf(
++        {
++            ".notdef": glyph(),
++            "A": glyph(),
++            "layer0": glyph([[(200, 0), (800, 0), (800, 600), (200, 600)]]),
++            "space": glyph(),
++        }
++    )
++    builder.setupHorizontalMetrics(
++        {
++            ".notdef": (500, 0),
++            "A": (600, 0),
++            "layer0": (600, 0),
++            "space": (600, 0),
++        }
++    )
++    builder.setupHorizontalHeader(ascent=800, descent=-200)
++    builder.setupNameTable(
++        {
++            "familyName": "GpuiTestColor",
++            "styleName": "Regular",
++            "uniqueFontIdentifier": "GpuiTestColor-Regular",
++            "fullName": "GpuiTestColor",
++            "psName": "GpuiTestColor-Regular",
++            "version": "Version 1.0",
++        }
++    )
++    builder.setupOS2(
++        sTypoAscender=800,
++        sTypoDescender=-200,
++        usWinAscent=800,
++        usWinDescent=200,
++    )
++    builder.setupPost()
++
++    builder.font["CPAL"] = buildCPAL([[(1.0, 0.0, 0.0, 1.0)]])
++    builder.font["COLR"] = buildCOLR({"A": [("layer0", 0)]}, version=0)
++    builder.save(OUT)
++
++
++if __name__ == "__main__":
++    main()

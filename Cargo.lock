@@ -3657,6 +3657,7 @@ dependencies = [
  "markion-git-sync",
  "markion-html-import",
  "markion-pdf",
+ "markion-ui",
  "minisign-verify",
  "miniz_oxide",
  "notify",
@@ -3784,6 +3785,10 @@ dependencies = [
  "typst-assets",
  "usvg 0.47.0",
 ]
+
+[[package]]
+name = "markion-ui"
+version = "0.8.3"
 
 [[package]]
 name = "matchers"

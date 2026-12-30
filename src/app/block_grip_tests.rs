@@ -104,7 +104,7 @@ fn block_grip_click_menu_transform_and_exclusive_boundary(cx: &mut TestAppContex
         assert_eq!(projection.text, "Next heading");
     });
     let panel = cx.debug_bounds("visual-block-menu-panel").unwrap();
-    for index in (0..12).filter(|index| *index != 6) {
+    for index in 0..12 {
         let id = test_debug_selector(format!("visual-block-transform-{index}"));
         let bounds = cx
             .debug_bounds(id)
@@ -113,9 +113,9 @@ fn block_grip_click_menu_transform_and_exclusive_boundary(cx: &mut TestAppContex
             panel.contains(&bounds.center()),
             "{id} must be inside the popup"
         );
-        assert_eq!(bounds.size, size(px(36.), px(30.)));
+        assert_eq!(bounds.size, size(px(30.), px(30.)));
     }
-    assert!(cx.debug_bounds("visual-block-transform-6").is_none());
+    assert!(cx.debug_bounds("visual-block-transform-6").is_some());
     assert!(cx.debug_bounds("visual-block-transform-12").is_none());
     assert!(cx.debug_bounds("visual-block-transform-13").is_none());
     for id in [

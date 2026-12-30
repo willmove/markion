@@ -1,0 +1,120 @@
+--- a/src/pasteboard.rs
++++ b/src/pasteboard.rs
+@@ -25,6 +25,7 @@
+     inner: Retained<NSPasteboard>,
+     text_hash_type: Retained<NSString>,
+     metadata_type: Retained<NSString>,
++    html_type: Retained<NSString>,
+ }
+ 
+ impl Pasteboard {
+@@ -53,6 +54,7 @@
+             inner,
+             text_hash_type: NSString::from_str("zed-text-hash"),
+             metadata_type: NSString::from_str("zed-metadata"),
++            html_type: NSString::from_str("public.html"),
+         }
+     }
+ 
+@@ -88,14 +90,19 @@
+                         entries.push(string_item);
+                     }
+ 
+-                    return Some(ClipboardItem { entries });
++                    return Some(ClipboardItem::new(entries));
+                 }
+             }
+ 
+-            // Next, check for a plain string.
+-            if let Some(string_entry) = self.read_string_from_pasteboard() {
+-                return Some(ClipboardItem {
+-                    entries: vec![string_entry],
++            let html = self
++                .data_for_type(&self.html_type)
++                .and_then(|bytes| String::from_utf8(bytes).ok());
++            let string_entry = self.read_string_from_pasteboard();
++            if html.is_some() || string_entry.is_some() {
++                let item = ClipboardItem::new(string_entry.into_iter().collect());
++                return Some(match html {
++                    Some(html) => item.with_html(html),
++                    None => item,
+                 });
+             }
+ 
+@@ -118,9 +125,7 @@
+             self.data_for_type(ut_type.inner()).map(|bytes| {
+                 let id = hash(&bytes);
+ 
+-                ClipboardItem {
+-                    entries: vec![ClipboardEntry::Image(Image { format, bytes, id })],
+-                }
++                ClipboardItem::new(vec![ClipboardEntry::Image(Image { format, bytes, id })])
+             })
+         } else {
+             None
+@@ -166,7 +171,7 @@
+                 self.inner.clearContents();
+             }
+             [ClipboardEntry::String(string)] => {
+-                self.write_plaintext(string);
++                self.write_plaintext(string, item.html());
+             }
+             [ClipboardEntry::Image(image)] => {
+                 self.write_image(image);
+@@ -197,14 +202,19 @@
+                     }
+                 }
+ 
+-                self.write_plaintext(&combined);
+-            }
+-        }
+-    }
+-
+-    fn write_plaintext(&self, string: &ClipboardString) {
++                self.write_plaintext(&combined, None);
++            }
++        }
++    }
++
++    fn write_plaintext(&self, string: &ClipboardString, html: Option<&str>) {
+         unsafe {
+             self.inner.clearContents();
++
++            if let Some(html) = html {
++                let data = NSData::with_bytes(html.as_bytes());
++                self.inner.setData_forType(Some(&data), &self.html_type);
++            }
+ 
+             let text_bytes = NSData::with_bytes(string.text.as_bytes());
+             self.inner
+@@ -319,11 +329,9 @@
+         pasteboard.write(item.clone());
+         assert_eq!(pasteboard.read(), Some(item));
+ 
+-        let item = ClipboardItem {
+-            entries: vec![ClipboardEntry::String(
+-                ClipboardString::new("2".to_string()).with_json_metadata(vec![3, 4]),
+-            )],
+-        };
++        let item = ClipboardItem::new(vec![ClipboardEntry::String(
++            ClipboardString::new("2".to_string()).with_json_metadata(vec![3, 4]),
++        )]);
+         pasteboard.write(item.clone());
+         assert_eq!(pasteboard.read(), Some(item));
+ 
+@@ -353,12 +361,9 @@
+         assert_eq!(pasteboard.text_hash_type.to_string(), "zed-text-hash");
+         assert_eq!(pasteboard.metadata_type.to_string(), "zed-metadata");
+ 
+-        let item = ClipboardItem {
+-            entries: vec![ClipboardEntry::String(
+-                ClipboardString::new("retained pasteboard".to_string())
+-                    .with_json_metadata(vec![1, 2]),
+-            )],
+-        };
++        let item = ClipboardItem::new(vec![ClipboardEntry::String(
++            ClipboardString::new("retained pasteboard".to_string()).with_json_metadata(vec![1, 2]),
++        )]);
+         autoreleasepool(|_| pasteboard.write(item.clone()));
+         assert_eq!(autoreleasepool(|_| pasteboard.read()), Some(item));
+     }

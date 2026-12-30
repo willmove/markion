@@ -1,0 +1,324 @@
+--- a/src/elements/list.rs
++++ b/src/elements/list.rs
+@@ -68,6 +68,7 @@
+     reset: bool,
+     scroll_handler: Option<Box<dyn FnMut(&ListScrollEvent, &mut Window, &mut App)>>,
+     scrollbar_drag_start_height: Option<Pixels>,
++    scrollbar_drag_start_estimated_height: Option<Pixels>,
+     measuring_behavior: ListMeasuringBehavior,
+     item_measurement_ready: Option<Box<dyn Fn(usize, &App) -> bool>>,
+     follow_state: FollowState,
+@@ -291,7 +292,7 @@
+     count: usize,
+     height: Pixels,
+     has_focus_handles: bool,
+-    has_unknown_height: bool,
++    unknown_height_count: usize,
+ }
+ 
+ #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+@@ -318,6 +319,7 @@
+             scroll_handler: None,
+             reset: false,
+             scrollbar_drag_start_height: None,
++            scrollbar_drag_start_estimated_height: None,
+             measuring_behavior: ListMeasuringBehavior::default(),
+             item_measurement_ready: None,
+             follow_state: FollowState::default(),
+@@ -383,6 +385,7 @@
+         state.measuring_behavior.reset();
+         state.set_scroll_anchor(None);
+         state.scrollbar_drag_start_height = None;
++        state.scrollbar_drag_start_estimated_height = None;
+         state.items = Self::unmeasured_items(count, size_hint);
+     }
+ 
+@@ -467,7 +470,7 @@
+         let state = self.0.borrow();
+         let bounds = state.last_layout_bounds?;
+         let summary = state.items.summary();
+-        if summary.has_unknown_height {
++        if summary.unknown_height_count > 0 {
+             return None;
+         }
+         let padding = state.last_padding.unwrap_or_default();
+@@ -731,13 +734,16 @@
+     pub fn scrollbar_drag_started(&self) {
+         let mut state = self.0.borrow_mut();
+         state.scrollbar_drag_start_height = Some(state.items.summary().height);
++        state.scrollbar_drag_start_estimated_height = Some(state.estimated_content_height());
+     }
+ 
+     /// Called when the user stops dragging the scrollbar.
+     ///
+     /// See `scrollbar_drag_started`.
+     pub fn scrollbar_drag_ended(&self) {
+-        self.0.borrow_mut().scrollbar_drag_start_height.take();
++        let mut state = self.0.borrow_mut();
++        state.scrollbar_drag_start_height.take();
++        state.scrollbar_drag_start_estimated_height.take();
+     }
+ 
+     /// Returns `true` if the scrollbar is currently being dragged.
+@@ -774,6 +780,52 @@
+         }
+ 
+         Point::new(px(0.), -state.scroll_top(&state.logical_scroll_top()))
++    }
++
++    /// Returns the maximum scroll offset for a scrollbar that represents the
++    /// whole list, including items that have not been measured yet.
++    ///
++    /// [`Self::max_offset_for_scrollbar`] counts only measured items, and only
++    /// items near the viewport get measured, so on a long list it reports a
++    /// small fraction of the real content. This method counts each unmeasured
++    /// item at the average height of the measured items. The value stays
++    /// constant while the scrollbar is dragged.
++    pub fn estimated_max_offset_for_scrollbar(&self) -> Size<Pixels> {
++        let state = self.0.borrow();
++        let viewport = state.last_layout_bounds.unwrap_or_default().size.height;
++        let height = state
++            .scrollbar_drag_start_estimated_height
++            .unwrap_or_else(|| state.estimated_content_height());
++        Size::new(Pixels::ZERO, Pixels::ZERO.max(height - viewport))
++    }
++
++    /// Returns the current scroll offset in the coordinates of
++    /// [`Self::estimated_max_offset_for_scrollbar`].
++    pub fn estimated_scroll_px_offset_for_scrollbar(&self) -> Point<Pixels> {
++        let state = self.0.borrow();
++        let offset = state.estimated_scroll_top();
++        let offset = match state.scrollbar_drag_start_estimated_height {
++            Some(start_height) => {
++                let viewport = state.last_layout_bounds.unwrap_or_default().size.height;
++                let current_max = Pixels::ZERO.max(state.estimated_content_height() - viewport);
++                let start_max = Pixels::ZERO.max(start_height - viewport);
++                if current_max > Pixels::ZERO {
++                    start_max * (offset / current_max)
++                } else {
++                    Pixels::ZERO
++                }
++            }
++            None => offset,
++        };
++        Point::new(px(0.), -offset)
++    }
++
++    /// Set the scroll offset from a scrollbar that uses the coordinates of
++    /// [`Self::estimated_max_offset_for_scrollbar`].
++    pub fn set_estimated_offset_from_scrollbar(&self, point: Point<Pixels>) {
++        self.0
++            .borrow_mut()
++            .set_estimated_offset_from_scrollbar(point);
+     }
+ 
+     /// Return the bounds of the viewport in pixels.
+@@ -1374,6 +1426,87 @@
+ 
+     // Scrollbar support
+ 
++    /// Height used for each unmeasured item: the average measured item height.
++    fn estimated_item_height(&self) -> Pixels {
++        let summary = self.items.summary();
++        let known_count = summary.count - summary.unknown_height_count;
++        if known_count == 0 {
++            Pixels::ZERO
++        } else {
++            summary.height * (1. / known_count as f32)
++        }
++    }
++
++    fn estimated_content_height(&self) -> Pixels {
++        let summary = self.items.summary();
++        summary.height + self.estimated_item_height() * summary.unknown_height_count
++    }
++
++    fn estimated_scroll_top(&self) -> Pixels {
++        let logical_scroll_top = self.logical_scroll_top();
++        let mut cursor = self.items.cursor::<ListItemSummary>(());
++        let before: ListItemSummary =
++            cursor.summary(&Count(logical_scroll_top.item_ix), Bias::Right);
++        before.height
++            + self.estimated_item_height() * before.unknown_height_count
++            + logical_scroll_top.offset_in_item
++    }
++
++    fn set_estimated_offset_from_scrollbar(&mut self, point: Point<Pixels>) {
++        let Some(bounds) = self.last_layout_bounds else {
++            return;
++        };
++        let viewport = bounds.size.height;
++        let current_max = Pixels::ZERO.max(self.estimated_content_height() - viewport);
++        let requested = (-point.y).max(Pixels::ZERO);
++        // While dragging, the thumb uses the height frozen at drag start.
++        // Map its position to the same fraction of the current height.
++        let target = match self.scrollbar_drag_start_estimated_height {
++            Some(start_height) => {
++                let start_max = Pixels::ZERO.max(start_height - viewport);
++                if start_max > Pixels::ZERO {
++                    current_max * (requested.min(start_max) / start_max)
++                } else {
++                    Pixels::ZERO
++                }
++            }
++            None => requested,
++        }
++        .min(current_max);
++
++        if target == current_max {
++            if self.alignment == ListAlignment::Bottom {
++                self.set_scroll_anchor(None);
++                return;
++            }
++            if current_max > Pixels::ZERO {
++                // At the end, let layout fill the viewport upward from the last
++                // item using actual heights. A seek by estimated height can stop
++                // too early when the unmeasured tail has much taller items.
++                self.set_scroll_anchor(Some(ListOffset {
++                    item_ix: self.items.summary().count,
++                    offset_in_item: Pixels::ZERO,
++                }));
++                return;
++            }
++        }
++
++        let item_height = self.estimated_item_height();
++        let (start, _, _) = self.items.find::<ListItemSummary, _>(
++            (),
++            &EstimatedHeight {
++                target,
++                item_height,
++            },
++            Bias::Right,
++        );
++        self.set_scroll_anchor(Some(ListOffset {
++            item_ix: start.count,
++            offset_in_item: (target - start.height - item_height * start.unknown_height_count)
++                .max(Pixels::ZERO),
++        }));
++    }
++
+     fn set_offset_from_scrollbar(&mut self, point: Point<Pixels>) {
+         let Some(bounds) = self.last_layout_bounds else {
+             return;
+@@ -1660,7 +1793,7 @@
+                     px(0.)
+                 },
+                 has_focus_handles: focus_handle.is_some(),
+-                has_unknown_height: size_hint.is_none(),
++                unknown_height_count: usize::from(size_hint.is_none()),
+             },
+             ListItem::Measured {
+                 size, focus_handle, ..
+@@ -1668,7 +1801,7 @@
+                 count: 1,
+                 height: size.height,
+                 has_focus_handles: focus_handle.is_some(),
+-                has_unknown_height: false,
++                unknown_height_count: 0,
+             },
+         }
+     }
+@@ -1683,7 +1816,7 @@
+         self.count += summary.count;
+         self.height += summary.height;
+         self.has_focus_handles |= summary.has_focus_handles;
+-        self.has_unknown_height |= summary.has_unknown_height;
++        self.unknown_height_count += summary.unknown_height_count;
+     }
+ }
+ 
+@@ -1706,6 +1839,19 @@
+ impl sum_tree::SeekTarget<'_, ListItemSummary, ListItemSummary> for Height {
+     fn cmp(&self, other: &ListItemSummary, _: ()) -> std::cmp::Ordering {
+         Ord::cmp(&self.0, &other.height)
++    }
++}
++
++/// Seeks by content height where each unmeasured item counts as `item_height`.
++struct EstimatedHeight {
++    target: Pixels,
++    item_height: Pixels,
++}
++
++impl sum_tree::SeekTarget<'_, ListItemSummary, ListItemSummary> for EstimatedHeight {
++    fn cmp(&self, other: &ListItemSummary, _: ()) -> std::cmp::Ordering {
++        let height = other.height + self.item_height * other.unknown_height_count;
++        self.target.partial_cmp(&height).unwrap()
+     }
+ }
+ 
+--- a/src/style.rs
++++ b/src/style.rs
+@@ -304,6 +304,9 @@
+     /// The grid columns of this element
+     /// Roughly equivalent to the Tailwind `grid-cols-<number>`
+     pub grid_cols: Option<GridTemplate>,
++
++    /// Weighted columns, one minmax(0, fr(weight)) track per entry.
++    pub grid_col_weights: Option<Vec<f32>>,
+ 
+     /// The row span of this element
+     /// Equivalent to the Tailwind `grid-rows-<number>`
+@@ -811,6 +814,7 @@
+             opacity: None,
+             grid_rows: None,
+             grid_cols: None,
++            grid_col_weights: None,
+             grid_location: None,
+ 
+             #[cfg(debug_assertions)]
+--- a/src/styled.rs
++++ b/src/styled.rs
+@@ -748,6 +748,12 @@
+         self
+     }
+ 
++    /// Sets weighted grid columns. These tracks take precedence over grid_cols.
++    fn grid_col_weights(mut self, weights: Vec<f32>) -> Self {
++        self.style().grid_col_weights = Some(weights);
++        self
++    }
++
+     /// Sets the grid columns of this element.
+     fn grid_cols(mut self, cols: u16) -> Self {
+         self.style().grid_cols = Some(GridTemplate {
+--- a/src/taffy.rs
++++ b/src/taffy.rs
+@@ -820,6 +820,7 @@
+     flex_shrink: f32,
+     grid_rows: Option<GridTemplate>,
+     grid_cols: Option<GridTemplate>,
++    grid_col_weights: Option<Vec<f32>>,
+     grid_location: Option<crate::GridLocation>,
+ }
+ 
+@@ -870,6 +871,15 @@
+             .unwrap_or_default()
+         }
+ 
++        fn to_weighted_grid_columns<T: taffy::style::CheapCloneStr>(
++            weights: &[f32],
++        ) -> Vec<taffy::GridTemplateComponent<T>> {
++            weights
++                .iter()
++                .map(|weight| minmax(length(0.0_f32), fr(*weight)))
++                .collect()
++        }
++
+         taffy::style::Style {
+             display: self.display.into(),
+             overflow: self.overflow.into(),
+@@ -894,7 +904,11 @@
+             flex_grow: self.flex_grow,
+             flex_shrink: self.flex_shrink,
+             grid_template_rows: to_grid_repeat(&self.grid_rows),
+-            grid_template_columns: to_grid_repeat(&self.grid_cols),
++            grid_template_columns: self
++                .grid_col_weights
++                .as_ref()
++                .map(|weights| to_weighted_grid_columns(weights))
++                .unwrap_or_else(|| to_grid_repeat(&self.grid_cols)),
+             grid_row: self
+                 .grid_location
+                 .as_ref()

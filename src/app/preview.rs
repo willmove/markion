@@ -6052,7 +6052,9 @@ fn block_menu_panel(
             })
             .child(page.map_or_else(
                 || {
-                    if state.editing_context.is_some() && presentation.is_empty_paragraph {
+                    if state.selection_present() {
+                        desktop_t(language, DesktopMsg::Selection).into()
+                    } else if state.editing_context.is_some() && presentation.is_empty_paragraph {
                         context_menu_t(language, ContextMenuMsg::FormatBlock).to_string()
                     } else if state.editing_context.is_some() && !state.is_image && !state.is_table
                     {
@@ -6165,11 +6167,14 @@ impl Element for ContextMenuFlyout {
             .find(|(page, _)| *page == self.page)
             .map(|(_, bounds)| *bounds)
             .unwrap_or(root);
-        let right = root.right() + px(2.);
-        let x = if right + child_size.width <= viewport.width - px(4.) {
-            right
-        } else {
-            root.left() - child_size.width - px(2.)
+        use markion_ui::menu::{Placement, flyout};
+        let x = match flyout(
+            f32::from(root.left()) - 2. ..f32::from(root.right()) + 2.,
+            child_size.width.into(),
+            4. ..f32::from(viewport.width) - 4.,
+        ) {
+            Placement::Beside(x) => px(x),
+            Placement::Replace => root.left(),
         };
         let origin = point(
             x.max(px(4.))
@@ -6203,6 +6208,9 @@ fn block_menu_context_label(language: Language, context: BlockMenuContext) -> St
         BlockMenuContext::Table => ContextMenuMsg::Table,
         BlockMenuContext::Image => ContextMenuMsg::Image,
         BlockMenuContext::Block => ContextMenuMsg::Block,
+        BlockMenuContext::Diagram => return desktop_t(language, DesktopMsg::Diagram).into(),
+        BlockMenuContext::Code => return desktop_t(language, DesktopMsg::Code).into(),
+        BlockMenuContext::Math => return desktop_t(language, DesktopMsg::Math).into(),
     };
     context_menu_t(language, message).to_string()
 }
@@ -6213,6 +6221,9 @@ fn block_menu_submenu_label(
     context: BlockMenuContext,
 ) -> String {
     match page {
+        BlockContextSubmenu::Object => desktop_t(language, DesktopMsg::Object)
+            .replace("{0}", &block_menu_context_label(language, context)),
+        BlockContextSubmenu::Convert => desktop_t(language, DesktopMsg::Convert).into(),
         BlockContextSubmenu::TableRows => t(language, Msg::ContextTableRow).into(),
         BlockContextSubmenu::TableColumns => t(language, Msg::ContextTableColumn).into(),
         BlockContextSubmenu::Insertion if context == BlockMenuContext::Table => {
@@ -6286,6 +6297,9 @@ pub(super) fn block_menu_item_element_id(item: BlockMenuItem) -> &'static str {
         BlockMenuItem::TableRow(item) => context_table_item_id(true, item),
         BlockMenuItem::EqualizeTableColumns => "visual-table-equalize-columns",
         BlockMenuItem::CodeBlockFormat => "visual-code-format-block",
+        BlockMenuItem::ToggleSource => "visual-context-source",
+        BlockMenuItem::Submenu(BlockContextSubmenu::Object) => "visual-context-object",
+        BlockMenuItem::Submenu(BlockContextSubmenu::Convert) => "visual-context-convert",
         BlockMenuItem::TableColumn(item) => context_table_item_id(false, item),
         BlockMenuItem::Submenu(BlockContextSubmenu::TableRows) => "visual-context-table-rows",
         BlockMenuItem::Submenu(BlockContextSubmenu::TableColumns) => "visual-context-table-columns",
@@ -6318,18 +6332,31 @@ fn block_menu_item_label(
     state: &BlockMenuState,
 ) -> String {
     let context = state.context;
-    let scope = block_menu_context_label(language, context);
+    let scope = if state.quoted_table {
+        block_transform_label(language, BlockTransform::Quote)
+    } else {
+        block_menu_context_label(language, context)
+    };
     let scoped = |message| context_menu_t(language, message).replace("{0}", &scope);
     match item {
+        BlockMenuItem::ToggleSource => desktop_t(
+            language,
+            if state.source_expanded {
+                DesktopMsg::HideSource
+            } else {
+                DesktopMsg::ShowSource
+            },
+        )
+        .into(),
         BlockMenuItem::CopyBlock => scoped(ContextMenuMsg::Copy),
         BlockMenuItem::CutBlock => scoped(ContextMenuMsg::Cut),
         BlockMenuItem::Paste => t(language, Msg::ItemPaste).to_string(),
         BlockMenuItem::AddBelow => scoped(ContextMenuMsg::AddBelow),
         BlockMenuItem::AddDividerBelow => scoped(ContextMenuMsg::AddDividerBelow),
         BlockMenuItem::AddTableBelow => scoped(ContextMenuMsg::AddTableBelow),
-        BlockMenuItem::CopySelection => t(language, Msg::ItemCopy).to_string(),
-        BlockMenuItem::CutSelection => t(language, Msg::ItemCut).to_string(),
-        BlockMenuItem::DeleteSelection => t(language, Msg::DialogButtonDelete).to_string(),
+        BlockMenuItem::CopySelection => desktop_t(language, DesktopMsg::Copy).to_string(),
+        BlockMenuItem::CutSelection => desktop_t(language, DesktopMsg::Cut).to_string(),
+        BlockMenuItem::DeleteSelection => desktop_t(language, DesktopMsg::Delete).to_string(),
         BlockMenuItem::SelectAll => t(language, Msg::ItemSelectAll).to_string(),
         BlockMenuItem::SelectionFormat(SelectionFormatAction::Link)
             if state
@@ -6396,7 +6423,9 @@ fn block_menu_item_label(
         BlockMenuItem::Duplicate if state.is_table_block_menu() => {
             context_menu_t(language, ContextMenuMsg::DuplicateTable).into()
         }
-        BlockMenuItem::Duplicate => scoped(ContextMenuMsg::Duplicate),
+        BlockMenuItem::Duplicate => {
+            format!("{} · {}", desktop_t(language, DesktopMsg::Duplicate), scope)
+        }
         BlockMenuItem::MoveUp => scoped(ContextMenuMsg::MoveUp),
         BlockMenuItem::MoveDown => scoped(ContextMenuMsg::MoveDown),
         BlockMenuItem::Delete => scoped(ContextMenuMsg::Delete),
@@ -6453,7 +6482,11 @@ fn block_menu_item_icon(item: BlockMenuItem) -> crate::ui::icon::Icon {
         }
         BlockMenuItem::ImageSaveLocal => Icon::Download,
         BlockMenuItem::ImageUpload => Icon::Upload,
-        BlockMenuItem::CodeBlockFormat => Icon::Braces,
+        BlockMenuItem::CodeBlockFormat
+        | BlockMenuItem::ToggleSource
+        | BlockMenuItem::Submenu(BlockContextSubmenu::Object | BlockContextSubmenu::Convert) => {
+            Icon::Braces
+        }
         BlockMenuItem::EqualizeTableColumns => Icon::Columns,
         BlockMenuItem::ImageProperties => Icon::Settings,
         BlockMenuItem::ImageAlignment(ImageAlignment::Left) => Icon::AlignLeft,
@@ -6484,6 +6517,16 @@ fn block_menu_item_button(
     cx: &mut Context<MarkionApp>,
 ) -> Stateful<Div> {
     let id = block_menu_item_element_id(item);
+    // Only the precise layer that rendered this row may activate it.
+    let owner = state.geometry.clone();
+    let live = move |app: &MarkionApp| {
+        app.block_menu.as_ref().is_some_and(|m| {
+            Rc::ptr_eq(&owner, &m.geometry) && (page.is_none() || page == m.submenu)
+        })
+    };
+    let live_move = live.clone();
+    let live_hover = live.clone();
+    let live_access = live.clone();
     let selected = if page.is_some() {
         state.submenu_focused && state.submenu_selected == index
     } else {
@@ -6527,105 +6570,156 @@ fn block_menu_item_button(
         }
         _ => crate::ui::icon::icon(block_menu_item_icon(item), 18., color).into_any_element(),
     };
-    palette_controls::button(
-        palette,
-        id,
-        (selected || current) && enabled,
-        enabled,
-        destructive,
-        SharedString::from(label.clone()),
-    )
-    .debug_selector(move || {
-        if enabled {
-            id.to_string()
-        } else {
-            format!("{id}-disabled")
-        }
-    })
-    .relative()
-    .text_color(color)
-    .when(compact, |button| button.w(px(36.)))
-    .when(!compact, |button| {
-        button.w_full().px_2().justify_start().text_size(px(13.))
-    })
-    .opacity(if enabled { 1. } else { 0.42 })
-    .border_1()
-    .border_color(if selected && enabled {
-        palette.muted
-    } else {
-        palette.panel_bg
-    })
-    .child(
-        div()
-            .when(current, |content| {
-                content.debug_selector(|| "visual-block-current-indicator".to_string())
-            })
-            .child(content),
-    )
-    .when(
-        !compact && !matches!(item, BlockMenuItem::ImageWidth(_)),
-        |button| button.child(label),
-    )
-    .when(matches!(item, BlockMenuItem::Submenu(_)), |button| {
-        button.child(div().flex_1()).child(crate::ui::icon::icon(
-            crate::ui::icon::Icon::ChevronRight,
-            14.,
-            color,
-        ))
-    })
-    .when(matches!(item, BlockMenuItem::Submenu(_)), |button| {
-        let geometry = state.geometry.clone();
-        let BlockMenuItem::Submenu(parent) = item else {
-            unreachable!()
-        };
-        button.child(
-            canvas(
-                move |bounds, _, _| {
-                    let mut geometry = geometry.borrow_mut();
-                    if let Some((_, stored)) = geometry
-                        .parents
-                        .iter_mut()
-                        .find(|(page, _)| *page == parent)
-                    {
-                        *stored = bounds;
-                    } else {
-                        geometry.parents.push((parent, bounds));
-                    }
-                },
-                |_, _, _, _| {},
-            )
-            .absolute()
-            .top_0()
-            .left_0()
-            .right_0()
-            .bottom_0(),
+    let button = if compact {
+        palette_controls::button(
+            palette,
+            id,
+            (selected || current) && enabled,
+            enabled,
+            destructive,
+            label.clone().into(),
         )
-    })
-    .when(enabled, |button| {
-        button
-            .cursor_pointer()
-            .on_mouse_move(cx.listener(move |app, event: &MouseMoveEvent, _, cx| {
-                app.hover_visual_context_item(index, page, event.position, true, cx);
-            }))
-            .on_hover(cx.listener(move |app, hovered: &bool, window, cx| {
-                if *hovered {
-                    app.hover_visual_context_item(index, page, window.mouse_position(), false, cx);
-                } else if page.is_none()
-                    && let BlockMenuItem::Submenu(parent) = item
-                    && let Some(menu) = &mut app.block_menu
-                    && menu.suppressed_hover == Some(parent)
-                {
-                    menu.suppressed_hover = None;
-                }
-            }))
-            .on_mouse_up(
-                MouseButton::Left,
-                cx.listener(move |app, _: &MouseUpEvent, window, cx| {
-                    cx.stop_propagation();
-                    app.activate_visual_block_menu_item(item, Some(window), cx);
-                }),
+    } else {
+        crate::ui::control::menu_row(
+            id,
+            palette.controls(),
+            label.clone().into(),
+            markion_ui::State {
+                disabled: !enabled,
+                selected: current,
+                focused: selected && enabled,
+                destructive,
+            },
+        )
+    };
+    button
+        .debug_selector(move || {
+            if enabled {
+                id.to_string()
+            } else {
+                format!("{id}-disabled")
+            }
+        })
+        .relative()
+        .text_color(color)
+        .when(compact, |button| {
+            button.w(px(
+                if state.from_grip && matches!(item, BlockMenuItem::Transform(_)) {
+                    30.
+                } else {
+                    36.
+                },
+            ))
+        })
+        .when(!compact, |button| {
+            button.w_full().px_2().justify_start().text_size(px(13.))
+        })
+        .when(!enabled, |v| {
+            v.text_color(palette.controls().disabled)
+                .aria_description(match item {
+                    BlockMenuItem::MoveUp => desktop_t(language, DesktopMsg::First),
+                    BlockMenuItem::MoveDown => desktop_t(language, DesktopMsg::Last),
+                    _ => image_t(language, ImageMsg::Disabled),
+                })
+        })
+        .border_1()
+        .border_color(if selected && enabled {
+            palette.controls().focus
+        } else {
+            palette.panel_bg
+        })
+        .child(
+            div()
+                .when(current, |content| {
+                    content.debug_selector(|| "visual-block-current-indicator".to_string())
+                })
+                .child(content),
+        )
+        .when(
+            !compact && !matches!(item, BlockMenuItem::ImageWidth(_)),
+            |button| button.child(label),
+        )
+        .when(matches!(item, BlockMenuItem::Submenu(_)), |button| {
+            button.child(div().flex_1()).child(crate::ui::icon::icon(
+                crate::ui::icon::Icon::ChevronRight,
+                14.,
+                color,
+            ))
+        })
+        .when(matches!(item, BlockMenuItem::Submenu(_)), |button| {
+            let geometry = state.geometry.clone();
+            let BlockMenuItem::Submenu(parent) = item else {
+                unreachable!()
+            };
+            button.child(
+                canvas(
+                    move |bounds, _, _| {
+                        let mut geometry = geometry.borrow_mut();
+                        if let Some((_, stored)) = geometry
+                            .parents
+                            .iter_mut()
+                            .find(|(page, _)| *page == parent)
+                        {
+                            *stored = bounds;
+                        } else {
+                            geometry.parents.push((parent, bounds));
+                        }
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .right_0()
+                .bottom_0(),
             )
-    })
+        })
+        .when(enabled, |button| {
+            button
+                .on_a11y_action(gpui::AccessibleAction::Click, {
+                    let activate = cx.listener(move |app, _: &(), window, cx| {
+                        if live_access(app) {
+                            app.activate_visual_block_menu_item(item, Some(window), cx);
+                        }
+                    });
+                    move |_, w, cx| activate(&(), w, cx)
+                })
+                .cursor_pointer()
+                .on_mouse_move(cx.listener(move |app, event: &MouseMoveEvent, _, cx| {
+                    if live_move(app) {
+                        app.hover_visual_context_item(index, page, event.position, true, cx);
+                    }
+                }))
+                .on_hover(cx.listener(move |app, hovered: &bool, window, cx| {
+                    if !live_hover(app) {
+                        return;
+                    }
+                    if *hovered {
+                        app.hover_visual_context_item(
+                            index,
+                            page,
+                            window.mouse_position(),
+                            false,
+                            cx,
+                        );
+                    } else if page.is_none()
+                        && let BlockMenuItem::Submenu(parent) = item
+                        && let Some(menu) = &mut app.block_menu
+                        && menu.suppressed_hover == Some(parent)
+                    {
+                        menu.suppressed_hover = None;
+                    }
+                }))
+                .on_mouse_up(
+                    MouseButton::Left,
+                    cx.listener(move |app, _: &MouseUpEvent, window, cx| {
+                        cx.stop_propagation();
+                        if live(app) {
+                            app.activate_visual_block_menu_item(item, Some(window), cx);
+                        }
+                    }),
+                )
+        })
 }
 
 fn block_menu_separator(palette: ThemePalette) -> Div {

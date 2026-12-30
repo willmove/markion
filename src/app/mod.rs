@@ -27,9 +27,9 @@ use gpui::{
     list, point, px, rgb, rgba, size,
 };
 use markion::i18n::{
-    BlockGripMsg, ContextMenuMsg, GitMsg, ImageMsg, ImageRecoveryMsg, ImageStatusMsg, TableMsg,
-    block_grip_t, context_menu_t, git_t, git_tf, image_recovery_t, image_status_tf, image_t,
-    table_t,
+    BlockGripMsg, ContextMenuMsg, DesktopMsg, GitMsg, ImageMsg, ImageRecoveryMsg, ImageStatusMsg,
+    TableMsg, block_grip_t, context_menu_t, desktop_t, git_t, git_tf, image_recovery_t,
+    image_status_tf, image_t, table_t,
 };
 use markion::{
     AlertKind, AppPreferences, AutoPairAction, AutoSavePreferences, BlockEdit, BlockEditError,
@@ -906,6 +906,7 @@ fn measure_menu_dropdown_offsets(language: Language, window: &Window) -> [f32; 7
 
 #[derive(Clone, Debug)]
 struct FileTreeContextMenu {
+    workspace: PathBuf,
     target: FileTreeContextTarget,
     position: Point<Pixels>,
 }
@@ -1655,6 +1656,10 @@ const EMOJI_PALETTE_LIMIT: usize = 36;
 
 #[derive(Clone, Debug)]
 struct BlockMenuState {
+    owner: (DocumentInstanceId, u64),
+    order: std::cell::OnceCell<Vec<BlockMenuItem>>,
+    source_expanded: bool,
+    quoted_table: bool,
     target: BlockTarget,
     from_grip: bool,
     editing_context: Option<EditorContextTarget>,
@@ -1685,6 +1690,8 @@ struct BlockMenuState {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BlockContextSubmenu {
+    Object,
+    Convert,
     TableRows,
     TableColumns,
     Insertion,
@@ -1693,6 +1700,9 @@ enum BlockContextSubmenu {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BlockMenuContext {
+    Code,
+    Diagram,
+    Math,
     Paragraph,
     Heading(u8),
     Table,
@@ -1744,6 +1754,7 @@ enum SelectionFormatAction {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BlockMenuGroup {
+    Below,
     Clipboard,
     BlockClipboard,
     Selection,
@@ -1760,6 +1771,7 @@ enum BlockMenuGroup {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BlockMenuItem {
+    ToggleSource,
     CopySelection,
     CutSelection,
     DeleteSelection,
@@ -1850,39 +1862,37 @@ impl BlockMenuState {
         self.is_table && self.editing_context.is_none()
     }
 
+    fn special(&self) -> bool {
+        matches!(
+            self.context,
+            BlockMenuContext::Code | BlockMenuContext::Math | BlockMenuContext::Diagram
+        )
+    }
+
+    fn selection_present(&self) -> bool {
+        self.editing_context
+            .as_ref()
+            .is_some_and(|t| !t.selection.is_empty() || t.structured.is_some())
+    }
+
     fn root_items(&self) -> Vec<BlockMenuItem> {
+        self.order.get_or_init(|| self.compose_root()).clone()
+    }
+
+    fn compose_root(&self) -> Vec<BlockMenuItem> {
         let mut items = Vec::new();
         if let Some(context) = &self.editing_context {
-            if !self.is_image && !self.is_table {
-                items.extend(BLOCK_MENU_TEXT_ITEMS);
-                items.extend(BLOCK_MENU_LIST_ITEMS);
-                items.extend([
-                    BlockMenuItem::Transform(BlockTransform::Quote),
-                    BlockMenuItem::Transform(BlockTransform::CodeBlock),
-                    BlockMenuItem::CopyBlock,
-                    BlockMenuItem::CutBlock,
-                    BlockMenuItem::Duplicate,
-                    BlockMenuItem::MoveUp,
-                    BlockMenuItem::MoveDown,
-                    BlockMenuItem::AddBelow,
-                    BlockMenuItem::AddDividerBelow,
-                    BlockMenuItem::AddTableBelow,
-                    BlockMenuItem::Delete,
-                ]);
+            if self.selection_present() {
+                items.extend([BlockMenuItem::CopySelection, BlockMenuItem::CutSelection]);
             }
-            items.extend([
-                BlockMenuItem::CutSelection,
-                BlockMenuItem::CopySelection,
-                BlockMenuItem::Paste,
-            ]);
-            if !self.image_object_selected {
-                items.push(BlockMenuItem::DeleteSelection);
-            }
-            items.push(BlockMenuItem::SelectAll);
+            items.extend([BlockMenuItem::Paste, BlockMenuItem::SelectAll]);
             if self.selection_format.is_some() {
                 items.extend(BLOCK_MENU_SELECTION_FORMAT_ITEMS);
             } else if context.link_range.is_some() {
                 items.push(BlockMenuItem::SelectionFormat(SelectionFormatAction::Link));
+            }
+            if self.selection_present() && !self.image_object_selected {
+                items.push(BlockMenuItem::DeleteSelection);
             }
             if self.is_image {
                 items.push(BlockMenuItem::ImageProperties);
@@ -1913,9 +1923,10 @@ impl BlockMenuState {
                     BlockMenuItem::Delete,
                 ]);
             } else {
-                if self.is_fenced_code {
+                if self.is_fenced_code && !self.special() {
                     items.push(BlockMenuItem::CodeBlockFormat);
                 }
+                items.push(BlockMenuItem::Submenu(BlockContextSubmenu::Object));
                 items.push(BlockMenuItem::Submenu(BlockContextSubmenu::Insertion));
             }
             return items;
@@ -1959,8 +1970,22 @@ impl BlockMenuState {
             items.extend(BLOCK_MENU_IMAGE_WIDTH_ITEMS);
             items.extend(BLOCK_MENU_IMAGE_ALIGNMENT_ITEMS);
             items.extend(BLOCK_MENU_IMAGE_ACTIONS);
+        } else if self.special() {
+            if matches!(
+                self.context,
+                BlockMenuContext::Diagram | BlockMenuContext::Math
+            ) {
+                items.push(BlockMenuItem::ToggleSource);
+            }
+            if self.is_fenced_code {
+                items.push(BlockMenuItem::CodeBlockFormat);
+            }
+            items.push(BlockMenuItem::Submenu(BlockContextSubmenu::Convert));
         } else {
             items.extend(BLOCK_MENU_TEXT_ITEMS);
+            if self.from_grip {
+                items.push(BlockMenuItem::Transform(BlockTransform::Heading(6)));
+            }
             items.extend(BLOCK_MENU_LIST_ITEMS);
             items.extend([
                 BlockMenuItem::Transform(BlockTransform::Quote),
@@ -1969,9 +1994,6 @@ impl BlockMenuState {
                 BlockMenuItem::Insert(SlashPaletteCommand::Formula),
                 BlockMenuItem::Insert(SlashPaletteCommand::Image),
             ]);
-        }
-        if self.is_fenced_code {
-            items.push(BlockMenuItem::CodeBlockFormat);
         }
         items.extend(BLOCK_MENU_OPERATIONS);
         if !self.is_image {
@@ -1984,6 +2006,38 @@ impl BlockMenuState {
     fn submenu_items(&self, page: BlockContextSubmenu) -> Vec<BlockMenuItem> {
         let mut items = Vec::new();
         match page {
+            BlockContextSubmenu::Object | BlockContextSubmenu::Convert => {
+                if page == BlockContextSubmenu::Object && self.special() {
+                    if self.context != BlockMenuContext::Code {
+                        items.push(BlockMenuItem::ToggleSource);
+                    }
+                    if self.is_fenced_code {
+                        items.push(BlockMenuItem::CodeBlockFormat);
+                    }
+                }
+                items.extend(BLOCK_MENU_TEXT_ITEMS);
+                if self.from_grip {
+                    items.push(BlockMenuItem::Transform(BlockTransform::Heading(6)));
+                }
+                items.extend(BLOCK_MENU_LIST_ITEMS);
+                items.extend([
+                    BlockMenuItem::Transform(BlockTransform::Quote),
+                    BlockMenuItem::Transform(BlockTransform::CodeBlock),
+                ]);
+                if page == BlockContextSubmenu::Object {
+                    items.extend([
+                        BlockMenuItem::CopyBlock,
+                        BlockMenuItem::CutBlock,
+                        BlockMenuItem::Duplicate,
+                        BlockMenuItem::MoveUp,
+                        BlockMenuItem::MoveDown,
+                        BlockMenuItem::AddBelow,
+                        BlockMenuItem::AddDividerBelow,
+                        BlockMenuItem::AddTableBelow,
+                        BlockMenuItem::Delete,
+                    ]);
+                }
+            }
             BlockContextSubmenu::TableRows | BlockContextSubmenu::TableColumns => {
                 if let Some(table) = self.table_context {
                     let rows = page == BlockContextSubmenu::TableRows;
@@ -2100,7 +2154,11 @@ impl BlockMenuState {
             .flat_map(|(section, (group, items))| {
                 let columns = if group.is_compact() && page != Some(BlockContextSubmenu::ImageScale)
                 {
-                    6
+                    if group == BlockMenuGroup::Transforms && self.from_grip && !self.is_image {
+                        7
+                    } else {
+                        6
+                    }
                 } else {
                     1
                 };
@@ -2133,11 +2191,9 @@ impl BlockMenuState {
 impl BlockMenuItem {
     fn group(self) -> BlockMenuGroup {
         match self {
-            Self::CopySelection
-            | Self::CutSelection
-            | Self::Paste
-            | Self::DeleteSelection
-            | Self::SelectAll => BlockMenuGroup::Clipboard,
+            Self::CopySelection | Self::CutSelection | Self::Paste | Self::SelectAll => {
+                BlockMenuGroup::Clipboard
+            }
             Self::CopyBlock | Self::CutBlock => BlockMenuGroup::BlockClipboard,
             Self::SelectionFormat(_) => BlockMenuGroup::Selection,
             Self::Insert(SlashPaletteCommand::Block(command)) if command != SlashCommand::Table => {
@@ -2155,7 +2211,8 @@ impl BlockMenuItem {
             Self::Transform(_) | Self::ImageWidth(_) | Self::ImageAlignment(_) => {
                 BlockMenuGroup::Transforms
             }
-            Self::Delete => BlockMenuGroup::Delete,
+            Self::Delete | Self::DeleteSelection => BlockMenuGroup::Delete,
+            Self::AddBelow | Self::AddDividerBelow | Self::AddTableBelow => BlockMenuGroup::Below,
             Self::TableRow(_) => BlockMenuGroup::TableRows,
             Self::CodeBlockFormat => BlockMenuGroup::CodeBlock,
             Self::TableColumn(_) => BlockMenuGroup::TableColumns,
@@ -2169,13 +2226,11 @@ impl BlockMenuGroup {
     fn is_compact(self) -> bool {
         matches!(
             self,
-            BlockMenuGroup::Clipboard
-                | BlockMenuGroup::BlockClipboard
+            BlockMenuGroup::Below
                 | BlockMenuGroup::Selection
                 | BlockMenuGroup::Transforms
                 | BlockMenuGroup::InsertBlocks
                 | BlockMenuGroup::InsertCallouts
-                | BlockMenuGroup::Operations
         )
     }
 }
@@ -2206,7 +2261,7 @@ impl BlockMenuPresentation {
             BlockMenuItem::CopySelection
             | BlockMenuItem::CutSelection
             | BlockMenuItem::DeleteSelection => self.can_edit_selection,
-            BlockMenuItem::SelectAll => true,
+            BlockMenuItem::ToggleSource | BlockMenuItem::SelectAll => true,
             BlockMenuItem::Submenu(BlockContextSubmenu::ImageScale) => self.image.is_some(),
             BlockMenuItem::Submenu(
                 BlockContextSubmenu::TableRows | BlockContextSubmenu::TableColumns,
@@ -2362,6 +2417,39 @@ struct ThemePalette {
     control_text: Rgba,
     control_hover_text: Rgba,
     destructive_text: Rgba,
+}
+
+impl ThemePalette {
+    fn controls(self) -> crate::ui::control::Colors {
+        let surface = rgb(0xffffff).blend(self.app_bg).blend(self.panel_bg);
+        let backdrop = rgba_luminance(surface);
+        let fallback = if backdrop > 0.179 {
+            rgb(0)
+        } else {
+            rgb(0xffffff)
+        };
+        let legible = |color: Rgba, min: f32| {
+            let actual = surface.blend(color);
+            let light = rgba_luminance(actual);
+            if (light.max(backdrop) + 0.05) / (light.min(backdrop) + 0.05) >= min {
+                actual
+            } else {
+                fallback
+            }
+        };
+        markion_ui::Palette {
+            surface,
+            hover: surface.blend(self.control_hover_bg),
+            pressed: self.active_bg,
+            text: legible(self.text, 4.5),
+            disabled: legible(self.muted, 3.),
+            accent: self.active_text,
+            selection: self.active_bg,
+            focus: legible(self.active_text, 3.),
+            danger: legible(self.destructive_text, 4.5),
+            edge: self.border,
+        }
+    }
 }
 
 fn rgba_luminance(color: Rgba) -> f32 {
@@ -3073,12 +3161,18 @@ impl PreviewSelection {
 /// Right-click menu for the preview pane (mirrors [`FileTreeContextMenu`]).
 #[derive(Debug, Clone)]
 struct PreviewContextMenu {
+    owner: (DocumentInstanceId, u64),
+    selection: Option<PreviewSelection>,
+    mode: ViewMode,
+    here: Option<usize>,
     position: Point<Pixels>,
     link_url: Option<String>,
 }
 
 #[derive(Debug, Clone)]
 struct EditorContextMenu {
+    owner: (DocumentInstanceId, u64),
+    mode: ViewMode,
     position: Point<Pixels>,
     selection: Range<usize>,
 }
@@ -3303,6 +3397,7 @@ mod code_format_prefs;
 mod code_language;
 mod compact_chrome;
 mod delivery;
+mod desktop;
 mod diagram;
 mod doc_import;
 mod documents;
@@ -3312,6 +3407,7 @@ mod editor_element;
 mod examples_gallery;
 mod export_prefs;
 mod external_open;
+mod file_icons;
 mod git_conflicts;
 mod git_panel;
 mod git_refresh;
@@ -3411,6 +3507,7 @@ struct MarkionApp {
     active_tab: usize,
     focus_handle: FocusHandle,
     active_menu: Option<AppMenu>,
+    mode_panel: bool,
     /// Measured dropdown left offsets for the six top-level menus, valid for
     /// `menu_dropdown_offsets_language`. Re-measured lazily at render entry
     /// (the window text system is not available before the first render) so
