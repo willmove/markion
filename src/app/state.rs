@@ -1534,6 +1534,23 @@ impl DocumentTabState {
         self.outline_folding.borrow_mut().toggle(key)
     }
 
+    /// Only trust geometry that belongs to the displayed document version.
+    pub(super) fn reading_entry(&self, mode: ViewMode) -> Option<(usize, Pixels)> {
+        match mode {
+            ViewMode::VisualEdit if self.visual_list_version == self.document.version() => {
+                let top = self.visual_list.logical_scroll_top();
+                let block = self.visual_list_blocks.get(top.item_ix)?;
+                Some((block.source_range.start, top.offset_in_item))
+            }
+            ViewMode::Edit => {
+                let y = -self.editor_scroll.offset().y - self.source_typewriter_inset;
+                Some((self.source_offset_for_content_y(f32::from(y))?, px(0.)))
+            }
+            // Split already uses the live preview list. Preserve its independent position.
+            _ => None,
+        }
+    }
+
     /// Bring `preview_list` in line with a freshly-computed block slice.
     ///
     /// The heavy `preview_blocks_shared()` cache returns the *same* `Arc` when
