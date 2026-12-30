@@ -708,3 +708,167 @@ fn mode_actions_follow_available_width_and_save_errors_follow_tabs(cx: &mut Test
     cx.run_until_parked();
     assert!(cx.debug_bounds("retry-save").is_none());
 }
+
+/// Run separately on a Windows desktop. Only synthetic content is rendered.
+/// The normal application does not contain sample documents or gallery routes.
+#[cfg(target_os = "windows")]
+#[test]
+#[ignore = "requires native GPUI rendering and an isolated configuration"]
+fn windows_desktop_review_gallery() {
+    let out = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/review/gallery");
+    std::fs::create_dir_all(&out).unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    gpui_platform::application()
+        .with_assets(crate::ui::icon::IconAssets)
+        .run(move |cx| {
+            let opening = cx.open_window(
+                WindowOptions {
+                    focus: false,
+                    window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
+                        None,
+                        size(px(1180.), px(760.)),
+                        cx,
+                    ))),
+                    ..Default::default()
+                },
+                |_, cx| {
+                    cx.new(|cx| {
+                        let mut app = MarkionApp::new(cx);
+                        app.sidebar_visible = false;
+                        app.outline_visible = true;
+                        app.outline_position = OutlinePosition::Right;
+                        app.compact_translucency = false;
+                        app.language = Language::ZhHans;
+                        let source = include_str!("../../docs/verification/desktop-ui/sample.md");
+                        let mut first = EditorTab::new(MarkdownDocument::from_text(source));
+                        first.draft_title = Some("海岸观察.md".to_owned());
+                        let mut second = EditorTab::new(MarkdownDocument::from_text("# Tides"));
+                        second.draft_title = Some("潮汐表.md".to_owned());
+                        app.tabs = vec![first, second];
+                        app.active_tab = 0;
+                        app.view_mode = ViewMode::VisualEdit;
+                        app
+                    })
+                },
+            );
+            cx.spawn(async move |cx| {
+                let result = async {
+                    let handle = opening.await?;
+                    for scenario in [
+                        "writing",
+                        "selection",
+                        "object",
+                        "grip",
+                        "reading",
+                        "layout",
+                        "standard",
+                        "dark",
+                    ] {
+                        handle.update(cx, |app, w, cx| {
+                            let doc = &app.active_tab().document;
+                            let start = doc.text().find("最后一班渡船").unwrap();
+                            let blocks = doc.visual_blocks_shared();
+                            let block = blocks
+                                .iter()
+                                .find(|b| b.source_range.contains(&start))
+                                .unwrap();
+                            let target = BlockTarget::from_block(doc.version(), block);
+                            let position = point(px(445.), px(184.));
+                            app.dismiss_visual_block_menu();
+                            app.close_mode_panel();
+                            match scenario {
+                                "selection" | "object" => {
+                                    app.active_tab_mut().selected_range =
+                                        start..start + "最后一班渡船".len();
+                                    app.open_visual_edit_context_menu(target, position, cx);
+                                    if scenario == "object" {
+                                        app.open_visual_context_submenu(
+                                            BlockContextSubmenu::Object,
+                                            true,
+                                            cx,
+                                        );
+                                    }
+                                }
+                                "grip" => app.open_visual_block_grip_menu(
+                                    target,
+                                    point(px(180.), px(150.)),
+                                    cx,
+                                ),
+                                "reading" => {
+                                    app.active_tab_mut().selected_range = 0..0;
+                                    app.set_view_mode(ViewMode::Read, cx);
+                                    let blocks = app.active_tab().document.preview_blocks_shared();
+                                    app.active_tab_mut().sync_preview_list(&blocks);
+                                }
+                                "layout" => app.mode_panel = true,
+                                "standard" => {
+                                    app.compact_interface = false;
+                                    app.language = Language::En;
+                                    app.status = "".into();
+                                }
+                                "dark" => {
+                                    app.compact_interface = true;
+                                    app.set_theme_selection("GitHub Dark");
+                                    app.language = Language::ZhHans;
+                                }
+                                _ => {
+                                    app.set_theme_selection("Paper");
+                                    app.status = "".into();
+                                }
+                            }
+                            w.focus(&app.focus_handle, cx);
+                            cx.notify()
+                        })?;
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(180))
+                            .await;
+                        gpui::AnyWindowHandle::from(handle).update(cx, |_, window, cx| {
+                            window.refresh();
+                            window.draw(cx).clear(cx);
+                            let image = window.render_to_image()?;
+                            image.save(out.join(format!("{scenario}.png")))?;
+                            Ok::<(), anyhow::Error>(())
+                        })??;
+                    }
+                    Ok::<(), anyhow::Error>(())
+                }
+                .await;
+                let _ = tx.send(result);
+                cx.update(|cx| cx.quit());
+            })
+            .detach()
+        });
+    rx.recv().unwrap().unwrap()
+}
+#[gpui::test]
+fn application_menu_arrows_and_enter_keep_selection(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut a = MarkionApp::new(cx);
+        a.tabs = vec![EditorTab::new(MarkdownDocument::from_text("Sea mist"))];
+        a.active_tab = 0;
+        a.view_mode = ViewMode::Edit;
+        a.active_tab_mut().selected_range = 0..3;
+        a
+    });
+    cx.update(|w, cx| {
+        w.focus(&app.read(cx).focus_handle.clone(), cx);
+        w.activate_window();
+    });
+    cx.simulate_resize(size(px(740.), px(364.)));
+    app.update(cx, |a, cx| a.toggle_menu(AppMenu::All, cx));
+    cx.run_until_parked();
+    for key in ["down", "down", "right"] {
+        cx.simulate_keystrokes(key);
+        cx.run_until_parked();
+    }
+    assert_eq!(app.read_with(cx, |a, _| a.active_menu), Some(AppMenu::Edit));
+    for key in ["up", "up", "up", "up", "enter"] {
+        cx.simulate_keystrokes(key);
+        cx.run_until_parked();
+    }
+    app.update(cx, |a, _| {
+        assert!(a.search_visible);
+        assert_eq!(a.active_tab().document.text(), "Sea mist");
+        assert_eq!(a.active_menu, None);
+    })
+}

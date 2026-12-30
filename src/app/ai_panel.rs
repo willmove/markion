@@ -2880,86 +2880,48 @@ fn control(
     callback: impl Fn(&mut MarkionApp, &mut Window, &mut Context<MarkionApp>) + 'static,
 ) -> Stateful<Div> {
     let palette = app.palette();
-    let callback = std::rc::Rc::new(
-        move |a: &mut MarkionApp, w: &mut Window, cx: &mut Context<MarkionApp>| {
-            if enabled {
-                callback(a, w, cx);
-            }
+    desktop::panel_button(
+        ("ai-button", label as usize),
+        ai_t(app.language, label),
+        markion_ui::State {
+            disabled: !enabled,
+            destructive: matches!(label, AiMsg::DeleteConversation),
+            ..Default::default()
         },
-    );
-    let keyboard_callback = callback.clone();
-    let space_callback = callback.clone();
-    div()
-        .id(("ai-button", label as usize))
-        .flex_shrink_0()
-        .focusable()
-        .tab_index(0)
-        .on_action(cx.listener(move |a, _: &InsertNewline, w, cx| {
-            keyboard_callback(a, w, cx);
-            cx.stop_propagation();
-        }))
-        .on_key_down(cx.listener(move |a, e: &KeyDownEvent, w, cx| {
-            if e.keystroke.key == "space" {
-                space_callback(a, w, cx);
-                cx.stop_propagation();
-            }
-        }))
-        .on_action(cx.listener(|_, _: &Indent, w, cx| {
-            w.focus_next(cx);
-            cx.stop_propagation();
-        }))
-        .on_action(cx.listener(|_, _: &Outdent, w, cx| {
-            w.focus_prev(cx);
-            cx.stop_propagation();
-        }))
-        .debug_selector(move || {
-            match label {
-                AiMsg::Send => "ai-send",
-                AiMsg::Recovery => "ai-recovery-control",
-                AiMsg::Apply => "ai-apply",
-                AiMsg::Revalidate => "ai-revalidate",
-                AiMsg::DeleteConversation if icon.is_some() => "ai-delete-control",
-                AiMsg::DeleteConversation => "ai-delete-confirm",
-                _ => "ai-control",
-            }
-            .into()
-        })
-        .px_2()
-        .py_1()
-        .rounded_md()
-        .border_1()
-        .border_color(palette.border)
-        .focus(|style| style.border_color(palette.active_text))
-        .when(enabled, |d| {
-            d.cursor_pointer().hover(|s| s.bg(palette.active_bg))
-        })
-        .when(!enabled, |d| d.opacity(0.45))
-        .text_size(px(12.))
-        .when_some(icon, |d, glyph| {
-            let text = ai_t(app.language, label);
-            d.size(px(30.))
-                .p_0()
-                .flex()
-                .items_center()
-                .justify_center()
-                .flex_shrink_0()
-                .child(crate::ui::icon::icon(glyph, 15., palette.text))
-                .tooltip(move |_, cx| {
-                    cx.new(|_| AiTooltip {
-                        text: text.into(),
-                        palette,
-                    })
-                    .into()
+        palette,
+        cx,
+        callback,
+    )
+    .debug_selector(move || {
+        match label {
+            AiMsg::Send => "ai-send",
+            AiMsg::Recovery => "ai-recovery-control",
+            AiMsg::Apply => "ai-apply",
+            AiMsg::Revalidate => "ai-revalidate",
+            AiMsg::DeleteConversation if icon.is_some() => "ai-delete-control",
+            AiMsg::DeleteConversation => "ai-delete-confirm",
+            _ => "ai-control",
+        }
+        .into()
+    })
+    .when_some(icon, |d, glyph| {
+        let text = ai_t(app.language, label);
+        d.size(px(30.))
+            .p_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .flex_shrink_0()
+            .child(crate::ui::icon::icon(glyph, 15., palette.text))
+            .tooltip(move |_, cx| {
+                cx.new(|_| AiTooltip {
+                    text: text.into(),
+                    palette,
                 })
-        })
-        .when(icon.is_none(), |d| d.child(ai_t(app.language, label)))
-        .on_mouse_up(
-            MouseButton::Left,
-            cx.listener(move |app, _, w, cx| {
-                callback(app, w, cx);
-                cx.stop_propagation();
-            }),
-        )
+                .into()
+            })
+    })
+    .when(icon.is_none(), |d| d.child(ai_t(app.language, label)))
 }
 // Focusable counterpart of `button()` for dynamically labeled chips:
 // profile/provider/protocol/model pickers, conversation tabs, attachments,
@@ -2975,64 +2937,33 @@ fn chip(
 ) -> Stateful<Div> {
     let palette = app.palette();
     let label = label.into();
-    let callback = std::rc::Rc::new(callback);
-    let keyboard_callback = callback.clone();
-    let space_callback = callback.clone();
-    div()
-        .id(id)
-        .flex_shrink_0()
-        .focusable()
-        .tab_index(0)
-        .on_action(cx.listener(move |a, _: &InsertNewline, w, cx| {
-            keyboard_callback(a, w, cx);
-            cx.stop_propagation();
-        }))
-        .on_key_down(cx.listener(move |a, e: &KeyDownEvent, w, cx| {
-            if e.keystroke.key == "space" {
-                space_callback(a, w, cx);
-                cx.stop_propagation();
-            }
-        }))
-        .on_action(cx.listener(|_, _: &Indent, w, cx| {
-            w.focus_next(cx);
-            cx.stop_propagation();
-        }))
-        .on_action(cx.listener(|_, _: &Outdent, w, cx| {
-            w.focus_prev(cx);
-            cx.stop_propagation();
-        }))
-        .px_2()
-        .py_1()
-        .rounded_md()
-        .border_1()
-        .border_color(palette.border)
-        .focus(|style| style.border_color(palette.active_text))
-        .cursor_pointer()
-        .hover(move |s| s.bg(palette.active_bg))
-        .bg(if selected {
-            palette.active_bg
-        } else {
-            palette.surface_bg
+    desktop::panel_button(
+        id,
+        label.clone(),
+        markion_ui::State {
+            selected,
+            ..Default::default()
+        },
+        palette,
+        cx,
+        callback,
+    )
+    .bg(if selected {
+        palette.active_bg
+    } else {
+        palette.surface_bg
+    })
+    .min_w_0()
+    .max_w_full()
+    .truncate()
+    .child(label.clone())
+    .tooltip(move |_, cx| {
+        cx.new(|_| AiTooltip {
+            text: label.clone(),
+            palette,
         })
-        .text_size(px(12.))
-        .min_w_0()
-        .max_w_full()
-        .truncate()
-        .child(label.clone())
-        .tooltip(move |_, cx| {
-            cx.new(|_| AiTooltip {
-                text: label.clone(),
-                palette,
-            })
-            .into()
-        })
-        .on_mouse_up(
-            MouseButton::Left,
-            cx.listener(move |app, _, w, cx| {
-                callback(app, w, cx);
-                cx.stop_propagation();
-            }),
-        )
+        .into()
+    })
 }
 /// The popup routes to the same captured-target writing workflow as the panel.
 pub(super) fn selection_actions(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Div {

@@ -20,16 +20,27 @@ impl WritingDraft {
 
 impl MarkionApp {
     pub(super) fn reading_width(&self) -> f32 {
-        self.reading_measure
+        self.page_width()
+            .measure
             .map_or(READ_MODE_PREVIEW_MAX_WIDTH, |em| {
                 f32::from(em) * f32::from(self.rendered_font_size)
             })
     }
 
+    pub(super) fn detailed_typography(&mut self, cx: &mut Context<Self>) {
+        self.writing_draft = Some(WritingDraft {
+            size: self.rendered_font_size,
+            leading: self.line_spacing,
+            gap: self.paragraph_spacing,
+            measure: self.page_width().measure.unwrap_or(44),
+        });
+        cx.notify()
+    }
     fn apply_writing_draft(&mut self, cx: &mut Context<Self>) {
         let Some(style) = self.writing_draft.take() else {
             return;
         };
+        self.width_preview = None;
         let source_changed = self.line_spacing != style.leading;
         self.rendered_font_size = style.size;
         self.paragraph_spacing = style.gap;

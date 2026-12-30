@@ -1442,6 +1442,19 @@ impl MarkionApp {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.rendered_view_mode() == ViewMode::Read && !self.active_tab().is_image() {
+            let tab = self.active_tab();
+            let head = tab.preview_selection.as_ref().map(|s| s.head);
+            let anchor = head
+                .and_then(|c| tab.preview_list.bounds_for_item(c.block_index))
+                .map(|b| b.origin + point(px(16.), px(16.)))
+                .unwrap_or(point(px(96.), px(96.)));
+            self.show_preview_context_menu(anchor, None, cx);
+            if let Some(head) = head {
+                self.set_read_edit_target(head);
+            }
+            return;
+        }
         if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return;
         }
@@ -5141,6 +5154,7 @@ impl MarkionApp {
     }
 
     pub(super) fn dismiss_application_menu(&mut self) -> bool {
+        self.menu_navigation.reset();
         self.open_recent_submenu_open = false;
         self.format_images_submenu_open = false;
         self.backup_sync_submenu_open = false;
@@ -5149,7 +5163,7 @@ impl MarkionApp {
     }
 
     pub(super) fn toggle_menu(&mut self, menu: AppMenu, cx: &mut Context<Self>) {
-        self.mode_panel = false;
+        self.close_mode_panel();
         self.file_tree_context_menu = None;
         self.pending_name_input = None;
         self.dismiss_visual_block_menu();
@@ -5293,7 +5307,7 @@ impl MarkionApp {
             || self.block_menu.is_some()
             || self.workspace_switcher_open;
         if had_transient_ui {
-            self.mode_panel = false;
+            self.close_mode_panel();
             self.dismiss_application_menu();
             self.file_tree_context_menu = None;
             self.preview_context_menu = None;

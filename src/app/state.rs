@@ -1106,6 +1106,7 @@ pub(super) struct DocumentTabState {
     pub(super) sync_scroll_state: SyncScrollState,
     /// Active drag/copy selection in the rendered preview for this tab.
     /// Independent of the source editor selection; never mutates the document.
+    pub(super) reflow: [std::cell::Cell<Option<desktop::ProseAnchor>>; 2],
     pub(super) preview_selection: Option<PreviewSelection>,
     /// True while the user is dragging a preview text selection.
     pub(super) preview_is_selecting: bool,
@@ -1513,6 +1514,7 @@ impl DocumentTabState {
             autosave_in_flight: false,
             autosave_gate: None,
             sync_scroll_state: SyncScrollState::default(),
+            reflow: Default::default(),
             preview_selection: None,
             preview_is_selecting: false,
         }

@@ -344,7 +344,7 @@ impl Render for MarkionApp {
         let (editor_width, preview_width) =
             view_mode_pane_widths(view_mode, self.editor_split_ratio);
         let constrain_read_preview =
-            read_mode_preview_is_constrained(view_mode, self.preview_adaptive_width)
+            read_mode_preview_is_constrained(view_mode, self.page_width().full)
                 .then(|| self.reading_width());
         // Captured by value into the virtualized preview `list`'s per-item
         // render closure, which must be `'static` and cannot borrow `self`.
@@ -394,6 +394,7 @@ impl Render for MarkionApp {
         }
         let block_menu_max_height = px((f32::from(viewport.height) - 32.0).max(120.0).min(520.0));
         let selection_toolbar = self.selection_toolbar_target();
+        self.begin_menu_frame();
         let compact_menu_viewport = self.compact_interface.then_some(viewport);
         // Anchor both Git flyouts below the actual import and save groups.
         let save_rows = if active_is_image {
@@ -472,6 +473,18 @@ impl Render for MarkionApp {
             .role(gpui::Role::Group)
             .aria_label(self.active_tab().title())
             .track_focus(&self.focus_handle(cx))
+            .when(self.active_menu.is_some(),|root|root
+                .capture_key_down(cx.listener(|app,e:&KeyDownEvent,w,cx|{
+                    let key=e.keystroke.key.as_str();
+                    if matches!(key,"up"|"down"|"right"|"left"|"enter"|"escape") && app.menu_key(key,w,cx){cx.stop_propagation()}
+                }))
+                .capture_action(cx.listener(|app,_:&Down,w,cx|if app.menu_key("down",w,cx){cx.stop_propagation()}))
+                .capture_action(cx.listener(|app,_:&Up,w,cx|if app.menu_key("up",w,cx){cx.stop_propagation()}))
+                .capture_action(cx.listener(|app,_:&Left,w,cx|if app.menu_key("left",w,cx){cx.stop_propagation()}))
+                .capture_action(cx.listener(|app,_:&Right,w,cx|if app.menu_key("right",w,cx){cx.stop_propagation()}))
+                .capture_action(cx.listener(|app,_:&InsertNewline,w,cx|if app.menu_key("enter",w,cx){cx.stop_propagation()}))
+            )
+
             .on_action(cx.listener(Self::new_document))
             .on_action(cx.listener(Self::open_document))
             .on_action(cx.listener(Self::open_folder))
@@ -1096,9 +1109,9 @@ impl Render for MarkionApp {
             .when(self.mode_panel && !active_is_image, |root|root.child(self.mode_overlay(window,cx)))
             .when_some(
                 compact_menu_viewport.filter(|_| self.active_menu.is_some()),
-                |root, viewport| root.child(compact_menu_categories(self, viewport, cx)),
+                |root, viewport| root.child(compact_menu_categories((self.active_menu==Some(AppMenu::All)).then_some(&self.menu_navigation),self, viewport, cx)),
             )
-            .child(active_menu_dropdown(
+            .child(active_menu_dropdown((self.menu_depth()==0).then_some(&self.menu_navigation),
                 main_menu,
                 compact_menu_viewport,
                 self.language,
@@ -1114,7 +1127,7 @@ impl Render for MarkionApp {
             .when(
                 self.active_menu == Some(AppMenu::File) && self.open_recent_submenu_open,
                 |root| {
-                    root.child(open_recent_submenu_panel(
+                    root.child(open_recent_submenu_panel(Some(&self.menu_navigation),
                         self.language,
                         self.session.recent_files.clone(),
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
@@ -1128,7 +1141,7 @@ impl Render for MarkionApp {
             .when(
                 self.active_menu == Some(AppMenu::Format) && self.format_images_submenu_open,
                 |root| {
-                    root.child(format_images_submenu_panel(
+                    root.child(format_images_submenu_panel(Some(&self.menu_navigation),
                         self.language,
                         AppMenu::Format.dropdown_left(&self.menu_dropdown_offsets),
                         AppMenu::Format.dropdown_width(self.language),
@@ -1142,7 +1155,7 @@ impl Render for MarkionApp {
             .when(
                 self.active_menu == Some(AppMenu::File) && self.backup_sync_submenu_open,
                 |root| {
-                    root.child(backup_sync_submenu_panel(
+                    root.child(backup_sync_submenu_panel(Some(&self.menu_navigation),
                         self.language,
                         git_menu_top,
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
@@ -1158,7 +1171,7 @@ impl Render for MarkionApp {
             .when(
                 self.active_menu == Some(AppMenu::File) && self.advanced_git_submenu_open,
                 |root| {
-                    root.child(advanced_git_submenu_panel(
+                    root.child(advanced_git_submenu_panel(Some(&self.menu_navigation),
                         self.language,
                         git_menu_top + px(24.),
                         AppMenu::File.dropdown_left(&self.menu_dropdown_offsets),
@@ -1306,18 +1319,16 @@ pub(super) fn about_dialog_view(
         .items_center()
         .justify_center()
         .child(
-            div()
+            crate::ui::control::popup(palette.controls())
                 .id("about-dialog-panel")
+                .role(gpui::Role::Dialog)
+                .aria_label(app.tr(Msg::DialogAboutTitle))
+                .max_h_full()
+                .overflow_y_scroll()
                 .debug_selector(|| "about-dialog-panel".to_string())
-                .occlude()
                 .w_full()
                 .max_w(px(480.))
                 .p_5()
-                .bg(palette.panel_bg)
-                .border_1()
-                .border_color(palette.border)
-                .rounded_lg()
-                .shadow_lg()
                 .text_color(palette.text)
                 .flex()
                 .flex_col()
@@ -1451,18 +1462,16 @@ pub(super) fn markdown_reference_view(
         .items_center()
         .justify_center()
         .child(
-            div()
+            crate::ui::control::popup(palette.controls())
                 .id("markdown-reference-panel")
+                .role(gpui::Role::Dialog)
+                .aria_label(app.tr(Msg::ItemMarkdownReference))
+                .max_h_full()
+                .overflow_y_scroll()
                 .debug_selector(|| "markdown-reference-panel".to_string())
-                .occlude()
                 .w_full()
                 .max_w(px(560.))
                 .p_5()
-                .bg(palette.panel_bg)
-                .border_1()
-                .border_color(palette.border)
-                .rounded_lg()
-                .shadow_lg()
                 .text_color(palette.text)
                 .flex()
                 .flex_col()
@@ -2159,17 +2168,11 @@ fn recovery_manager_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> Div 
         .items_center()
         .justify_center()
         .child(
-            div()
-                .occlude()
+            crate::ui::control::popup(palette.controls())
                 .w_full()
                 .max_w(px(760.))
                 .max_h(px(580.))
                 .p_4()
-                .bg(palette.panel_bg)
-                .border_1()
-                .border_color(palette.border)
-                .rounded_lg()
-                .shadow_lg()
                 .text_color(palette.text)
                 .flex()
                 .flex_col()
@@ -2434,17 +2437,11 @@ fn token_editor_view(
         .offset(point(px(8.), px(8.)))
         .snap_to_window_with_margin(px(8.))
         .child(
-            div()
+            crate::ui::control::popup(palette.controls())
                 .id("document-token-editor")
                 .debug_selector(|| "document-token-editor".to_string())
                 .w((viewport.width - px(16.)).clamp(px(1.), px(420.)))
                 .p_3()
-                .rounded_md()
-                .border_1()
-                .border_color(palette.border)
-                .bg(palette.surface_bg)
-                .text_color(palette.text)
-                .shadow_lg()
                 .flex()
                 .flex_col()
                 .gap_2()
@@ -2809,19 +2806,13 @@ fn link_editor_view(
         .offset(point(px(8.), px(8.)))
         .snap_to_window_with_margin(px(8.))
         .child(
-            div()
+            crate::ui::control::popup(palette.controls())
                 .id("document-link-editor")
                 .debug_selector(|| "document-link-editor".to_string())
                 .w((viewport.width - px(16.)).clamp(px(1.), px(420.)))
                 .max_h((viewport.height - px(16.)).max(px(1.)))
                 .overflow_y_scroll()
                 .p_3()
-                .rounded_md()
-                .border_1()
-                .border_color(palette.border)
-                .bg(palette.surface_bg)
-                .text_color(palette.text)
-                .shadow_lg()
                 .flex()
                 .flex_col()
                 .gap_2()
@@ -3269,20 +3260,16 @@ pub(super) fn search_panel_view(
             .justify_end(),
     };
     container.child(
-        div()
+        crate::ui::control::popup(palette.controls())
             .id("search-panel")
+            .role(gpui::Role::Group)
+            .aria_label(app.tr(Msg::ItemFind))
             .debug_selector(|| "search-panel".to_string())
             .relative()
             .w_full()
             .max_w(px(SEARCH_OVERLAY_MAX_WIDTH))
             .px_3()
             .py_2()
-            .rounded_md()
-            .border_1()
-            .border_color(palette.border)
-            .bg(palette.panel_bg)
-            .text_color(palette.text)
-            .shadow_md()
             .occlude()
             .flex()
             .flex_col()
@@ -5258,6 +5245,7 @@ pub(super) fn file_tree_context_menu_view(
                             .flex_none()
                             .when(destructive, |v| v.child(menu_separator(palette)))
                             .child(command_row(
+                                None,
                                 label,
                                 label.into(),
                                 None,
@@ -5326,6 +5314,7 @@ pub(super) fn tab_context_menu_view(
             let label = tab_context_action_label(app.language, action);
             let disabled = !tab_context_action_enabled(action, target_has_path);
             items.push(div().flex_none().child(command_row(
+                None,
                 label,
                 label.into(),
                 None,
@@ -5419,6 +5408,7 @@ fn editor_context_menu_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> i
                     EditorContextAction::FormatCodeBlock => "editor-context-format-code",
                 };
                 command_row(
+                    None,
                     id,
                     label.into(),
                     None,
@@ -5480,9 +5470,35 @@ pub(super) fn preview_context_menu_view(app: &MarkionApp, cx: &mut Context<Marki
                         && (has_selection || !app.active_tab().safe_selected_range().is_empty()),
                     |d| d.child(ai_panel::selection_actions(app, cx)),
                 )
+                .when_some(menu.here, |v, offset| {
+                    let label = desktop_t(app.language, DesktopMsg::Here);
+                    v.child(
+                        command_row(
+                            None,
+                            "read-edit-here",
+                            label.into(),
+                            None,
+                            palette,
+                            Default::default(),
+                            false,
+                            cx.listener(move |app, _, w, cx| {
+                                if app.preview_context_menu.as_ref().is_some_and(|m| {
+                                    m.owner == owner
+                                        && m.position == position
+                                        && m.here == Some(offset)
+                                }) {
+                                    app.edit_here(w, cx);
+                                }
+                            }),
+                        )
+                        .debug_selector(|| "read-edit-here".into()),
+                    )
+                    .child(menu_separator(palette))
+                })
                 .children(items.into_iter().map(move |(action, enabled)| {
                     let label = t(app.language, preview_context_action_label(action));
                     command_row(
+                        None,
                         label,
                         label.into(),
                         None,
@@ -5575,6 +5591,7 @@ pub(super) fn menu_title_button(
 /// All activation paths go through the same owner callback. The MouseUpEvent
 /// adapter is retained for the existing application handlers.
 fn command_row(
+    nav: Option<&desktop::MenuNavigation>,
     id: impl Into<ElementId>,
     label: SharedString,
     shortcut: Option<String>,
@@ -5598,6 +5615,13 @@ fn command_row(
         }
     });
     let access = activate.clone();
+    let bounds = Rc::new(std::cell::Cell::new(None));
+    let mut state = state;
+    if !state.disabled
+        && let Some(nav) = nav
+    {
+        state.focused = nav.register(parent, activate.clone(), bounds.clone());
+    }
     crate::ui::control::menu_row(id, colors, label.clone(), state)
         .justify_between()
         .when(!state.disabled, |v| {
@@ -5618,7 +5642,13 @@ fn command_row(
                     cx.stop_propagation()
                 })
         })
-        .child(div().min_w_0().truncate().child(label))
+        .child(
+            div()
+                .on_children_prepainted(move |rects, _, _| bounds.set(rects.first().copied()))
+                .min_w_0()
+                .truncate()
+                .child(label),
+        )
         .when(parent, |v| {
             v.child(icon(Icon::ChevronRight, 14., colors.text))
         })
@@ -5628,6 +5658,7 @@ fn command_row(
         })
 }
 pub(super) fn menu_action_button(
+    nav: Option<&desktop::MenuNavigation>,
     label: impl Into<SharedString>,
     shortcut: Option<String>,
     palette: ThemePalette,
@@ -5635,6 +5666,7 @@ pub(super) fn menu_action_button(
 ) -> Div {
     let label = label.into();
     div().w_full().flex_none().child(command_row(
+        nav,
         label.clone(),
         label,
         shortcut,
@@ -5648,6 +5680,7 @@ pub(super) fn menu_action_button(
 /// Parent row for a nested menu (e.g. File → Open Recent). Trailing chevron
 /// signals the flyout; hover opens and click toggles.
 pub(super) fn menu_submenu_parent_button(
+    nav: Option<&desktop::MenuNavigation>,
     label: impl Into<SharedString>,
     palette: ThemePalette,
     hover_listener: impl Fn(&MouseMoveEvent, &mut Window, &mut App) + 'static,
@@ -5656,6 +5689,7 @@ pub(super) fn menu_submenu_parent_button(
     let label = label.into();
     div().w_full().flex_none().child(
         command_row(
+            nav,
             label.clone(),
             label,
             None,
@@ -5714,6 +5748,7 @@ pub(super) fn heading_native_menu_items(language: Language, max_level: u8) -> Ve
 }
 
 fn application_menu_panel(
+    nav: Option<&desktop::MenuNavigation>,
     id: ElementId,
     left: Pixels,
     top: Pixels,
@@ -5748,6 +5783,7 @@ fn application_menu_panel(
         .w(width)
         .role(gpui::Role::Menu)
         .tab_group()
+        .when_some(nav, |v, n| v.track_scroll(&n.scroll))
         // Capture mouse hits ahead of the workspace's click-away handler.
         .occlude()
         .py_1()
@@ -5767,6 +5803,7 @@ fn application_menu_panel(
 }
 
 fn compact_menu_categories(
+    nav: Option<&desktop::MenuNavigation>,
     app: &MarkionApp,
     viewport: Size<Pixels>,
     cx: &mut Context<MarkionApp>,
@@ -5777,6 +5814,7 @@ fn compact_menu_categories(
         app.quit(&Quit, window, cx);
     };
     application_menu_panel(
+        nav,
         "compact-menu-categories".into(),
         px(0.),
         px(0.),
@@ -5787,6 +5825,7 @@ fn compact_menu_categories(
     .debug_selector(|| "compact-menu-categories".to_string())
     .children(MENU_BAR_CATEGORIES.into_iter().map(|(category, msg)| {
         command_row(
+            nav,
             ElementId::named_usize("compact-menu-category", category.index()),
             app.tr(msg).into(),
             None,
@@ -5817,6 +5856,7 @@ fn compact_menu_categories(
     .child(menu_separator(palette))
     .child(
         menu_action_button(
+            nav,
             app.tr(Msg::ItemExit),
             Some(
                 menu_shortcuts::QUIT
@@ -5846,6 +5886,7 @@ fn compact_menu_back_row(
     cx: &mut Context<MarkionApp>,
 ) -> Div {
     menu_action_button(
+        None,
         format!("‹  {label}"),
         None,
         palette,
@@ -5859,6 +5900,7 @@ fn compact_menu_back_row(
 }
 
 pub(super) fn active_menu_dropdown(
+    nav: Option<&desktop::MenuNavigation>,
     menu: Option<AppMenu>,
     compact_viewport: Option<Size<Pixels>>,
     language: Language,
@@ -5877,6 +5919,7 @@ pub(super) fn active_menu_dropdown(
 
     let compact = compact_viewport.is_some();
     let panel = application_menu_panel(
+        nav,
         ElementId::named_usize("app-menu", menu.index()),
         menu.dropdown_left(menu_offsets),
         px(28.),
@@ -5896,7 +5939,7 @@ pub(super) fn active_menu_dropdown(
     let shortcut_platform = ShortcutPlatform::current();
     macro_rules! action_item {
         (@build $msg:expr, $method:ident, $action:expr, $shortcut:expr) => {
-            menu_action_button(
+            menu_action_button(nav,
                 t(language, $msg),
                 $shortcut,
                 palette,
@@ -5930,6 +5973,7 @@ pub(super) fn active_menu_dropdown(
                     app.$method(&$action, window, cx);
                 };
             menu_action_button(
+                nav,
                 t(language, $msg),
                 Some($shortcut.effective_label(shortcut_overrides, shortcut_platform)),
                 palette,
@@ -6004,6 +6048,7 @@ pub(super) fn active_menu_dropdown(
             ))
             .child(menu_separator(palette))
             .child(menu_submenu_parent_button(
+                nav,
                 t(language, Msg::ItemOpenRecent),
                 palette,
                 cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
@@ -6042,6 +6087,7 @@ pub(super) fn active_menu_dropdown(
             })
             .child(menu_separator(palette))
             .child(menu_submenu_parent_button(
+                nav,
                 git_t(language, GitMsg::BackupAndSync),
                 palette,
                 cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
@@ -6054,6 +6100,7 @@ pub(super) fn active_menu_dropdown(
                 }),
             ))
             .child(menu_submenu_parent_button(
+                nav,
                 git_t(language, GitMsg::AdvancedGitTools),
                 palette,
                 cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
@@ -6190,6 +6237,7 @@ pub(super) fn active_menu_dropdown(
                 menu_shortcuts::QUICK_OPEN
             ))
             .child(menu_action_button(
+                nav,
                 markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
                 Some(
                     menu_shortcuts::TOGGLE_AI_PANEL
@@ -6229,6 +6277,7 @@ pub(super) fn active_menu_dropdown(
                 menu_shortcuts::QUICK_OPEN
             ))
             .child(menu_action_button(
+                nav,
                 markion::ai_i18n::ai_t(language, markion::ai_i18n::AiMsg::Tab),
                 Some(
                     menu_shortcuts::TOGGLE_AI_PANEL
@@ -6402,6 +6451,7 @@ pub(super) fn active_menu_dropdown(
                     menu_shortcuts::CODE_FENCE
                 ))
                 .child(menu_action_button(
+                    nav,
                     markion::code_format_t(language, markion::CodeFormatMsg::FormatCodeBlock),
                     Some(
                         menu_shortcuts::FORMAT_CODE_BLOCK
@@ -6492,6 +6542,7 @@ pub(super) fn active_menu_dropdown(
             ))
             .child(
                 menu_submenu_parent_button(
+                    nav,
                     image_t(language, ImageMsg::Tab),
                     palette,
                     cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
@@ -6746,6 +6797,7 @@ pub(super) fn workspace_switcher_menu(
     let panel = panel
         .child(
             menu_action_button(
+                None,
                 t(language, if add { Msg::QuickPin } else { Msg::QuickUnpin }),
                 Some(if add { "☆" } else { "★" }.into()),
                 palette,
@@ -6819,6 +6871,7 @@ pub(super) fn workspace_switcher_menu(
             };
             let root = snapshot.root.clone();
             menu_action_button(
+                None,
                 label,
                 None,
                 palette,
@@ -6832,6 +6885,7 @@ pub(super) fn workspace_switcher_menu(
     panel
         .child(menu_separator(palette))
         .child(menu_action_button(
+            None,
             t(language, Msg::ItemOpenFolder),
             None,
             palette,
@@ -6845,6 +6899,7 @@ pub(super) fn workspace_switcher_menu(
 /// while preserving the existing insertion, selected-image, and document-wide
 /// action handlers.
 pub(super) fn format_images_submenu_panel(
+    nav: Option<&desktop::MenuNavigation>,
     language: Language,
     menu_left: Pixels,
     menu_width: Pixels,
@@ -6862,6 +6917,7 @@ pub(super) fn format_images_submenu_panel(
     };
 
     application_menu_panel(
+        nav,
         "app-submenu-format-images".into(),
         menu_left + menu_width - px(OVERLAP),
         px(SUBMENU_TOP),
@@ -6884,6 +6940,7 @@ pub(super) fn format_images_submenu_panel(
         app.open_format_images_submenu(cx);
     }))
     .child(menu_action_button(
+        nav,
         t(language, Msg::ItemImage),
         Some(menu_shortcuts::INSERT_IMAGE.effective_label(shortcut_overrides, shortcut_platform)),
         palette,
@@ -6893,6 +6950,7 @@ pub(super) fn format_images_submenu_panel(
         }),
     ))
     .child(menu_action_button(
+        nav,
         image_t(language, ImageMsg::InsertFile),
         None,
         palette,
@@ -6902,6 +6960,7 @@ pub(super) fn format_images_submenu_panel(
         }),
     ))
     .child(menu_action_button(
+        nav,
         image_t(language, ImageMsg::InsertUrl),
         None,
         palette,
@@ -6912,6 +6971,7 @@ pub(super) fn format_images_submenu_panel(
     ))
     .child(menu_separator(palette))
     .child(menu_action_button(
+        nav,
         image_t(language, ImageMsg::UploadSelected),
         None,
         palette,
@@ -6921,6 +6981,7 @@ pub(super) fn format_images_submenu_panel(
         }),
     ))
     .child(menu_action_button(
+        nav,
         image_t(language, ImageMsg::SaveSelected),
         None,
         palette,
@@ -6931,6 +6992,7 @@ pub(super) fn format_images_submenu_panel(
     ))
     .child(menu_separator(palette))
     .child(menu_action_button(
+        nav,
         image_t(language, ImageMsg::UploadDocument),
         None,
         palette,
@@ -6940,6 +7002,7 @@ pub(super) fn format_images_submenu_panel(
         }),
     ))
     .child(menu_action_button(
+        nav,
         image_t(language, ImageMsg::SaveDocument),
         None,
         palette,
@@ -6958,6 +7021,7 @@ pub(super) fn format_images_submenu_panel(
 /// sync actions. Positioned to the right of the File dropdown with a small
 /// overlap so the pointer can travel from the parent row without a gap.
 pub(super) fn backup_sync_submenu_panel(
+    nav: Option<&desktop::MenuNavigation>,
     language: Language,
     menu_top: Pixels,
     menu_left: Pixels,
@@ -6976,6 +7040,7 @@ pub(super) fn backup_sync_submenu_panel(
     };
 
     let panel = application_menu_panel(
+        nav,
         "app-submenu-backup-sync".into(),
         menu_left + menu_width - px(OVERLAP),
         menu_top,
@@ -6998,6 +7063,7 @@ pub(super) fn backup_sync_submenu_panel(
         app.open_backup_sync_submenu(cx);
     }))
     .child(menu_action_button(
+        nav,
         git_t(language, GitMsg::ViewStatus),
         Some(menu_shortcuts::SHOW_GIT_SYNC.effective_label(shortcut_overrides, shortcut_platform)),
         palette,
@@ -7011,6 +7077,7 @@ pub(super) fn backup_sync_submenu_panel(
     // where the save group is (a text document is active).
     let panel = if document_actions_enabled {
         panel.child(menu_action_button(
+            nav,
             git_t(language, GitMsg::VersionHistory),
             None,
             palette,
@@ -7025,6 +7092,7 @@ pub(super) fn backup_sync_submenu_panel(
 
     panel
         .child(menu_action_button(
+            nav,
             t(language, Msg::ItemGitSyncNow),
             Some(menu_shortcuts::SYNC_NOW.effective_label(shortcut_overrides, shortcut_platform)),
             palette,
@@ -7034,6 +7102,7 @@ pub(super) fn backup_sync_submenu_panel(
             }),
         ))
         .child(menu_action_button(
+            nav,
             t(language, Msg::ItemGitResolveConflict),
             Some(
                 menu_shortcuts::RESOLVE_GIT_CONFLICT
@@ -7046,6 +7115,7 @@ pub(super) fn backup_sync_submenu_panel(
             }),
         ))
         .child(menu_action_button(
+            nav,
             t(language, Msg::ItemGitSyncSetup),
             None,
             palette,
@@ -7057,6 +7127,7 @@ pub(super) fn backup_sync_submenu_panel(
 }
 
 pub(super) fn advanced_git_submenu_panel(
+    nav: Option<&desktop::MenuNavigation>,
     language: Language,
     menu_top: Pixels,
     menu_left: Pixels,
@@ -7074,6 +7145,7 @@ pub(super) fn advanced_git_submenu_panel(
     };
 
     application_menu_panel(
+        nav,
         "app-submenu-advanced-git".into(),
         menu_left + menu_width - px(OVERLAP),
         menu_top,
@@ -7096,6 +7168,7 @@ pub(super) fn advanced_git_submenu_panel(
         app.open_advanced_git_submenu(cx);
     }))
     .child(menu_action_button(
+        nav,
         git_t(language, GitMsg::Commit),
         Some(menu_shortcuts::COMMIT_LOCALLY.effective_label(shortcut_overrides, shortcut_platform)),
         palette,
@@ -7105,6 +7178,7 @@ pub(super) fn advanced_git_submenu_panel(
         }),
     ))
     .child(menu_action_button(
+        nav,
         git_t(language, GitMsg::Fetch),
         Some(menu_shortcuts::CHECK_REMOTE.effective_label(shortcut_overrides, shortcut_platform)),
         palette,
@@ -7114,6 +7188,7 @@ pub(super) fn advanced_git_submenu_panel(
         }),
     ))
     .child(menu_action_button(
+        nav,
         git_t(language, GitMsg::Pull),
         Some(menu_shortcuts::PULL_UPDATES.effective_label(shortcut_overrides, shortcut_platform)),
         palette,
@@ -7123,6 +7198,7 @@ pub(super) fn advanced_git_submenu_panel(
         }),
     ))
     .child(menu_action_button(
+        nav,
         git_t(language, GitMsg::Push),
         Some(menu_shortcuts::PUSH_COMMITS.effective_label(shortcut_overrides, shortcut_platform)),
         palette,
@@ -7137,6 +7213,7 @@ pub(super) fn advanced_git_submenu_panel(
 /// Clear Recent Files. Positioned to the right of the File dropdown with a
 /// small overlap so the pointer can travel from the parent row without a gap.
 pub(super) fn open_recent_submenu_panel(
+    nav: Option<&desktop::MenuNavigation>,
     language: Language,
     recent_files: Vec<PathBuf>,
     file_menu_left: Pixels,
@@ -7151,6 +7228,7 @@ pub(super) fn open_recent_submenu_panel(
     const OVERLAP: f32 = 4.;
 
     let panel = application_menu_panel(
+        nav,
         "app-submenu-open-recent".into(),
         file_menu_left + file_menu_width - px(OVERLAP),
         px(SUBMENU_TOP),
@@ -7188,6 +7266,7 @@ pub(super) fn open_recent_submenu_panel(
                 .unwrap_or_else(|| path.display().to_string());
             let open_path = path.clone();
             menu_action_button(
+                nav,
                 label,
                 None,
                 palette,
@@ -7199,6 +7278,7 @@ pub(super) fn open_recent_submenu_panel(
     };
 
     panel.child(menu_action_button(
+        nav,
         t(language, Msg::ItemClearRecentFiles),
         None,
         palette,
@@ -7233,8 +7313,7 @@ pub(super) fn preferences_panel_view(
         .items_center()
         .justify_center()
         .child(
-            div()
-                .occlude()
+            crate::ui::control::popup(palette.controls())
                 .id("preferences-dialog")
                 .role(gpui::Role::Dialog)
                 .aria_label(app.tr(Msg::ItemPreferences))
@@ -7261,11 +7340,6 @@ pub(super) fn preferences_panel_view(
                 .h(panel_height)
                 .overflow_hidden()
                 .py_4()
-                .bg(palette.panel_bg)
-                .border_1()
-                .border_color(palette.border)
-                .rounded_lg()
-                .shadow_lg()
                 .text_color(palette.text)
                 .flex()
                 .flex_col()
@@ -8382,45 +8456,74 @@ fn image_editable_value_row(
         .on_mouse_up(MouseButton::Left, listener)
 }
 
+#[track_caller]
+fn setting_button(
+    label: SharedString,
+    selected: bool,
+    enabled: bool,
+    p: ThemePalette,
+    listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let colors = p.controls();
+    let action = Rc::new(listener);
+    let activate = Rc::new({
+        let action = action.clone();
+        move |w: &mut Window, cx: &mut App| {
+            action(
+                &MouseUpEvent {
+                    position: w.mouse_position(),
+                    button: MouseButton::Left,
+                    modifiers: Default::default(),
+                    click_count: 1,
+                },
+                w,
+                cx,
+            );
+        }
+    });
+    let access = activate.clone();
+    let site = std::panic::Location::caller();
+    let id = SharedString::from(format!("{}:{}:{label}", site.file(), site.line()));
+    crate::ui::control::button(
+        id,
+        colors,
+        label.clone(),
+        markion_ui::State {
+            selected,
+            disabled: !enabled,
+            ..Default::default()
+        },
+    )
+    .border_1()
+    .border_color(if selected { colors.focus } else { colors.edge })
+    .when(!selected, |v| v.bg(p.surface_bg))
+    .child(label)
+    .when(enabled, |v| {
+        v.focusable()
+            .tab_stop(true)
+            .focus_visible(move |s| s.border_color(colors.focus))
+            .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
+            .on_mouse_up(MouseButton::Left, move |e, w, cx| action(e, w, cx))
+            .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| access(w, cx))
+            .on_key_down(move |e, w, cx| {
+                if matches!(e.keystroke.key.as_str(), "enter" | "space") {
+                    activate(w, cx);
+                    cx.stop_propagation()
+                }
+            })
+    })
+}
+
 fn preferences_tab_button(
     label: &'static str,
     active: bool,
     palette: ThemePalette,
     listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
-    let background = if active {
-        palette.active_bg
-    } else {
-        palette.surface_bg
-    };
-    let foreground = if active {
-        palette.active_text
-    } else {
-        palette.text
-    };
-
     div()
-        .flex_shrink_0()
+        .flex_none()
         .whitespace_nowrap()
-        .px_3()
-        .py_1()
-        .rounded_md()
-        .border_1()
-        .border_color(if active {
-            palette.active_bg
-        } else {
-            palette.border
-        })
-        .bg(background)
-        .text_color(foreground)
-        .text_size(px(12.))
-        .cursor_pointer()
-        .flex()
-        .items_center()
-        .justify_center()
-        .hover(move |style| style.border_color(palette.active_bg))
-        .on_mouse_up(MouseButton::Left, listener)
-        .child(label)
+        .child(setting_button(label.into(), active, true, palette, listener).px_3())
 }
 
 fn system_theme_slot_button(
@@ -9468,45 +9571,47 @@ pub(super) fn preference_path_row(
 ) -> Div {
     let browse_label: SharedString = t(language, Msg::PrefExportBrowseAction).into();
     let reset_label: SharedString = t(language, Msg::PrefExportResetAction).into();
-    div().w_full().flex().flex_col().gap_1().child(
-        div()
-            .w_full()
-            .flex()
-            .items_center()
-            .justify_between()
-            .text_size(px(12.))
-            .px_1()
-            .py_1()
-            .gap_3()
-            .child(div().text_color(palette.muted).child(label))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_1()
-                    .child(
-                        div()
-                            .min_w(px(90.))
-                            .max_w(px(220.))
-                            .h(px(26.))
-                            .px_2()
-                            .rounded_sm()
-                            .border_1()
-                            .border_color(palette.border)
-                            .bg(palette.surface_bg)
-                            .flex()
-                            .items_center()
-                            .text_color(if customized {
-                                palette.text
-                            } else {
-                                palette.muted
-                            })
-                            .overflow_hidden()
-                            .child(div().w_full().truncate().child(value)),
-                    )
-                    .child(preference_font_action(browse_label, palette, browse))
-                    .child(preference_font_action(reset_label, palette, reset)),
-            ),
+    div().w_full().child(
+        div().id(label).w_full().flex().flex_col().gap_1().child(
+            div()
+                .w_full()
+                .flex()
+                .items_center()
+                .justify_between()
+                .text_size(px(12.))
+                .px_1()
+                .py_1()
+                .gap_3()
+                .child(div().text_color(palette.muted).child(label))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .child(
+                            div()
+                                .min_w(px(90.))
+                                .max_w(px(220.))
+                                .h(px(26.))
+                                .px_2()
+                                .rounded_sm()
+                                .border_1()
+                                .border_color(palette.border)
+                                .bg(palette.surface_bg)
+                                .flex()
+                                .items_center()
+                                .text_color(if customized {
+                                    palette.text
+                                } else {
+                                    palette.muted
+                                })
+                                .overflow_hidden()
+                                .child(div().w_full().truncate().child(value)),
+                        )
+                        .child(preference_font_action(browse_label, palette, browse))
+                        .child(preference_font_action(reset_label, palette, reset)),
+                ),
+        ),
     )
 }
 
@@ -9921,49 +10026,52 @@ pub(super) fn preference_numeric_row(
     decrement: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
     increment: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
-    div()
-        .w_full()
-        .flex()
-        .items_center()
-        .justify_between()
-        .text_size(px(12.))
-        .px_1()
-        .py_1()
-        .gap_3()
-        .child(div().text_color(palette.muted).child(label))
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap_1()
-                .child(preference_numeric_button(
-                    "−",
-                    value > min,
-                    palette,
-                    decrement,
-                ))
-                .child(
-                    div()
-                        .min_w(px(54.))
-                        .h(px(26.))
-                        .px_2()
-                        .rounded_sm()
-                        .border_1()
-                        .border_color(palette.border)
-                        .bg(palette.surface_bg)
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_color(palette.text)
-                        .child(format!("{value} {unit}")),
-                )
-                .child(preference_numeric_button(
-                    "+",
-                    value < max,
-                    palette,
-                    increment,
-                )),
-        )
+    div().w_full().child(
+        div()
+            .id(label)
+            .w_full()
+            .flex()
+            .items_center()
+            .justify_between()
+            .text_size(px(12.))
+            .px_1()
+            .py_1()
+            .gap_3()
+            .child(div().text_color(palette.muted).child(label))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_1()
+                    .child(preference_numeric_button(
+                        "−",
+                        value > min,
+                        palette,
+                        decrement,
+                    ))
+                    .child(
+                        div()
+                            .min_w(px(54.))
+                            .h(px(26.))
+                            .px_2()
+                            .rounded_sm()
+                            .border_1()
+                            .border_color(palette.border)
+                            .bg(palette.surface_bg)
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_color(palette.text)
+                            .child(format!("{value} {unit}")),
+                    )
+                    .child(preference_numeric_button(
+                        "+",
+                        value < max,
+                        palette,
+                        increment,
+                    )),
+            ),
+    )
 }
 
 pub(super) fn preference_step_value(value: u16, min: u16, max: u16, delta: i8) -> Option<u16> {
@@ -10209,6 +10317,7 @@ pub(super) fn preference_font_action(
         .child(label)
 }
 
+#[track_caller]
 pub(super) fn preference_numeric_button(
     label: &'static str,
     enabled: bool,
@@ -10216,30 +10325,11 @@ pub(super) fn preference_numeric_button(
     listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
     div()
-        .w(px(28.))
-        .h(px(26.))
-        .rounded_sm()
-        .border_1()
-        .border_color(palette.border)
-        .bg(if enabled {
-            palette.surface_bg
-        } else {
-            palette.panel_bg
-        })
-        .text_color(if enabled { palette.text } else { palette.muted })
-        .flex()
-        .items_center()
-        .justify_center()
-        .child(label)
-        .when(!enabled, |button| button.opacity(0.55))
-        .when(enabled, |button| {
-            button
-                .cursor_pointer()
-                .hover(move |style| style.bg(palette.active_bg))
-                .on_mouse_up(MouseButton::Left, listener)
-        })
+        .flex_none()
+        .child(setting_button(label.into(), false, enabled, palette, listener).w(px(30.)))
 }
 
+#[track_caller]
 pub(super) fn preference_boolean_row(
     label: &'static str,
     enabled: bool,
@@ -10247,19 +10337,21 @@ pub(super) fn preference_boolean_row(
     palette: ThemePalette,
     listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
-    let value = t(language, if enabled { Msg::PrefOn } else { Msg::PrefOff }).to_string();
-
-    div()
-        .w_full()
-        .flex()
-        .items_center()
-        .justify_between()
-        .text_size(px(12.))
-        .px_1()
-        .py_1()
-        .gap_3()
-        .child(div().text_color(palette.muted).child(label))
-        .child(preference_option_button(value, enabled, palette, listener))
+    let value = t(language, if enabled { Msg::PrefOn } else { Msg::PrefOff });
+    let name = SharedString::from(format!("{label} · {value}"));
+    div().w_full().child(
+        crate::ui::control::setting_row(palette.controls(), label)
+            .id(label)
+            .child(
+                setting_button(value.into(), enabled, true, palette, listener)
+                    .aria_label(name)
+                    .px_2()
+                    .min_w(px(54.))
+                    .when(enabled, |v| {
+                        v.child(icon(Icon::Check, 14., palette.active_text))
+                    }),
+            ),
+    )
 }
 
 pub(super) fn preference_heading_menu_row(
@@ -10471,43 +10563,16 @@ fn preference_language_button(
         .child(label)
 }
 
+#[track_caller]
 pub(super) fn preference_option_button(
     label: String,
     active: bool,
     palette: ThemePalette,
     listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
-    let background = if active {
-        palette.active_bg
-    } else {
-        palette.surface_bg
-    };
-    let foreground = if active {
-        palette.active_text
-    } else {
-        palette.text
-    };
-    let border = if active {
-        palette.active_bg
-    } else {
-        palette.border
-    };
-
-    div()
-        .min_w(px(48.))
-        .px_2()
-        .py_1()
-        .rounded_md()
-        .border_1()
-        .border_color(border)
-        .bg(background)
-        .text_color(foreground)
-        .text_size(px(12.))
-        .cursor_pointer()
-        .flex()
-        .items_center()
-        .justify_center()
-        .hover(move |style| style.border_color(palette.active_bg))
-        .on_mouse_up(MouseButton::Left, listener)
-        .child(label)
+    div().flex_none().child(
+        setting_button(label.into(), active, true, palette, listener)
+            .min_w(px(48.))
+            .px_2(),
+    )
 }

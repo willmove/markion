@@ -42,6 +42,7 @@ pub enum DesktopMsg {
     First,
     Last,
     Scope,
+    Typography,
     Saving,
 }
 
@@ -272,6 +273,16 @@ pub fn desktop_t(language: Language, msg: DesktopMsg) -> &'static str {
             "Bereits am Ende",
             "Ya es el último",
             "이미 마지막 블록입니다",
+        ],
+        DesktopMsg::Typography => [
+            "Typography…",
+            "详细排版…",
+            "詳細排版…",
+            "組版設定…",
+            "Typographie…",
+            "Typografie…",
+            "Tipografía…",
+            "조판 설정…",
         ],
         DesktopMsg::Saving => [
             "Saving…",

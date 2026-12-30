@@ -388,7 +388,10 @@ impl MarkionApp {
             active_tab: 0,
             focus_handle: cx.focus_handle(),
             active_menu: None,
+            menu_navigation: Default::default(),
             mode_panel: false,
+            reading_origin: None,
+            width_preview: None,
             // Measured at the first render, where a window text system exists.
             menu_dropdown_offsets: [8.; 7],
             menu_dropdown_offsets_language: None,
@@ -711,7 +714,8 @@ impl MarkionApp {
         self.active_tab = index;
         if previous != index {
             self.status = "".into();
-            self.mode_panel = false;
+            self.close_mode_panel();
+            self.reading_origin = None;
             self.status_details_open = false;
             self.reveal_active_tab_in_strip();
         }
@@ -2614,6 +2618,7 @@ impl MarkionApp {
     }
 
     pub(super) fn select_search_match(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.note_read_navigation();
         if let Some(found) = self.search_matches.get(index).cloned() {
             self.current_search_index = Some(index);
             match found {
@@ -2683,6 +2688,7 @@ impl MarkionApp {
     }
 
     pub(super) fn jump_to_offset(&mut self, offset: usize, cx: &mut Context<Self>) {
+        self.note_read_navigation();
         self.active_tab_mut().reading_checked = true;
         self.active_tab_mut().return_position = None;
         let offset = clamp_to_text_boundary(self.active_tab().document.text(), offset);
