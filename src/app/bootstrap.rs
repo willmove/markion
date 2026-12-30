@@ -760,6 +760,12 @@ fn run_application(
                 window_bounds: Some(window_bounds),
                 app_id: Some(MARKION_APP_ID.to_string()),
                 window_decorations: window_controls::requested_decorations(),
+                // Windows delivers wheel and input work to visible windows
+                // without activating them. Allow a dirty main window to
+                // follow a 60 Hz display. This schedules no frames itself,
+                // and GPUI retains its low-power and thermal limits.
+                #[cfg(target_os = "windows")]
+                inactive_frame_interval: Some(std::time::Duration::from_micros(16_667)),
                 ..Default::default()
             },
             {
