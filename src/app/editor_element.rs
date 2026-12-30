@@ -145,6 +145,50 @@ struct VisualInputEdit {
     table_separator: Option<Range<usize>>,
 }
 
+/// A restored cursor or a jump from the outline can point at the raw
+/// start of a rendered row. Insert at its payload, just as a click would.
+/// Explicit edits, replacement selections and ongoing IME ranges are exact.
+fn rendered_insertion_range(tab: &EditorTab, range: Range<usize>) -> Range<usize> {
+    if !range.is_empty() || range != tab.selected_range || tab.marked_range.is_some() {
+        return range;
+    }
+    let blocks = tab.document.visual_blocks_shared();
+    let pos = range.start;
+    let Some(index) = blocks
+        .partition_point(|block| block.source_span().start <= pos)
+        .checked_sub(1)
+    else {
+        return range;
+    };
+    let block = &blocks[index];
+    if !block.touches_offset(pos) || block.source_island.is_some() || block.editor.is_some() {
+        return range;
+    }
+    if matches!(block.kind, VisualBlockKind::CalloutTitle { .. }) {
+        let text = tab.document.text();
+        let at = callout_body_caret_target(text, &blocks, index).unwrap_or_else(|| {
+            block.source_range.start
+                + text[block.source_range.clone()]
+                    .trim_end_matches(['\r', '\n'])
+                    .len()
+        });
+        return at..at;
+    }
+    let prefix = block.block_prefix.as_ref().map(|p| &p.source_range);
+    let quote = block
+        .quote_context
+        .as_ref()
+        .and_then(|q| q.marker_ranges.iter().find(|r| r.contains(&pos)));
+    if let Some(marker) = quote.or_else(|| prefix.filter(|p| p.contains(&pos))) {
+        let end = prefix
+            .filter(|p| p.start == marker.end)
+            .unwrap_or(marker)
+            .end;
+        return end..end;
+    }
+    range
+}
+
 fn visual_input_edit(
     tab: &EditorTab,
     range: &Range<usize>,
@@ -346,6 +390,10 @@ impl MarkionApp {
             cx.notify();
             return None;
         }
+        let at_rendered_caret = visual_edit
+            && self.stable_visual_inline
+            && !new_text.is_empty()
+            && matches!(requested_range, TextReplacementRange::Platform(None));
         let markdown_auto_pair = self.markdown_auto_pair;
         let suppress_typing_transforms = self.suppress_typing_transforms;
         let tab = self.active_tab_mut();
@@ -367,6 +415,9 @@ impl MarkionApp {
             .or(active_marked_range.clone())
             .unwrap_or_else(|| tab.safe_selected_range());
 
+        if at_rendered_caret {
+            range = rendered_insertion_range(tab, range);
+        }
         let mut paired_text: Option<String> = None;
         let mut pair_selection: Option<Range<usize>> = None;
         let skip_ime_pair =
@@ -713,8 +764,12 @@ impl EntityInputHandler for MarkionApp {
         self.active_tab_mut().structured_selection = None;
         self.active_tab_mut().cell_drag_anchor = None;
         self.begin_visual_input_profile();
+        let at_rendered_caret = visual_edit
+            && self.stable_visual_inline
+            && !new_text.is_empty()
+            && range_utf16.is_none();
         let tab = self.active_tab_mut();
-        let range = range_utf16
+        let mut range = range_utf16
             .as_ref()
             .and_then(|range_utf16| tab.range_from_utf16(range_utf16))
             .or_else(|| {
@@ -723,6 +778,9 @@ impl EntityInputHandler for MarkionApp {
                     .and_then(|range| tab.checked_source_range(range))
             })
             .unwrap_or_else(|| tab.safe_selected_range());
+        if at_rendered_caret {
+            range = rendered_insertion_range(tab, range);
+        }
 
         let direct_edit = visual_edit
             .then(|| visual_input_edit(tab, &range, new_text))

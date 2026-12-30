@@ -11122,7 +11122,7 @@ Intro.
         assert!(written.contains("compact_interface = false"));
         assert!(written.contains("compact_translucency = false"));
         assert!(written.contains("sync_scroll = true"));
-        assert!(written.contains("stable_visual_inline = true"));
+        assert!(written.contains("show_syntax_markers = false"));
         assert!(written.contains("markdown_auto_pair = false"));
         assert!(written.contains("[auto_save]"));
         assert!(written.contains("silent_save = false"));

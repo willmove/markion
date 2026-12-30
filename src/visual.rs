@@ -183,7 +183,9 @@ impl VisualProjection {
     }
 
     pub fn display_for_source(&self, source: usize) -> Option<usize> {
-        let first = self.segments.first()?;
+        let Some(first) = self.segments.first() else {
+            return (source == self.source_anchor).then_some(0);
+        };
         for segment in &self.segments {
             if source >= segment.source_range.start && source <= segment.source_range.end {
                 if segment.atomic
@@ -401,18 +403,6 @@ impl ProjectionPiece {
     }
 }
 
-fn reveal_group_visible_text(block: &VisualBlock, group: &VisualRevealGroup) -> String {
-    let mut text = String::new();
-    for run in &block.editable_runs {
-        if run.content_range.start >= group.source_range.start
-            && run.content_range.end <= group.source_range.end
-        {
-            text.push_str(&run.visible_text);
-        }
-    }
-    text
-}
-
 pub fn build_visual_projection(
     source: &str,
     block: &VisualBlock,
@@ -435,7 +425,7 @@ pub fn build_visual_projection_with_marked_range(
     source_selection: Range<usize>,
     source_cursor: usize,
     marked_range: Option<Range<usize>>,
-    reveal_inline: bool,
+    show_syntax_markers: bool,
 ) -> VisualProjection {
     // A non-empty selection's end is exclusive. It is not an insertion
     // caret in the next block (or in the next inline delimiter group).
@@ -462,37 +452,36 @@ pub fn build_visual_projection_with_marked_range(
         .reveal_groups
         .iter()
         .filter(|group| {
-            // Stable inline editing keeps groups rendered. An empty delimiter
-            // pair that owns the caret or marked range still reveals so a
-            // freshly auto-paired marker stays visible. Images, links, math,
-            // and opaque tokens stay rendered even when their visible text
-            // is empty; they are edited off the line.
-            if !reveal_inline
-                && !(reveal_group_visible_text(block, group).is_empty()
-                    && matches!(
-                        group.kind,
-                        VisualRevealKind::Strong
-                            | VisualRevealKind::Emphasis
-                            | VisualRevealKind::Strikethrough
-                            | VisualRevealKind::InlineCode
-                            | VisualRevealKind::Highlight
-                            | VisualRevealKind::Superscript
-                            | VisualRevealKind::Subscript
-                    ))
-            {
-                return false;
-            }
-            endpoint_is_active(
+            if !endpoint_is_active(
                 &group.source_range,
                 matches!(
                     group.kind,
                     VisualRevealKind::Math | VisualRevealKind::HtmlImage
                 ),
-            )
+            ) {
+                return false;
+            }
+            // Keep only a newly paired, still empty delimiter visible as an
+            // input hint. Do not allocate visible strings for every group.
+            show_syntax_markers
+                || (matches!(
+                    group.kind,
+                    VisualRevealKind::Strong
+                        | VisualRevealKind::Emphasis
+                        | VisualRevealKind::Strikethrough
+                        | VisualRevealKind::InlineCode
+                        | VisualRevealKind::Highlight
+                        | VisualRevealKind::Superscript
+                        | VisualRevealKind::Subscript
+                ) && !block.editable_runs.iter().any(|run| {
+                    !run.visible_text.is_empty()
+                        && run.content_range.start >= group.source_range.start
+                        && run.content_range.end <= group.source_range.end
+                }))
         })
         .map(|group| group.source_range.clone())
         .collect::<Vec<_>>();
-    if let Some(prefix) = &block.block_prefix {
+    if show_syntax_markers && let Some(prefix) = &block.block_prefix {
         // Caret at prefix.end is the first title position (and the usual
         // caret for an empty heading/list). Empty payload rows also reveal
         // the whole prefix whenever the caret owns the block.
@@ -509,7 +498,7 @@ pub fn build_visual_projection_with_marked_range(
             revealed_source_ranges.push(prefix.source_range.clone());
         }
     }
-    if let Some(quote) = &block.quote_context {
+    if show_syntax_markers && let Some(quote) = &block.quote_context {
         revealed_source_ranges.extend(
             quote
                 .marker_ranges
@@ -566,7 +555,21 @@ pub fn build_visual_projection_with_marked_range(
         segments: Vec::with_capacity(pieces.len()),
         spans: Vec::with_capacity(pieces.len()),
         revealed_source_ranges,
-        source_anchor: block.source_range.start,
+        // Empty rendered rows have no segments. Their sole insertion
+        // position is the payload, after structural punctuation.
+        source_anchor: block
+            .block_prefix
+            .as_ref()
+            .map(|prefix| prefix.source_range.end)
+            .or_else(|| {
+                block
+                    .quote_context
+                    .as_ref()?
+                    .marker_ranges
+                    .last()
+                    .map(|range| range.end)
+            })
+            .unwrap_or(block.source_range.start),
     };
     for piece in pieces {
         match piece {
@@ -6941,7 +6944,7 @@ mod tests {
     }
 
     #[test]
-    fn stable_projection_hides_nonempty_inline_groups_and_keeps_prefixes() {
+    fn stable_projection_hides_nonempty_inline_groups_and_prefixes() {
         let source = "**bold** and [site](url) plus <a href=\"#zh\">简体中文</a> <a href=\"#tw\">繁體中文</a>";
         let doc = MarkdownDocument::from_text(source);
         let block = doc
@@ -7006,11 +7009,9 @@ mod tests {
             None,
             false,
         );
-        assert!(
-            heading_projection.text.starts_with("##"),
-            "heading prefix stays revealed, got {:?}",
-            heading_projection.text
-        );
+        assert_eq!(heading_projection.text, "Title");
+        assert_eq!(heading_projection.source_for_display(0), prefix_end);
+        assert_eq!(heading_projection.display_for_source(prefix_end), Some(0));
 
         let quote_source = "> > 3. item";
         let quote_doc = MarkdownDocument::from_text(quote_source);
@@ -7028,7 +7029,73 @@ mod tests {
             None,
             false,
         );
-        assert_eq!(quote_projection.text, "> > item");
+        assert_eq!(quote_projection.text, "item");
+    }
+
+    #[test]
+    fn rendered_rows_keep_their_geometry_during_selection_and_composition() {
+        for (source, text) in [
+            ("### **方法**一", "方法一"),
+            ("- [x] 方法一", "方法一"),
+            ("> > 3. 方法一", "方法一"),
+            ("> 方法一", "方法一"),
+        ] {
+            let doc = MarkdownDocument::from_text(source);
+            let blocks = doc.visual_blocks();
+            let block = blocks
+                .iter()
+                .find(|block| !block.editable_runs.is_empty())
+                .unwrap();
+            let start = source.find("方法").unwrap();
+            for cursor in source
+                .char_indices()
+                .map(|(offset, _)| offset)
+                .chain([source.len()])
+            {
+                for selection in [cursor..cursor, 0..cursor, cursor..source.len()] {
+                    let view = build_visual_projection_with_marked_range(
+                        source,
+                        block,
+                        selection,
+                        cursor,
+                        Some(start..start + "方".len()),
+                        false,
+                    );
+                    assert_eq!(view.text, text, "{source} at {cursor}");
+                    assert!(view.revealed_source_ranges.is_empty());
+                    assert_eq!(view.display_for_source(start), Some(0));
+                    assert_eq!(view.source_for_display(0), start);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn hidden_empty_structural_rows_have_a_payload_insertion_point() {
+        for source in ["### ", "- ", "- [ ] ", "1. "] {
+            let doc = MarkdownDocument::from_text(source);
+            let blocks = doc.visual_blocks();
+            let block = blocks
+                .iter()
+                .find(|b| b.block_prefix.is_some())
+                .expect(source);
+            let end = block.block_prefix.as_ref().unwrap().source_range.end;
+            let view = build_visual_projection_with_marked_range(
+                source,
+                block,
+                end..end,
+                end,
+                None,
+                false,
+            );
+            assert_eq!(view.text, "", "{source}");
+            assert_eq!(view.source_for_display(0), source.len(), "{source}");
+            assert_eq!(view.display_for_source(end), Some(0));
+            assert_eq!(
+                build_visual_projection(source, block, end..end, end).text,
+                source
+            );
+        }
     }
 
     #[test]

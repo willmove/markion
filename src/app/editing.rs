@@ -999,7 +999,7 @@ impl MarkionApp {
             || cursor == prefix.source_range.end
             || (block.editable_runs.is_empty()
                 && (block.source_range.contains(&cursor) || cursor == block.source_range.end));
-        if prefix_revealed {
+        if !self.stable_visual_inline && prefix_revealed {
             return;
         }
         let Some((range, replacement)) = task_checkbox_toggle(tab.document.text(), &prefix) else {
@@ -4432,8 +4432,8 @@ impl MarkionApp {
             .or_else(|| {
                 let blocks = self.active_tab().document.visual_blocks_shared();
                 let block = blocks.iter().find(|block| {
-                    matches!(block.kind, VisualBlockKind::Image { .. })
-                        && block.source_range.contains(&offset)
+                    block.source_span().contains(&offset)
+                        && matches!(block.kind, VisualBlockKind::Image { .. })
                 })?;
                 let mut images = scan.occurrences.iter().filter(|image| {
                     image.full_range.start >= block.source_range.start
@@ -5777,7 +5777,7 @@ impl MarkionApp {
             }
             let boundary = self
                 .visual_affinity_horizontal_target(VisualCaretAffinity::Upstream)
-                .unwrap_or_else(|| self.previous_boundary(self.cursor_offset()));
+                .unwrap_or_else(|| self.visual_horizontal_stop(false));
             self.move_to(boundary, cx);
         } else {
             self.move_to(start, cx);
@@ -5826,7 +5826,7 @@ impl MarkionApp {
             }
             let boundary = self
                 .visual_affinity_horizontal_target(VisualCaretAffinity::Downstream)
-                .unwrap_or_else(|| self.next_boundary(end));
+                .unwrap_or_else(|| self.visual_horizontal_stop(true));
             self.move_to(boundary, cx);
         } else {
             self.move_to(end, cx);
@@ -5923,7 +5923,7 @@ impl MarkionApp {
             self.move_to(target, cx);
             return;
         }
-        let boundary = self.previous_boundary(self.cursor_offset());
+        let boundary = self.visual_horizontal_stop(false);
         self.select_to(boundary, cx);
     }
 
@@ -5950,7 +5950,7 @@ impl MarkionApp {
             self.move_to(target, cx);
             return;
         }
-        let boundary = self.next_boundary(self.cursor_offset());
+        let boundary = self.visual_horizontal_stop(true);
         self.select_to(boundary, cx);
     }
 
@@ -8113,6 +8113,84 @@ impl MarkionApp {
         self.complete_pending_visual_navigation(cx);
     }
 
+    /// Arrow keys traverse rendered graphemes. Keep this separate from
+    /// deletion so a skipped delimiter never joins a deletion range.
+    fn visual_horizontal_stop(&self, forward: bool) -> usize {
+        let tab = self.active_tab();
+        let cursor = tab.cursor_offset();
+        let raw = |at| {
+            if forward {
+                self.next_boundary(at)
+            } else {
+                self.previous_boundary(at)
+            }
+        };
+        if !self.stable_visual_inline
+            || !matches!(self.rendered_view_mode(), ViewMode::VisualEdit)
+            || tab.marked_range.is_some()
+        {
+            return raw(cursor);
+        }
+        let blocks = tab.document.visual_blocks_shared();
+        let text = tab.document.text();
+        let Some(index) = visual_block_index_for_offset(&blocks, cursor, text.len()) else {
+            return raw(cursor);
+        };
+        let block = &blocks[index];
+        let prose = |b: &VisualBlock| {
+            b.source_island.is_none()
+                && b.editor.is_none()
+                && matches!(
+                    b.kind,
+                    VisualBlockKind::Heading { .. }
+                        | VisualBlockKind::ListItem { .. }
+                        | VisualBlockKind::BlockQuote
+                        | VisualBlockKind::Paragraph
+                )
+        };
+        let project = |b: &VisualBlock, at| {
+            build_visual_projection_with_marked_range(text, b, at..at, at, None, false)
+        };
+        let target = if prose(block)
+            && (block.block_prefix.is_some()
+                || block.quote_context.is_some()
+                || !block.reveal_groups.is_empty())
+        {
+            let view = project(block, cursor);
+            let display = view.display_for_source(cursor).unwrap_or(0);
+            if forward {
+                if let Some(cluster) = view.text[display..].graphemes(true).next() {
+                    return view.source_for_display(display + cluster.len());
+                }
+                let end = block.source_range.end;
+                if end == text.len() && !text.ends_with('\n') {
+                    return view.source_for_display(display);
+                }
+                end.max(raw(cursor))
+            } else if let Some(cluster) = view.text[..display].graphemes(true).next_back() {
+                return view.source_for_display_with_affinity(
+                    display - cluster.len(),
+                    VisualCaretAffinity::Downstream,
+                );
+            } else if block.source_range.start == 0 {
+                return view.source_for_display(0);
+            } else {
+                raw(block.source_range.start)
+            }
+        } else {
+            raw(cursor)
+        };
+        if !block.source_span().contains(&target)
+            && let Some(other) = visual_block_index_for_offset(&blocks, target, text.len())
+            && other != index
+            && prose(&blocks[other])
+        {
+            let view = project(&blocks[other], target);
+            return view.source_for_display(if forward { 0 } else { view.text.len() });
+        }
+        target
+    }
+
     fn visual_affinity_horizontal_target(&self, direction: VisualCaretAffinity) -> Option<usize> {
         if !matches!(self.rendered_view_mode(), ViewMode::VisualEdit) {
             return None;
@@ -8129,11 +8207,13 @@ impl MarkionApp {
             tab.document.text().len(),
         )?;
         let block = tab.visual_list_blocks.get(block_index)?;
-        let projection = build_visual_projection(
+        let projection = build_visual_projection_with_marked_range(
             tab.document.text(),
             block,
             tab.selected_range.clone(),
             cursor,
+            tab.marked_range.clone(),
+            !self.stable_visual_inline,
         );
         let display = projection.display_for_source(cursor)?;
         let candidates = projection.boundary_candidates(display);
@@ -8170,8 +8250,8 @@ impl MarkionApp {
                 .visual_blocks_shared()
                 .iter()
                 .find(|block| {
-                    matches!(block.kind, VisualBlockKind::Image { .. })
-                        && block.source_range.contains(&offset)
+                    block.source_span().contains(&offset)
+                        && matches!(block.kind, VisualBlockKind::Image { .. })
                 })
                 .map(|block| BlockTarget::from_block(self.active_tab().document.version(), block));
             if let Some(target) = image {
