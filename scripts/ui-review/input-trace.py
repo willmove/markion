@@ -109,9 +109,20 @@ def capture(binary, path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument("label", choices=["before", "after"])
+    parser.add_argument("label", choices=["before", "after"], nargs="?")
+    parser.add_argument("--compare", type=Path, help="Alternate this second binary with the first")
     args = parser.parse_args()
+    if bool(args.compare) == bool(args.label):
+        parser.error("Specify a label for one binary or --compare for a paired run")
+    binaries = {"before": args.binary, "after": args.compare} if args.compare else {args.label: args.binary}
+    trials = {label: [] for label in binaries}
+    OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
-        trials = [capture(args.binary.resolve(strict=True), Path(tmp) / str(i)) for i in range(3)]
-    (OUT / f"trace-{args.label}.json").write_text(json.dumps(trials), encoding="utf-8")
-    print("Three isolated windows, 102 accepted characters")
+        for i in range(6 if args.compare else 3):
+            order = list(binaries) if i % 2 == 0 else list(reversed(binaries))
+            for label in order:
+                path = binaries[label].resolve(strict=True)
+                trials[label].append(capture(path, Path(tmp) / f"{label}-{i}"))
+    for label, samples in trials.items():
+        (OUT / f"trace-{label}.json").write_text(json.dumps(samples), encoding="utf-8")
+        print(f"{label} {len(samples)} isolated windows, {34 * len(samples)} accepted characters")

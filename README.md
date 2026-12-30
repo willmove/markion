@@ -64,6 +64,7 @@ Open any Markdown file or folder to begin, or explore **Help → Examples and Te
 
 Pick a mode from the top bar. **Read** opens a temporary reading view. **Return to editing** restores your previous editing mode and selection, unless you navigated to a new location. Right-click a passage with an exact source mapping to **Edit from here**.
 
+- Visual Edit keeps heading, list, quote and inline markers hidden while you move the caret, select or copy text. Turn on **Show syntax markers while editing** in Preferences to inspect markers at the caret. Click a block handle for [quick actions](docs/verification/visual-writing/images/grip.png) and hover over any icon for its name.
 - In Visual or Read, open the mode menu to preview an 800 px column, 44 em, full width or your existing custom measure. Apply saves the choice. Escape discards the preview. Detailed typography includes line spacing shared with Source.
 - Right-click text for selection actions. The named block submenu acts on the paragraph under the pointer. The block handle offers text, H1–H6, lists, movement and duplication. **Insert** retains H1–H5 and inserts tables below the target.
 - Find is under **Edit → Find**. The menu shows the effective binding if you changed the [default shortcuts](docs/keyboard-shortcuts.md).

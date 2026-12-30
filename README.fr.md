@@ -60,6 +60,8 @@ Ouvrez un fichier ou dossier Markdown, ou parcourez **Aide → Exemples et modè
 
 Changez de mode en conservant curseur, sélection et historique d’annulation. [Raccourcis](docs/keyboard-shortcuts.md).
 
+Dans l’éditeur visuel, les marqueurs de titre, de liste, de citation et de mise en forme restent masqués pendant la sélection et la copie. Pour les voir au niveau du curseur, activez **Afficher les marqueurs de syntaxe pendant la saisie** dans les préférences. Survolez les icônes du [menu de bloc](docs/verification/visual-writing/images/grip.png) pour voir le nom des actions.
+
 <p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Menu de bloc réel dans Markion : titres, listes, actions de bloc et mise en forme en ligne"></p>
 <p align="center"><sub>Menu de bloc en édition visuelle · capture réelle sous Windows, v0.6.0</sub></p>
 

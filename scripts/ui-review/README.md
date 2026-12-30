@@ -65,3 +65,31 @@ cargo test --offline --locked -p markion --bin markion windows_compact_backdrop_
 Check the component crate with `cargo check --offline --locked --tests -p markion-ui --target <triple>` for each installed Windows, macOS and Linux target. This step covers the portable crate only.
 
 The application worktree and the measured builds use the same five local GPUI packages. Recheck the source inventory with `python scripts/check-gpui.py` and its isolated failure cases with `python scripts/test-gpui-check.py`.
+
+## Visual writing and scrolling
+
+The [visual writing review](../../docs/verification/visual-writing/README.md) uses the same replay, in a separate pair of exports. Run in a fresh worktree with unused labels. The two ordinary binaries must be copied **before** running `measure.py`, which replaces the test entry point in each disposable export. No monitor settings or OS power limits are changed.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$review = Join-Path $PWD 'target/review'
+New-Item -ItemType Directory -Path $review -Force | Out-Null
+$versions = [ordered]@{'focus-base'='c75e68c5'; 'focus-after'='a81e5790'}
+foreach ($name in $versions.Keys) {
+    $src = Join-Path $review $name
+    New-Item -ItemType Directory -Path $src | Out-Null
+    git archive --format=tar --output="$src.tar" $versions[$name]
+    tar -xf "$src.tar" -C $src
+    cargo build --offline --locked --release --bin markion --manifest-path "$src/Cargo.toml" --target-dir "$review/build"
+    Copy-Item -LiteralPath "$review/build/release/markion.exe" -Destination "$review/$name.exe"
+}
+python scripts/ui-review/measure.py focus-base
+python scripts/ui-review/measure.py focus-after
+python scripts/ui-review/measure.py focus-repeat --reuse focus-after
+python scripts/ui-review/input-trace.py "$review/focus-base.exe" --compare "$review/focus-after.exe"
+python scripts/ui-review/writing-report.py focus-base focus-after --repeat focus-repeat
+```
+
+The character probe targets only the window owned by its disposable child. It verifies all 34 mutation checkpoints and the last painted byte count on each trial. This is a message-path diagnostic. The replay separately checks the entire final Markdown byte string at all three insertion positions. Reports are written to `docs/verification/visual-writing`.

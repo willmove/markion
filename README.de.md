@@ -60,6 +60,8 @@ Wenn `uname -m` den Wert `aarch64` ausgibt, wähle ein Linux-Paket für ARM64.
 
 Cursorposition, Auswahl und Rückgängig-Verlauf bleiben beim Wechsel erhalten. [Tastenkürzel](docs/keyboard-shortcuts.md).
 
+Im visuellen Editor bleiben die Syntaxzeichen für Überschriften, Listen, Zitate und Textformatierung auch beim Markieren und Kopieren ausgeblendet. Mit **Syntaxzeichen beim Bearbeiten anzeigen** in den Einstellungen werden sie am Cursor sichtbar. Bewegen Sie die Maus über ein Symbol im [Blockmenü](docs/verification/visual-writing/images/grip.png), um den Namen der Aktion zu sehen.
+
 <p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Echtes Markion-Blockmenü: Überschriften, Listen, Blockaktionen und Inline-Formatierung"></p>
 <p align="center"><sub>Blockmenü im visuellen Editor · echte Windows-Aufnahme, v0.6.0</sub></p>
 

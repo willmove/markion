@@ -60,6 +60,8 @@
 
 隨時切換模式，游標位置、選區與復原歷史完整保留。[快捷鍵](docs/keyboard-shortcuts.md)。
 
+視覺化編輯預設隱藏標題、清單、引言和行內格式的語法標記。選取或複製文字時，標記仍會保持隱藏。需要在游標處查看語法時，請在偏好設定中開啟**編輯時顯示語法標記**。將滑鼠移到[區塊快捷選單](docs/verification/visual-writing/images/grip.png)的圖示上即可查看操作名稱。
+
 <p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Markion 實機區塊選單：標題層級、列表、區塊操作與行內格式"></p>
 <p align="center"><sub>視覺化編輯區塊選單 · Windows 實機拍攝，v0.6.0</sub></p>
 

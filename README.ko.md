@@ -67,6 +67,8 @@ Markdown 파일이나 폴더를 열어 바로 시작하거나 앱 안에서 **�
 
 모드를 바꿔도 커서 위치, 선택 영역과 실행 취소 기록을 유지합니다. [단축키](docs/keyboard-shortcuts.md).
 
+시각 편집에서는 텍스트를 선택하거나 복사할 때도 제목, 목록, 인용문과 인라인 서식의 문법 기호가 숨겨집니다. 커서 위치의 기호를 보려면 환경 설정에서 **편집 중 문법 기호 표시**를 켜세요. [블록 메뉴](docs/verification/visual-writing/images/grip.png) 아이콘에 마우스를 올리면 작업 이름이 나타납니다.
+
 <p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Markion의 실제 블록 메뉴: 제목 수준, 목록, 블록 작업과 인라인 서식"></p>
 <p align="center"><sub>시각 편집 블록 메뉴 · Windows 실제 화면, v0.6.0</sub></p>
 
