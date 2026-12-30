@@ -1,0 +1,901 @@
+--- a/LICENSE-APACHE
++++ b/LICENSE-APACHE
+@@ -1,222 +1,222 @@
+-Copyright 2022 - 2025 Zed Industries, Inc.
+-
+-
+-   Licensed under the Apache License, Version 2.0 (the "License");
+-   you may not use this file except in compliance with the License.
+-   You may obtain a copy of the License at
+-
+-
+-       http://www.apache.org/licenses/LICENSE-2.0
+-
+-
+-   Unless required by applicable law or agreed to in writing, software
+-   distributed under the License is distributed on an "AS IS" BASIS,
+-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-   See the License for the specific language governing permissions and
+-   limitations under the License.
+-
+-
+-
+-
+-Apache License
+-                           Version 2.0, January 2004
+-                        http://www.apache.org/licenses/
+-
+-
+-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+-
+-
+-   1. Definitions.
+-
+-
+-      "License" shall mean the terms and conditions for use, reproduction,
+-      and distribution as defined by Sections 1 through 9 of this document.
+-
+-
+-      "Licensor" shall mean the copyright owner or entity authorized by
+-      the copyright owner that is granting the License.
+-
+-
+-      "Legal Entity" shall mean the union of the acting entity and all
+-      other entities that control, are controlled by, or are under common
+-      control with that entity. For the purposes of this definition,
+-      "control" means (i) the power, direct or indirect, to cause the
+-      direction or management of such entity, whether by contract or
+-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+-      outstanding shares, or (iii) beneficial ownership of such entity.
+-
+-
+-      "You" (or "Your") shall mean an individual or Legal Entity
+-      exercising permissions granted by this License.
+-
+-
+-      "Source" form shall mean the preferred form for making modifications,
+-      including but not limited to software source code, documentation
+-      source, and configuration files.
+-
+-
+-      "Object" form shall mean any form resulting from mechanical
+-      transformation or translation of a Source form, including but
+-      not limited to compiled object code, generated documentation,
+-      and conversions to other media types.
+-
+-
+-      "Work" shall mean the work of authorship, whether in Source or
+-      Object form, made available under the License, as indicated by a
+-      copyright notice that is included in or attached to the work
+-      (an example is provided in the Appendix below).
+-
+-
+-      "Derivative Works" shall mean any work, whether in Source or Object
+-      form, that is based on (or derived from) the Work and for which the
+-      editorial revisions, annotations, elaborations, or other modifications
+-      represent, as a whole, an original work of authorship. For the purposes
+-      of this License, Derivative Works shall not include works that remain
+-      separable from, or merely link (or bind by name) to the interfaces of,
+-      the Work and Derivative Works thereof.
+-
+-
+-      "Contribution" shall mean any work of authorship, including
+-      the original version of the Work and any modifications or additions
+-      to that Work or Derivative Works thereof, that is intentionally
+-      submitted to Licensor for inclusion in the Work by the copyright owner
+-      or by an individual or Legal Entity authorized to submit on behalf of
+-      the copyright owner. For the purposes of this definition, "submitted"
+-      means any form of electronic, verbal, or written communication sent
+-      to the Licensor or its representatives, including but not limited to
+-      communication on electronic mailing lists, source code control systems,
+-      and issue tracking systems that are managed by, or on behalf of, the
+-      Licensor for the purpose of discussing and improving the Work, but
+-      excluding communication that is conspicuously marked or otherwise
+-      designated in writing by the copyright owner as "Not a Contribution."
+-
+-
+-      "Contributor" shall mean Licensor and any individual or Legal Entity
+-      on behalf of whom a Contribution has been received by Licensor and
+-      subsequently incorporated within the Work.
+-
+-
+-   2. Grant of Copyright License. Subject to the terms and conditions of
+-      this License, each Contributor hereby grants to You a perpetual,
+-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+-      copyright license to reproduce, prepare Derivative Works of,
+-      publicly display, publicly perform, sublicense, and distribute the
+-      Work and such Derivative Works in Source or Object form.
+-
+-
+-   3. Grant of Patent License. Subject to the terms and conditions of
+-      this License, each Contributor hereby grants to You a perpetual,
+-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+-      (except as stated in this section) patent license to make, have made,
+-      use, offer to sell, sell, import, and otherwise transfer the Work,
+-      where such license applies only to those patent claims licensable
+-      by such Contributor that are necessarily infringed by their
+-      Contribution(s) alone or by combination of their Contribution(s)
+-      with the Work to which such Contribution(s) was submitted. If You
+-      institute patent litigation against any entity (including a
+-      cross-claim or counterclaim in a lawsuit) alleging that the Work
+-      or a Contribution incorporated within the Work constitutes direct
+-      or contributory patent infringement, then any patent licenses
+-      granted to You under this License for that Work shall terminate
+-      as of the date such litigation is filed.
+-
+-
+-   4. Redistribution. You may reproduce and distribute copies of the
+-      Work or Derivative Works thereof in any medium, with or without
+-      modifications, and in Source or Object form, provided that You
+-      meet the following conditions:
+-
+-
+-      (a) You must give any other recipients of the Work or
+-          Derivative Works a copy of this License; and
+-
+-
+-      (b) You must cause any modified files to carry prominent notices
+-          stating that You changed the files; and
+-
+-
+-      (c) You must retain, in the Source form of any Derivative Works
+-          that You distribute, all copyright, patent, trademark, and
+-          attribution notices from the Source form of the Work,
+-          excluding those notices that do not pertain to any part of
+-          the Derivative Works; and
+-
+-
+-      (d) If the Work includes a "NOTICE" text file as part of its
+-          distribution, then any Derivative Works that You distribute must
+-          include a readable copy of the attribution notices contained
+-          within such NOTICE file, excluding those notices that do not
+-          pertain to any part of the Derivative Works, in at least one
+-          of the following places: within a NOTICE text file distributed
+-          as part of the Derivative Works; within the Source form or
+-          documentation, if provided along with the Derivative Works; or,
+-          within a display generated by the Derivative Works, if and
+-          wherever such third-party notices normally appear. The contents
+-          of the NOTICE file are for informational purposes only and
+-          do not modify the License. You may add Your own attribution
+-          notices within Derivative Works that You distribute, alongside
+-          or as an addendum to the NOTICE text from the Work, provided
+-          that such additional attribution notices cannot be construed
+-          as modifying the License.
+-
+-
+-      You may add Your own copyright statement to Your modifications and
+-      may provide additional or different license terms and conditions
+-      for use, reproduction, or distribution of Your modifications, or
+-      for any such Derivative Works as a whole, provided Your use,
+-      reproduction, and distribution of the Work otherwise complies with
+-      the conditions stated in this License.
+-
+-
+-   5. Submission of Contributions. Unless You explicitly state otherwise,
+-      any Contribution intentionally submitted for inclusion in the Work
+-      by You to the Licensor shall be under the terms and conditions of
+-      this License, without any additional terms or conditions.
+-      Notwithstanding the above, nothing herein shall supersede or modify
+-      the terms of any separate license agreement you may have executed
+-      with Licensor regarding such Contributions.
+-
+-
+-   6. Trademarks. This License does not grant permission to use the trade
+-      names, trademarks, service marks, or product names of the Licensor,
+-      except as required for reasonable and customary use in describing the
+-      origin of the Work and reproducing the content of the NOTICE file.
+-
+-
+-   7. Disclaimer of Warranty. Unless required by applicable law or
+-      agreed to in writing, Licensor provides the Work (and each
+-      Contributor provides its Contributions) on an "AS IS" BASIS,
+-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+-      implied, including, without limitation, any warranties or conditions
+-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+-      PARTICULAR PURPOSE. You are solely responsible for determining the
+-      appropriateness of using or redistributing the Work and assume any
+-      risks associated with Your exercise of permissions under this License.
+-
+-
+-   8. Limitation of Liability. In no event and under no legal theory,
+-      whether in tort (including negligence), contract, or otherwise,
+-      unless required by applicable law (such as deliberate and grossly
+-      negligent acts) or agreed to in writing, shall any Contributor be
+-      liable to You for damages, including any direct, indirect, special,
+-      incidental, or consequential damages of any character arising as a
+-      result of this License or out of the use or inability to use the
+-      Work (including but not limited to damages for loss of goodwill,
+-      work stoppage, computer failure or malfunction, or any and all
+-      other commercial damages or losses), even if such Contributor
+-      has been advised of the possibility of such damages.
+-
+-
+-   9. Accepting Warranty or Additional Liability. While redistributing
+-      the Work or Derivative Works thereof, You may choose to offer,
+-      and charge a fee for, acceptance of support, warranty, indemnity,
+-      or other liability obligations and/or rights consistent with this
+-      License. However, in accepting such obligations, You may act only
+-      on Your own behalf and on Your sole responsibility, not on behalf
+-      of any other Contributor, and only if You agree to indemnify,
+-      defend, and hold each Contributor harmless for any liability
+-      incurred by, or claims asserted against, such Contributor by reason
+-      of your accepting any such warranty or additional liability.
+-
+-
+-   END OF TERMS AND CONDITIONS
++Copyright 2022 - 2025 Zed Industries, Inc.
++
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
++
++
++
++
++Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++
++   1. Definitions.
++
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++
++   END OF TERMS AND CONDITIONS
+--- a/src/wgpu_context.rs
++++ b/src/wgpu_context.rs
+@@ -16,6 +16,8 @@
+     pub device: Arc<wgpu::Device>,
+     pub queue: Arc<wgpu::Queue>,
+     backend: WgpuBackend,
++    #[cfg(target_os = "linux")]
++    pub(crate) xlib_egl: bool,
+     dual_source_blending: bool,
+     color_texture_format: wgpu::TextureFormat,
+     errors: Arc<DeviceErrorState>,
+@@ -316,6 +318,8 @@
+             device: Arc::new(device),
+             queue: Arc::new(queue),
+             backend,
++            #[cfg(target_os = "linux")]
++            xlib_egl: false,
+             dual_source_blending,
+             color_texture_format,
+             errors,
+@@ -466,7 +470,6 @@
+         let required_limits = base_limits
+             .using_resolution(adapter.limits())
+             .using_alignment(adapter.limits());
+-
+         let (device, queue) = adapter
+             .request_device(&wgpu::DeviceDescriptor {
+                 label: Some("gpui_device"),
+@@ -489,9 +492,28 @@
+     }
+ 
+     #[cfg(not(target_family = "wasm"))]
++    pub(crate) fn backends() -> wgpu::Backends {
++        let supported = wgpu::Backends::VULKAN | wgpu::Backends::GL;
++        let requested = supported.with_env() & supported;
++        if requested.is_empty() {
++            supported
++        } else {
++            requested
++        }
++    }
++
++    #[cfg(not(target_family = "wasm"))]
+     pub fn instance(display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>) -> wgpu::Instance {
++        Self::instance_with_backends(display, Self::backends())
++    }
++
++    #[cfg(not(target_family = "wasm"))]
++    pub(crate) fn instance_with_backends(
++        display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>,
++        backends: wgpu::Backends,
++    ) -> wgpu::Instance {
+         wgpu::Instance::new(wgpu::InstanceDescriptor {
+-            backends: wgpu::Backends::VULKAN | wgpu::Backends::GL,
++            backends,
+             flags: wgpu::InstanceFlags::default(),
+             backend_options: wgpu::BackendOptions::default(),
+             memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
+@@ -560,7 +582,8 @@
+             );
+         }
+ 
+-        // Test each adapter by creating a device and configuring the surface
++        // Keep rejection details for the startup dialog when no adapter works.
++        let mut failures = Vec::new();
+         for adapter in adapters {
+             let info = adapter.get_info();
+ 
+@@ -591,17 +614,18 @@
+                     ));
+                 }
+                 Err(e) => {
+-                    log::info!(
+-                        "  Adapter {} ({:?}) failed: {}, trying next...",
+-                        info.name,
+-                        info.backend,
+-                        e
+-                    );
++                    let reason = format!("{} ({:?}): {e:#}", info.name, info.backend);
++                    log::info!("  Adapter failed: {reason}, trying next...");
++                    failures.push(reason);
+                 }
+             }
+         }
+ 
+-        anyhow::bail!("No GPU adapter found that can configure the display surface")
++        let message = "No GPU adapter found that can configure the display surface";
++        if failures.is_empty() {
++            anyhow::bail!(message);
++        }
++        anyhow::bail!("{message}\n{}", failures.join("\n"))
+     }
+ 
+     /// Sort adapters into a single priority order. Tiers (from highest to lowest):
+@@ -610,7 +634,7 @@
+     /// 2. Compositor GPU match — the GPU the display server is rendering on
+     /// 3. Device type (Discrete > Integrated > Other > Virtual > Cpu).
+     ///    "Other" ranks above "Virtual" because OpenGL seems to count as "Other".
+-    /// 4. Backend — prefer Vulkan/Metal/Dx12 over GL/etc.
++    /// 4. Backend — prefer Vulkan/Metal/Dx12, except for Linux CPU rendering.
+     #[cfg(not(target_family = "wasm"))]
+     fn sort_adapters(
+         adapters: &mut [wgpu::Adapter],
+@@ -644,6 +668,14 @@
+                 wgpu::DeviceType::Cpu => 4,
+             };
+             let backend_priority: u8 = match info.backend {
++                // On Ubuntu 22.04 X11, Mesa software Vulkan can pass surface
++                // configuration and present black frames. Prefer a working
++                // software GL adapter at the same priority. Hardware selection
++                // and explicit Vulkan-only launches are unaffected.
++                #[cfg(target_os = "linux")]
++                backend if info.device_type == wgpu::DeviceType::Cpu => {
++                    u8::from(backend != wgpu::Backend::Gl)
++                }
+                 wgpu::Backend::Vulkan | wgpu::Backend::Metal | wgpu::Backend::Dx12 => 0,
+                 _ => 1,
+             };
+--- a/src/wgpu_renderer.rs
++++ b/src/wgpu_renderer.rs
+@@ -267,7 +267,8 @@
+     failed_frame_count: u32,
+     device_errors: Arc<DeviceErrorState>,
+     observed_error_generation: u64,
+-    last_surface_error: Option<String>,
++    #[cfg(target_os = "linux")]
++    recovery_after: Option<std::time::Instant>,
+     needs_redraw: bool,
+ }
+ 
+@@ -309,43 +310,24 @@
+             .window_handle()
+             .map_err(|e| anyhow::anyhow!("Failed to get window handle: {e}"))?;
+ 
+-        let target = wgpu::SurfaceTargetUnsafe::RawHandle {
+-            // Fall back to the display handle already provided via InstanceDescriptor::display.
+-            raw_display_handle: None,
+-            raw_window_handle: window_handle.as_raw(),
+-        };
+-
+-        // Use the existing context's instance if available, otherwise create a new one.
+-        // The surface must be created with the same instance that will be used for
+-        // adapter selection, otherwise wgpu will panic.
+-        let instance = gpu_context
+-            .borrow()
+-            .as_ref()
+-            .map(|ctx| ctx.instance.clone())
+-            .unwrap_or_else(|| WgpuContext::instance(Some(Box::new(window.clone()))));
+-
+-        // Safety: The caller guarantees that the window handle is valid for the
+-        // lifetime of this renderer. In practice, the RawWindow struct is created
+-        // from the native window handles and the surface is dropped before the window.
+-        let surface = unsafe {
+-            instance
+-                .create_surface_unsafe(target)
+-                .map_err(|e| anyhow::anyhow!("Failed to create surface: {e}"))?
+-        };
+-
+         let mut ctx_ref = gpu_context.borrow_mut();
+         let surface_configured = ctx_ref.is_none();
+-        let context = match ctx_ref.as_mut() {
++        let (context, surface) = match ctx_ref.as_mut() {
+             Some(context) => {
++                let surface = shared_surface(context, window_handle.as_raw())?;
+                 context.check_compatible_with_surface(&surface)?;
+-                context
++                (context, surface)
+             }
+-            None => ctx_ref.insert(WgpuContext::new(
+-                instance,
+-                &surface,
+-                &config,
+-                compositor_gpu,
+-            )?),
++            None => {
++                let (context, surface) = create_window_context(
++                    window,
++                    window_handle.as_raw(),
++                    &config,
++                    compositor_gpu,
++                    false,
++                )?;
++                (ctx_ref.insert(context), surface)
++            }
+         };
+ 
+         let atlas = Arc::new(WgpuAtlas::from_context(context));
+@@ -520,7 +502,8 @@
+             failed_frame_count: 0,
+             device_errors: Arc::clone(context.errors()),
+             observed_error_generation: 0,
+-            last_surface_error: None,
++            #[cfg(target_os = "linux")]
++            recovery_after: None,
+             needs_redraw: false,
+         })
+     }
+@@ -1107,27 +1090,11 @@
+             return false;
+         };
+ 
+-        if let Some(error) = self.last_surface_error.take().or_else(|| {
+-            self.device_errors
+-                .observe_error(&mut self.observed_error_generation)
+-        }) {
+-            self.failed_frame_count += 1;
+-            log::error!(
+-                "GPU error during frame (failure {} of 10): {error}",
+-                self.failed_frame_count
+-            );
+-
+-            // TBD. Does retrying more actually help?
+-            if self.failed_frame_count > 10 {
+-                panic!("Too many consecutive GPU errors. Last error: {error}");
+-            } else if self.failed_frame_count > 5 {
+-                self.atlas.clear();
+-                self.needs_redraw = true;
+-                self.failed_frame_count = 0;
+-                return false;
+-            }
+-        } else {
+-            self.failed_frame_count = 0;
++        if let Some(error) = self
++            .device_errors
++            .observe_error(&mut self.observed_error_generation)
++        {
++            return self.frame_failed(&error);
+         }
+ 
+         let frame = match surface.get_current_texture() {
+@@ -1136,18 +1103,21 @@
+                 // Textures must be destroyed before the surface can be reconfigured.
+                 drop(frame);
+                 surface.configure(&core.resources.device, &self.surface_config);
++                self.needs_redraw = true;
+                 return false;
+             }
+             wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
+                 surface.configure(&core.resources.device, &self.surface_config);
++                self.needs_redraw = true;
+                 return false;
+             }
+-            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
++            wgpu::CurrentSurfaceTexture::Timeout => {
++                self.needs_redraw = true;
+                 return false;
+             }
++            wgpu::CurrentSurfaceTexture::Occluded => return false,
+             wgpu::CurrentSurfaceTexture::Validation => {
+-                self.last_surface_error = Some("Surface texture validation error".to_string());
+-                return false;
++                return self.frame_failed("Surface texture validation error");
+             }
+         };
+ 
+@@ -1163,16 +1133,44 @@
+         if let Err(error) =
+             core.render_frame(scene, &frame_view, size, wgpu::Color::TRANSPARENT, None)
+         {
+-            log::error!("{error:#}");
+-            return false;
+-        }
+-
++            return self.frame_failed(&format!("{error:#}"));
++        }
++
++        // Validation callbacks can run during encoding or queue submission.
++        // Do not signal a successful startup for a rejected frame.
++        if let Some(error) = self
++            .device_errors
++            .observe_error(&mut self.observed_error_generation)
++        {
++            return self.frame_failed(&error);
++        }
+         core.resources.queue.present(frame);
++        self.failed_frame_count = 0;
+         #[cfg(not(target_family = "wasm"))]
+         if core.atlas.take_dropped_textures() {
+             core.atlas.schedule_reclaim_poll();
+         }
+         true
++    }
++
++    fn frame_failed(&mut self, error: &str) -> bool {
++        self.failed_frame_count += 1;
++        log::error!(
++            "GPU error during frame (failure {} of 10): {error}",
++            self.failed_frame_count
++        );
++        self.needs_redraw = true;
++        if self.failed_frame_count == 5 {
++            self.atlas.clear();
++        } else if self.failed_frame_count >= 10 {
++            // Stop forcing redraws on a broken surface. The next user-driven
++            // repaint can still succeed without destroying a live document.
++            self.needs_redraw = false;
++            self.failed_frame_count = 0;
++            #[cfg(target_os = "linux")]
++            gpui::linux_graphics::report(gpui::linux_graphics::Phase::Exhausted);
++        }
++        false
+     }
+ }
+ 
+@@ -2193,6 +2191,15 @@
+     where
+         W: HasWindowHandle + HasDisplayHandle + std::fmt::Debug + Send + Sync + Clone + 'static,
+     {
++        #[cfg(target_os = "linux")]
++        {
++            // Failed recovery must not repeatedly sleep on the event loop.
++            let now = std::time::Instant::now();
++            if self.recovery_after.is_some_and(|next| now < next) {
++                return Ok(());
++            }
++            self.recovery_after = Some(now + std::time::Duration::from_millis(350));
++        }
+         let gpu_context = self.context.as_ref().expect("recover requires gpu_context");
+ 
+         // Check if another window already recovered the context
+@@ -2221,26 +2228,23 @@
+             self.state = RendererState::Released;
+             *gpu_context.borrow_mut() = None;
+ 
+-            // Wait briefly for the GPU driver to stabilize, then try to
+-            // recreate the context without software renderers. If this fails
+-            // the caller should request another frame and retry — the real GPU
+-            // may need more time to come back (e.g. after suspend/resume).
++            // Linux may have only a software adapter, including when the
++            // application was launched with a private software Vulkan ICD.
++            #[cfg(not(target_os = "linux"))]
+             std::thread::sleep(std::time::Duration::from_millis(350));
+ 
+-            let instance = WgpuContext::instance(Some(Box::new(window.clone())));
+-            let surface = create_surface(&instance, window_handle.as_raw())?;
+-            let new_context = WgpuContext::new_rejecting_software(
+-                instance,
+-                &surface,
++            let (new_context, surface) = create_window_context(
++                window,
++                window_handle.as_raw(),
+                 &config,
+                 self.compositor_gpu,
++                !cfg!(target_os = "linux"),
+             )?;
+             *gpu_context.borrow_mut() = Some(new_context);
+             surface
+         } else {
+             let ctx_ref = gpu_context.borrow();
+-            let instance = &ctx_ref.as_ref().unwrap().instance;
+-            create_surface(instance, window_handle.as_raw())?
++            shared_surface(ctx_ref.as_ref().unwrap(), window_handle.as_raw())?
+         };
+ 
+         let gpu_context = Rc::clone(gpu_context);
+@@ -2808,11 +2812,98 @@
+     range.start as u32..range.end as u32
+ }
+ 
++// Some Mesa EGL versions expose EGL_EXT_platform_x11 but lack the XCB
++// extension. Let EGL open the default X display for these drivers. Never
++// give Vulkan an Xlib display without a connection.
++#[cfg(target_os = "linux")]
++#[derive(Debug)]
++struct EglX11Display(i32);
++
++#[cfg(target_os = "linux")]
++impl HasDisplayHandle for EglX11Display {
++    fn display_handle(
++        &self,
++    ) -> Result<raw_window_handle::DisplayHandle<'_>, raw_window_handle::HandleError> {
++        let handle = raw_window_handle::XlibDisplayHandle::new(None, self.0);
++        // Safety: the default EGL display carries no borrowed pointer.
++        Ok(unsafe { raw_window_handle::DisplayHandle::borrow_raw(handle.into()) })
++    }
++}
++
++#[cfg(target_os = "linux")]
++fn xlib_window(handle: raw_window_handle::RawWindowHandle) -> raw_window_handle::RawWindowHandle {
++    let raw_window_handle::RawWindowHandle::Xcb(xcb) = handle else {
++        return handle;
++    };
++    // Xlib and XCB refer to the same server-side XID, with different widths.
++    let mut xlib = raw_window_handle::XlibWindowHandle::new(xcb.window.get().into());
++    xlib.visual_id = xcb.visual_id.map_or(0, |id| id.get().into());
++    xlib.into()
++}
++
++#[cfg(not(target_family = "wasm"))]
++fn shared_surface(
++    context: &WgpuContext,
++    window: raw_window_handle::RawWindowHandle,
++) -> anyhow::Result<wgpu::Surface<'static>> {
++    #[cfg(target_os = "linux")]
++    if context.xlib_egl {
++        return create_surface(&context.instance, xlib_window(window));
++    }
++    create_surface(&context.instance, window)
++}
++
++#[cfg(not(target_family = "wasm"))]
++fn create_window_context<W>(
++    window: &W,
++    handle: raw_window_handle::RawWindowHandle,
++    config: &WgpuSurfaceConfig,
++    compositor_gpu: Option<CompositorGpuHint>,
++    reject_software: bool,
++) -> anyhow::Result<(WgpuContext, wgpu::Surface<'static>)>
++where
++    W: HasDisplayHandle + std::fmt::Debug + Send + Sync + Clone + 'static,
++{
++    let open = |instance: wgpu::Instance, handle| -> anyhow::Result<_> {
++        let surface = create_surface(&instance, handle)?;
++        let context = if reject_software {
++            WgpuContext::new_rejecting_software(instance, &surface, config, compositor_gpu)?
++        } else {
++            WgpuContext::new(instance, &surface, config, compositor_gpu)?
++        };
++        Ok((context, surface))
++    };
++    let result = open(
++        WgpuContext::instance(Some(Box::new(window.clone()))),
++        handle,
++    );
++    #[cfg(target_os = "linux")]
++    if let Err(first) = &result
++        && matches!(handle, raw_window_handle::RawWindowHandle::Xcb(_))
++        && WgpuContext::backends().contains(wgpu::Backends::GL)
++        && let Ok(display) = window.display_handle()
++        && let raw_window_handle::RawDisplayHandle::Xcb(xcb) = display.as_raw()
++    {
++        log::info!("XCB graphics initialization failed ({first:#}), trying OpenGL via X11 EGL");
++        let instance = WgpuContext::instance_with_backends(
++            Some(Box::new(EglX11Display(xcb.screen))),
++            wgpu::Backends::GL,
++        );
++        let (mut context, surface) = open(instance, xlib_window(handle))
++            .map_err(|second| anyhow::anyhow!("{first:#}\nX11 EGL: {second:#}"))?;
++        context.xlib_egl = true;
++        return Ok((context, surface));
++    }
++    result
++}
++
+ #[cfg(not(target_family = "wasm"))]
+ fn create_surface(
+     instance: &wgpu::Instance,
+     raw_window_handle: raw_window_handle::RawWindowHandle,
+ ) -> anyhow::Result<wgpu::Surface<'static>> {
++    // Safety: the caller keeps the native window alive until the surface
++    // is dropped. The instance owns the corresponding display handle.
+     unsafe {
+         instance
+             .create_surface_unsafe(wgpu::SurfaceTargetUnsafe::RawHandle {

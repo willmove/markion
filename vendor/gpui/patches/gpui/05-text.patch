@@ -1,0 +1,123 @@
+--- a/src/text_system.rs
++++ b/src/text_system.rs
+@@ -613,7 +613,24 @@
+             if let Some(font_id) = lookup_font(font) {
+                 Some(font_id)
+             } else {
+-                let font_id = self.fallback_font_stack.iter().find_map(lookup_font);
++                let mut try_family = |family: SharedString| {
++                    let mut candidate = font.clone();
++                    candidate.family = family;
++                    lookup_font(&candidate)
++                };
++                let explicit = font.fallbacks.as_ref().and_then(|fallbacks| {
++                    fallbacks
++                        .fallback_list()
++                        .iter()
++                        .find_map(|family| try_family(family.clone().into()))
++                });
++                let font_id = explicit
++                    .or_else(|| {
++                        self.fallback_font_stack
++                            .iter()
++                            .find_map(|fallback| try_family(fallback.family.clone()))
++                    })
++                    .or_else(|| self.fallback_font_stack.iter().find_map(lookup_font));
+                 if let Some(font_id) = font_id {
+                     font_ids.with_upgraded(|font_ids| {
+                         font_ids.insert(font.clone(), CachedFont::Fallback(font_id));
+--- a/src/text_system/line_layout.rs
++++ b/src/text_system/line_layout.rs
+@@ -13,6 +13,7 @@
+         atomic::{AtomicUsize, Ordering},
+     },
+ };
++use unicode_linebreak::{BreakClass, break_property};
+ 
+ use super::LineWrapper;
+ 
+@@ -378,6 +379,10 @@
+         scratch: &mut WrapScratch,
+     ) -> SmallVec<[WrapBoundary; 1]> {
+         let mut boundaries = SmallVec::new();
++        if self.width <= wrap_width {
++            return boundaries;
++        }
++        let mut last_fallback = None;
+         let mut current_segment: Option<Range<usize>> = None;
+         let mut last_candidate_ix = None;
+         let mut last_candidate_x = px(0.);
+@@ -418,12 +423,18 @@
+             .peekable();
+ 
+         while let Some((boundary, index, x)) = glyphs.next() {
+-            let byte = text.as_bytes()[index];
+-            if byte == b'\n' {
++            let Some(ch) = text.get(index..).and_then(|tail| tail.chars().next()) else {
+                 continue;
+-            }
+-
+-            if byte != b' '
++            };
++            if ch == '\n' {
++                continue;
++            }
++            let allows_break_before = !is_closing_punctuation(ch);
++            if allows_break_before && boundary > last_boundary {
++                last_fallback = Some((boundary, x));
++            }
++
++            if ch != ' '
+                 && current_segment
+                     .as_ref()
+                     .is_none_or(|segment| !segment.contains(&index))
+@@ -432,7 +443,7 @@
+                 // indices directly, to accommodate RTL text. Workaround for the lack of complete
+                 // UAX #9 support.
+                 let segment = break_indices.partition_point(|break_index| *break_index <= index);
+-                if current_segment.is_some() {
++                if current_segment.is_some() && allows_break_before {
+                     last_candidate_ix = Some(boundary);
+                     last_candidate_x = x;
+                 }
+@@ -456,19 +467,33 @@
+                     break;
+                 }
+ 
+-                if let Some(last_candidate_ix) = last_candidate_ix.take() {
+-                    last_boundary = last_candidate_ix;
+-                    last_boundary_x = last_candidate_x;
+-                } else {
+-                    last_boundary = boundary;
+-                    last_boundary_x = x;
++                let next = last_candidate_ix
++                    .take()
++                    .filter(|candidate| *candidate > last_boundary)
++                    .map(|candidate| (candidate, last_candidate_x))
++                    .or_else(|| last_fallback.filter(|(candidate, _)| *candidate > last_boundary));
++                if let Some((next_boundary, next_x)) = next {
++                    last_boundary = next_boundary;
++                    last_boundary_x = next_x;
++                    boundaries.push(last_boundary);
+                 }
+-                boundaries.push(last_boundary);
+             }
+         }
+ 
+         boundaries
+     }
++}
++
++fn is_closing_punctuation(ch: char) -> bool {
++    matches!(
++        break_property(ch as u32),
++        BreakClass::ClosePunctuation
++            | BreakClass::CloseParenthesis
++            | BreakClass::Exclamation
++            | BreakClass::InfixSeparator
++            | BreakClass::NonStarter
++            | BreakClass::Symbol
++    ) || matches!(ch, '’' | '”')
+ }
+ 
+ /// A line of text that has been wrapped to fit a given width

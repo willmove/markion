@@ -43,6 +43,16 @@ impl MarkionApp {
     }
 
     pub(super) fn set_view_mode(&mut self, view_mode: ViewMode, cx: &mut Context<Self>) {
+        if self.active_tab().is_image()
+            || self.input_marked_len > 0
+            || self.active_tab().marked_range.is_some()
+            || self
+                .focused_search_field()
+                .is_some_and(|field| field.marked_range.is_some())
+        {
+            return;
+        }
+        self.mode_panel = false;
         // Data-text documents have no Markdown derivation: Read, Visual Edit,
         // and Split Preview are not offered for them. While such a tab is
         // active, every view-mode write is a no-op — the document stays on its
@@ -505,7 +515,13 @@ impl MarkionApp {
             self.close_diagram_zoom(window, cx);
             return;
         }
-        if self.compact_interface && self.dismiss_application_menu() {
+        if self.mode_panel {
+            self.mode_panel = false;
+            window.focus(&self.focus_handle, cx);
+            cx.notify();
+            return;
+        }
+        if self.dismiss_application_menu() {
             cx.notify();
             return;
         }
@@ -831,7 +847,11 @@ impl MarkionApp {
                 self.selected_tree_path = Some(path.clone());
             }
         }
-        self.file_tree_context_menu = Some(FileTreeContextMenu { target, position });
+        self.file_tree_context_menu = Some(FileTreeContextMenu {
+            workspace: self.workspace_root.clone(),
+            target,
+            position,
+        });
         cx.notify();
     }
 
@@ -879,14 +899,21 @@ impl MarkionApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(target) = self
-            .file_tree_context_menu
-            .as_ref()
-            .map(|menu| menu.target.clone())
-        else {
+        let Some(menu) = self.file_tree_context_menu.take() else {
             return;
         };
-        self.file_tree_context_menu = None;
+        let target = menu.target;
+        if self.workspace_root != menu.workspace
+            || !match &target {
+                FileTreeContextTarget::File(p) => p.is_file(),
+                FileTreeContextTarget::Directory(p) => p.is_dir(),
+                FileTreeContextTarget::Workspace => true,
+            }
+        {
+            self.status = t(self.language, Msg::StatusCanceled).into();
+            cx.notify();
+            return;
+        }
         match action {
             FileTreeContextAction::Open => {
                 if let FileTreeContextTarget::File(path) = target {

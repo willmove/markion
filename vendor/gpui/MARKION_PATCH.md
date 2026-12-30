@@ -1,5 +1,24 @@
 # GPUI 0.3.0 in Markion
 
+## Reproduce the overrides
+
+Run `python scripts/check-gpui.py` with Python 3.11+ and Git. It reads the local Cargo cache or an explicit `--cache DIR` of published archives. Only `--fetch` permits downloading missing crates from crates.io. [The series](patches/series.json) declares the upstream digests, packaging exclusions and exact order per crate. The verifier unpacks each pristine archive to a temporary directory, applies only Markion's differences and checks every file including LICENSE-APACHE. Only RS, TOML, Markdown, WGSL and TXT line endings are normalized. A mismatch fails without writing the tracked sources. The normal Cargo build does no replay. `python scripts/test-gpui-check.py` covers failure and retirement cases.
+
+| Patch suffix and scope | Behavior and retirement test |
+| --- | --- |
+| manifest, all packages | Drop excluded examples and package targets. Remove when the clean manifest builds under our explicit omissions and locked workspace tests pass. |
+| desktop, core | Native data types, pointer handling, scale and prompt lifecycle. Check file drop after key input, input-method bounds at 150%, and prompt dismissal. |
+| test-support, core | Window, color and accessibility probes. Run compact chrome tests and native move assertions. |
+| layout and text, core | Estimated lists, table sizing and punctuation wrapping. Test long lists, uneven columns and CJK wrapping. |
+| desktop, file-chooser, wayland and x11, Linux | Exercise startup, fallbacks, activation, XIM focus, both selection transports, blur and portal cancellation on the relevant backend. |
+| desktop and clipboard, macOS | Check activation, titlebar inset, minimize/restore and rich clipboard round trips. |
+| desktop, clipboard and input-frames, Windows | Check acrylic, pointer shapes, CF_HTML including busy clipboard, and `cargo test --test windows_input_frame`. |
+| desktop and text, wgpu | Check startup on software and hardware adapters, X11 fallback, weight and italic fallback. |
+
+For each upgrade, compare a clean published package with the matching local override. Recreate reviewed per-behavior unified diffs with paths relative to that package and record changes in the series. Trial retirement in a disposable checkout by removing a patch and its series entry together and rebuilding the candidate tree there. Retire only when upstream passes the listed behavior checks without the patch, replay is exact and all selected platform packages share a release. If a check fails, keep the previous series, lock and overrides together. UI changes alone do not require a toolkit patch.
+
+## Provenance
+
 The source overrides in this directory come from the published 0.3.0 crates at upstream commit `531fd5df2f7fb9c6f8406f885c5254dfa5755ba9`. The root lockfile resolves the rest of the GPUI family from crates.io. Each local crate retains its Apache-2.0 license. The vendored manifests omit upstream example, benchmark, and integration-test targets. [GPUI release](https://github.com/zed-industries/gpui/releases/tag/v0.3.0)
 
 | Crate | Published package SHA-256 |

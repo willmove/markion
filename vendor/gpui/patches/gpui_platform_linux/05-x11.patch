@@ -1,0 +1,1475 @@
+--- a/src/linux/x11/client.rs
++++ b/src/linux/x11/client.rs
+@@ -38,7 +38,7 @@
+     wrapper::ConnectionExt as _,
+     xcb_ffi::XCBConnection,
+ };
+-use xim::{AttributeName, Client, InputStyle, x11rb::X11rbClient};
++use xim::{Client, x11rb::X11rbClient};
+ use xkbc::x11::ffi::{XKB_X11_MIN_MAJOR_XKB_VERSION, XKB_X11_MIN_MINOR_XKB_VERSION};
+ use xkbcommon::xkb::{self as xkbc, STATE_LAYOUT_EFFECTIVE};
+ 
+@@ -64,8 +64,8 @@
+     AnyWindowHandle, Bounds, ClipboardItem, CursorStyle, FileDropEvent, FrameRequestSource,
+     Keystroke, Modifiers, ModifiersChangedEvent, MouseButton, Pixels, PlatformDisplay,
+     PlatformFrameSignal, PlatformInput, PlatformKeyboardLayout, PlatformWindow, Point,
+-    RequestFrameOptions, ScrollDelta, Size, TouchPhase, WindowButtonLayout, WindowParams,
+-    WindowVisibility, point, px,
++    RequestFrameOptions, ScaledPixels, ScrollDelta, Size, TouchPhase, WindowButtonLayout,
++    WindowParams, WindowVisibility, point, px,
+ };
+ use gpui_renderer_wgpu::{CompositorGpuHint, GpuContext};
+ 
+@@ -274,6 +274,15 @@
+             state.cursor_hidden_window = None;
+         }
+         state.cursor_styles.remove(&x_window);
++        let xim = state.take_xim();
++        drop(state);
++        if let Some((mut ximc, mut xim_handler)) = xim {
++            xim_handler
++                .drop_window(&mut ximc, x_window)
++                .context("X11: Failed to destroy XIM input context")
++                .log_err();
++            client.0.borrow_mut().restore_xim(ximc, xim_handler);
++        }
+     }
+ 
+     pub fn update_ime_position(&self, bounds: Bounds<Pixels>) {
+@@ -281,44 +290,45 @@
+             return;
+         };
+         let mut state = client.0.borrow_mut();
+-        if state.composing || state.ximc.is_none() {
++        if state.composing || !state.has_xim() {
+             return;
+         }
+ 
+-        let Some(mut ximc) = state.ximc.take() else {
+-            log::error!("bug: xim connection not set");
++        let target_window = state.keyboard_focused_window;
++        let spot = xim_spot(bounds.scale(state.scale_factor));
++        let Some((mut ximc, mut xim_handler)) = state.take_xim() else {
+             return;
+         };
+-        let Some(xim_handler) = state.xim_handler.take() else {
+-            log::error!("bug: xim handler not set");
+-            state.ximc = Some(ximc);
+-            return;
+-        };
+-        let scaled_bounds = bounds.scale(state.scale_factor);
+-        let ic_attributes = ximc
+-            .build_ic_attributes()
+-            .push(
+-                xim::AttributeName::InputStyle,
+-                xim::InputStyle::PREEDIT_CALLBACKS,
+-            )
+-            .push(xim::AttributeName::ClientWindow, xim_handler.window)
+-            .push(xim::AttributeName::FocusWindow, xim_handler.window)
+-            .nested_list(xim::AttributeName::PreeditAttributes, |b| {
+-                b.push(
+-                    xim::AttributeName::SpotLocation,
+-                    xim::Point {
+-                        x: u32::from(scaled_bounds.origin.x + scaled_bounds.size.width) as i16,
+-                        y: u32::from(scaled_bounds.origin.y + scaled_bounds.size.height) as i16,
+-                    },
+-                );
+-            })
+-            .build();
+-        let _ = ximc
+-            .set_ic_values(xim_handler.im_id, xim_handler.ic_id, ic_attributes)
+-            .log_err();
+-        state.ximc = Some(ximc);
+-        state.xim_handler = Some(xim_handler);
+-    }
++        drop(state);
++        if let Some(window) = target_window.or(xim_handler.ic_window) {
++            xim_handler
++                .update_spot(&mut ximc, window, spot)
++                .context("X11: Failed to update XIM spot location")
++                .log_err();
++        }
++        client.0.borrow_mut().restore_xim(ximc, xim_handler);
++    }
++}
++
++// XIM expects the bottom of the insertion point in client-window device pixels.
++// Preserve signed off-screen coordinates and saturate at the protocol limits.
++fn xim_spot(area: Bounds<ScaledPixels>) -> xim::Point {
++    xim::Point {
++        x: area.origin.x.0.round() as i16,
++        y: (area.origin.y + area.size.height).0.round() as i16,
++    }
++}
++
++fn set_xim_spot(
++    ximc: &mut X11rbClient<Rc<XCBConnection>>,
++    handler: &mut XimHandler,
++    area: Bounds<ScaledPixels>,
++) {
++    let window = handler.ic_window.unwrap_or(handler.window);
++    handler
++        .update_spot(ximc, window, xim_spot(area))
++        .context("X11: Failed to update XIM spot location")
++        .log_err();
+ }
+ 
+ /// A connection to an X server.
+@@ -761,10 +771,11 @@
+                 let Some((mut ximc, mut xim_handler)) = state.take_xim() else {
+                     continue;
+                 };
++                drop(state);
++
++                let xim_filtered = ximc.filter_event(&event, &mut xim_handler);
+                 let xim_connected = xim_handler.connected;
+-                drop(state);
+-
+-                let xim_filtered = ximc.filter_event(&event, &mut xim_handler);
++                let xim_window = xim_handler.ic_window.unwrap_or(xim_handler.window);
+                 let xim_callback_event = xim_handler.last_callback_event.take();
+ 
+                 let mut state = self.0.borrow_mut();
+@@ -792,9 +803,11 @@
+                         // luckily, x11 sends us window not found error when xim server crashes upon further key press
+                         // hence we fall back to handle_event
+                         log::error!("XIMClientError: {}", err);
+-                        let mut state = self.0.borrow_mut();
+-                        state.take_xim();
+-                        drop(state);
++                        let should_unmark = std::mem::take(&mut self.0.borrow_mut().composing);
++                        if should_unmark && let Some(window) = self.get_window(xim_window) {
++                            window.handle_ime_unmark();
++                        }
++                        self.0.borrow_mut().take_xim();
+                         self.handle_event(event);
+                     }
+                 }
+@@ -825,41 +838,40 @@
+         if !state.has_xim() {
+             return;
+         }
+-
+-        let Some((mut ximc, xim_handler)) = state.take_xim() else {
++        let Some(window_id) = state.keyboard_focused_window else {
+             return;
+         };
+-        let mut ic_attributes = ximc
+-            .build_ic_attributes()
+-            .push(AttributeName::InputStyle, InputStyle::PREEDIT_CALLBACKS)
+-            .push(AttributeName::ClientWindow, xim_handler.window)
+-            .push(AttributeName::FocusWindow, xim_handler.window);
+-
+-        let window_id = state.keyboard_focused_window;
++        let Some((mut ximc, mut xim_handler)) = state.take_xim() else {
++            return;
++        };
+         drop(state);
+-        if let Some(window_id) = window_id {
+-            let Some(window) = self.get_window(window_id) else {
+-                log::error!("Failed to get window for IME positioning");
+-                let mut state = self.0.borrow_mut();
+-                state.ximc = Some(ximc);
+-                state.xim_handler = Some(xim_handler);
+-                return;
+-            };
+-            if let Some(scaled_area) = window.get_ime_area() {
+-                ic_attributes =
+-                    ic_attributes.nested_list(xim::AttributeName::PreeditAttributes, |b| {
+-                        b.push(
+-                            xim::AttributeName::SpotLocation,
+-                            xim::Point {
+-                                x: u32::from(scaled_area.origin.x + scaled_area.size.width) as i16,
+-                                y: u32::from(scaled_area.origin.y + scaled_area.size.height) as i16,
+-                            },
+-                        );
+-                    });
+-            }
+-        }
+-        ximc.create_ic(xim_handler.im_id, ic_attributes.build())
+-            .ok();
++
++        let spot = self
++            .get_window(window_id)
++            .and_then(|window| window.get_ime_area())
++            .map(xim_spot);
++        xim_handler
++            .focus_window(&mut ximc, window_id, spot)
++            .context("X11: Failed to focus XIM input context")
++            .log_err();
++
++        let mut state = self.0.borrow_mut();
++        state.restore_xim(ximc, xim_handler);
++    }
++
++    pub fn unfocus_ime(&self, window: xproto::Window) {
++        let mut state = self.0.borrow_mut();
++        state.composing = false;
++        let Some((mut ximc, mut xim_handler)) = state.take_xim() else {
++            return;
++        };
++        drop(state);
++
++        xim_handler
++            .unfocus_window(&mut ximc, window)
++            .context("X11: Failed to unfocus XIM input context")
++            .log_err();
++
+         let mut state = self.0.borrow_mut();
+         state.restore_xim(ximc, xim_handler);
+     }
+@@ -867,14 +879,18 @@
+     pub fn reset_ime(&self) {
+         let mut state = self.0.borrow_mut();
+         state.composing = false;
+-        if let Some(mut ximc) = state.ximc.take() {
+-            if let Some(xim_handler) = state.xim_handler.as_ref() {
+-                ximc.reset_ic(xim_handler.im_id, xim_handler.ic_id).ok();
+-            } else {
+-                log::error!("bug: xim handler not set in reset_ime");
+-            }
+-            state.ximc = Some(ximc);
+-        }
++        let Some((mut ximc, mut xim_handler)) = state.take_xim() else {
++            return;
++        };
++        drop(state);
++
++        xim_handler
++            .reset_active_ic(&mut ximc)
++            .context("X11: Failed to reset XIM input context")
++            .log_err();
++
++        let mut state = self.0.borrow_mut();
++        state.restore_xim(ximc, xim_handler);
+     }
+ 
+     pub(crate) fn get_window(&self, win: xproto::Window) -> Option<X11WindowStatePtr> {
+@@ -1082,14 +1098,16 @@
+                 let mut state = self.0.borrow_mut();
+                 // Set last scroll values to `None` so that a large delta isn't created if scrolling is done outside the window (the valuator is global)
+                 reset_all_pointer_device_scroll_positions(&mut state.pointer_device_states);
+-                state.keyboard_focused_window = None;
++                if state.keyboard_focused_window == Some(event.event) {
++                    state.keyboard_focused_window = None;
++                }
+                 if let Some(compose_state) = state.compose_state.as_mut() {
+                     compose_state.reset();
+                 }
+                 state.pre_edit_text.take();
+                 state.restore_cursor_after_hide();
+                 drop(state);
+-                self.reset_ime();
++                self.unfocus_ime(event.event);
+                 window.handle_ime_delete();
+             }
+             Event::XkbNewKeyboardNotify(_) | Event::XkbMapNotify(_) => {
+@@ -1532,17 +1550,44 @@
+     }
+ 
+     fn xim_handle_event(&self, event: Event) -> Option<()> {
++        let pressed = matches!(event, Event::KeyPress(_));
+         match event {
+             Event::KeyPress(event) | Event::KeyRelease(event) => {
+                 let mut state = self.0.borrow_mut();
++                let (mut ximc, mut xim_handler) = state.take_xim()?;
++                if !xim_handler.is_ready_for_window(event.event) {
++                    state.restore_xim(ximc, xim_handler);
++                    drop(state);
++                    let raw = if pressed {
++                        Event::KeyPress(event)
++                    } else {
++                        Event::KeyRelease(event)
++                    };
++                    self.handle_event(raw);
++                    return Some(());
++                }
+                 state.pre_key_char_down = Some(keystroke_from_xkb(
+                     &state.xkb,
+                     state.modifiers,
+                     event.detail.into(),
+                 ));
+-                let (mut ximc, mut xim_handler) = state.take_xim()?;
++                let refresh_spot = pressed
++                    && !state.composing
++                    && state.keyboard_focused_window == Some(event.event);
+                 drop(state);
+                 xim_handler.window = event.event;
++                // Focus can precede the first layout. Popup-only IMEs may never
++                // send a preedit callback, so position them before the key.
++                if refresh_spot
++                    && let Some(window) = self.get_window(event.event)
++                    && let Some(area) = window.get_ime_area()
++                {
++                    set_xim_spot(&mut ximc, &mut xim_handler, area);
++                }
++                xim_handler
++                    .ensure_focused(&mut ximc, event.event)
++                    .context("X11: Failed to ensure XIM focus")
++                    .log_err();
+                 ximc.forward_event(
+                     xim_handler.im_id,
+                     xim_handler.ic_id,
+@@ -1574,39 +1619,23 @@
+         Some(())
+     }
+ 
+-    fn xim_handle_preedit(&self, window: xproto::Window, text: String) -> Option<()> {
+-        let Some(window) = self.get_window(window) else {
++    fn xim_handle_preedit(&self, window_id: xproto::Window, text: String) -> Option<()> {
++        let Some(window) = self.get_window(window_id) else {
+             log::error!("bug: Failed to get window for XIM preedit");
+             return None;
+         };
+ 
+         let mut state = self.0.borrow_mut();
+-        let (mut ximc, xim_handler) = state.take_xim()?;
++        let (mut ximc, mut xim_handler) = state.take_xim()?;
+         state.composing = !text.is_empty();
+         drop(state);
+         window.handle_ime_preedit(text);
+ 
+         if let Some(scaled_area) = window.get_ime_area() {
+-            let ic_attributes = ximc
+-                .build_ic_attributes()
+-                .push(
+-                    xim::AttributeName::InputStyle,
+-                    xim::InputStyle::PREEDIT_CALLBACKS,
+-                )
+-                .push(xim::AttributeName::ClientWindow, xim_handler.window)
+-                .push(xim::AttributeName::FocusWindow, xim_handler.window)
+-                .nested_list(xim::AttributeName::PreeditAttributes, |b| {
+-                    b.push(
+-                        xim::AttributeName::SpotLocation,
+-                        xim::Point {
+-                            x: u32::from(scaled_area.origin.x + scaled_area.size.width) as i16,
+-                            y: u32::from(scaled_area.origin.y + scaled_area.size.height) as i16,
+-                        },
+-                    );
+-                })
+-                .build();
+-            ximc.set_ic_values(xim_handler.im_id, xim_handler.ic_id, ic_attributes)
+-                .ok();
++            xim_handler
++                .update_spot(&mut ximc, window_id, xim_spot(scaled_area))
++                .context("X11: Failed to update XIM spot location")
++                .log_err();
+         }
+         let mut state = self.0.borrow_mut();
+         state.restore_xim(ximc, xim_handler);
+@@ -1850,8 +1879,9 @@
+         let mut state = self.0.borrow_mut();
+         state
+             .clipboard
+-            .set_text(
++            .set_text_and_html(
+                 std::borrow::Cow::Owned(item.text().unwrap_or_default()),
++                item.html(),
+                 clipboard::ClipboardKind::Clipboard,
+                 clipboard::WaitConfig::None,
+             )
+@@ -2907,6 +2937,16 @@
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn xim_spot_uses_scaled_caret_origin_and_baseline_without_unsigned_wrap() {
++        let caret = Bounds::new(point(px(152.), px(76.)), gpui::size(px(2.), px(24.)));
++        let spot = xim_spot(caret.scale(1.25));
++        assert_eq!((spot.x, spot.y), (190, 125));
++        let moved = Bounds::new(point(px(-2.), px(120.)), gpui::size(px(40.), px(24.)));
++        let spot = xim_spot(moved.scale(1.5));
++        assert_eq!((spot.x, spot.y), (-3, 216));
++    }
++
+     fn test_keymap(layouts: &str) -> xkbc::Keymap {
+         test_keymap_with_variant(layouts, "")
+     }
+--- a/src/linux/x11/clipboard.rs
++++ b/src/linux/x11/clipboard.rs
+@@ -78,7 +78,7 @@
+         TEXT,
+         TEXT_MIME_UNKNOWN: b"text/plain",
+ 
+-        // HTML: b"text/html",
++        HTML_MIME: b"text/html",
+         // URI_LIST: b"text/uri-list",
+ 
+         PNG__MIME: ImageFormat::mime_type(ImageFormat::Png ).as_bytes(),
+@@ -988,10 +988,27 @@
+         selection: ClipboardKind,
+         wait: WaitConfig,
+     ) -> Result<()> {
+-        let data = vec![ClipboardData {
++        self.set_text_and_html(message, None, selection, wait)
++    }
++
++    pub(crate) fn set_text_and_html(
++        &self,
++        message: Cow<'_, str>,
++        html: Option<&str>,
++        selection: ClipboardKind,
++        wait: WaitConfig,
++    ) -> Result<()> {
++        let mut data = Vec::with_capacity(2);
++        if let Some(html) = html {
++            data.push(ClipboardData {
++                bytes: html.as_bytes().to_vec(),
++                format: self.inner.atoms.HTML_MIME,
++            });
++        }
++        data.push(ClipboardData {
+             bytes: message.into_owned().into_bytes(),
+             format: self.inner.atoms.UTF8_STRING,
+-        }];
++        });
+         self.inner.write(data, selection, wait)
+     }
+ 
+@@ -1070,7 +1087,16 @@
+         } else {
+             String::from_utf8(result.bytes).map_err(|_| Error::ConversionFailure)?
+         };
+-        Ok(ClipboardItem::new_string(text))
++        let item = ClipboardItem::new_string(text);
++        // Rich-text sources (Word, browsers, ...) offer text/html next to the
++        // plain text. This read fails quietly when the target is unoffered,
++        // including when we own the selection ourselves.
++        if let Ok(html_data) = self.inner.read(&[self.inner.atoms.HTML_MIME], selection)
++            && let Ok(html) = String::from_utf8(html_data.bytes)
++        {
++            return Ok(item.with_html(html));
++        }
++        Ok(item)
+     }
+ 
+     pub fn is_owner(&self, selection: ClipboardKind) -> bool {
+--- a/src/linux/x11/window.rs
++++ b/src/linux/x11/window.rs
+@@ -78,6 +78,8 @@
+         _NET_WM_STATE_MODAL,
+         _NET_WM_SYNC,
+         _NET_SUPPORTED,
++        _KDE_NET_WM_BLUR_BEHIND_REGION,
++        _DEEPIN_NO_TITLEBAR,
+         _MOTIF_WM_HINTS,
+         _GTK_SHOW_WINDOW_MENU,
+         _GTK_FRAME_EXTENTS,
+@@ -286,6 +288,7 @@
+     force_render_after_recovery: bool,
+     fullscreen: bool,
+     client_side_decorations_supported: bool,
++    integrated_titlebar: bool,
+     decorations: WindowDecorations,
+     edge_constraints: Option<EdgeConstraints>,
+     pub handle: AnyWindowHandle,
+@@ -592,8 +595,8 @@
+                     xcb.configure_window(x_window, &xproto::ConfigureWindowAux::new().x(x).y(y)),
+                 )?;
+             }
+-            if let Some(titlebar) = params.titlebar
+-                && let Some(title) = titlebar.title
++            if let Some(titlebar) = &params.titlebar
++                && let Some(title) = &titlebar.title
+             {
+                 check_reply(
+                     || "X11 ChangeProperty8 on WM_NAME failed.",
+@@ -615,6 +618,45 @@
+                         title.as_bytes(),
+                     ),
+                 )?;
++            }
++
++            let integrated_titlebar = params.kind == WindowKind::Normal
++                && client_side_decorations_supported
++                && params
++                    .titlebar
++                    .as_ref()
++                    .is_some_and(|titlebar| titlebar.appears_transparent)
++                && get_reply(
++                    || "X11 GetProperty for _NET_SUPPORTED failed.",
++                    xcb.get_property(
++                        false,
++                        visual_set.root,
++                        atoms._NET_SUPPORTED,
++                        xproto::AtomEnum::ATOM,
++                        0,
++                        1024,
++                    ),
++                )
++                .ok()
++                .and_then(|reply| {
++                    reply.value32().map(|mut atoms_iter| {
++                        atoms_iter.any(|atom| atom == atoms._DEEPIN_NO_TITLEBAR)
++                    })
++                })
++                .unwrap_or(false);
++
++            if integrated_titlebar {
++                check_reply(
++                    || "X11 ChangeProperty32 setting _DEEPIN_NO_TITLEBAR failed.",
++                    xcb.change_property32(
++                        xproto::PropMode::REPLACE,
++                        x_window,
++                        atoms._DEEPIN_NO_TITLEBAR,
++                        xproto::AtomEnum::CARDINAL,
++                        &[1],
++                    ),
++                )
++                .log_err();
+             }
+ 
+             if params.kind == WindowKind::PopUp {
+@@ -856,6 +898,7 @@
+                 handle,
+                 background_appearance: WindowBackgroundAppearance::Opaque,
+                 client_side_decorations_supported,
++                integrated_titlebar,
+                 decorations: WindowDecorations::Server,
+                 last_insets: [0, 0, 0, 0],
+                 edge_constraints: None,
+@@ -1302,9 +1345,7 @@
+         let mut bounds: Option<Bounds<Pixels>> = None;
+         if let Some(mut input_handler) = state.input_handler.take() {
+             drop(state);
+-            if let Some(selection) = input_handler.selected_text_range(true) {
+-                bounds = input_handler.bounds_for_range(selection.range);
+-            }
++            bounds = input_handler.ime_candidate_bounds();
+             let mut state = self.state.borrow_mut();
+             state.input_handler = Some(input_handler);
+         };
+@@ -1653,9 +1694,57 @@
+     }
+ 
+     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
+-        let mut state = self.0.state.borrow_mut();
+-        state.background_appearance = background_appearance;
+-        state.update_transparency();
++        let blur_atom = {
++            let mut state = self.0.state.borrow_mut();
++            if state.background_appearance == background_appearance {
++                return;
++            }
++            state.background_appearance = background_appearance;
++            state.update_transparency();
++            state.atoms._KDE_NET_WM_BLUR_BEHIND_REGION
++        };
++
++        if background_appearance == WindowBackgroundAppearance::Blurred {
++            check_reply(
++                || "X11 ChangeProperty for _KDE_NET_WM_BLUR_BEHIND_REGION failed.",
++                self.0.xcb.change_property32(
++                    xproto::PropMode::REPLACE,
++                    self.0.x_window,
++                    blur_atom,
++                    xproto::AtomEnum::CARDINAL,
++                    &[],
++                ),
++            )
++            .log_err();
++        } else {
++            check_reply(
++                || "X11 DeleteProperty for _KDE_NET_WM_BLUR_BEHIND_REGION failed.",
++                self.0.xcb.delete_property(self.0.x_window, blur_atom),
++            )
++            .log_err();
++        }
++        xcb_flush(&self.0.xcb);
++    }
++
++    fn backdrop_blur_supported(&self) -> bool {
++        let state = self.0.state.borrow();
++        get_reply(
++            || "X11 GetProperty for _KDE_NET_WM_BLUR_BEHIND_REGION failed.",
++            self.0.xcb.get_property(
++                false,
++                state.x_root_window,
++                state.atoms._KDE_NET_WM_BLUR_BEHIND_REGION,
++                xproto::AtomEnum::ANY,
++                0,
++                1,
++            ),
++        )
++        .ok()
++        .is_some_and(|reply| reply.type_ != u32::from(xproto::AtomEnum::NONE))
++    }
++
++    fn uses_integrated_titlebar(&self) -> bool {
++        self.0.state.borrow().integrated_titlebar
+     }
+ 
+     fn background_appearance(&self) -> WindowBackgroundAppearance {
+@@ -1805,7 +1894,10 @@
+             return;
+         }
+ 
+-        renderer.draw(scene);
++        if renderer.draw(scene) {
++            #[cfg(target_os = "linux")]
++            gpui::linux_graphics::report(gpui::linux_graphics::Phase::Presented);
++        }
+ 
+         if renderer.needs_redraw() {
+             inner.force_render_after_recovery = true;
+--- a/src/linux/x11/xim_handler.rs
++++ b/src/linux/x11/xim_handler.rs
+@@ -2,6 +2,157 @@
+ 
+ use x11rb::protocol::{Event, xproto};
+ use xim::{AHashMap, AttributeName, Client, ClientError, ClientHandler, InputStyle};
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct XimSpot {
++    pub x: i16,
++    pub y: i16,
++}
++
++impl From<xim::Point> for XimSpot {
++    fn from(point: xim::Point) -> Self {
++        Self {
++            x: point.x,
++            y: point.y,
++        }
++    }
++}
++
++impl From<XimSpot> for xim::Point {
++    fn from(spot: XimSpot) -> Self {
++        Self {
++            x: spot.x,
++            y: spot.y,
++        }
++    }
++}
++
++pub trait XimOperations {
++    fn xim_open(&mut self, locale: &str) -> Result<(), ClientError>;
++    fn xim_get_im_values(
++        &mut self,
++        input_method_id: u16,
++        names: &[AttributeName],
++    ) -> Result<(), ClientError>;
++    fn xim_create_ic(
++        &mut self,
++        input_method_id: u16,
++        window: xproto::Window,
++        spot: Option<XimSpot>,
++    ) -> Result<(), ClientError>;
++    fn xim_set_spot(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++        spot: XimSpot,
++    ) -> Result<(), ClientError>;
++    fn xim_set_focus(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError>;
++    fn xim_unset_focus(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError>;
++    fn xim_reset_ic(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError>;
++    fn xim_destroy_ic(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError>;
++    fn xim_disconnect(&mut self) -> Result<(), ClientError>;
++}
++
++impl<C: Client> XimOperations for C {
++    fn xim_open(&mut self, locale: &str) -> Result<(), ClientError> {
++        self.open(locale)
++    }
++
++    fn xim_get_im_values(
++        &mut self,
++        input_method_id: u16,
++        names: &[AttributeName],
++    ) -> Result<(), ClientError> {
++        self.get_im_values(input_method_id, names)
++    }
++
++    fn xim_create_ic(
++        &mut self,
++        input_method_id: u16,
++        window: xproto::Window,
++        spot: Option<XimSpot>,
++    ) -> Result<(), ClientError> {
++        let mut builder = self
++            .build_ic_attributes()
++            .push(AttributeName::InputStyle, InputStyle::PREEDIT_CALLBACKS)
++            .push(AttributeName::ClientWindow, window)
++            .push(AttributeName::FocusWindow, window);
++        if let Some(spot) = spot {
++            builder = builder.nested_list(AttributeName::PreeditAttributes, |b| {
++                b.push(AttributeName::SpotLocation, xim::Point::from(spot));
++            });
++        }
++        let attributes = builder.build();
++        self.create_ic(input_method_id, attributes)
++    }
++
++    fn xim_set_spot(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++        spot: XimSpot,
++    ) -> Result<(), ClientError> {
++        let attributes = self
++            .build_ic_attributes()
++            .nested_list(AttributeName::PreeditAttributes, |b| {
++                b.push(AttributeName::SpotLocation, xim::Point::from(spot));
++            })
++            .build();
++        self.set_ic_values(input_method_id, input_context_id, attributes)
++    }
++
++    fn xim_set_focus(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError> {
++        self.set_focus(input_method_id, input_context_id)
++    }
++
++    fn xim_unset_focus(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError> {
++        self.unset_focus(input_method_id, input_context_id)
++    }
++
++    fn xim_reset_ic(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError> {
++        self.reset_ic(input_method_id, input_context_id)
++    }
++
++    fn xim_destroy_ic(
++        &mut self,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError> {
++        self.destroy_ic(input_method_id, input_context_id)
++    }
++
++    fn xim_disconnect(&mut self) -> Result<(), ClientError> {
++        self.disconnect()
++    }
++}
+ 
+ pub enum XimCallbackEvent {
+     XimXEvent(x11rb::protocol::Event),
+@@ -12,8 +163,16 @@
+ pub struct XimHandler {
+     pub im_id: u16,
+     pub ic_id: u16,
++    pub im_ready: bool,
+     pub connected: bool,
+     pub window: xproto::Window,
++    pub ic_window: Option<xproto::Window>,
++    pub creating_window: Option<xproto::Window>,
++    pub discard_creating_ic: bool,
++    pub focused: bool,
++    pub desired_focus_window: Option<xproto::Window>,
++    pub desired_spot: Option<XimSpot>,
++    pub last_sent_spot: Option<XimSpot>,
+     pub last_callback_event: Option<XimCallbackEvent>,
+ }
+ 
+@@ -22,22 +181,284 @@
+         Self {
+             im_id: Default::default(),
+             ic_id: Default::default(),
++            im_ready: false,
+             connected: false,
+             window: Default::default(),
++            ic_window: None,
++            creating_window: None,
++            discard_creating_ic: false,
++            focused: false,
++            desired_focus_window: None,
++            desired_spot: None,
++            last_sent_spot: None,
+             last_callback_event: None,
+         }
++    }
++
++    pub fn is_ready_for_window(&self, window: xproto::Window) -> bool {
++        self.connected && self.ic_window == Some(window)
++    }
++
++    fn send_spot<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        spot: XimSpot,
++    ) -> Result<(), ClientError> {
++        self.last_sent_spot = Some(spot);
++        client.xim_set_spot(self.im_id, self.ic_id, spot)
++    }
++
++    fn start_create_ic<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        window: xproto::Window,
++    ) -> Result<(), ClientError> {
++        self.creating_window = Some(window);
++        self.discard_creating_ic = false;
++        self.last_sent_spot = self.desired_spot;
++        client.xim_create_ic(self.im_id, window, self.desired_spot)
++    }
++
++    fn destroy_active_ic<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        reset_before_destroy: bool,
++    ) -> Result<(), ClientError> {
++        if !self.connected {
++            return Ok(());
++        }
++        let im_id = self.im_id;
++        let ic_id = self.ic_id;
++        let was_focused = self.focused;
++        self.connected = false;
++        self.ic_id = 0;
++        self.ic_window = None;
++        self.focused = false;
++        self.last_sent_spot = None;
++
++        if reset_before_destroy && was_focused {
++            let _ = client.xim_reset_ic(im_id, ic_id);
++        }
++        if was_focused {
++            let _ = client.xim_unset_focus(im_id, ic_id);
++        }
++        client.xim_destroy_ic(im_id, ic_id)
++    }
++
++    pub fn focus_window<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        window: xproto::Window,
++        spot: Option<impl Into<XimSpot>>,
++    ) -> Result<(), ClientError> {
++        let spot = spot.map(Into::into);
++        self.window = window;
++        self.desired_focus_window = Some(window);
++        if spot.is_some() {
++            self.desired_spot = spot;
++        }
++        if !self.im_ready {
++            return Ok(());
++        }
++
++        if self.connected && self.ic_window == Some(window) {
++            if let Some(spot) = spot.or(self.desired_spot) {
++                let _ = self.send_spot(client, spot);
++            }
++            if !self.focused {
++                self.focused = true;
++                client.xim_set_focus(self.im_id, self.ic_id)?;
++            }
++            return Ok(());
++        }
++
++        if self.connected {
++            self.destroy_active_ic(client, true)?;
++        }
++
++        if self.creating_window == Some(window) {
++            self.discard_creating_ic = false;
++            return Ok(());
++        }
++
++        if self.creating_window.is_some() {
++            return Ok(());
++        }
++
++        self.start_create_ic(client, window)
++    }
++
++    pub fn unfocus_window<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        window: xproto::Window,
++    ) -> Result<(), ClientError> {
++        if self.desired_focus_window == Some(window) {
++            self.desired_focus_window = None;
++        }
++        if self.connected && self.ic_window == Some(window) {
++            // Reset while the IC still holds focus so servers such as Fcitx5
++            // do not ignore the reset request.
++            let reset_result = client.xim_reset_ic(self.im_id, self.ic_id);
++            let unset_result = if self.focused {
++                self.focused = false;
++                client.xim_unset_focus(self.im_id, self.ic_id)
++            } else {
++                Ok(())
++            };
++            reset_result?;
++            unset_result?;
++        }
++        Ok(())
++    }
++
++    pub fn reset_active_ic<C: XimOperations>(&mut self, client: &mut C) -> Result<(), ClientError> {
++        if self.connected {
++            client.xim_reset_ic(self.im_id, self.ic_id)?;
++        }
++        Ok(())
++    }
++
++    pub fn update_spot<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        window: xproto::Window,
++        spot: impl Into<XimSpot>,
++    ) -> Result<(), ClientError> {
++        let spot = spot.into();
++        if self.desired_focus_window == Some(window) || self.ic_window == Some(window) {
++            self.desired_spot = Some(spot);
++        }
++        if self.connected && self.ic_window == Some(window) {
++            self.send_spot(client, spot)?;
++        }
++        Ok(())
++    }
++
++    pub fn ensure_focused<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        window: xproto::Window,
++    ) -> Result<(), ClientError> {
++        if self.connected && self.ic_window == Some(window) && !self.focused {
++            self.focused = true;
++            client.xim_set_focus(self.im_id, self.ic_id)?;
++        }
++        Ok(())
++    }
++
++    pub fn drop_window<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        window: xproto::Window,
++    ) -> Result<(), ClientError> {
++        if self.desired_focus_window == Some(window) {
++            self.desired_focus_window = None;
++        }
++        if self.creating_window == Some(window) {
++            self.discard_creating_ic = true;
++        }
++        if self.connected && self.ic_window == Some(window) {
++            self.destroy_active_ic(client, false)?;
++        }
++        Ok(())
++    }
++
++    fn on_connect<C: XimOperations>(&mut self, client: &mut C) -> Result<(), ClientError> {
++        client.xim_open("C")
++    }
++
++    fn on_open<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        input_method_id: u16,
++    ) -> Result<(), ClientError> {
++        self.im_id = input_method_id;
++        client.xim_get_im_values(input_method_id, &[AttributeName::QueryInputStyle])
++    }
++
++    fn on_get_im_values<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        input_method_id: u16,
++    ) -> Result<(), ClientError> {
++        self.im_id = input_method_id;
++        self.im_ready = true;
++
++        // Defer IC creation until a real X11 window has focus so we never create
++        // an unnamed placeholder IC bound to window 0.
++        if let Some(window) = self.desired_focus_window
++            && self.creating_window.is_none()
++            && !self.connected
++        {
++            self.start_create_ic(client, window)?;
++        }
++        Ok(())
++    }
++
++    fn on_create_ic<C: XimOperations>(
++        &mut self,
++        client: &mut C,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError> {
++        let created_window = self.creating_window.take();
++        let discard = std::mem::take(&mut self.discard_creating_ic);
++
++        let Some(created_window) = created_window else {
++            return client.xim_destroy_ic(input_method_id, input_context_id);
++        };
++
++        if discard
++            || (self.desired_focus_window.is_some()
++                && self.desired_focus_window != Some(created_window))
++        {
++            client.xim_destroy_ic(input_method_id, input_context_id)?;
++            if let Some(next_window) = self.desired_focus_window {
++                self.start_create_ic(client, next_window)?;
++            }
++            return Ok(());
++        }
++
++        self.im_id = input_method_id;
++        self.ic_id = input_context_id;
++        self.ic_window = Some(created_window);
++        self.window = created_window;
++        self.connected = true;
++
++        if self.desired_focus_window == Some(created_window) {
++            if let Some(spot) = self.desired_spot
++                && Some(spot) != self.last_sent_spot
++            {
++                let _ = self.send_spot(client, spot);
++            }
++            self.focused = true;
++            client.xim_set_focus(input_method_id, input_context_id)?;
++        } else {
++            self.focused = false;
++        }
++        Ok(())
++    }
++
++    fn on_close<C: XimOperations>(&mut self, client: &mut C) -> Result<(), ClientError> {
++        self.im_ready = false;
++        self.connected = false;
++        self.focused = false;
++        self.ic_id = 0;
++        self.ic_window = None;
++        self.creating_window = None;
++        self.discard_creating_ic = false;
++        client.xim_disconnect()
+     }
+ }
+ 
+ impl<C: Client<XEvent = xproto::KeyPressEvent>> ClientHandler<C> for XimHandler {
+     fn handle_connect(&mut self, client: &mut C) -> Result<(), ClientError> {
+-        client.open("C")
++        self.on_connect(client)
+     }
+ 
+     fn handle_open(&mut self, client: &mut C, input_method_id: u16) -> Result<(), ClientError> {
+-        self.im_id = input_method_id;
+-
+-        client.get_im_values(input_method_id, &[AttributeName::QueryInputStyle])
++        self.on_open(client, input_method_id)
+     }
+ 
+     fn handle_get_im_values(
+@@ -46,24 +467,16 @@
+         input_method_id: u16,
+         _attributes: AHashMap<AttributeName, Vec<u8>>,
+     ) -> Result<(), ClientError> {
+-        let ic_attributes = client
+-            .build_ic_attributes()
+-            .push(AttributeName::InputStyle, InputStyle::PREEDIT_CALLBACKS)
+-            .push(AttributeName::ClientWindow, self.window)
+-            .push(AttributeName::FocusWindow, self.window)
+-            .build();
+-        client.create_ic(input_method_id, ic_attributes)
++        self.on_get_im_values(client, input_method_id)
+     }
+ 
+     fn handle_create_ic(
+         &mut self,
+-        _client: &mut C,
+-        _input_method_id: u16,
+-        input_context_id: u16,
+-    ) -> Result<(), ClientError> {
+-        self.connected = true;
+-        self.ic_id = input_context_id;
+-        Ok(())
++        client: &mut C,
++        input_method_id: u16,
++        input_context_id: u16,
++    ) -> Result<(), ClientError> {
++        self.on_create_ic(client, input_method_id, input_context_id)
+     }
+ 
+     fn handle_commit(
+@@ -74,7 +487,7 @@
+         text: &str,
+     ) -> Result<(), ClientError> {
+         self.last_callback_event = Some(XimCallbackEvent::XimCommitEvent(
+-            self.window,
++            self.ic_window.unwrap_or(self.window),
+             String::from(text),
+         ));
+         Ok(())
+@@ -102,7 +515,7 @@
+     }
+ 
+     fn handle_close(&mut self, client: &mut C, _input_method_id: u16) -> Result<(), ClientError> {
+-        client.disconnect()
++        self.on_close(client)
+     }
+ 
+     fn handle_preedit_draw(
+@@ -125,9 +538,344 @@
+         // but interchangeable as above
+         // Currently there's no way to support these.
+         self.last_callback_event = Some(XimCallbackEvent::XimPreeditEvent(
+-            self.window,
++            self.ic_window.unwrap_or(self.window),
+             String::from(preedit_string),
+         ));
+         Ok(())
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[derive(Debug, PartialEq, Eq)]
++    enum Op {
++        Open,
++        GetImValues(u16),
++        CreateIc {
++            im_id: u16,
++            window: xproto::Window,
++            spot: Option<XimSpot>,
++        },
++        SetSpot {
++            im_id: u16,
++            ic_id: u16,
++            spot: XimSpot,
++        },
++        SetFocus(u16, u16),
++        UnsetFocus(u16, u16),
++        ResetIc(u16, u16),
++        DestroyIc(u16, u16),
++        Disconnect,
++    }
++
++    #[derive(Default)]
++    struct FakeXimClient {
++        ops: Vec<Op>,
++    }
++
++    impl XimOperations for FakeXimClient {
++        fn xim_open(&mut self, _locale: &str) -> Result<(), ClientError> {
++            self.ops.push(Op::Open);
++            Ok(())
++        }
++
++        fn xim_get_im_values(
++            &mut self,
++            input_method_id: u16,
++            _names: &[AttributeName],
++        ) -> Result<(), ClientError> {
++            self.ops.push(Op::GetImValues(input_method_id));
++            Ok(())
++        }
++
++        fn xim_create_ic(
++            &mut self,
++            input_method_id: u16,
++            window: xproto::Window,
++            spot: Option<XimSpot>,
++        ) -> Result<(), ClientError> {
++            self.ops.push(Op::CreateIc {
++                im_id: input_method_id,
++                window,
++                spot,
++            });
++            Ok(())
++        }
++
++        fn xim_set_spot(
++            &mut self,
++            input_method_id: u16,
++            input_context_id: u16,
++            spot: XimSpot,
++        ) -> Result<(), ClientError> {
++            self.ops.push(Op::SetSpot {
++                im_id: input_method_id,
++                ic_id: input_context_id,
++                spot,
++            });
++            Ok(())
++        }
++
++        fn xim_set_focus(
++            &mut self,
++            input_method_id: u16,
++            input_context_id: u16,
++        ) -> Result<(), ClientError> {
++            self.ops
++                .push(Op::SetFocus(input_method_id, input_context_id));
++            Ok(())
++        }
++
++        fn xim_unset_focus(
++            &mut self,
++            input_method_id: u16,
++            input_context_id: u16,
++        ) -> Result<(), ClientError> {
++            self.ops
++                .push(Op::UnsetFocus(input_method_id, input_context_id));
++            Ok(())
++        }
++
++        fn xim_reset_ic(
++            &mut self,
++            input_method_id: u16,
++            input_context_id: u16,
++        ) -> Result<(), ClientError> {
++            self.ops
++                .push(Op::ResetIc(input_method_id, input_context_id));
++            Ok(())
++        }
++
++        fn xim_destroy_ic(
++            &mut self,
++            input_method_id: u16,
++            input_context_id: u16,
++        ) -> Result<(), ClientError> {
++            self.ops
++                .push(Op::DestroyIc(input_method_id, input_context_id));
++            Ok(())
++        }
++
++        fn xim_disconnect(&mut self) -> Result<(), ClientError> {
++            self.ops.push(Op::Disconnect);
++            Ok(())
++        }
++    }
++
++    fn complete_handshake(handler: &mut XimHandler, client: &mut FakeXimClient, im_id: u16) {
++        handler.on_connect(client).unwrap();
++        handler.on_open(client, im_id).unwrap();
++        handler.on_get_im_values(client, im_id).unwrap();
++    }
++
++    #[test]
++    fn handshake_before_focus_does_not_create_zero_window_ic() {
++        let mut client = FakeXimClient::default();
++        let mut handler = XimHandler::new();
++
++        complete_handshake(&mut handler, &mut client, 1);
++        assert!(handler.im_ready);
++        assert!(!handler.connected);
++        assert_eq!(client.ops, vec![Op::Open, Op::GetImValues(1)]);
++
++        client.ops.clear();
++        let spot = XimSpot { x: 40, y: 80 };
++        handler.focus_window(&mut client, 0x101, Some(spot)).unwrap();
++        assert_eq!(
++            client.ops,
++            vec![Op::CreateIc {
++                im_id: 1,
++                window: 0x101,
++                spot: Some(spot),
++            }]
++        );
++
++        // Duplicate FocusIn while CreateIc is in-flight does not issue a second CreateIc.
++        client.ops.clear();
++        handler.focus_window(&mut client, 0x101, Some(spot)).unwrap();
++        assert!(client.ops.is_empty());
++
++        handler.on_create_ic(&mut client, 1, 7).unwrap();
++        assert!(handler.is_ready_for_window(0x101));
++        assert!(handler.focused);
++        assert_eq!(client.ops, vec![Op::SetFocus(1, 7)]);
++    }
++
++    #[test]
++    fn focus_before_handshake_creates_and_focuses_once_ready() {
++        let mut client = FakeXimClient::default();
++        let mut handler = XimHandler::new();
++
++        let initial = XimSpot { x: 10, y: 20 };
++        handler
++            .focus_window(&mut client, 0x202, Some(initial))
++            .unwrap();
++        assert!(client.ops.is_empty());
++
++        complete_handshake(&mut handler, &mut client, 3);
++        assert_eq!(
++            client.ops,
++            vec![
++                Op::Open,
++                Op::GetImValues(3),
++                Op::CreateIc {
++                    im_id: 3,
++                    window: 0x202,
++                    spot: Some(initial),
++                },
++            ]
++        );
++
++        client.ops.clear();
++        let moved = XimSpot { x: 55, y: 90 };
++        handler.update_spot(&mut client, 0x202, moved).unwrap();
++        assert!(client.ops.is_empty());
++
++        handler.on_create_ic(&mut client, 3, 9).unwrap();
++        assert_eq!(
++            client.ops,
++            vec![
++                Op::SetSpot {
++                    im_id: 3,
++                    ic_id: 9,
++                    spot: moved,
++                },
++                Op::SetFocus(3, 9),
++            ]
++        );
++    }
++
++    #[test]
++    fn repeated_focus_cycles_reuse_single_ic_and_sync_focus() {
++        let mut client = FakeXimClient::default();
++        let mut handler = XimHandler::new();
++        complete_handshake(&mut handler, &mut client, 1);
++        handler
++            .focus_window(&mut client, 0x301, Some(XimSpot { x: 12, y: 24 }))
++            .unwrap();
++        handler.on_create_ic(&mut client, 1, 4).unwrap();
++        client.ops.clear();
++
++        for i in 0..5 {
++            handler.unfocus_window(&mut client, 0x301).unwrap();
++            assert!(!handler.focused);
++            assert!(handler.connected);
++
++            let spot = XimSpot { x: 20 + i, y: 40 };
++            handler.focus_window(&mut client, 0x301, Some(spot)).unwrap();
++            assert!(handler.focused);
++        }
++
++        let create_count = client
++            .ops
++            .iter()
++            .filter(|op| matches!(op, Op::CreateIc { .. }))
++            .count();
++        assert_eq!(create_count, 0);
++
++        for (i, chunk) in client.ops.chunks(4).enumerate() {
++            assert_eq!(
++                chunk,
++                [
++                    Op::ResetIc(1, 4),
++                    Op::UnsetFocus(1, 4),
++                    Op::SetSpot {
++                        im_id: 1,
++                        ic_id: 4,
++                        spot: XimSpot {
++                            x: 20 + i as i16,
++                            y: 40,
++                        },
++                    },
++                    Op::SetFocus(1, 4),
++                ]
++            );
++        }
++    }
++
++    #[test]
++    fn switching_to_another_window_and_dropping_destroy_prior_ic() {
++        let mut client = FakeXimClient::default();
++        let mut handler = XimHandler::new();
++        complete_handshake(&mut handler, &mut client, 2);
++
++        handler
++            .focus_window(&mut client, 0x401, None::<XimSpot>)
++            .unwrap();
++        handler.on_create_ic(&mut client, 2, 11).unwrap();
++        client.ops.clear();
++
++        // Focus moves directly to a second window in the same process.
++        let w2_spot = XimSpot { x: 5, y: 15 };
++        handler
++            .focus_window(&mut client, 0x402, Some(w2_spot))
++            .unwrap();
++        assert_eq!(
++            client.ops,
++            vec![
++                Op::ResetIc(2, 11),
++                Op::UnsetFocus(2, 11),
++                Op::DestroyIc(2, 11),
++                Op::CreateIc {
++                    im_id: 2,
++                    window: 0x402,
++                    spot: Some(w2_spot),
++                },
++            ]
++        );
++
++        // Late FocusOut for the old window must not disturb the new window.
++        client.ops.clear();
++        handler.unfocus_window(&mut client, 0x401).unwrap();
++        assert!(client.ops.is_empty());
++
++        handler.on_create_ic(&mut client, 2, 12).unwrap();
++        assert_eq!(client.ops, vec![Op::SetFocus(2, 12)]);
++        assert!(handler.is_ready_for_window(0x402));
++
++        // Dropping the focused window unfocuses and destroys its IC.
++        client.ops.clear();
++        handler.drop_window(&mut client, 0x402).unwrap();
++        assert_eq!(client.ops, vec![Op::UnsetFocus(2, 12), Op::DestroyIc(2, 12)]);
++        assert!(!handler.connected);
++        assert!(!handler.focused);
++    }
++
++    #[test]
++    fn dropping_window_while_create_in_flight_destroys_reply_ic() {
++        let mut client = FakeXimClient::default();
++        let mut handler = XimHandler::new();
++        complete_handshake(&mut handler, &mut client, 1);
++
++        handler
++            .focus_window(&mut client, 0x501, None::<XimSpot>)
++            .unwrap();
++        handler.drop_window(&mut client, 0x501).unwrap();
++        client.ops.clear();
++
++        handler.on_create_ic(&mut client, 1, 15).unwrap();
++        assert_eq!(client.ops, vec![Op::DestroyIc(1, 15)]);
++        assert!(!handler.connected);
++        assert!(!handler.focused);
++    }
++
++    #[test]
++    fn unfocus_while_create_in_flight_keeps_ic_unfocused_for_reuse() {
++        let mut client = FakeXimClient::default();
++        let mut handler = XimHandler::new();
++        complete_handshake(&mut handler, &mut client, 1);
++
++        handler
++            .focus_window(&mut client, 0x601, None::<XimSpot>)
++            .unwrap();
++        handler.unfocus_window(&mut client, 0x601).unwrap();
++        client.ops.clear();
++
++        handler.on_create_ic(&mut client, 1, 16).unwrap();
++        assert!(client.ops.is_empty());
++        assert!(handler.is_ready_for_window(0x601));
++        assert!(!handler.focused);
++    }
++}

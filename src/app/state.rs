@@ -1098,6 +1098,7 @@ pub(super) struct DocumentTabState {
     /// True while this tab's autosave disk work runs on the background
     /// executor. Timer fires during that window are skipped; the completion
     /// re-arms when the document is dirty again.
+    pub(super) last_save_error: Option<String>,
     pub(super) autosave_in_flight: bool,
     /// Cancellation gate of the in-flight autosave, if any. Discard paths
     /// cancel it so a write captured before "Don't Save" cannot land after.
@@ -1508,6 +1509,7 @@ impl DocumentTabState {
             line_offsets_cache: RefCell::new(None),
             last_recovery_file: None,
             autosave_generation: 0,
+            last_save_error: None,
             autosave_in_flight: false,
             autosave_gate: None,
             sync_scroll_state: SyncScrollState::default(),

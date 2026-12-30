@@ -11,3 +11,7 @@ assets/marknice-workspace/**/*.woff2 binary
 scripts/*.sh text eol=lf
 scripts/markion.desktop.hbs text eol=lf
 scripts/linux-glibc-231.Dockerfile text eol=lf
+
+# Unified diff context lines contain a mandatory prefix, even for blank lines.
+vendor/gpui/patches/**/*.patch text eol=lf whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
+*.pdf binary

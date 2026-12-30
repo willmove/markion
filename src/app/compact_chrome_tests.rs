@@ -650,3 +650,61 @@ fn linux_translucency_wires_x11_blur_and_deepin_integrated_titlebar() {
     assert!(window_controls.contains("pub(super) fn linux_titlebar_inset("));
     assert!(window_controls.contains("pub(super) fn top_titlebar_inset("));
 }
+
+#[gpui::test]
+fn mode_actions_follow_available_width_and_save_errors_follow_tabs(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut a = MarkionApp::new(cx);
+        a.preferences_path = dir.path().join("config.toml");
+        a.tabs = vec![
+            EditorTab::new(MarkdownDocument::from_text("one")),
+            EditorTab::new(MarkdownDocument::from_text("two")),
+        ];
+        a.active_tab = 0;
+        a.view_mode = ViewMode::VisualEdit;
+        a
+    });
+    cx.update(|w, cx| {
+        w.focus(&app.read(cx).focus_handle.clone(), cx);
+        w.activate_window()
+    });
+    cx.simulate_resize(size(px(1180.), px(760.)));
+    for compact in [true, false] {
+        app.update(cx, |a, cx| {
+            a.compact_interface = compact;
+            cx.notify()
+        });
+        cx.run_until_parked();
+        click(cx, "writing-read");
+        assert_eq!(
+            app.read_with(cx, |a, _| a.rendered_view_mode()),
+            ViewMode::Read
+        );
+        click(cx, "writing-mode");
+        click(cx, "writing-mode-2");
+        assert_eq!(
+            app.read_with(cx, |a, _| a.rendered_view_mode()),
+            ViewMode::Split
+        );
+    }
+    app.update(cx, |a, cx| {
+        a.compact_interface = true;
+        let _ = a
+            .active_tab_mut()
+            .save_explicitly(|_| Err(std::io::Error::other("offline")));
+        a.status = "ok".into();
+        cx.notify();
+    });
+    cx.simulate_resize(size(px(480.), px(420.)));
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("writing-mode").is_some());
+    assert!(cx.debug_bounds("writing-read").is_none());
+    assert!(cx.debug_bounds("retry-save").is_some());
+    app.update(cx, |a, cx| {
+        a.active_tab = 1;
+        cx.notify()
+    });
+    cx.run_until_parked();
+    assert!(cx.debug_bounds("retry-save").is_none());
+}

@@ -1,0 +1,106 @@
+--- a/src/app/test_context.rs
++++ b/src/app/test_context.rs
+@@ -1041,7 +1041,7 @@
+         })
+     }
+ 
+-    /// Simulates the user resizing the window to the new size.
++    /// Simulates resizing the test window to the supplied logical size.
+     pub fn simulate_resize(&self, size: Size<Pixels>) {
+         self.simulate_window_resize(self.window, size)
+     }
+@@ -1064,10 +1064,52 @@
+         self.update(|window, _| window.rendered_frame.debug_bounds.get(selector).copied())
+     }
+ 
++    /// Returns the solid fill and border painted at a debug element's bounds.
++    pub fn debug_quad_colors(
++        &mut self,
++        selector: &'static str,
++    ) -> Option<(crate::Background, crate::Hsla)> {
++        self.update(|window, _| {
++            let bounds = window
++                .rendered_frame
++                .debug_bounds
++                .get(selector)?
++                .scale(window.scale_factor());
++            let mut quads = window
++                .rendered_frame
++                .scene
++                .quads
++                .iter()
++                .rev()
++                .filter(|quad| quad.bounds == bounds);
++            // A bordered element can emit separate fill and border quads.
++            let fill = quads.clone().find(|quad| quad.background.solid.a > 0.)?;
++            let border = quads.find(|quad| quad.border_color.a > 0.)?;
++            Some((fill.background, border.border_color))
++        })
++    }
++
++    /// Count calls to start moving the native window.
++    pub fn window_move_requests(&self) -> usize {
++        self.cx.test_window(self.window).0.lock().move_requests
++    }
++
+     /// Simulates a screen reader connecting to this window.
+     pub fn simulate_accessibility_activation(&mut self) {
+         self.test_window(self.window)
+             .simulate_accessibility_activation();
++        self.background_executor.run_until_parked();
++    }
++
++    /// Request an action on a node from the test window's accessibility tree.
++    pub fn simulate_accessibility_action(&mut self, node_id: u64, action: crate::AccessibleAction) {
++        self.test_window(self.window)
++            .simulate_accessibility_action(accesskit::ActionRequest {
++                action,
++                target_tree: accesskit::TreeId::ROOT,
++                target_node: accesskit::NodeId(node_id),
++                data: None,
++            });
+         self.background_executor.run_until_parked();
+     }
+ 
+--- a/src/platform/test/window.rs
++++ b/src/platform/test/window.rs
+@@ -63,6 +63,7 @@
+     text_input_state_changes: Vec<TextInputStateChange>,
+     is_fullscreen: bool,
+     scale_factor: f32,
++    pub(crate) move_requests: usize,
+     appearance: WindowAppearance,
+     decorations: Decorations,
+     external_drag_files: Vec<(PathBuf, bool)>,
+@@ -104,6 +105,14 @@
+         let callbacks = self.0.lock().a11y_callbacks.take();
+         if let Some(callbacks) = callbacks {
+             (callbacks.activation)();
++            self.0.lock().a11y_callbacks = Some(callbacks);
++        }
++    }
++
++    pub(crate) fn simulate_accessibility_action(&self, request: accesskit::ActionRequest) {
++        let callbacks = self.0.lock().a11y_callbacks.take();
++        if let Some(callbacks) = callbacks {
++            (callbacks.action)(request);
+             self.0.lock().a11y_callbacks = Some(callbacks);
+         }
+     }
+@@ -164,6 +173,7 @@
+             is_fullscreen: false,
+             // Preserve the test platform's historical 2x default.
+             scale_factor: 2.0,
++            move_requests: 0,
+             appearance: WindowAppearance::Light,
+             decorations: Decorations::default(),
+             external_drag_files: Vec::new(),
+@@ -750,7 +760,7 @@
+     }
+ 
+     fn start_window_move(&self) {
+-        unimplemented!()
++        self.0.lock().move_requests += 1;
+     }
+ 
+     fn can_start_external_drag(&self) -> bool {

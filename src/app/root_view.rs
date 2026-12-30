@@ -1,8 +1,9 @@
 use super::compact_chrome::{COMPACT_BAR_HEIGHT, COMPACT_MENU_LEFT};
+use super::file_icons::{self, IconKind};
 use super::tree_projection::{TREE_ROW_HEIGHT, TreeProjection, TreeRow, tree_row_at};
 use super::window_controls;
 use super::*;
-use crate::ui::icon::{Icon, IconKind, icon};
+use crate::ui::icon::{Icon, icon};
 
 impl Focusable for MarkionApp {
     fn focus_handle(&self, _: &App) -> FocusHandle {
@@ -267,8 +268,21 @@ impl Render for MarkionApp {
                 is_dirty,
                 self.active_tab().external_conflict,
             );
+            let tab = self.active_tab();
             let feedback = self.status.as_ref();
-            if self.routine_document_feedback(feedback) {
+            if let Some(error) = tab.last_save_error.as_deref() {
+                format!(
+                    "{} · {} · {}",
+                    tab.title(),
+                    save_state,
+                    self.trf(Msg::StatusSaveFailed, &[error])
+                )
+            } else if tab.autosave_in_flight && tab.external_conflict.is_none() {
+                format!(
+                    "{save_state} · {}",
+                    desktop_t(self.language, DesktopMsg::Saving)
+                )
+            } else if self.routine_document_feedback(feedback) {
                 save_state
             } else {
                 status_bar_feedback(&save_state, feedback)
@@ -652,6 +666,7 @@ impl Render for MarkionApp {
                             )
                             .debug_selector(move || format!("standard-menu-title-{}", menu.index()))
                         }))
+                        .when(viewport.width>=px(720.),|row|row.child(div().flex_1()).child(self.writing_controls(window,cx)))
                         .when_some(csd_drag, |row, drag| row.child(drag))
                         .when_some(csd_controls, |row, controls| row.child(controls)),
                 )
@@ -999,8 +1014,8 @@ impl Render for MarkionApp {
             )
             .child(
                 div()
-                    .h(px(28.))
-                    .px_4()
+                    .h(px(markion_ui::STATUS))
+                    .px_3()
                     .when(self.compact_interface, |row| {
                         row.bg(self.secondary_panel_background(palette))
                             .rounded_bl(csd_radii.bottom_left)
@@ -1015,7 +1030,7 @@ impl Render for MarkionApp {
                     .items_center()
                     .gap_3()
                     .when(!active_is_image, |row| {
-                        let (glyph, color) = if self.active_tab().external_conflict.is_some() {
+                        let (glyph, color) = if self.active_tab().external_conflict.is_some() || self.active_tab().last_save_error.is_some() {
                             (Icon::TriangleAlert, palette.destructive_text)
                         } else if is_dirty {
                             (Icon::FileText, palette.active_text)
@@ -1036,6 +1051,12 @@ impl Render for MarkionApp {
                             .text_color(palette.text)
                             .child(status_feedback),
                     )
+                    .when(!active_is_image && (self.active_tab().last_save_error.is_some() || self.active_tab().external_conflict.is_some()),|v|{
+                        let label=self.tr(Msg::ItemSave);
+                        v.child(crate::ui::control::button("retry-save",palette.controls(),label,Default::default())
+                             .debug_selector(||"retry-save".into()).px_2().h(px(22.)).child(label)
+                             .on_click(cx.listener(|app,_,w,cx|app.save_document(&SaveDocument,w,cx))))
+                    })
                     .children(git_panel::workspace_entry(self, cx))
                     .when(self.ai_preferences.enabled || self.ai_ui.open || self.ai_ui.running(), |row| row.child(ai_panel::entry_view(self, cx)))
                     .when(!self.compact_interface && self.immersion.is_none(), |row| row.child(self.quick_open_button(window, cx)).child(self.outline_toggle_button(window, cx)))
@@ -1072,6 +1093,7 @@ impl Render for MarkionApp {
                     ),
             )
             .children(status_popup)
+            .when(self.mode_panel && !active_is_image, |root|root.child(self.mode_overlay(window,cx)))
             .when_some(
                 compact_menu_viewport.filter(|_| self.active_menu.is_some()),
                 |root, viewport| root.child(compact_menu_categories(self, viewport, cx)),
@@ -3153,11 +3175,8 @@ pub(super) fn visual_edit_surface_view(
                         }
                     };
                     let accessible = cx.listener(run);
-                    div()
-                        .id(id)
+                    crate::ui::control::button(id, palette.controls(), label, Default::default())
                         .debug_selector(move || id.into())
-                        .role(gpui::Role::Button)
-                        .aria_label(label)
                         .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| {
                             accessible(&(), w, cx)
                         })
@@ -3173,11 +3192,6 @@ pub(super) fn visual_edit_surface_view(
                         .text_color(palette.text)
                         .text_size(px(12.))
                         .cursor_pointer()
-                        .hover(move |s| {
-                            s.bg(palette.active_bg)
-                                .border_color(palette.active_text)
-                                .text_color(palette.active_text)
-                        })
                         .child(icon(glyph, 15., palette.active_text))
                         .child(label)
                         .on_click(
@@ -3783,45 +3797,28 @@ fn search_toolbar_button(
     listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
     let tooltip_label = SharedString::from(label);
-    div()
-        .id(SharedString::from(format!("search-button-{label}")))
-        .tooltip(move |_, cx| {
-            cx.new(|_| SearchTooltip {
-                palette,
-                label: tooltip_label.clone(),
-            })
-            .into()
+    crate::ui::control::button(
+        SharedString::from(format!("search-button-{label}")),
+        palette.controls(),
+        label,
+        markion_ui::State {
+            selected: active,
+            disabled: !enabled,
+            ..Default::default()
+        },
+    )
+    .tooltip(move |_, cx| {
+        cx.new(|_| SearchTooltip {
+            palette,
+            label: tooltip_label.clone(),
         })
-        .h(px(26.))
-        .min_w(px(26.))
-        .px_2()
-        .py_1()
-        .rounded_md()
-        .border_1()
-        .border_color(if active {
-            palette.active_bg
-        } else {
-            palette.border
-        })
-        .bg(if active {
-            palette.active_bg
-        } else {
-            palette.surface_bg
-        })
-        .text_color(if active {
-            palette.active_text
-        } else {
-            palette.text
-        })
-        .text_size(px(12.))
-        .opacity(if enabled { 1. } else { 0.42 })
-        .when(enabled, |button| {
-            button
-                .cursor_pointer()
-                .hover(move |style| style.bg(palette.active_bg).text_color(palette.active_text))
-                .on_mouse_up(MouseButton::Left, listener)
-        })
-        .child(label)
+        .into()
+    })
+    .px_2()
+    .border_1()
+    .border_color(palette.border)
+    .when(enabled, |v| v.on_mouse_up(MouseButton::Left, listener))
+    .child(label)
 }
 
 pub(super) struct SearchTooltip {
@@ -4017,7 +4014,7 @@ fn name_editor_row_view(
         .items_center()
         .gap_2()
         .min_w_0()
-        .child(crate::ui::icon::file_tree_icon(
+        .child(file_icons::file_tree_icon(
             icon_kind,
             true,
             text_color,
@@ -4040,12 +4037,12 @@ fn name_editor_fallback_row_view(
     let icon_kind = match pending.kind {
         PendingNameKind::CreateFolder => IconKind::Folder,
         PendingNameKind::CreateFile => {
-            crate::ui::icon::icon_for(&pending.parent.join(&pending.buffer), false)
+            file_icons::icon_for(&pending.parent.join(&pending.buffer), false)
         }
         PendingNameKind::Rename => pending
             .target
             .as_ref()
-            .map(|path| crate::ui::icon::icon_for(path, path.is_dir()))
+            .map(|path| file_icons::icon_for(path, path.is_dir()))
             .unwrap_or(IconKind::File),
     };
     name_editor_row_view(app, cx, 0, icon_kind, tree_content_width)
@@ -4091,16 +4088,14 @@ fn file_tree_rows(
                 let input = pending.expect("create editor is open");
                 let icon = match input.kind {
                     PendingNameKind::CreateFolder => IconKind::Folder,
-                    _ => crate::ui::icon::icon_for(&input.parent.join(&input.buffer), false),
+                    _ => file_icons::icon_for(&input.parent.join(&input.buffer), false),
                 };
                 name_editor_row_view(app, cx, entry.depth + 1, icon, width).into_any_element()
             } else if pending.is_some_and(|p| {
                 p.kind == PendingNameKind::Rename && p.target.as_ref() == Some(&entry.path)
             }) {
-                let icon = crate::ui::icon::icon_for(
-                    &entry.path,
-                    entry.kind == FileTreeEntryKind::Directory,
-                );
+                let icon =
+                    file_icons::icon_for(&entry.path, entry.kind == FileTreeEntryKind::Directory);
                 name_editor_row_view(app, cx, entry.depth, icon, width).into_any_element()
             } else {
                 let decoration = app
@@ -4174,8 +4169,7 @@ fn file_tree_entry_row(
     let is_collapsed =
         entry.kind == FileTreeEntryKind::Directory && collapsed_tree_paths.contains(&entry.path);
     let clickable = entry.kind == FileTreeEntryKind::File;
-    let icon_kind =
-        crate::ui::icon::icon_for(&entry.path, entry.kind == FileTreeEntryKind::Directory);
+    let icon_kind = file_icons::icon_for(&entry.path, entry.kind == FileTreeEntryKind::Directory);
     let bg = if is_active {
         palette.active_bg
     } else if is_selected {
@@ -4216,7 +4210,7 @@ fn file_tree_entry_row(
                     .left_0()
                     .top_1()
                     .bottom_1()
-                    .w(px(3.))
+                    .w(px(2.))
                     .rounded_full()
                     .bg(palette.active_text),
             )
@@ -4236,7 +4230,7 @@ fn file_tree_entry_row(
                 .gap_2()
                 .flex_1()
                 .min_w_0()
-                .child(crate::ui::icon::file_tree_icon(
+                .child(file_icons::file_tree_icon(
                     icon_kind,
                     !is_collapsed,
                     if is_active { text_color } else { palette.muted },
@@ -4413,6 +4407,10 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                         .child(
                             div()
                                 .id("file-tree-workspace-switcher-toggle")
+                                .role(gpui::Role::Button)
+                                .aria_label(root_label.clone())
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .h(px(30.))
                                 .flex_1()
                                 .min_w_0()
                                 .cursor_pointer()
@@ -4441,7 +4439,7 @@ pub(super) fn file_tree_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp
                                     }
                                 })
                                 .child(div().truncate().child(root_label))
-                                .child(div().flex_none().text_color(palette.muted).child("▾")),
+                                .child(icon(Icon::ChevronDown, 14., palette.muted)),
                         )
                         .child({
                             let code_on = app.show_code_files;
@@ -4681,21 +4679,63 @@ pub(super) fn outline_panel_body(app: &MarkionApp, cx: &mut Context<MarkionApp>)
     let palette = app.palette();
     let item_palette = app.chrome_item_palette(palette);
     let tab = app.active_tab();
-    // Data documents never derive Markdown structure: an empty outline keeps
-    // the panel blank for them instead of parsing `#` comments as headings
-    // (and paying a Markdown parse on their source surface).
-    let outline = match tab.document_kind() {
-        Some(kind) if kind.bypasses_markdown_pipeline() => Vec::new(),
-        _ => tab.document.outline(),
-    };
-    let current = if outline.is_empty() {
-        None
+    let unsupported = tab.is_image()
+        || tab
+            .document_kind()
+            .is_some_and(|kind| kind.bypasses_markdown_pipeline());
+    let outline = if unsupported {
+        Vec::new()
     } else {
-        let offset = outline_position_offset(app);
-        outline
-            .partition_point(|heading| heading.offset <= offset)
-            .checked_sub(1)
+        tab.document.outline()
     };
+    if outline.is_empty() {
+        let message = desktop_t(
+            app.language,
+            if unsupported {
+                DesktopMsg::NoOutline
+            } else {
+                DesktopMsg::NoHeadings
+            },
+        );
+        let close = app.tr(Msg::HideOutlinePane);
+        return div()
+            .flex_1()
+            .p_3()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .text_size(px(13.))
+            .text_color(palette.muted)
+            .child(
+                div()
+                    .debug_selector(|| "outline-empty".into())
+                    .child(message),
+            )
+            .child(
+                crate::ui::control::button(
+                    "outline-empty-close",
+                    palette.controls(),
+                    close,
+                    Default::default(),
+                )
+                .debug_selector(|| "outline-empty-close".into())
+                .focusable()
+                .tab_stop(true)
+                .child(close)
+                .on_click(cx.listener(|app, _, w, cx| app.toggle_outline(&ToggleOutline, w, cx)))
+                .on_key_down(cx.listener(|app, e: &KeyDownEvent, w, cx| {
+                    if matches!(e.keystroke.key.as_str(), "space" | "enter") {
+                        app.toggle_outline(&ToggleOutline, w, cx);
+                        w.focus(&app.focus_handle, cx);
+                        cx.stop_propagation();
+                    }
+                })),
+            );
+    }
+    let offset = outline_position_offset(app);
+    let current = outline
+        .partition_point(|heading| heading.offset <= offset)
+        .checked_sub(1);
     let projection = tab.outline_projection(&outline, current);
     let app_entity = cx.entity();
 
@@ -5191,45 +5231,50 @@ pub(super) fn file_tree_context_menu_view(
         .expect("file-tree context menu view requires open menu state");
     let position = menu.position;
     let target_kind = menu.target.kind();
-    let app_entity = cx.entity();
-
-    // `anchored` measures the menu and flips/snaps it back inside the viewport.
-    // A raw absolute cursor position lets the lower actions (notably Delete)
-    // fall below the window when a row near the bottom is right-clicked.
+    let name = match &menu.target {
+        FileTreeContextTarget::Workspace => &app.workspace_root,
+        FileTreeContextTarget::File(p) | FileTreeContextTarget::Directory(p) => p,
+    }
+    .file_name()
+    .unwrap_or_default()
+    .to_string_lossy()
+    .into_owned();
     anchored().position(position).child(
-        div()
-            .w(px(208.))
-            // Without occlude, mouse-down on a menu item falls through to
-            // #main-content-row's close_menu handler, which clears the menu state
-            // before the item's on_mouse_up can dispatch its action (same bug the
-            // app-menu dropdown had — see active_menu_dropdown).
+        crate::ui::control::popup(palette.controls())
+            .w(px(240.))
             .occlude()
             .p_1()
-            .rounded_md()
-            .border_1()
-            .border_color(palette.border)
-            .bg(palette.surface_bg)
-            .shadow_md()
+            .child(menu_muted_label(name, palette))
+            .child(menu_separator(palette))
             .children(
                 file_tree_context_actions(target_kind)
                     .iter()
                     .copied()
-                    .map(move |action| {
-                        let app_entity = app_entity.clone();
+                    .map(|action| {
+                        let target = menu.target.clone();
+                        let label = file_tree_context_action_label(app.language, action);
+                        let destructive = action == FileTreeContextAction::Delete;
                         div()
-                            .px_2()
-                            .py_1()
-                            .rounded_md()
-                            .text_size(px(12.))
-                            .text_color(palette.text)
-                            .cursor_pointer()
-                            .hover(move |style| style.bg(palette.active_bg))
-                            .child(file_tree_context_action_label(app.language, action))
-                            .on_mouse_up(MouseButton::Left, move |_, window, cx| {
-                                app_entity.update(cx, |app, cx| {
-                                    app.handle_file_tree_context_action(action, window, cx);
-                                });
-                            })
+                            .flex_none()
+                            .when(destructive, |v| v.child(menu_separator(palette)))
+                            .child(command_row(
+                                label,
+                                label.into(),
+                                None,
+                                palette,
+                                markion_ui::State {
+                                    destructive,
+                                    ..Default::default()
+                                },
+                                false,
+                                cx.listener(move |app, _, w, cx| {
+                                    if app.file_tree_context_menu.as_ref().is_some_and(|m| {
+                                        m.target == target && m.position == position
+                                    }) {
+                                        app.handle_file_tree_context_action(action, w, cx);
+                                    }
+                                }),
+                            ))
                     }),
             ),
     )
@@ -5270,52 +5315,43 @@ pub(super) fn tab_context_menu_view(
         .expect("tab context menu view requires open menu state");
     let position = menu.position;
     let target_has_path = menu.target.path.is_some();
-    let app_entity = cx.entity();
-
-    // Groups are separated by a hairline; the first context menu in the app
-    // to render groups, so the separator is built inline.
     let mut items: Vec<Div> = Vec::new();
-    for (group_index, group) in TAB_CONTEXT_ACTION_GROUPS.iter().enumerate() {
-        if group_index > 0 {
-            items.push(div().mx_1().my_1().h(px(1.)).bg(palette.border));
-        }
-        for &action in *group {
-            let enabled = tab_context_action_enabled(action, target_has_path);
-            let app_entity_for_item = app_entity.clone();
-            items.push(
-                div()
-                    .px_2()
-                    .py_1()
-                    .rounded_md()
-                    .text_size(px(12.))
-                    .text_color(if enabled { palette.text } else { palette.muted })
-                    .when(enabled, |style| {
-                        style
-                            .cursor_pointer()
-                            .hover(move |style| style.bg(palette.active_bg))
-                            .on_mouse_up(MouseButton::Left, move |_, window, cx| {
-                                app_entity_for_item.update(cx, |app, cx| {
-                                    app.handle_tab_context_action(action, window, cx);
-                                });
-                            })
-                    })
-                    .child(tab_context_action_label(app.language, action)),
-            );
+    if let Some(tab) = app.tabs.get(menu.target.index) {
+        items.push(menu_muted_label(tab.title(), palette));
+    }
+    for &group in TAB_CONTEXT_ACTION_GROUPS {
+        items.push(menu_separator(palette));
+        for &action in group {
+            let target = menu.target.clone();
+            let label = tab_context_action_label(app.language, action);
+            let disabled = !tab_context_action_enabled(action, target_has_path);
+            items.push(div().flex_none().child(command_row(
+                label,
+                label.into(),
+                None,
+                palette,
+                markion_ui::State {
+                    disabled,
+                    ..Default::default()
+                },
+                false,
+                cx.listener(move |app, _, w, cx| {
+                    if app
+                        .tab_context_menu
+                        .as_ref()
+                        .is_some_and(|m| m.target == target && m.position == position)
+                    {
+                        app.handle_tab_context_action(action, w, cx);
+                    }
+                }),
+            )));
         }
     }
-
     anchored().position(position).child(
-        div()
-            .w(px(220.))
-            // Same occlude rationale as the file-tree menu: keep the
-            // close_menu click-away handler from eating the item click.
+        crate::ui::control::popup(palette.controls())
+            .w(px(250.))
             .occlude()
             .p_1()
-            .rounded_md()
-            .border_1()
-            .border_color(palette.border)
-            .bg(palette.surface_bg)
-            .shadow_md()
             .children(items),
     )
 }
@@ -5364,22 +5400,17 @@ fn editor_context_menu_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> i
             true,
         ));
     }
-    let app_entity = cx.entity();
-    anchored().position(menu.position).child(
-        div()
-            .w(px(220.))
+    let owner = menu.owner;
+    let position = menu.position;
+    anchored().position(position).child(
+        crate::ui::control::popup(palette.controls())
+            .w(px(240.))
             .occlude()
             .p_1()
-            .rounded_md()
-            .border_1()
-            .border_color(palette.border)
-            .bg(palette.surface_bg)
-            .shadow_md()
             .when(app.ai_preferences.enabled && has_selection, |panel| {
                 panel.child(ai_panel::selection_actions(app, cx))
             })
             .children(items.into_iter().map(move |(action, label, enabled)| {
-                let app_entity = app_entity.clone();
                 let id = match action {
                     EditorContextAction::Cut => "editor-context-cut",
                     EditorContextAction::Copy => "editor-context-copy",
@@ -5387,24 +5418,27 @@ fn editor_context_menu_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> i
                     EditorContextAction::SelectAll => "editor-context-select-all",
                     EditorContextAction::FormatCodeBlock => "editor-context-format-code",
                 };
-                div()
-                    .id(id)
-                    .debug_selector(|| id.to_string())
-                    .px_2()
-                    .py_1()
-                    .rounded_md()
-                    .text_size(px(12.))
-                    .text_color(if enabled { palette.text } else { palette.muted })
-                    .when(enabled, |row| {
-                        row.cursor_pointer()
-                            .hover(move |style| style.bg(palette.active_bg))
-                            .on_mouse_up(MouseButton::Left, move |_, window, cx| {
-                                app_entity.update(cx, |app, cx| {
-                                    app.handle_editor_context_action(action, window, cx);
-                                });
-                            })
-                    })
-                    .child(label)
+                command_row(
+                    id,
+                    label.into(),
+                    None,
+                    palette,
+                    markion_ui::State {
+                        disabled: !enabled,
+                        ..Default::default()
+                    },
+                    false,
+                    cx.listener(move |app, _, w, cx| {
+                        if app
+                            .editor_context_menu
+                            .as_ref()
+                            .is_some_and(|m| m.owner == owner && m.position == position)
+                        {
+                            app.handle_editor_context_action(action, w, cx);
+                        }
+                    }),
+                )
+                .debug_selector(move || id.to_string())
             })),
     )
 }
@@ -5421,8 +5455,7 @@ pub(super) fn preview_context_menu_view(app: &MarkionApp, cx: &mut Context<Marki
         app.active_tab().preview_selection.as_ref(),
         &blocks,
     );
-    let app_entity = cx.entity();
-
+    let owner = menu.owner;
     let items: Vec<(PreviewContextAction, bool)> = {
         let mut items = vec![
             (PreviewContextAction::CopyPlain, has_selection),
@@ -5436,45 +5469,42 @@ pub(super) fn preview_context_menu_view(app: &MarkionApp, cx: &mut Context<Marki
         items
     };
 
-    div()
-        .absolute()
-        .top(position.y)
-        .left(position.x)
-        .w(px(220.))
-        .occlude()
-        .p_1()
-        .rounded_md()
-        .border_1()
-        .border_color(palette.border)
-        .bg(palette.surface_bg)
-        .shadow_md()
-        .when(
-            app.ai_preferences.enabled
-                && (has_selection || !app.active_tab().safe_selected_range().is_empty()),
-            |d| d.child(ai_panel::selection_actions(app, cx)),
-        )
-        .children(items.into_iter().map(move |(action, enabled)| {
-            let app_entity = app_entity.clone();
-            let label = t(app.language, preview_context_action_label(action));
-            let text_color = if enabled { palette.text } else { palette.muted };
-            div()
-                .px_2()
-                .py_1()
-                .rounded_md()
-                .text_size(px(12.))
-                .text_color(text_color)
-                .when(enabled, |style| {
-                    style
-                        .cursor_pointer()
-                        .hover(move |style| style.bg(palette.active_bg))
-                        .on_mouse_up(MouseButton::Left, move |_, _, cx| {
-                            app_entity.update(cx, |app, cx| {
+    div().absolute().child(
+        anchored().position(position).child(
+            crate::ui::control::popup(palette.controls())
+                .w(px(248.))
+                .occlude()
+                .p_1()
+                .when(
+                    app.ai_preferences.enabled
+                        && (has_selection || !app.active_tab().safe_selected_range().is_empty()),
+                    |d| d.child(ai_panel::selection_actions(app, cx)),
+                )
+                .children(items.into_iter().map(move |(action, enabled)| {
+                    let label = t(app.language, preview_context_action_label(action));
+                    command_row(
+                        label,
+                        label.into(),
+                        None,
+                        palette,
+                        markion_ui::State {
+                            disabled: !enabled,
+                            ..Default::default()
+                        },
+                        false,
+                        cx.listener(move |app, _, _, cx| {
+                            if app
+                                .preview_context_menu
+                                .as_ref()
+                                .is_some_and(|m| m.owner == owner && m.position == position)
+                            {
                                 app.handle_preview_context_action(action, cx);
-                            });
-                        })
-                })
-                .child(label)
-        }))
+                            }
+                        }),
+                    )
+                })),
+        ),
+    )
 }
 
 pub(super) fn menu_title_button(
@@ -5542,32 +5572,77 @@ pub(super) fn menu_title_button(
         .child(label)
 }
 
+/// All activation paths go through the same owner callback. The MouseUpEvent
+/// adapter is retained for the existing application handlers.
+fn command_row(
+    id: impl Into<ElementId>,
+    label: SharedString,
+    shortcut: Option<String>,
+    palette: ThemePalette,
+    state: markion_ui::State,
+    parent: bool,
+    listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let colors = palette.controls();
+    let listener = Rc::new(listener);
+    let activate = Rc::new({
+        let listener = listener.clone();
+        move |w: &mut Window, cx: &mut App| {
+            let event = MouseUpEvent {
+                button: MouseButton::Left,
+                position: w.mouse_position(),
+                modifiers: Default::default(),
+                click_count: 1,
+            };
+            listener(&event, w, cx)
+        }
+    });
+    let access = activate.clone();
+    crate::ui::control::menu_row(id, colors, label.clone(), state)
+        .justify_between()
+        .when(!state.disabled, |v| {
+            v.focusable()
+                .tab_stop(true)
+                .focus_visible(move |style| style.border_color(colors.focus))
+                .on_mouse_down(MouseButton::Left, |_, w, _| w.prevent_default())
+                .on_mouse_up(MouseButton::Left, move |e, w, cx| listener(e, w, cx))
+                .on_a11y_action(gpui::AccessibleAction::Click, move |_, w, cx| access(w, cx))
+                .on_key_down(move |e, w, cx| {
+                    match e.keystroke.key.as_str() {
+                        "down" => w.focus_next(cx),
+                        "up" => w.focus_prev(cx),
+                        "enter" | "space" => activate(w, cx),
+                        "right" if parent => activate(w, cx),
+                        _ => return,
+                    }
+                    cx.stop_propagation()
+                })
+        })
+        .child(div().min_w_0().truncate().child(label))
+        .when(parent, |v| {
+            v.child(icon(Icon::ChevronRight, 14., colors.text))
+        })
+        .when_some(shortcut, |row, key| {
+            row.aria_keyshortcuts(key.clone())
+                .child(crate::ui::control::shortcut(colors, key))
+        })
+}
 pub(super) fn menu_action_button(
     label: impl Into<SharedString>,
     shortcut: Option<String>,
     palette: ThemePalette,
     listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
-    let row = div()
-        .w_full()
-        .px_3()
-        .py_1()
-        .flex()
-        .items_center()
-        .justify_between()
-        .gap_4()
-        .text_size(px(12.))
-        .text_color(palette.text)
-        .cursor_pointer()
-        .hover(move |style| style.bg(palette.surface_bg))
-        .on_mouse_up(MouseButton::Left, listener)
-        .child(div().min_w_0().child(label.into()));
-
-    if let Some(shortcut) = shortcut {
-        row.child(div().flex_none().text_color(palette.muted).child(shortcut))
-    } else {
-        row
-    }
+    let label = label.into();
+    div().w_full().flex_none().child(command_row(
+        label.clone(),
+        label,
+        shortcut,
+        palette,
+        Default::default(),
+        false,
+        listener,
+    ))
 }
 
 /// Parent row for a nested menu (e.g. File → Open Recent). Trailing chevron
@@ -5578,22 +5653,19 @@ pub(super) fn menu_submenu_parent_button(
     hover_listener: impl Fn(&MouseMoveEvent, &mut Window, &mut App) + 'static,
     click_listener: impl Fn(&MouseUpEvent, &mut Window, &mut App) + 'static,
 ) -> Div {
-    div()
-        .w_full()
-        .px_3()
-        .py_1()
-        .flex()
-        .items_center()
-        .justify_between()
-        .gap_4()
-        .text_size(px(12.))
-        .text_color(palette.text)
-        .cursor_pointer()
-        .hover(move |style| style.bg(palette.surface_bg))
-        .on_mouse_move(hover_listener)
-        .on_mouse_up(MouseButton::Left, click_listener)
-        .child(div().min_w_0().child(label.into()))
-        .child(div().flex_none().text_color(palette.muted).child("›"))
+    let label = label.into();
+    div().w_full().flex_none().child(
+        command_row(
+            label.clone(),
+            label,
+            None,
+            palette,
+            Default::default(),
+            true,
+            click_listener,
+        )
+        .on_mouse_move(hover_listener),
+    )
 }
 
 pub(super) fn menu_muted_label(label: impl Into<SharedString>, palette: ThemePalette) -> Div {
@@ -5674,6 +5746,8 @@ fn application_menu_panel(
         .top(top)
         .left(left)
         .w(width)
+        .role(gpui::Role::Menu)
+        .tab_group()
         // Capture mouse hits ahead of the workspace's click-away handler.
         .occlude()
         .py_1()
@@ -5712,22 +5786,16 @@ fn compact_menu_categories(
     )
     .debug_selector(|| "compact-menu-categories".to_string())
     .children(MENU_BAR_CATEGORIES.into_iter().map(|(category, msg)| {
-        menu_submenu_parent_button(
-            app.tr(msg),
+        command_row(
+            ElementId::named_usize("compact-menu-category", category.index()),
+            app.tr(msg).into(),
+            None,
             palette,
-            cx.listener(move |app, _: &MouseMoveEvent, _, cx| {
-                app.hover_menu(category, cx);
-            }),
-            cx.listener(move |app, _: &MouseUpEvent, _, cx| {
-                app.hover_menu(category, cx);
-            }),
+            Default::default(),
+            true,
+            cx.listener(move |app, _, _, cx| app.hover_menu(category, cx)),
         )
-        .id(ElementId::named_usize(
-            "compact-menu-category",
-            category.index(),
-        ))
-        .role(gpui::Role::MenuItem)
-        .aria_label(app.tr(msg))
+        .on_mouse_move(cx.listener(move |app, _, _, cx| app.hover_menu(category, cx)))
         .aria_expanded(app.active_menu == Some(category))
         .on_a11y_action(gpui::AccessibleAction::Expand, {
             let listener = cx.listener(move |app, _, _, cx| app.hover_menu(category, cx));
@@ -5739,10 +5807,6 @@ fn compact_menu_categories(
                     app.hover_menu(AppMenu::All, cx);
                 }
             });
-            move |_, window, cx| listener(&(), window, cx)
-        })
-        .on_a11y_action(gpui::AccessibleAction::Click, {
-            let listener = cx.listener(move |app, _, _, cx| app.hover_menu(category, cx));
             move |_, window, cx| listener(&(), window, cx)
         })
         .when(app.active_menu == Some(category), |row| {
@@ -6092,6 +6156,31 @@ pub(super) fn active_menu_dropdown(
                 select_all,
                 SelectAll,
                 menu_shortcuts::SELECT_ALL
+            ))
+            .child(menu_separator(palette))
+            .child(action_item!(
+                Msg::ItemFind,
+                show_find,
+                ShowFind,
+                menu_shortcuts::SHOW_FIND
+            ))
+            .child(action_item!(
+                Msg::ItemReplace,
+                show_replace,
+                ShowReplace,
+                menu_shortcuts::SHOW_REPLACE
+            ))
+            .child(action_item!(
+                Msg::ItemFindNext,
+                find_next,
+                FindNext,
+                menu_shortcuts::FIND_NEXT
+            ))
+            .child(action_item!(
+                Msg::ItemFindPrevious,
+                find_previous,
+                FindPrevious,
+                menu_shortcuts::FIND_PREVIOUS
             )),
         AppMenu::View if !document_actions_enabled => panel
             .child(action_item!(
@@ -6217,31 +6306,6 @@ pub(super) fn active_menu_dropdown(
                 toggle_code_line_numbers,
                 ToggleCodeLineNumbers,
                 menu_shortcuts::TOGGLE_CODE_LINE_NUMBERS
-            ))
-            .child(menu_separator(palette))
-            .child(action_item!(
-                Msg::ItemFind,
-                show_find,
-                ShowFind,
-                menu_shortcuts::SHOW_FIND
-            ))
-            .child(action_item!(
-                Msg::ItemReplace,
-                show_replace,
-                ShowReplace,
-                menu_shortcuts::SHOW_REPLACE
-            ))
-            .child(action_item!(
-                Msg::ItemFindNext,
-                find_next,
-                FindNext,
-                menu_shortcuts::FIND_NEXT
-            ))
-            .child(action_item!(
-                Msg::ItemFindPrevious,
-                find_previous,
-                FindPrevious,
-                menu_shortcuts::FIND_PREVIOUS
             ))
             .child(menu_separator(palette))
             .child(action_item!(

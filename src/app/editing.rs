@@ -721,7 +721,7 @@ impl MarkionApp {
         };
         let count = localized_slash_commands(self.language, &state.query.query).len();
         if count == 0 {
-            return true;
+            return false;
         }
         state.selected = if forward {
             (state.selected + 1) % count
@@ -740,7 +740,7 @@ impl MarkionApp {
         };
         let commands = localized_slash_commands(self.language, &state.query.query);
         let Some(command) = commands.get(state.selected).copied() else {
-            return true;
+            return false;
         };
         self.execute_slash_command(state.query, command, cx);
         true
@@ -908,7 +908,7 @@ impl MarkionApp {
         };
         let count = emoji_shortcodes_matching(&state.query.query).len();
         if count == 0 {
-            return true;
+            return false;
         }
         state.selected = if forward {
             (state.selected + 1) % count
@@ -947,7 +947,7 @@ impl MarkionApp {
         };
         let matches = emoji_shortcodes_matching(&state.query.query);
         let Some((name, _)) = matches.get(state.selected).copied() else {
-            return true;
+            return false;
         };
         self.execute_emoji_completion(state.query, name, cx);
         true
@@ -1053,7 +1053,7 @@ impl MarkionApp {
         );
         self.visual_table_menu = None;
         self.visual_menu_scroll_dismiss_accum = 0.0;
-        let (context, is_fenced_code, can_wrap_table) = self
+        let (context, is_fenced_code, can_wrap_table, quoted_table) = self
             .active_tab()
             .document
             .visual_blocks_shared()
@@ -1065,6 +1065,12 @@ impl MarkionApp {
                     VisualBlockKind::Image { .. } => BlockMenuContext::Image,
                     VisualBlockKind::Heading { level } => BlockMenuContext::Heading(level),
                     VisualBlockKind::Paragraph => BlockMenuContext::Paragraph,
+                    VisualBlockKind::MathBlock { .. } => BlockMenuContext::Math,
+                    VisualBlockKind::CodeBlock {
+                        diagram_source: Some(_),
+                        ..
+                    } => BlockMenuContext::Diagram,
+                    VisualBlockKind::CodeBlock { .. } => BlockMenuContext::Code,
                     _ => BlockMenuContext::Block,
                 };
                 let fenced_code = matches!(block.kind, VisualBlockKind::CodeBlock { .. })
@@ -1077,9 +1083,14 @@ impl MarkionApp {
                 let can_wrap_table = presentation.current == Some(BlockTransform::Table)
                     && block.quote_context.is_none()
                     && block.list_depth == 0;
-                (context, fenced_code, can_wrap_table)
+                (
+                    context,
+                    fenced_code,
+                    can_wrap_table,
+                    context == BlockMenuContext::Table && block.quote_context.is_some(),
+                )
             })
-            .unwrap_or((BlockMenuContext::Block, false, false));
+            .unwrap_or((BlockMenuContext::Block, false, false, false));
         let is_table = context == BlockMenuContext::Table;
         let empty_paragraph_offset = self
             .active_tab()
@@ -1104,6 +1115,10 @@ impl MarkionApp {
                 })
             });
         self.block_menu = Some(BlockMenuState {
+            owner: self.active_document_target(),
+            source_expanded: self.active_tab().is_visual_source_expanded(target.block_id),
+            quoted_table,
+            order: Default::default(),
             target,
             from_grip: false,
             editing_context: None,
@@ -1411,6 +1426,7 @@ impl MarkionApp {
                             && selection.indices(&tab.document, &blocks).is_ok())
             });
         let menu = self.block_menu.as_mut().unwrap();
+        menu.order.take();
         menu.editing_context = Some(context);
         menu.image_object_selected = image_object_selected;
         menu.selection_format = selection_format;
@@ -1464,6 +1480,7 @@ impl MarkionApp {
         }
         self.open_visual_block_menu(target, anchor, cx);
         if let Some(menu) = &mut self.block_menu {
+            menu.order.take();
             menu.from_grip = true;
             menu.selection_copy = None;
             menu.selection_format = None;
@@ -1477,7 +1494,7 @@ impl MarkionApp {
 
     pub(super) fn block_menu_presentation(&self) -> Option<BlockMenuPresentation> {
         let menu = self.block_menu.as_ref()?;
-        if self.active_tab().is_image() {
+        if self.active_tab().is_image() || menu.owner != self.active_document_target() {
             return None;
         }
         if let Some(context) = &menu.editing_context
@@ -1649,6 +1666,26 @@ impl MarkionApp {
         {
             return;
         }
+        if page.is_none()
+            && !menu.keyboard_navigation
+            && index != menu.root_selected
+            && let Some(old) = menu.pointer_position
+            && let Some((_, child)) = menu.geometry.borrow().child
+        {
+            let edge = if child.left() > old.x {
+                child.left()
+            } else {
+                child.right()
+            };
+            if markion_ui::menu::towards_child(
+                (old.x.into(), old.y.into()),
+                (position.x.into(), position.y.into()),
+                edge.into(),
+                f32::from(child.top()) - 6. ..f32::from(child.bottom()) + 6.,
+            ) {
+                return;
+            }
+        }
         if menu.pointer_position != Some(position) {
             menu.suppressed_hover = None;
         }
@@ -1716,17 +1753,13 @@ impl MarkionApp {
         if items.is_empty() {
             return true;
         }
-        let mut selected = menu.selected_index();
-        for _ in 0..items.len() {
-            selected = if forward {
-                (selected + 1) % items.len()
-            } else {
-                (selected + items.len() - 1) % items.len()
-            };
-            if presentation.item_enabled(items[selected]) {
-                break;
-            }
-        }
+        let Some(selected) =
+            markion_ui::menu::next(&items, menu.selected_index(), forward, |item| {
+                presentation.item_enabled(*item)
+            })
+        else {
+            return true;
+        };
         if menu.submenu_focused {
             menu.submenu_selected = selected;
         } else {
@@ -1774,9 +1807,10 @@ impl MarkionApp {
         let Some(menu) = &mut self.block_menu else {
             return false;
         };
-        let Some(page) = menu.submenu.take() else {
+        if markion_ui::menu::back(menu.submenu.is_some()) == markion_ui::menu::Back::Dismiss {
             return false;
-        };
+        }
+        let page = menu.submenu.take().unwrap();
         menu.suppressed_hover = Some(page);
         menu.keyboard_navigation = true;
         menu.submenu_focused = false;
@@ -2204,6 +2238,12 @@ impl MarkionApp {
             }
             BlockMenuItem::EqualizeTableColumns => {
                 self.equalize_visual_table_columns(target, cx);
+            }
+            BlockMenuItem::ToggleSource => {
+                self.dismiss_visual_block_menu();
+                self.active_tab_mut()
+                    .toggle_visual_source_expanded(target.block_id);
+                cx.notify();
             }
             BlockMenuItem::CodeBlockFormat => {
                 self.dismiss_visual_block_menu();
@@ -5109,6 +5149,7 @@ impl MarkionApp {
     }
 
     pub(super) fn toggle_menu(&mut self, menu: AppMenu, cx: &mut Context<Self>) {
+        self.mode_panel = false;
         self.file_tree_context_menu = None;
         self.pending_name_input = None;
         self.dismiss_visual_block_menu();
@@ -5243,7 +5284,8 @@ impl MarkionApp {
         // over from the previous click before deciding what this click does.
         self.name_editor_click_away = false;
         self.pending_block_grip = None;
-        let had_transient_ui = self.active_menu.is_some()
+        let had_transient_ui = self.mode_panel
+            || self.active_menu.is_some()
             || self.file_tree_context_menu.is_some()
             || self.preview_context_menu.is_some()
             || self.editor_context_menu.is_some()
@@ -5251,6 +5293,7 @@ impl MarkionApp {
             || self.block_menu.is_some()
             || self.workspace_switcher_open;
         if had_transient_ui {
+            self.mode_panel = false;
             self.dismiss_application_menu();
             self.file_tree_context_menu = None;
             self.preview_context_menu = None;
@@ -5286,6 +5329,8 @@ impl MarkionApp {
         self.editor_context_menu = None;
         self.dismiss_visual_block_menu();
         self.editor_context_menu = Some(EditorContextMenu {
+            owner: self.active_document_target(),
+            mode: self.rendered_view_mode(),
             position,
             selection: self.active_tab().safe_selected_range(),
         });
@@ -5301,7 +5346,13 @@ impl MarkionApp {
         let Some(menu) = self.editor_context_menu.take() else {
             return;
         };
-        if self.active_tab().safe_selected_range() != menu.selection {
+        if self.active_tab().is_image()
+            || menu.owner != self.active_document_target()
+            || menu.mode != self.rendered_view_mode()
+            || matches!(menu.mode, ViewMode::Read)
+            || self.active_tab().marked_range.is_some()
+            || self.active_tab().safe_selected_range() != menu.selection
+        {
             self.status = t(self.language, Msg::StatusCanceled).into();
             cx.notify();
             return;
@@ -5329,13 +5380,27 @@ impl MarkionApp {
         self.dismiss_visual_block_menu();
         // Pane chrome and selectable runs may both handle the same right-click.
         // Prefer a resolved link over a later `None` from the pane surface.
-        if let Some(existing) = &mut self.preview_context_menu {
-            existing.position = position;
+        let owner = self.active_document_target();
+        let selection = self.active_tab().preview_selection.clone();
+        let mode = self.rendered_view_mode();
+        if let Some(existing) = &mut self.preview_context_menu
+            && existing.position == position
+            && existing.owner == owner
+            && existing.selection == selection
+            && existing.mode == mode
+        {
             if link_url.is_some() {
                 existing.link_url = link_url;
             }
         } else {
-            self.preview_context_menu = Some(PreviewContextMenu { position, link_url });
+            self.preview_context_menu = Some(PreviewContextMenu {
+                owner,
+                selection,
+                mode,
+                here: None,
+                position,
+                link_url,
+            });
         }
         cx.notify();
     }
@@ -5505,12 +5570,19 @@ impl MarkionApp {
         action: PreviewContextAction,
         cx: &mut Context<Self>,
     ) {
-        let link_url = self
-            .preview_context_menu
-            .as_ref()
-            .and_then(|menu| menu.link_url.clone());
-        self.preview_context_menu = None;
+        let Some(menu) = self.preview_context_menu.take() else {
+            return;
+        };
         self.editor_context_menu = None;
+        if self.active_tab().is_image()
+            || menu.owner != self.active_document_target()
+            || self.rendered_view_mode() != menu.mode
+            || menu.selection != self.active_tab().preview_selection
+        {
+            cx.notify();
+            return;
+        }
+        let link_url = menu.link_url;
         match action {
             PreviewContextAction::SelectAll => {
                 self.select_all_preview_text(cx);
@@ -7307,14 +7379,14 @@ impl MarkionApp {
                     })
                     .max_w(px(DOCUMENT_TAB_MAX_WIDTH))
                     .min_w(px(DOCUMENT_TAB_MIN_WIDTH))
-                    .h(px(27.))
+                    .h(px(if self.compact_interface { 33. } else { 27. }))
                     .flex_shrink(1.)
                     .px_3()
                     .relative()
                     .when(is_active, |tab_view| {
                         tab_view
                             .text_color(palette.text)
-                            .font_weight(gpui::FontWeight::MEDIUM)
+                            .font_weight(gpui::FontWeight::SEMIBOLD)
                             .child(active_document_tab_background(
                                 item_palette.surface_bg,
                                 palette.border,
@@ -7338,7 +7410,7 @@ impl MarkionApp {
                                 style.bg(item_palette.active_bg).text_color(palette.text)
                             })
                     })
-                    .text_size(px(12.))
+                    .text_size(px(markion_ui::LABEL))
                     .cursor_pointer()
                     .flex()
                     .items_center()
@@ -7386,7 +7458,7 @@ impl MarkionApp {
                                 move |_, window, cx| listener(&(), window, cx)
                             })
                             .ml_1()
-                            .size(px(18.))
+                            .size(px(markion_ui::MIN_TARGET))
                             .flex_shrink_0()
                             .flex()
                             .items_center()

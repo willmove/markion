@@ -2,6 +2,133 @@ use super::*;
 use gpui::{Modifiers, TestAppContext};
 
 #[gpui::test]
+fn desktop_control_samples_are_independent_of_an_editor(cx: &mut TestAppContext) {
+    use crate::ui::control;
+    let _ = cx;
+    for theme in builtin_theme_definitions() {
+        let palette = theme_palette_from_definition(&theme);
+        let mut custom = palette;
+        custom.panel_bg.a = 0.35;
+        custom.text.a = 0.;
+        custom.active_text.a = 0.;
+        let fallback = custom.controls();
+        assert_eq!(fallback.surface.a, 1.);
+        assert_eq!(custom.panel_bg.a, 0.35);
+        assert!(contrast_ratio(fallback.focus, fallback.surface) >= 3.);
+        assert!(contrast_ratio(fallback.text, fallback.surface) >= 4.5);
+        let colors = palette.controls();
+        assert!(contrast_ratio(colors.text, colors.surface) >= 4.5);
+        assert!(contrast_ratio(colors.focus, colors.surface) >= 3.);
+        for locale in [
+            Language::En,
+            Language::ZhHans,
+            Language::ZhHant,
+            Language::Ja,
+            Language::Fr,
+            Language::De,
+            Language::Es,
+            Language::Ko,
+        ] {
+            let label = t(locale, Msg::ItemCopy);
+            assert!(!label.is_empty());
+            let _ = control::samples(colors, label);
+        }
+    }
+}
+
+#[test]
+fn desktop_menu_catalog() {
+    for language in [
+        Language::En,
+        Language::ZhHans,
+        Language::ZhHant,
+        Language::Ja,
+        Language::Fr,
+        Language::De,
+        Language::Es,
+        Language::Ko,
+    ] {
+        let menus = bootstrap::application_menus(language, 6);
+        let names = [
+            Msg::MenuFile,
+            Msg::MenuEdit,
+            Msg::MenuView,
+            Msg::MenuParagraph,
+            Msg::MenuFormat,
+            Msg::MenuExport,
+            Msg::MenuHelp,
+        ];
+        assert_eq!(menus.len(), names.len());
+        for (menu, name) in menus.iter().zip(names) {
+            assert_eq!(menu.name.as_str(), t(language, name));
+        }
+        let contains = |i: usize, target: &dyn gpui::Action| {
+            menus[i].items.iter().filter(|item|
+            matches!(item, MenuItem::Action { action, .. } if action.partial_eq(target))).count()
+        };
+        assert_eq!(contains(1, &Copy), 1);
+        assert_eq!(contains(1, &ShowFind), 1);
+        assert_eq!(contains(2, &ShowFind), 0);
+        assert_eq!(contains(2, &SetReadMode), 1);
+    }
+}
+
+#[gpui::test]
+fn presentation_and_stale_clipboard_keep_editor_identity(cx: &mut TestAppContext) {
+    let (view, cx) = cx.add_window_view(|_, cx| MarkionApp::new(cx));
+    view.update_in(cx, |app, window, cx| {
+        let source = "first\n\nsecond\n\n```rust\nfn demo() {}\n```";
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.view_mode = ViewMode::VisualEdit;
+        app.active_tab_mut().selected_range = 1..4;
+        let tab = app.active_tab();
+        let (version, dirty) = (tab.document.version(), tab.document.is_dirty());
+        let text = tab.shared_document_text();
+        let blocks = tab.document.visual_blocks_shared();
+        let preview = tab.document.preview_blocks_shared();
+        let colors = app.highlighted_code(Some("rust"), "fn demo() {}");
+        let top = tab.visual_list.logical_scroll_top();
+        app.active_tab_mut().marked_range = Some(1..4);
+        app.set_view_mode(ViewMode::Read, cx);
+        assert_eq!(app.rendered_view_mode(), ViewMode::VisualEdit);
+        assert_eq!(app.active_tab().marked_range, Some(1..4));
+        app.active_tab_mut().marked_range = None;
+        let anchor = point(px(42.), px(120.));
+        for _ in 0..3 {
+            app.open_visual_edit_context_menu(prose_target(app, "second"), anchor, cx);
+            let menu = app.block_menu.as_ref().unwrap();
+            assert_eq!(menu.submenu_items(BlockContextSubmenu::Insertion).len(), 21);
+            app.open_visual_context_submenu(BlockContextSubmenu::Insertion, true, cx);
+            app.dismiss_visual_block_menu();
+            assert_eq!(app.active_tab().selected_range, 1..4);
+        }
+        app.open_visual_edit_context_menu(prose_target(app, "second"), anchor, cx);
+        cx.write_to_clipboard(ClipboardItem::new_string("sentinel".into()));
+        app.active_tab_mut().selected_range = 0..1;
+        activate_context_item(app, BlockMenuItem::CutSelection, Some(window), cx);
+        assert_eq!(
+            cx.read_from_clipboard().unwrap().text().as_deref(),
+            Some("sentinel")
+        );
+        let tab = app.active_tab();
+        assert_eq!(tab.document.text(), source);
+        assert_eq!(
+            (tab.document.version(), tab.document.is_dirty()),
+            (version, dirty)
+        );
+        assert!(tab.undo_stack.is_empty() && tab.redo_stack.is_empty());
+        assert_eq!(top, tab.visual_list.logical_scroll_top());
+        tab.assert_cached_document_text(&text);
+        assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
+        assert!(Arc::ptr_eq(&preview, &tab.document.preview_blocks_shared()));
+        assert!(Rc::ptr_eq(
+            &colors,
+            &app.highlighted_code(Some("rust"), "fn demo() {}")
+        ));
+    });
+}
+
+#[gpui::test]
 fn code_surface_stays_in_column_across_tab_switches_and_reflow(cx: &mut TestAppContext) {
     let source = format!(
         "before\n\n```rust\nfn main() {{ println!(\"hello\"); }}\n{}\n```\n\nafter",
@@ -657,33 +784,24 @@ fn context_top_level_block_controls_and_bottom_insertion_are_reachable(cx: &mut 
             );
             let menu = app.block_menu.as_ref().unwrap();
             let root = menu.root_items();
-            assert_eq!(root[0], BlockMenuItem::Transform(BlockTransform::Text));
-            let clipboard = root
-                .iter()
-                .position(|item| *item == BlockMenuItem::CutSelection)
-                .unwrap();
+            assert_eq!(root[0], BlockMenuItem::CopySelection);
+            assert_eq!(root[1], BlockMenuItem::CutSelection);
+            let object = menu.submenu_items(BlockContextSubmenu::Object);
             for item in [
                 BlockMenuItem::Transform(BlockTransform::Heading(5)),
                 BlockMenuItem::Transform(BlockTransform::TaskList),
                 BlockMenuItem::Duplicate,
                 BlockMenuItem::Delete,
             ] {
-                assert!(
-                    root.iter()
-                        .position(|candidate| *candidate == item)
-                        .unwrap()
-                        < clipboard
-                );
+                assert!(!root.contains(&item) && object.contains(&item));
             }
+            assert!(!object.contains(&BlockMenuItem::Transform(BlockTransform::Heading(6))));
             assert_eq!(
-                root.last(),
-                Some(&BlockMenuItem::Submenu(BlockContextSubmenu::Insertion))
-            );
-            assert_eq!(
-                root.iter()
-                    .filter(|item| matches!(item, BlockMenuItem::Submenu(_)))
-                    .count(),
-                1
+                &root[root.len() - 2..],
+                &[
+                    BlockMenuItem::Submenu(BlockContextSubmenu::Object),
+                    BlockMenuItem::Submenu(BlockContextSubmenu::Insertion)
+                ]
             );
             let items = menu.submenu_items(BlockContextSubmenu::Insertion);
             assert!(!root.contains(&BlockMenuItem::Transform(BlockTransform::Heading(6))));
@@ -707,6 +825,13 @@ fn context_top_level_block_controls_and_bottom_insertion_are_reachable(cx: &mut 
         });
         cx.run_until_parked();
         if width > 600. {
+            let clipboard = cx.debug_bounds("visual-selection-cut").unwrap();
+            let parent = cx.debug_bounds("visual-context-object").unwrap();
+            assert!(clipboard.top() < parent.top());
+            app.update(cx, |a, cx| {
+                a.open_visual_context_submenu(BlockContextSubmenu::Object, true, cx)
+            });
+            cx.run_until_parked();
             let below = cx.debug_bounds("visual-block-add-below").unwrap();
             for id in [
                 "visual-block-add-divider-below",
@@ -721,8 +846,11 @@ fn context_top_level_block_controls_and_bottom_insertion_are_reachable(cx: &mut 
                     BlockTransform::Text,
                 )))
                 .unwrap();
-            let clipboard = cx.debug_bounds("visual-selection-cut").unwrap();
-            assert!(transform.top() < clipboard.top());
+            assert!(
+                cx.debug_bounds("visual-context-flyout")
+                    .unwrap()
+                    .contains(&transform.center())
+            );
             assert!(cx.debug_bounds("visual-context-block-format").is_none());
         }
         app.update(cx, |app, cx| {
@@ -730,7 +858,7 @@ fn context_top_level_block_controls_and_bottom_insertion_are_reachable(cx: &mut 
         });
         cx.run_until_parked();
         if width > 600. {
-            let root_button = cx.debug_bounds("visual-block-transform-0").unwrap();
+            let root_button = cx.debug_bounds("visual-block-insert-paragraph").unwrap();
             let child = cx.debug_bounds("visual-context-flyout").unwrap();
             let compact_rows: &[&[&str]] = &[
                 &[
@@ -977,6 +1105,19 @@ fn table_context_hover_flyout_preserves_root_targets_and_viewport(cx: &mut TestA
                 )
             });
             cx.run_until_parked();
+            if height < 400. {
+                app.update(cx, |a, cx| {
+                    let menu = a.block_menu.as_mut().unwrap();
+                    menu.root_selected = menu
+                        .root_items()
+                        .iter()
+                        .position(|i| *i == BlockMenuItem::Submenu(page))
+                        .unwrap();
+                    menu.scroll_selection_into_view();
+                    cx.notify();
+                });
+                cx.run_until_parked();
+            }
             let root = cx.debug_bounds("visual-block-menu-panel").unwrap();
             let parent = cx
                 .debug_bounds(block_menu_item_element_id(BlockMenuItem::Submenu(page)))
@@ -1242,6 +1383,8 @@ fn open_context_submenu_for(
         [
             BlockContextSubmenu::TableRows,
             BlockContextSubmenu::TableColumns,
+            BlockContextSubmenu::Object,
+            BlockContextSubmenu::Convert,
             BlockContextSubmenu::Insertion,
             BlockContextSubmenu::ImageScale,
         ]
@@ -1528,7 +1671,15 @@ fn editing_context_clipboard_and_delete_use_exact_selection(cx: &mut TestAppCont
                         BlockMenuItem::CopySelection,
                         BlockMenuItem::CutSelection,
                     ] {
-                        assert!(menu.root_items().contains(&required));
+                        let rows = if matches!(
+                            required,
+                            BlockMenuItem::CopyBlock | BlockMenuItem::CutBlock
+                        ) {
+                            menu.submenu_items(BlockContextSubmenu::Object)
+                        } else {
+                            menu.root_items()
+                        };
+                        assert!(rows.contains(&required));
                     }
                     assert_eq!(app.active_tab().selected_range, selection);
                     assert_eq!(app.active_tab().document.version(), version);
@@ -1696,7 +1847,7 @@ fn combined_context_keeps_clicked_block_commands_and_selection_formats(cx: &mut 
             app.open_visual_edit_context_menu(target, point(px(30.), px(40.)), cx);
             let menu = app.block_menu.as_ref().unwrap();
             let mut items = menu.root_items();
-            for page in [BlockContextSubmenu::Insertion] {
+            for page in [BlockContextSubmenu::Object, BlockContextSubmenu::Insertion] {
                 items.extend(menu.submenu_items(page));
             }
             for required in [
@@ -1815,7 +1966,7 @@ fn combined_context_pointer_paste_and_formats_use_painted_location(cx: &mut Test
         );
         assert_eq!(app.active_tab().selected_range, 1..1);
         assert!(
-            menu.root_items()
+            menu.submenu_items(BlockContextSubmenu::Object)
                 .contains(&BlockMenuItem::Transform(BlockTransform::Heading(1)))
         );
         cx.write_to_clipboard(ClipboardItem::new_string("inserted".into()));

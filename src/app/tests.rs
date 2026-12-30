@@ -1261,7 +1261,7 @@ fn every_application_dropdown_uses_shortcut_aware_rows() {
     );
 
     let row_source = source
-        .split_once("pub(super) fn menu_action_button")
+        .split_once("fn command_row(")
         .and_then(|(_, rest)| {
             rest.split_once("pub(super) fn menu_separator")
                 .map(|(row, _)| row)
@@ -1270,7 +1270,7 @@ fn every_application_dropdown_uses_shortcut_aware_rows() {
     assert!(row_source.contains("shortcut: Option<String>"));
     assert!(row_source.contains("impl Into<SharedString>"));
     assert!(row_source.contains(".justify_between()"));
-    assert!(row_source.contains(".text_color(palette.muted)"));
+    assert!(row_source.contains("control::shortcut"));
 }
 
 #[test]

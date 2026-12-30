@@ -4,7 +4,7 @@ use crate::ui::icon::{Icon, icon};
 #[cfg(not(windows))]
 use gpui::WindowBackgroundAppearance;
 
-pub(super) const COMPACT_BAR_HEIGHT: f32 = 34.;
+pub(super) const COMPACT_BAR_HEIGHT: f32 = markion_ui::BAR;
 pub(super) const COMPACT_MENU_LEFT: f32 = 8.;
 
 // On macOS, GPUI's BlurredView strips Apple's own material fill and tone layers
@@ -228,6 +228,9 @@ impl MarkionApp {
         cx: &mut Context<Self>,
     ) -> Div {
         let palette = self.palette();
+        let wide = window_controls::content_viewport_size(window).width >= px(620.)
+            || self.active_tab().is_image()
+            || self.active_document_kind().is_source_only();
         let sidebar_open = self.sidebar_is_open(SidebarPane::Left, window);
         let sidebar_label = if sidebar_open {
             Msg::CompactHideSidebar
@@ -301,10 +304,11 @@ impl MarkionApp {
             })
             .child(self.tab_bar_view(csd_drag.is_some(), cx))
             .child(self.quick_open_button(window, cx))
+            .child(self.writing_controls(window, cx))
             .when(self.outline_position == OutlinePosition::Right, |row| {
                 row.child(self.outline_toggle_button(window, cx))
             })
-            .when(self.active_tab().is_document(), |row| {
+            .when(wide && self.active_tab().is_document(), |row| {
                 row.child(chrome_button(
                     "compact-immersion-button",
                     Icon::Immersive,
@@ -316,16 +320,18 @@ impl MarkionApp {
                     }),
                 ))
             })
-            .child(chrome_button(
-                "compact-preferences-button",
-                Icon::Settings,
-                self.tr(Msg::ItemPreferences),
-                false,
-                palette,
-                cx.listener(|app, _: &ClickEvent, window, cx| {
-                    app.show_preferences(&ShowPreferences, window, cx);
-                }),
-            ))
+            .when(wide, |row| {
+                row.child(chrome_button(
+                    "compact-preferences-button",
+                    Icon::Settings,
+                    self.tr(Msg::ItemPreferences),
+                    false,
+                    palette,
+                    cx.listener(|app, _: &ClickEvent, window, cx| {
+                        app.show_preferences(&ShowPreferences, window, cx);
+                    }),
+                ))
+            })
             .when_some(csd_drag, |row, drag| row.child(drag.flex_none().w(px(30.))))
             .when_some(csd_controls, |row, controls| row.child(controls))
             .child(self.document_tab_divider(palette.border))
@@ -450,37 +456,34 @@ fn chrome_button(
     palette: ThemePalette,
     click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    div()
-        .id(id)
-        .role(gpui::Role::Button)
-        .aria_label(label)
-        .debug_selector(move || id.to_string())
-        .size(px(26.))
-        .flex_none()
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded_md()
-        .cursor_pointer()
-        .when(active, |button| button.bg(palette.active_bg))
-        .hover(move |style| style.bg(palette.active_bg))
-        .child(icon(
-            glyph,
-            16.,
-            if active {
-                palette.active_text
-            } else {
-                palette.text
-            },
-        ))
-        .tooltip(move |_, cx| {
-            cx.new(|_| SearchTooltip {
-                label: label.into(),
-                palette,
-            })
-            .into()
+    crate::ui::control::button(
+        id,
+        palette.controls(),
+        label,
+        markion_ui::State {
+            selected: active,
+            ..Default::default()
+        },
+    )
+    .debug_selector(move || id.to_string())
+    .size(px(markion_ui::TOOL))
+    .child(icon(
+        glyph,
+        16.,
+        if active {
+            palette.active_text
+        } else {
+            palette.text
+        },
+    ))
+    .tooltip(move |_, cx| {
+        cx.new(|_| SearchTooltip {
+            label: label.into(),
+            palette,
         })
-        .on_click(click)
+        .into()
+    })
+    .on_click(click)
 }
 
 #[cfg(not(windows))]
@@ -499,7 +502,7 @@ fn set_compact_backdrop(window: &Window, enabled: bool) -> bool {
 }
 
 fn quick_open_expanded(width: f32, tabs: usize) -> bool {
-    width >= 820. + 92. * tabs.saturating_sub(3).min(5) as f32
+    width >= 940. + 92. * tabs.saturating_sub(3).min(5) as f32
 }
 
 #[test]

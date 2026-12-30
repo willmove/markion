@@ -160,7 +160,9 @@ impl DocumentTabState {
                 .record_disk_identity(saved.identity.clone(), false);
         }
 
-        save(&mut self.document)?;
+        let result = save(&mut self.document);
+        self.last_save_error = result.as_ref().err().map(ToString::to_string);
+        result?;
         if self.document.path().is_some() {
             self.bundled_example = None;
             self.draft_title = None;
@@ -386,6 +388,7 @@ impl MarkionApp {
             active_tab: 0,
             focus_handle: cx.focus_handle(),
             active_menu: None,
+            mode_panel: false,
             // Measured at the first render, where a window text system exists.
             menu_dropdown_offsets: [8.; 7],
             menu_dropdown_offsets_language: None,
@@ -707,6 +710,9 @@ impl MarkionApp {
         }
         self.active_tab = index;
         if previous != index {
+            self.status = "".into();
+            self.mode_panel = false;
+            self.status_details_open = false;
             self.reveal_active_tab_in_strip();
         }
         self.tab_context_menu = None;
@@ -2317,6 +2323,14 @@ impl MarkionApp {
         {
             let tab = &mut self.tabs[index];
             tab.autosave_in_flight = false;
+            match &outcome.result {
+                AutosaveOutcome::RecoveryFailed { error }
+                | AutosaveOutcome::SaveFailed { error, .. } => {
+                    tab.last_save_error = Some(error.to_string())
+                }
+                AutosaveOutcome::Saved { .. } => tab.last_save_error = None,
+                _ => {}
+            }
             status = match outcome.result {
                 AutosaveOutcome::Cancelled => return,
                 AutosaveOutcome::RecoveryFailed { error } => {
@@ -2356,7 +2370,9 @@ impl MarkionApp {
                 }
             };
         }
-        self.status = status.into();
+        if index == self.active_tab {
+            self.status = status.into();
+        }
         // Edits that raced the write (generation advanced past the captured
         // one) may have had their own timer fire into the in-flight skip;
         // give them a fresh pass. An untitled document that stayed dirty
