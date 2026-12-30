@@ -224,7 +224,9 @@ Markion exports to:
 - PDF
 - PNG and JPEG document snapshots
 
-PDF and DOCX default to the built-in exporters and need no external converter. Select `backend = "pandoc"` in export preferences to use the absorbed Typune/pandoc engine; if it is unavailable or fails, the built-in exporter takes over and the status bar identifies the backend. The built-in PDF engine provides pagination, embedded fonts with CJK fallback, headings, code, tables, images, and rendered math. PNG/JPEG snapshots use that layout engine. Supported Mermaid diagrams render as pictures in Word. Unsupported diagrams retain their source.
+PDF and DOCX default to the built-in exporters and need no external converter. Select `backend = "pandoc"` in export preferences to use the Typune/pandoc engine. If it is unavailable or fails, the built-in exporter takes over and the status bar identifies the backend. The built-in PDF engine provides pagination, embedded fonts with CJK fallback, headings, code, tables, images, and rendered math. PNG/JPEG snapshots use that layout engine.
+
+The built-in PDF exporter draws supported `mermaid` blocks as vector diagrams and scales each one to fit a single page. Word embeds diagrams as pictures. If a diagram fails to render, its source stays visible. Use `mmd` or `mermaid-source` to show the code intentionally.
 
 Before saving a Word or PDF file, review the current draft, page settings, contents, headings and resources. **Next issue** cycles through possible gaps in the heading hierarchy, image risks and wide or long tables. **Go to source** exits review at the indicated line. Cancel leaves the draft untouched. You can proceed with warnings. Check font substitutions, table breaks, repeated footnotes, diagrams and equations in the output. Only supported Word equations are editable. Retry a failed export to choose a writable destination, or open or reveal a successful result.
 
@@ -559,7 +561,9 @@ Markion 可导出为：
 - PDF
 - PNG 和 JPEG 文档快照
 
-PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出偏好中选择 `backend = "pandoc"` 后会调用源自 Typune 的 Pandoc 引擎；不可用或转换失败时回退到内置导出器，状态栏会注明实际后端。内置 PDF 支持分页、嵌入字体与中文回退、标题、代码、表格、图片和公式；PNG/JPEG 快照复用该排版引擎。Word 导出会把支持的 Mermaid 图表渲染成图片，无法渲染时保留源码。
+PDF 与 DOCX 默认使用内置导出器，无需外部转换工具。在导出偏好中选择 `backend = "pandoc"` 后会调用源自 Typune 的 Pandoc 引擎。引擎不可用或转换失败时会回退到内置导出器，状态栏会注明实际后端。内置 PDF 支持分页、嵌入字体与中文回退、标题、代码、表格、图片和公式。PNG/JPEG 快照复用该排版引擎。
+
+内置 PDF 导出会把支持的 `mermaid` 代码块渲染成矢量图，按比例缩放，让每张图完整显示在一页内。Word 导出会把图表嵌入为图片。无法渲染的图表会保留源码。如需展示代码，可将围栏语言设为 `mmd` 或 `mermaid-source`。
 
 导出 Word 或 PDF 前可核对当前草稿、纸张、目录、标题和资源。用“下一处”查看标题跳级、图片风险和宽表或长表提示。“定位原文”会退出检查并转到对应行。可以取消，也可以带着提示继续。请在成品中复核字体回退、表格跨页、重复脚注、图表与公式。Word 中受支持的公式可编辑。失败后可以重试并另选可写位置，成功后可打开成品或在文件夹中显示。
 

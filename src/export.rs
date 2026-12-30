@@ -104,6 +104,12 @@ pub(crate) fn engine_pdf(
 
 // --- Built-in PDF IR builder -------------------------------------------------
 
+#[derive(Clone, Copy)]
+enum LayoutTarget {
+    Pdf,
+    Snapshot,
+}
+
 /// Builds the `markion_pdf` layout IR from the cached preview blocks.
 ///
 /// Mirrors `render_docx_document_xml`: walks `preview_blocks_shared()` once,
@@ -116,6 +122,22 @@ pub fn build_pdf_ir(
     options: &PdfExportOptions,
     base_dir: Option<&Path>,
     remote_images: &HashMap<String, Vec<u8>>,
+) -> PdfDocument {
+    build_layout_ir(
+        document,
+        options,
+        base_dir,
+        remote_images,
+        LayoutTarget::Pdf,
+    )
+}
+
+fn build_layout_ir(
+    document: &MarkdownDocument,
+    options: &PdfExportOptions,
+    base_dir: Option<&Path>,
+    remote_images: &HashMap<String, Vec<u8>>,
+    target: LayoutTarget,
 ) -> PdfDocument {
     let metadata = document.front_matter().ok().flatten();
     let title = metadata
@@ -171,6 +193,7 @@ pub fn build_pdf_ir(
                     &base_dir,
                     &footnote_labels,
                     remote_images,
+                    target,
                 ));
             }
         }
@@ -193,12 +216,13 @@ fn pdf_blocks_from_preview_block(
     base_dir: &Option<PathBuf>,
     footnotes: &[String],
     remote_images: &HashMap<String, Vec<u8>>,
+    target: LayoutTarget,
 ) -> Vec<PdfBlock> {
     match block {
         PreviewBlock::Html { html, .. } => {
             pdf_html_blocks(html, base_dir, footnotes, remote_images)
         }
-        _ => pdf_single_block(block, base_dir, footnotes, remote_images)
+        _ => pdf_single_block(block, base_dir, footnotes, remote_images, target)
             .into_iter()
             .collect(),
     }
@@ -209,6 +233,7 @@ fn pdf_single_block(
     base_dir: &Option<PathBuf>,
     footnotes: &[String],
     remote_images: &HashMap<String, Vec<u8>>,
+    target: LayoutTarget,
 ) -> Option<PdfBlock> {
     match block {
         PreviewBlock::Heading { level, text, .. } => Some(PdfBlock::Heading {
@@ -252,7 +277,7 @@ fn pdf_single_block(
             let children: Vec<PdfBlock> = children
                 .iter()
                 .flat_map(|child| {
-                    pdf_blocks_from_preview_block(child, base_dir, footnotes, remote_images)
+                    pdf_blocks_from_preview_block(child, base_dir, footnotes, remote_images, target)
                 })
                 .collect();
             if let Some(kind) = alert {
@@ -265,10 +290,23 @@ fn pdf_single_block(
                 Some(PdfBlock::Quote { children })
             }
         }
-        PreviewBlock::CodeBlock { language, code, .. } => Some(PdfBlock::CodeBlock {
-            language: language.clone(),
-            lines: pdf_code_lines(code, language.as_deref()),
-        }),
+        PreviewBlock::CodeBlock { language, code, .. } => {
+            if let LayoutTarget::Pdf = target
+                && let Some(diagram) = export_diagram(language.as_deref(), code)
+                && let Some(size) = diagram.intrinsic_size()
+            {
+                return Some(PdfBlock::Image {
+                    data: PdfImageData::Svg(diagram.into_svg()),
+                    alt: "Mermaid".into(),
+                    width_px: size.width.round().max(1.0) as u32,
+                    height_px: size.height.round().max(1.0) as u32,
+                });
+            }
+            Some(PdfBlock::CodeBlock {
+                language: language.clone(),
+                lines: pdf_code_lines(code, language.as_deref()),
+            })
+        }
         PreviewBlock::MathBlock {
             latex, authored, ..
         } => Some(pdf_math_block(latex, authored)),
@@ -949,13 +987,16 @@ pub(crate) fn engine_docx(
     })
 }
 
-fn docx_diagram(language: Option<&str>, code: &str) -> Option<(Vec<u8>, u32, u32)> {
+fn export_diagram(language: Option<&str>, code: &str) -> Option<markion_diagram::DiagramRender> {
     let registry = crate::builtin_diagram_registry();
     let backend = registry.backend_id_for_info(language?)?;
-    let diagram = registry
+    registry
         .render(backend, code, markion_diagram::DiagramTheme::Light)
-        .ok()?;
-    rasterize_svg_png(diagram.svg())
+        .ok()
+}
+
+fn docx_diagram(language: Option<&str>, code: &str) -> Option<(Vec<u8>, u32, u32)> {
+    rasterize_svg_png(export_diagram(language, code)?.svg())
 }
 
 /// Pandoc understands data images but has no built-in Mermaid filter. Work on
@@ -3092,7 +3133,7 @@ fn crc32(bytes: &[u8]) -> u32 {
 /// Exports the rendered Markdown layout as a PNG/JPEG snapshot.
 ///
 /// Unlike the previous ASCII-only 8x8 bitmap renderer, this reuses the PDF
-/// layout IR ([`build_pdf_ir`]) and the `markion-pdf` cosmic-text font
+/// layout IR ([`build_layout_ir`]) and the `markion-pdf` cosmic-text font
 /// pipeline (bundled Noto Sans SC for CJK plus system fonts), so CJK text
 /// renders as real glyphs and headings/code/tables keep the same typography
 /// as PDF export. The document flows into one tall, continuous image.
@@ -3103,7 +3144,13 @@ pub(crate) fn write_image_export(
     format: image::ImageFormat,
 ) -> io::Result<()> {
     let base_dir = document.path().and_then(Path::parent);
-    let ir = build_pdf_ir(document, &settings.pdf, base_dir, &HashMap::new());
+    let ir = build_layout_ir(
+        document,
+        &settings.pdf,
+        base_dir,
+        &HashMap::new(),
+        LayoutTarget::Snapshot,
+    );
     let image =
         markion_pdf::render_snapshot(&ir, markion_pdf::DEFAULT_SCALE).map_err(io::Error::other)?;
     let mut dynamic = image::DynamicImage::ImageRgba8(image);
@@ -4522,6 +4569,87 @@ $$
         // Blank values behave like unset.
         let resolved = resolve_reference_doc(Some("   "));
         assert_eq!(resolved.as_deref(), Some(bundled.as_path()));
+    }
+
+    #[test]
+    fn pdf_mermaid_renders_in_order_with_local_code_fallback() {
+        let source = concat!(
+            "~~~MerMaid title\nflowchart LR\nA[开始] --> B[End]\n~~~\n\n",
+            "~~~rust\nlet x = 1;\n~~~\n\n",
+            "~~~mermaid\nnot a diagram <&>\n~~~\n\n",
+            "> ```mermaid\r\n> sequenceDiagram\r\n> Alice->>Bob: Hello\r\n> ```",
+        );
+        let doc = MarkdownDocument::from_text(source);
+        let preview = doc.preview_blocks_shared();
+        let version = doc.version();
+        let options = PdfExportOptions::default();
+        let ir = build_pdf_ir(&doc, &options, None, &HashMap::new());
+        let [
+            PdfBlock::Image {
+                data: PdfImageData::Svg(svg),
+                width_px,
+                height_px,
+                ..
+            },
+            rust,
+            invalid,
+            PdfBlock::Quote { children },
+        ] = ir.blocks.as_slice()
+        else {
+            panic!("expected a diagram, two code blocks and a quote");
+        };
+        assert!(svg.contains("开始") && svg.contains("End"));
+        assert!(width_px > height_px && *height_px > 0);
+        for (block, expected) in [(rust, "let x = 1;"), (invalid, "not a diagram <&>")] {
+            let PdfBlock::CodeBlock { lines, .. } = block else {
+                panic!("expected code for {expected}");
+            };
+            assert!(lines[0].iter().all(|run| run.style.code));
+            assert_eq!(
+                lines[0].iter().map(|r| r.text.as_str()).collect::<String>(),
+                expected
+            );
+        }
+        assert!(matches!(children.as_slice(),
+            [PdfBlock::Image { data: PdfImageData::Svg(svg), .. }] if svg.contains("Hello")
+        ));
+        markion_pdf::render(&ir).expect("PDF with diagrams should render");
+        assert_eq!(doc.text(), source);
+        assert_eq!(doc.version(), version);
+        assert!(Arc::ptr_eq(&preview, &doc.preview_blocks_shared()));
+    }
+
+    #[test]
+    fn pdf_mermaid_source_aliases_and_snapshots_keep_code() {
+        let doc = MarkdownDocument::from_text(concat!(
+            "~~~mermaid\ngraph TD\nA-->B\n~~~\n\n",
+            "~~~mmd\ngraph TD\nA-->B\n~~~\n\n",
+            "~~~mermaid-source\ngraph TD\nA-->B\n~~~",
+        ));
+        let options = PdfExportOptions::default();
+        let pdf = build_pdf_ir(&doc, &options, None, &HashMap::new());
+        assert!(matches!(
+            pdf.blocks.as_slice(),
+            [
+                PdfBlock::Image { .. },
+                PdfBlock::CodeBlock { .. },
+                PdfBlock::CodeBlock { .. }
+            ]
+        ));
+        let snapshot = build_layout_ir(
+            &doc,
+            &options,
+            None,
+            &HashMap::new(),
+            LayoutTarget::Snapshot,
+        );
+        assert_eq!(snapshot.blocks.len(), 3);
+        assert!(
+            snapshot
+                .blocks
+                .iter()
+                .all(|b| matches!(b, PdfBlock::CodeBlock { .. }))
+        );
     }
 
     #[test]

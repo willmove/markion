@@ -14,6 +14,7 @@
 //! body text.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::Arc;
 
 use cosmic_text::FontSystem;
 use krilla::image::Image as KrillaImage;
@@ -198,6 +199,7 @@ struct PendingHeading {
 struct Layouter<'a> {
     fs: &'a mut FontSystem,
     cache: &'a mut FontCache,
+    svg_fonts: Option<Arc<usvg::fontdb::Database>>,
     geom: Geometry,
     pages: Vec<PageLayout>,
     /// Cursor: top of the next content slice on the current page.
@@ -233,6 +235,7 @@ impl<'a> Layouter<'a> {
         Self {
             fs,
             cache,
+            svg_fonts: None,
             geom,
             pages: vec![PageLayout::default()],
             y: top,
@@ -988,10 +991,21 @@ impl<'a> Layouter<'a> {
                     .map(ParsedImage::Raster)
                     .map_err(|e| format!("JPEG decode failed: {e}"))
             }
-            ImageData::Svg(svg) => usvg::Tree::from_str(svg, &usvg::Options::default())
-                .map(Box::new)
-                .map(ParsedImage::Vector)
-                .map_err(|e| format!("SVG parse failed: {e}")),
+            ImageData::Svg(svg) => {
+                let mut options = usvg::Options::default();
+                // usvg silently drops text without fonts. Share one snapshot of
+                // the PDF font catalog and skip it entirely for path-only math.
+                if svg.contains("<text") {
+                    options.fontdb = self
+                        .svg_fonts
+                        .get_or_insert_with(|| Arc::new(self.fs.db().clone()))
+                        .clone();
+                }
+                usvg::Tree::from_str(svg, &options)
+                    .map(Box::new)
+                    .map(ParsedImage::Vector)
+                    .map_err(|e| format!("SVG parse failed: {e}"))
+            }
         };
 
         let (parsed, natural_w, natural_h) = match parsed {
@@ -1029,14 +1043,17 @@ impl<'a> Layouter<'a> {
         if natural_w <= 0.0 || natural_h <= 0.0 {
             return Ok(());
         }
-        // Wider than the text column → scale down; narrower keeps its
-        // natural size at 96 DPI.
-        let scale = (self.geom.content_w() / natural_w).min(1.0);
+        // Try the width-fitted image on a fresh page before shrinking a tall
+        // diagram. An empty page can still have space reserved for footnotes.
+        let width_scale = (self.geom.content_w() / natural_w).min(1.0);
+        let height = natural_h * width_scale;
+        self.flush_pending(height);
+        self.y += theme::BLOCK_SPACING * 0.5;
+        self.ensure_space(height, &[]);
+        let available = (self.content_limit(self.notes_reserved) - self.y).max(1.0);
+        let scale = width_scale.min(available / natural_h);
         let w = natural_w * scale;
         let h = natural_h * scale;
-        self.flush_pending(h);
-        self.y += theme::BLOCK_SPACING * 0.5;
-        self.ensure_space(h, &[]);
         let item = match parsed {
             ParsedImage::Raster(image) => PlacedItem::Image {
                 image,
@@ -1374,6 +1391,76 @@ mod tests {
                 }],
             })
             .collect()
+    }
+
+    #[test]
+    fn svg_labels_keep_latin_and_cjk_glyphs_with_only_bundled_fonts() {
+        let doc = PdfDocument {
+            blocks: vec![Block::Image {
+                data: ImageData::Svg(
+                    r#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48">
+                        <text x="5" y="24" font-family="sans-serif">Start开始</text>
+                    </svg>"#
+                        .into(),
+                ),
+                alt: "Diagram".into(),
+                width_px: 200,
+                height_px: 48,
+            }],
+            ..PdfDocument::default()
+        };
+        let result = layout(&doc);
+        let PlacedItem::Svg { tree, .. } = &result.body_pages[0].items[0] else {
+            panic!("missing vector image");
+        };
+        let [usvg::Node::Text(label)] = tree.root().children() else {
+            panic!("missing diagram label");
+        };
+        let mut text = String::new();
+        for glyph in label
+            .layouted()
+            .iter()
+            .flat_map(|span| &span.positioned_glyphs)
+        {
+            assert_ne!(glyph.id.0, 0, "missing glyph for {}", glyph.text);
+            text.push_str(&glyph.text);
+        }
+        assert_eq!(text, "Start开始");
+    }
+
+    #[test]
+    fn wide_and_tall_diagrams_fit_the_quote_and_printable_page() {
+        let diagram = |width_px, height_px| Block::Image {
+            data: ImageData::Svg(format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width_px}" height="{height_px}"><path d="M0 0L10 10"/></svg>"#
+            )),
+            alt: "Diagram".into(),
+            width_px,
+            height_px,
+        };
+        let doc = PdfDocument {
+            blocks: vec![Block::Quote {
+                children: vec![diagram(2400, 600), diagram(800, 2400)],
+            }],
+            ..PdfDocument::default()
+        };
+        let geom = Geometry::from_options(&doc.options);
+        let result = layout(&doc);
+        assert_eq!(result.body_pages.len(), 2);
+        for (page, ratio) in result.body_pages.iter().zip([4.0, 1.0 / 3.0]) {
+            let (x, y, w, h) = page
+                .items
+                .iter()
+                .find_map(|item| match item {
+                    PlacedItem::Svg { x, y, w, h, .. } => Some((*x, *y, *w, *h)),
+                    _ => None,
+                })
+                .expect("one diagram on each page");
+            assert!(x >= geom.left + theme::ACCENT_INDENT && x + w <= geom.right + 0.01);
+            assert!(y >= geom.top && y + h <= geom.bottom + 0.01);
+            assert!((w / h - ratio).abs() < 0.001);
+            assert!((x + w - geom.right).abs() < 0.01 || h > geom.content_h() * 0.95);
+        }
     }
 
     /// A long document flows across pages with no truncation.

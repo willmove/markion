@@ -113,7 +113,7 @@ The built-in styled and plain HTML exporters SHALL resolve registered diagram fe
 - **THEN** the sanitized SVG is inserted after those Markdown transformations and its label content is not rewritten by them
 
 #### Scenario: Other export formats keep current behavior
-- **WHEN** a document with a Mermaid fence is exported to Markdown, LaTeX, PDF, PNG, or JPEG
+- **WHEN** a document with a Mermaid fence is exported to Markdown, LaTeX, PNG, or JPEG
 - **THEN** that format follows its pre-existing code-block or text-snapshot behavior rather than claiming rich diagram rendering
 
 ### Requirement: Built-in HTML export renders static math
@@ -394,7 +394,7 @@ The built-in PDF writer SHALL embed subsetted fonts covering every rendered glyp
 - **THEN** the PDF draws and encodes those letters as Latin (for example `This` stays `This`), not as Greek homoglyphs from a Symbol encoding
 
 ### Requirement: Built-in PDF writer block fidelity
-The built-in PDF writer SHALL render the cached preview blocks with structural fidelity: distinct heading levels H1–H6; bulleted, ordered (auto-numbered, no literal marker text), and task lists with nesting preserved; blockquotes as indented, visually set-off blocks; GFM alerts as styled callouts with a bold kind label; fenced code blocks in monospace with syntax highlighting and no mid-block page break when avoidable; tables with a bold header row repeated across page breaks and per-column alignment from the separator row, including parsed raw-HTML tables; horizontal rules as graphical rules; footnotes as real page footnotes linked from their references. Diagram fences SHALL render as code blocks.
+The built-in PDF writer SHALL render the cached preview blocks with structural fidelity: distinct heading levels H1–H6; bulleted, ordered (auto-numbered, no literal marker text), and task lists with nesting preserved; blockquotes as indented, visually set-off blocks; GFM alerts as styled callouts with a bold kind label; fenced code blocks in monospace with syntax highlighting and no mid-block page break when avoidable; tables with a bold header row repeated across page breaks and per-column alignment from the separator row, including parsed raw-HTML tables; horizontal rules as graphical rules; footnotes as real page footnotes linked from their references. The writer SHALL render supported Mermaid fences as static vector diagrams in document order, including inside quotes and alerts. It SHALL match the first fence info token `mermaid` case-insensitively, use the same offline rendering and safety limits as preview, retain text labels and scale diagrams proportionally to fit the printable width and height. If rendering fails, the writer SHALL preserve the diagram source as code and continue exporting. Other fences SHALL retain their existing code formatting.
 
 #### Scenario: Ordered list is auto-numbered
 - **WHEN** a document contains an ordered list
@@ -411,6 +411,19 @@ The built-in PDF writer SHALL render the cached preview blocks with structural f
 #### Scenario: Footnote reference resolves on the page
 - **WHEN** a document contains `[^a]` and its definition
 - **THEN** the reference links to a footnote rendered at the bottom of the page
+
+#### Scenario: Mermaid and source examples in one PDF
+- **WHEN** the built-in writer exports a `MerMaid title` fence with Chinese and Latin labels, followed by `mmd`, `mermaid-source` and Rust fences
+- **THEN** the PDF shows the first diagram and its labels in place of its source, followed by three code blocks in order
+- **AND** export leaves the Markdown and cached preview unchanged
+
+#### Scenario: Large diagram in a quote
+- **WHEN** a quoted Mermaid diagram is wider or taller than the available print area
+- **THEN** the whole drawing fits on one page within the quote column and page margins at its original aspect ratio
+
+#### Scenario: Failed diagram alongside a valid diagram
+- **WHEN** one Mermaid fence is invalid or exceeds the rendering limits and another is valid
+- **THEN** the failed fence remains readable as code and the valid diagram still renders
 
 ### Requirement: Built-in PDF writer inline fidelity
 The built-in PDF writer SHALL preserve resolved inline styling from the rich-text spans: bold, italic, strikethrough, highlight, superscript, subscript, and inline code map to the corresponding PDF text styling (weight, style, background, baseline offset, monospace stack), nested styles compose, and links render as clickable PDF links whose targets survive. Inline code SHALL use the monospace stack.
