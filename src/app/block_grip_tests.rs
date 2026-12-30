@@ -87,6 +87,20 @@ fn block_grip_click_menu_transform_and_exclusive_boundary(cx: &mut TestAppContex
             .as_ref()
             .expect("completed grip click opens quick settings");
         assert!(menu.from_grip);
+        let rows = menu.rows_for(None);
+        assert_eq!(
+            rows.iter().map(|(_, r)| r.len()).collect::<Vec<_>>(),
+            [7, 5, 3, 6, 3, 1]
+        );
+        assert_eq!(
+            rows.iter()
+                .flat_map(|(_, row)| row.iter().copied())
+                .collect::<Vec<_>>(),
+            menu.root_items()
+                .into_iter()
+                .enumerate()
+                .collect::<Vec<_>>()
+        );
         assert_eq!(tab.selected_range, 0..SOURCE.find("###").unwrap());
         assert_eq!(tab.document.version(), version);
         assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
@@ -104,6 +118,25 @@ fn block_grip_click_menu_transform_and_exclusive_boundary(cx: &mut TestAppContex
         assert_eq!(projection.text, "Next heading");
     });
     let panel = cx.debug_bounds("visual-block-menu-panel").unwrap();
+    assert!(panel.size.height < px(300.), "grip is too tall: {panel:?}");
+    for row in [
+        &["insert-link", "insert-formula", "insert-image"][..],
+        &["copy", "cut", "paste", "duplicate", "move-up", "move-down"],
+    ] {
+        let mut top = None;
+        for name in row {
+            let id = test_debug_selector(format!("visual-block-{name}"));
+            let disabled = test_debug_selector(format!("{id}-disabled"));
+            let cell = cx
+                .debug_bounds(id)
+                .or_else(|| cx.debug_bounds(disabled))
+                .expect(id);
+            assert_eq!(cell.size, size(px(36.), px(30.)));
+            assert!(panel.contains(&cell.center()));
+            assert_eq!(*top.get_or_insert(cell.top()), cell.top());
+        }
+    }
+    assert!(cx.debug_bounds("visual-block-delete").unwrap().size.width > px(100.));
     for index in 0..12 {
         let id = test_debug_selector(format!("visual-block-transform-{index}"));
         let bounds = cx

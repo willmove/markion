@@ -756,6 +756,7 @@ fn windows_desktop_review_gallery() {
                     let handle = opening.await?;
                     for scenario in [
                         "writing",
+                        "heading-start",
                         "selection",
                         "object",
                         "grip",
@@ -776,11 +777,26 @@ fn windows_desktop_review_gallery() {
                                 .iter()
                                 .find(|b| b.source_range.contains(&start))
                                 .unwrap();
-                            let target = BlockTarget::from_block(doc.version(), block);
+                            let target = BlockTarget::from_block(
+                                doc.version(),
+                                if scenario == "grip" {
+                                    &blocks[0]
+                                } else {
+                                    block
+                                },
+                            );
+                            let title = blocks[0]
+                                .block_prefix
+                                .as_ref()
+                                .map_or(0, |p| p.source_range.end);
                             let position = point(px(445.), px(184.));
                             app.dismiss_visual_block_menu();
                             app.close_mode_panel();
                             match scenario {
+                                "heading-start" => {
+                                    app.active_tab_mut().selected_range = title..title;
+                                    w.focus(&app.focus_handle, cx);
+                                }
                                 "selection" | "object" => {
                                     app.active_tab_mut().selected_range =
                                         start..start + "最后一班渡船".len();
