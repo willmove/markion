@@ -213,10 +213,13 @@ impl MarkionApp {
         if let Some(dormant) = tab.dormant_visual_state.as_mut() {
             dormant.folded_code.retain(|range| !range.contains(&offset));
         }
+        if tab.folded_visual_code_blocks.is_empty() {
+            return;
+        }
         if let Some(index) = tab
             .visual_list_blocks
             .iter()
-            .position(|block| block.source_range.contains(&offset))
+            .position(|block| block.source_span().contains(&offset))
         {
             let id = tab.visual_list_blocks[index].id;
             if tab.folded_visual_code_blocks.remove(&id) {

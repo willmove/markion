@@ -550,8 +550,8 @@ pub struct AppPreferences {
     /// default so writing workspaces stay low-noise; direct open gates accept
     /// code files regardless of this flag.
     pub show_code_files: bool,
-    /// When enabled, Visual Edit keeps non-empty inline syntax out of the
-    /// text flow. Disabled by default, which preserves caret-triggered reveal.
+    /// Keep rendered inline and block syntax stable during Visual Edit.
+    /// Inverse of the user-facing `show_syntax_markers` preference.
     pub stable_visual_inline: bool,
     /// Show formatting actions beside selected text in Visual Edit.
     pub selection_toolbar_enabled: bool,
@@ -651,7 +651,7 @@ impl Default for AppPreferences {
             sync_scroll: false,
             show_hidden_files: false,
             show_code_files: false,
-            stable_visual_inline: false,
+            stable_visual_inline: true,
             selection_toolbar_enabled: false,
             punctuation_adjacent_bold: true,
             block_handle_menu: true,

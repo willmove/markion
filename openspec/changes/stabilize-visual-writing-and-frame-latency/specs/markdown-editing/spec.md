@@ -351,3 +351,8 @@ With Show syntax markers while editing off, a click, keyboard movement, drag, se
 #### Scenario: Checkbox under the caret
 - **WHEN** the caret is at the first payload position of a rendered task and the writer clicks its checkbox
 - **THEN** only the exact status marker is toggled once and a single undo restores it
+
+#### Scenario: Prose cell keeps rendered formatting
+- **WHEN** a writer focuses exactly mapped emphasis or a link in an ordinary table cell with syntax markers disabled
+- **THEN** the visible cell text and formatting stay intact through selection and copy
+- **AND** a cell containing a formula, image, footnote or uncertain mapping retains its dedicated source editor

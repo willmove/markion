@@ -4743,7 +4743,7 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
             cx,
         );
         assert_eq!(app.selected_theme_name, "Tokyo Night");
-        app.stable_visual_inline = true;
+        app.stable_visual_inline = false;
         app.selection_toolbar_enabled = true;
         app.startup = StartupBehavior::OpenFolder(Some(config_dir.path().to_owned()));
         app.open_in_current_tab = true;
@@ -4784,7 +4784,7 @@ fn reset_preferences_restores_presentation_defaults_without_touching_document(
         assert_eq!(saved.system_dark_theme, DEFAULT_SYSTEM_DARK_THEME);
         assert_eq!(app.selected_theme_name, "Paper");
         assert_eq!(saved.theme, "Paper");
-        assert!(!app.stable_visual_inline);
+        assert!(app.stable_visual_inline);
         assert!(!app.selection_toolbar_enabled);
         assert!(!app.open_in_current_tab);
         assert!(app.single_instance);
@@ -5279,22 +5279,15 @@ fn stable_visual_inline_preference_toggle_reflects_state_without_editing_documen
         app
     });
     let (text, version) = app.update(cx, |app, _| {
-        assert!(!app.stable_visual_inline);
+        assert!(app.stable_visual_inline);
         let tab = app.active_tab();
         (tab.document.text().to_string(), tab.document.version())
     });
     let panel = include_str!("root_view.rs");
-    assert!(panel.contains("Msg::PrefPanelStableVisualInline"));
-    assert!(panel.contains("app.stable_visual_inline"));
+    assert!(panel.contains("Msg::PrefPanelShowSyntaxMarkers"));
+    assert!(panel.contains("!app.stable_visual_inline"));
     assert!(panel.contains("app.toggle_stable_visual_inline(cx)"));
 
-    app.update(cx, |app, cx| app.toggle_stable_visual_inline(cx));
-    app.update(cx, |app, _| {
-        assert!(app.stable_visual_inline);
-        assert_eq!(app.status, t(app.language, Msg::StatusStableVisualInlineOn));
-        assert_eq!(app.active_tab().document.text(), text);
-        assert_eq!(app.active_tab().document.version(), version);
-    });
     app.update(cx, |app, cx| app.toggle_stable_visual_inline(cx));
     app.update(cx, |app, _| {
         assert!(!app.stable_visual_inline);
@@ -5302,6 +5295,13 @@ fn stable_visual_inline_preference_toggle_reflects_state_without_editing_documen
             app.status,
             t(app.language, Msg::StatusStableVisualInlineOff)
         );
+        assert_eq!(app.active_tab().document.text(), text);
+        assert_eq!(app.active_tab().document.version(), version);
+    });
+    app.update(cx, |app, cx| app.toggle_stable_visual_inline(cx));
+    app.update(cx, |app, _| {
+        assert!(app.stable_visual_inline);
+        assert_eq!(app.status, t(app.language, Msg::StatusStableVisualInlineOn));
     });
 }
 
@@ -5525,6 +5525,144 @@ fn stable_visual_inline_edits_links_math_and_tokens_off_the_line(cx: &mut TestAp
         assert!(!app.active_tab().is_visual_source_expanded(image_id));
         app.active_tab_mut().toggle_visual_source_expanded(image_id);
         assert!(app.active_tab().is_visual_source_expanded(image_id));
+    });
+}
+
+#[gpui::test]
+fn rendered_heading_click_navigation_drag_copy_and_undo(cx: &mut TestAppContext) {
+    let source = "### 方法一 **重点**";
+    let first = "### ".len();
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+        app.view_mode = ViewMode::VisualEdit;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    let (start, version, blocks) = app.update(cx, |app, _| {
+        let tab = app.active_tab();
+        assert!(app.stable_visual_inline);
+        let (text, revealed) = tab.visual_last_projection.as_ref().unwrap();
+        assert_eq!(text, "方法一 重点");
+        assert!(revealed.is_empty());
+        (
+            tab.visual_caret_bounds.unwrap().center(),
+            tab.document.version(),
+            tab.document.visual_blocks_shared(),
+        )
+    });
+    cx.simulate_click(start, Modifiers::none());
+    cx.run_until_parked();
+    app.update(cx, |app, _| assert_eq!(app.cursor_offset(), first));
+    cx.dispatch_action(Left);
+    cx.dispatch_action(Right);
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        assert_eq!(app.cursor_offset(), first + "方".len())
+    });
+    app.update(cx, |app, cx| app.move_to(source.find("**").unwrap(), cx));
+    cx.dispatch_action(Right);
+    cx.run_until_parked();
+    let end = app.update(cx, |app, _| {
+        assert_eq!(app.cursor_offset(), source.find('点').unwrap());
+        app.active_tab().visual_caret_bounds.unwrap().center()
+    });
+    cx.simulate_mouse_down(start, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_move(end, Some(MouseButton::Left), Modifiers::none());
+    cx.run_until_parked();
+    cx.simulate_event(MouseUpEvent {
+        button: MouseButton::Left,
+        position: end,
+        modifiers: Modifiers::none(),
+        click_count: 1,
+    });
+    cx.run_until_parked();
+    for copy in [false, true] {
+        if copy {
+            cx.dispatch_action(Copy);
+            cx.run_until_parked();
+        }
+        app.update(cx, |app, _| {
+            let tab = app.active_tab();
+            let (text, revealed) = tab.visual_last_projection.as_ref().unwrap();
+            assert_eq!(text, "方法一 重点");
+            assert!(revealed.is_empty());
+            assert_eq!(tab.document.version(), version);
+            assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
+            assert_eq!(tab.selected_range, first..source.find('点').unwrap());
+        });
+    }
+    app.update(cx, |app, cx| app.move_to(0, cx));
+    cx.simulate_input("新");
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "### 新方法一 **重点**")
+    });
+    cx.dispatch_action(Undo);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source)
+    });
+}
+
+#[gpui::test]
+fn rendered_empty_heading_ime_uses_payload_and_one_undo(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("### "))];
+        app.view_mode = ViewMode::VisualEdit;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            EntityInputHandler::replace_and_mark_text_in_range(app, None, "方", None, window, cx);
+            assert_eq!(app.active_tab().marked_range, Some(4..7));
+        })
+    });
+    cx.run_until_parked();
+    cx.update(|window, cx| {
+        app.update(cx, |app, cx| {
+            EntityInputHandler::replace_text_in_range(app, None, "方法", window, cx);
+            assert_eq!(app.active_tab().document.text(), "### 方法");
+            assert_eq!(app.active_tab().undo_stack.len(), 1);
+        })
+    });
+    cx.dispatch_action(Undo);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "### ")
+    });
+}
+
+#[gpui::test]
+fn rendered_task_prefix_remains_clickable_at_payload_start(cx: &mut TestAppContext) {
+    let (app, cx) = cx.add_window_view(|_, cx| {
+        let mut app = MarkionApp::new(cx);
+        app.tabs = vec![EditorTab::new(MarkdownDocument::from_text("- [ ] task"))];
+        app.active_tab_mut().selected_range = 6..6;
+        app.view_mode = ViewMode::VisualEdit;
+        app
+    });
+    cx.update(|window, cx| {
+        window.focus(&app.read(cx).focus_handle.clone(), cx);
+        window.activate_window();
+    });
+    cx.run_until_parked();
+    let checkbox = cx.debug_bounds("visual-task-checkbox-0").unwrap();
+    cx.simulate_click(checkbox.center(), Modifiers::none());
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "- [x] task");
+        assert_eq!(app.active_tab().undo_stack.len(), 1);
+    });
+    cx.dispatch_action(Undo);
+    app.update(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), "- [ ] task")
     });
 }
 
@@ -12147,6 +12285,7 @@ fn visual_edit_renders_local_live_preview_projection_and_edits_source(cx: &mut T
     let plain_cursor = source.find("plain").unwrap() + 1;
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         app.active_tab_mut().selected_range = plain_cursor..plain_cursor;
         app.active_tab_mut().visual_cursor_reveal_pending = true;
@@ -12213,6 +12352,7 @@ fn stable_visual_inline_keeps_version_and_block_cache(cx: &mut TestAppContext) {
         app.active_tab_mut().selected_range = cursor..cursor;
         app.active_tab_mut().visual_cursor_reveal_pending = true;
         app.view_mode = ViewMode::VisualEdit;
+        app.stable_visual_inline = false;
         app
     });
     cx.update(|window, cx| {
@@ -12254,6 +12394,7 @@ fn visual_edit_renders_default_inline_formatting_and_locally_reveals_markers(
     let plain_cursor = source.find("Write with").unwrap() + 1;
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         app.active_tab_mut().selected_range = plain_cursor..plain_cursor;
         app.active_tab_mut().visual_cursor_reveal_pending = true;
@@ -14040,6 +14181,7 @@ fn visual_edit_revealed_task_prefix_click_does_not_toggle(cx: &mut TestAppContex
     let source = "- [ ] task";
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         app.active_tab_mut().selected_range = 0..0;
         app.view_mode = ViewMode::VisualEdit;
@@ -15789,6 +15931,7 @@ fn visual_edit_gfm_alert_title_row_is_reachable_and_editable(cx: &mut TestAppCon
     let source = "> [!NOTE]\n> body\n";
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         // Caret at the start of the body row (offset 10, on its `>` marker).
         app.active_tab_mut().selected_range = 10..10;
@@ -16279,6 +16422,7 @@ fn large_visual_document_projects_visible_rows_without_invalidating_cache(cx: &m
     let source_for_window = source.clone();
     let (app, cx) = cx.add_window_view(move |_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(
             &source_for_window,
         ))];
@@ -26526,6 +26670,7 @@ fn visual_data_uri_inline_image_reveal_elides_in_prose(cx: &mut TestAppContext) 
     let image_start = source.find("![img]").unwrap();
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source.clone()))];
         app.active_tab_mut().selected_range = image_start + 3..image_start + 3;
         app.active_tab_mut().visual_cursor_reveal_pending = true;
@@ -29077,6 +29222,7 @@ fn visual_edit_left_navigation_through_br_tag_keeps_valid_carets(cx: &mut TestAp
     let source = "one<br>two";
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         app.active_tab_mut().selected_range = source.len()..source.len();
         app.view_mode = ViewMode::VisualEdit;
@@ -31738,6 +31884,7 @@ fn visual_callout_title_row_keeps_marker_reveal(cx: &mut TestAppContext) {
     let source = "intro\n\n> [!CAUTION]\n> Careful.\n";
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         app.active_tab_mut().selected_range = 0..0;
         app.view_mode = ViewMode::VisualEdit;
@@ -34086,6 +34233,7 @@ fn visual_list_revealed_marker_aligns_with_unfocused_left_edge(cx: &mut TestAppC
     let marker = "段落\n".len();
     let (app, cx) = cx.add_window_view(|_, cx| {
         let mut app = MarkionApp::new(cx);
+        app.stable_visual_inline = false; // Explicit syntax reveal.
         app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
         app.view_mode = ViewMode::VisualEdit;
         app.typewriter_mode = false;

@@ -670,6 +670,9 @@ fn mutation_state_machine_preserves_reference_and_versions(cx: &mut TestAppConte
 
         let (app, cx) = cx.add_window_view(|_, cx| {
             let mut app = MarkionApp::new(cx);
+            // The source-splice oracle intentionally places a raw caret
+            // inside Markdown delimiters. Keep those positions editable.
+            app.stable_visual_inline = false;
             app.tabs = vec![
                 EditorTab::new(file_document),
                 EditorTab::new(MarkdownDocument::from_text(fixture.clone())),

@@ -116,7 +116,9 @@ struct PreferencesFile {
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     show_code_files: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
-    stable_visual_inline: bool,
+    // Old builds always persisted stable_visual_inline, even when the user
+    // never touched it. Only an explicit opt-in to the new key reveals syntax.
+    show_syntax_markers: bool,
     #[serde(deserialize_with = "deserialize_bool_or_false")]
     selection_toolbar_enabled: bool,
     #[serde(deserialize_with = "deserialize_bool_or_true")]
@@ -642,7 +644,7 @@ impl From<&AppPreferences> for PreferencesFile {
             sync_scroll: preferences.sync_scroll,
             show_hidden_files: preferences.show_hidden_files,
             show_code_files: preferences.show_code_files,
-            stable_visual_inline: preferences.stable_visual_inline,
+            show_syntax_markers: !preferences.stable_visual_inline,
             selection_toolbar_enabled: preferences.selection_toolbar_enabled,
             punctuation_adjacent_bold: preferences.punctuation_adjacent_bold,
             block_handle_menu: preferences.block_handle_menu,
@@ -736,7 +738,7 @@ impl From<PreferencesFile> for AppPreferences {
             sync_scroll: file.sync_scroll,
             show_hidden_files: file.show_hidden_files,
             show_code_files: file.show_code_files,
-            stable_visual_inline: file.stable_visual_inline,
+            stable_visual_inline: !file.show_syntax_markers,
             selection_toolbar_enabled: file.selection_toolbar_enabled,
             punctuation_adjacent_bold: file.punctuation_adjacent_bold,
             block_handle_menu: file.block_handle_menu,
@@ -1831,8 +1833,8 @@ mod tests {
     }
 
     #[test]
-    fn stable_visual_inline_defaults_to_false() {
-        assert!(!AppPreferences::default().stable_visual_inline);
+    fn stable_visual_inline_defaults_to_true() {
+        assert!(AppPreferences::default().stable_visual_inline);
     }
 
     #[test]
@@ -1891,34 +1893,35 @@ mod tests {
     }
 
     #[test]
-    fn stable_visual_inline_round_trips_through_toml() {
-        let preferences = AppPreferences {
-            stable_visual_inline: true,
-            ..AppPreferences::default()
-        };
-        let rendered = render_app_preferences(&preferences);
-        assert!(
-            rendered.contains("stable_visual_inline = true"),
-            "rendered TOML should set stable_visual_inline = true: {rendered}"
-        );
-        let parsed = parse_app_preferences(&rendered).unwrap();
-        assert!(
-            parsed.stable_visual_inline,
-            "parsed stable_visual_inline should be true"
-        );
+    fn show_syntax_markers_round_trips_both_values() {
+        for show in [true, false] {
+            let preferences = AppPreferences {
+                stable_visual_inline: !show,
+                ..AppPreferences::default()
+            };
+            let rendered = render_app_preferences(&preferences);
+            assert!(rendered.contains(&format!("show_syntax_markers = {show}")));
+            assert!(!rendered.contains("stable_visual_inline"));
+            let parsed = parse_app_preferences(&rendered).unwrap();
+            assert_eq!(parsed.stable_visual_inline, !show);
+        }
     }
 
     #[test]
-    fn missing_stable_visual_inline_falls_back_to_false() {
-        let text = "theme = \"Paper\"\nlanguage = \"en\"\n";
-        let parsed = parse_app_preferences(text).unwrap();
-        assert!(!parsed.stable_visual_inline);
-    }
-
-    #[test]
-    fn invalid_stable_visual_inline_value_falls_back_to_false() {
-        let text = "theme = \"Paper\"\nstable_visual_inline = \"yes\"\n";
-        let parsed = parse_app_preferences(text).unwrap();
+    fn only_explicit_show_syntax_markers_opts_into_reveal() {
+        for extra in [
+            "",
+            "stable_visual_inline = false",
+            "stable_visual_inline = true",
+            "show_syntax_markers = \"yes\"",
+            "show_syntax_markers = 1",
+        ] {
+            let parsed = parse_app_preferences(&format!("theme = \"Paper\"\n{extra}\n")).unwrap();
+            assert!(parsed.stable_visual_inline, "{extra}");
+        }
+        let parsed =
+            parse_app_preferences("stable_visual_inline = true\nshow_syntax_markers = true\n")
+                .unwrap();
         assert!(!parsed.stable_visual_inline);
     }
 

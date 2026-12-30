@@ -7579,9 +7579,9 @@ pub(super) fn preferences_panel_view(
                                                     "preference-show-code-files".to_string()
                                                 }),
                                             ))
-                                            .child(app.locate_preference(Msg::PrefPanelStableVisualInline, preference_boolean_row(
-                                                app.tr(Msg::PrefPanelStableVisualInline),
-                                                app.stable_visual_inline,
+                                            .child(app.locate_preference(Msg::PrefPanelShowSyntaxMarkers, preference_boolean_row(
+                                                app.tr(Msg::PrefPanelShowSyntaxMarkers),
+                                                !app.stable_visual_inline,
                                                 app.language,
                                                 palette,
                                                 cx.listener(

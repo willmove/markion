@@ -5119,11 +5119,12 @@ fn visual_block_content_view(
             checked,
         } => {
             let cursor = app.active_tab().cursor_offset();
-            let prefix_revealed = block.block_prefix.as_ref().is_some_and(|prefix| {
-                prefix.source_range.contains(&cursor)
-                    || cursor == prefix.source_range.end
-                    || (owns_caret && block.editable_runs.is_empty())
-            });
+            let prefix_revealed = !app.stable_visual_inline
+                && block.block_prefix.as_ref().is_some_and(|prefix| {
+                    prefix.source_range.contains(&cursor)
+                        || cursor == prefix.source_range.end
+                        || (owns_caret && block.editable_runs.is_empty())
+                });
             let visual_level = if prefix_revealed { 1 } else { *level };
             div()
                 .mb_1()
@@ -5403,7 +5404,7 @@ fn visual_block_content_view(
                 },
             ),
         VisualBlockKind::CalloutTitle { kind, title } => {
-            if owns_caret {
+            if owns_caret && !app.stable_visual_inline {
                 // Focused, the projection reveals the authored marker line
                 // (`> [!NOTE]`) as an editable source-backed range.
                 div()
@@ -7083,50 +7084,53 @@ fn visual_editor_field_element(
         marked.start >= field.source_range.start && marked.end <= field.source_range.end
     });
 
-    // Table cells render inline formatting (bold, links, etc.) while unfocused,
-    // and reveal the authored source markup when focused for editing -
-    // mirroring how non-table visual blocks reveal inline constructs.
+    // An exactly mapped prose cell can keep the same layout while typing.
+    // Embedded objects still require their dedicated cell source editor.
     let (styled_text, code_projection) = styled_code.unzip();
-    let (mut projection, mut text, highlights, token_displays) = if let Some(proj) = code_projection
-    {
-        let txt = proj.text.clone();
-        (proj, txt, Vec::new(), Vec::new())
-    } else if let Some((cell, rich)) = table_cell {
-        let rendered = if caret_active {
-            None
-        } else {
-            let runs = &app.active_tab().visual_list_blocks[block_index].editable_runs;
-            table_cell_rendered_projection(source, rich, field, runs)
-        };
-        if let Some((proj, hl)) = rendered {
+    let (mut projection, mut text, highlights, token_displays) =
+        if let Some(proj) = code_projection {
             let txt = proj.text.clone();
-            (proj, txt, hl, Vec::new())
-        } else {
-            // The focused field and the conservative fallback both use exact
-            // editable source, with HTML breaks and opaque payloads projected.
-            let (proj, token_displays) =
-                visual_table_editing_projection(source, field, &cell.hard_breaks);
+            (proj, txt, Vec::new(), Vec::new())
+        } else if let Some((cell, rich)) = table_cell {
+            let cell_source = !app.stable_visual_inline
+                || rich.spans.iter().any(|span| {
+                    span.math.is_some() || span.image.is_some() || span.footnote.is_some()
+                });
+            let rendered = if caret_active && cell_source {
+                None
+            } else {
+                let runs = &app.active_tab().visual_list_blocks[block_index].editable_runs;
+                table_cell_rendered_projection(source, rich, field, runs)
+            };
+            if let Some((proj, hl)) = rendered {
+                let txt = proj.text.clone();
+                (proj, txt, hl, Vec::new())
+            } else {
+                // The object editor and the conservative fallback both use exact
+                // editable source, with HTML breaks and opaque payloads projected.
+                let (proj, token_displays) =
+                    visual_table_editing_projection(source, field, &cell.hard_breaks);
+                let txt = proj.text.clone();
+                (proj, txt, Vec::new(), token_displays)
+            }
+        } else if matches!(
+            field.kind,
+            VisualEditorFieldKind::ImageSource
+                | VisualEditorFieldKind::HtmlSource
+                | VisualEditorFieldKind::FrontMatterSource
+                | VisualEditorFieldKind::TableCell { .. }
+        ) {
+            // Opaque-payload fields (image source toggles, raw-HTML blocks, and
+            // focused table cells revealing authored source) collapse
+            // scanner-found data-URI payloads into atomic tokens.
+            let (proj, token_displays) = visual_payload_field_projection(source, field);
             let txt = proj.text.clone();
             (proj, txt, Vec::new(), token_displays)
-        }
-    } else if matches!(
-        field.kind,
-        VisualEditorFieldKind::ImageSource
-            | VisualEditorFieldKind::HtmlSource
-            | VisualEditorFieldKind::FrontMatterSource
-            | VisualEditorFieldKind::TableCell { .. }
-    ) {
-        // Opaque-payload fields (image source toggles, raw-HTML blocks, and
-        // focused table cells revealing authored source) collapse
-        // scanner-found data-URI payloads into atomic tokens.
-        let (proj, token_displays) = visual_payload_field_projection(source, field);
-        let txt = proj.text.clone();
-        (proj, txt, Vec::new(), token_displays)
-    } else {
-        let proj = visual_editor_field_projection(source, field);
-        let txt = proj.text.clone();
-        (proj, txt, Vec::new(), Vec::new())
-    };
+        } else {
+            let proj = visual_editor_field_projection(source, field);
+            let txt = proj.text.clone();
+            (proj, txt, Vec::new(), Vec::new())
+        };
 
     if matches!(field.kind, VisualEditorFieldKind::TableCell { .. }) && text.is_empty() {
         // A display-only blank supplies real line/caret geometry. Both edges
@@ -11360,7 +11364,7 @@ pub(super) fn clamp_to_text_boundary(text: &str, offset: usize) -> usize {
 /// owns the caret. A plain `line_end - 1` sits mid-character when the line
 /// ends with multibyte text (e.g. a CJK title), so back off to the nearest
 /// char boundary. Returns `None` when the marker line is empty.
-fn callout_body_caret_target(
+pub(super) fn callout_body_caret_target(
     text: &str,
     blocks: &[VisualBlock],
     title_index: usize,
