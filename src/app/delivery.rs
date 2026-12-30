@@ -133,7 +133,10 @@ impl MarkionApp {
             let mut index = 0;
             loop {
                 let mut buttons = vec![("review-continue", PromptButton::ok(d(Ready)))];
-                let mut detail = sheet.summary.clone();
+                // Show the reviewed snapshot's identity, even if the active
+                // tab changes while the background check is completing.
+                let subject = title_from_path(doc.path());
+                let mut detail = format!("{subject}\n{}", sheet.summary);
                 if let Some((offset, issue)) = sheet.locations.get(index) {
                     let line = doc.text()[..*offset]
                         .bytes()

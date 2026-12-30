@@ -2756,9 +2756,9 @@ impl DocumentTypographyMetrics {
             paragraph_line_height: 24. * rendered_scale * line_spacing_scale,
             paragraph_spacing,
             line_spacing_scale,
-            list_line_height: 22. * rendered_scale * line_spacing_scale,
+            list_line_height: 24. * rendered_scale * line_spacing_scale,
             quote_font_size: 16. * rendered_scale,
-            quote_line_height: 23. * rendered_scale * line_spacing_scale,
+            quote_line_height: 26. * rendered_scale * line_spacing_scale,
             source_island_font_size: 13. * rendered_scale,
             source_island_line_height: 21. * rendered_scale * line_spacing_scale,
             code_font_size,
@@ -3507,7 +3507,10 @@ struct MarkionApp {
     active_tab: usize,
     focus_handle: FocusHandle,
     active_menu: Option<AppMenu>,
+    menu_navigation: desktop::MenuNavigation,
     mode_panel: bool,
+    reading_origin: Option<desktop::ReadingOrigin>,
+    width_preview: Option<desktop::PageWidth>,
     /// Measured dropdown left offsets for the six top-level menus, valid for
     /// `menu_dropdown_offsets_language`. Re-measured lazily at render entry
     /// (the window text system is not available before the first render) so

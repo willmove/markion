@@ -87,6 +87,32 @@ pub fn popup(colors: Colors) -> Div {
         .shadow_lg()
 }
 
+pub fn setting_row(colors: Colors, label: impl Into<SharedString>) -> Div {
+    div()
+        .flex_none()
+        .w_full()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap_3()
+        .px_1()
+        .py_1()
+        .text_size(px(LABEL))
+        .child(div().min_w_0().text_color(colors.text).child(label.into()))
+}
+
+pub fn input_frame(colors: Colors, active: bool) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .gap_2()
+        .px_2()
+        .rounded(px(RADIUS))
+        .border_1()
+        .border_color(if active { colors.focus } else { colors.edge })
+        .bg(colors.surface)
+}
+
 #[cfg(test)]
 pub(crate) fn samples(colors: Colors, name: &'static str) -> Div {
     let mut panel = popup(colors);

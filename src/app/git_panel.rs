@@ -1418,49 +1418,22 @@ pub(super) fn button(
     cx: &mut Context<MarkionApp>,
     action: impl Fn(&mut MarkionApp, &mut Window, &mut Context<MarkionApp>) + 'static,
 ) -> Stateful<Div> {
-    let action = Rc::new(action);
-    let click = action.clone();
-    div()
-        .id(id)
-        .focusable()
-        .tab_stop(enabled)
-        .px_2()
-        .py_1()
-        .rounded_md()
-        .text_size(px(12.))
-        .text_color(if enabled { palette.text } else { palette.muted })
-        .border_1()
-        .border_color(palette.border)
-        .focus(|style| style.border_2().border_color(palette.active_text))
-        .when(enabled, |button| {
-            button
-                .cursor_pointer()
-                .hover(move |style| style.bg(palette.active_bg))
-        })
-        .child(label.into())
-        .on_click(cx.listener(move |app, _: &ClickEvent, window, cx| {
-            cx.stop_propagation();
-            if enabled {
-                window.focus(&app.focus_handle, cx);
-                click(app, window, cx);
-            }
-        }))
-        .on_key_down(cx.listener(move |app, event: &KeyDownEvent, window, cx| {
-            if enabled && event.keystroke.key == "tab" {
-                cx.stop_propagation();
-                if event.keystroke.modifiers.shift {
-                    window.focus_prev(cx);
-                } else {
-                    window.focus_next(cx);
-                }
-                return;
-            }
-            if enabled && matches!(event.keystroke.key.as_str(), "enter" | "space") {
-                cx.stop_propagation();
-                window.focus(&app.focus_handle, cx);
-                action(app, window, cx);
-            }
-        }))
+    let label = label.into();
+    desktop::panel_button(
+        id,
+        label.clone(),
+        markion_ui::State {
+            disabled: !enabled,
+            ..Default::default()
+        },
+        palette,
+        cx,
+        move |a, w, cx| {
+            w.focus(&a.focus_handle, cx);
+            action(a, w, cx)
+        },
+    )
+    .child(label)
 }
 
 pub(super) fn backup_sync_presentation(app: &MarkionApp) -> BackupSyncPresentation {
@@ -2057,17 +2030,11 @@ pub(super) fn center_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> imp
         .items_center()
         .justify_center()
         .child(
-            div()
+            crate::ui::control::popup(palette.controls())
                 .id("backup-sync-center-panel")
-                .occlude()
                 .w_full()
                 .max_w(px(640.))
                 .max_h(px(760.))
-                .bg(palette.panel_bg)
-                .border_1()
-                .border_color(palette.border)
-                .rounded_lg()
-                .shadow_lg()
                 .flex()
                 .flex_col()
                 .child(panel_body(app, cx)),

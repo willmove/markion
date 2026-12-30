@@ -52,7 +52,7 @@ impl MarkionApp {
         {
             return;
         }
-        self.mode_panel = false;
+        self.close_mode_panel();
         // Data-text documents have no Markdown derivation: Read, Visual Edit,
         // and Split Preview are not offered for them. While such a tab is
         // active, every view-mode write is a no-op — the document stays on its
@@ -64,7 +64,10 @@ impl MarkionApp {
         if self.active_document_kind().is_diagram() && matches!(view_mode, ViewMode::VisualEdit) {
             return;
         }
+        self.prepare_mode_change(view_mode);
         assign_view_mode(&mut self.view_mode, view_mode);
+        self.preview_context_menu = None;
+        self.editor_context_menu = None;
         self.active_tab_mut().structured_selection = None;
         if let Some(dormant) = self.active_tab_mut().dormant_visual_state.as_mut() {
             dormant.selection = None;
@@ -516,7 +519,7 @@ impl MarkionApp {
             return;
         }
         if self.mode_panel {
-            self.mode_panel = false;
+            self.close_mode_panel();
             window.focus(&self.focus_handle, cx);
             cx.notify();
             return;

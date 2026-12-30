@@ -2024,9 +2024,24 @@ fn backup_sync_center_is_transient_responsive_and_keyboard_operable() {
     ] {
         assert!(panel.contains(cue), "missing non-color state cue {cue}");
     }
-    assert!(panel.contains(".focus(|style| style.border_2()"));
-    assert!(panel.contains("event.keystroke.key == \"tab\""));
-    assert!(panel.contains("matches!(event.keystroke.key.as_str(), \"enter\" | \"space\")"));
+    let shared = include_str!("desktop.rs")
+        .split_once("fn panel_button(")
+        .unwrap()
+        .1;
+    assert!(panel.contains("desktop::panel_button"));
+    for token in [
+        ".focus_visible(",
+        "focus_next(",
+        "focus_prev(",
+        "InsertNewline",
+        "AccessibleAction::Click",
+        "\"space\"",
+    ] {
+        assert!(
+            shared.contains(token),
+            "missing keyboard or focus behavior {token}"
+        );
+    }
     assert!(panel.contains("\"backup-sync-center-cancel\""));
     assert!(panel.contains("app.cancel_git_operation(cx)"));
     assert!(panel.contains("GitMsg::NotesFolder"));

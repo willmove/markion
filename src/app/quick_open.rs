@@ -630,7 +630,7 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
             }),
         )
         .child(
-            div()
+            crate::ui::control::popup(p.controls())
                 .id("quick-open-panel")
                 .debug_selector(|| "quick-open-panel".into())
                 .role(gpui::Role::Dialog)
@@ -642,8 +642,6 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                 .flex_col()
                 .gap_2()
                 .p_3()
-                .rounded_lg()
-                .shadow_lg()
                 .bg(p.panel_bg)
                 .border_1()
                 .border_color(p.border)
@@ -677,15 +675,7 @@ pub(super) fn overlay(app: &MarkionApp, w: &Window, cx: &mut Context<MarkionApp>
                     cx.stop_propagation();
                 }))
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .px_2()
-                        .rounded_md()
-                        .border_1()
-                        .border_color(p.active_text)
-                        .bg(p.surface_bg)
+                    crate::ui::control::input_frame(p.controls(), true)
                         .child(icon(Icon::Search, 17., p.active_text))
                         .child(
                             div()

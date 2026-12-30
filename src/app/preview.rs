@@ -1303,6 +1303,21 @@ impl Element for VisualEditableText {
         let whitespace_caret = self.whitespace_caret.clone();
         let is_whitespace_row = whitespace_caret.is_some();
         let layout = (!is_whitespace_row).then(|| self.text.layout().clone());
+        if let Some(layout) = &layout
+            && self.table_row.is_none()
+            && !self.source_island
+        {
+            desktop::track_prose_anchor(
+                &self.entity,
+                self.block_index,
+                0,
+                false,
+                bounds,
+                layout,
+                window,
+                cx,
+            );
+        }
         let caret_bounds = self.caret_bounds(bounds);
         let caret_emitted = self.source_selection.is_empty()
             && self.entity.read(cx).focus_handle.is_focused(window);
@@ -1313,7 +1328,10 @@ impl Element for VisualEditableText {
                     app.active_tab_mut().visual_caret_paint_count += 1;
                 });
                 if caret_emitted {
-                    window.paint_quad(fill(caret_bounds, rgb(0x2563eb)));
+                    window.paint_quad(fill(
+                        caret_bounds,
+                        self.entity.read(cx).palette().controls().focus,
+                    ));
                 }
             }
         } else if let Some(layout) = layout.as_ref() {
@@ -1904,6 +1922,18 @@ impl Element for SelectablePreviewText {
         cx: &mut App,
     ) {
         let text_layout = self.text.layout().clone();
+        if self.run_id == PreviewTextRunId::Body {
+            desktop::track_prose_anchor(
+                &self.entity,
+                self.block_index,
+                self.run_offset,
+                true,
+                bounds,
+                &text_layout,
+                window,
+                cx,
+            );
+        }
         #[cfg(test)]
         PREVIEW_TEXT_LAYOUTS.with_borrow_mut(|observed| {
             if self.block_index == 0
@@ -2068,6 +2098,11 @@ impl Element for SelectablePreviewText {
                 }
                 entity.update(cx, |app, cx| {
                     app.show_preview_context_menu(event.position, link_url, cx);
+                    app.set_read_edit_target(PreviewCaret {
+                        block_index,
+                        run_id,
+                        offset: index,
+                    });
                 });
                 window.refresh();
             }
