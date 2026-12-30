@@ -60,6 +60,8 @@ Abre un archivo o carpeta Markdown para empezar, o explora **Ayuda → Ejemplos 
 
 Al cambiar se conservan el cursor, la selección y el historial de deshacer. [Atajos](docs/keyboard-shortcuts.md).
 
+En la edición visual, las marcas de títulos, listas, citas y formato se mantienen ocultas al seleccionar y copiar texto. Activa **Mostrar marcadores de sintaxis al editar** en Preferencias para verlas junto al cursor. Pasa el puntero sobre los iconos del [menú de bloque](docs/verification/visual-writing/images/grip.png) para ver sus nombres.
+
 <p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Menú real de bloques de Markion: encabezados, listas, acciones y formato en línea"></p>
 <p align="center"><sub>Menú de bloques en edición visual · captura real en Windows, v0.6.0</sub></p>
 

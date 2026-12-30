@@ -60,6 +60,8 @@ Markdownファイルかフォルダーを開くだけで始められ、アプリ
 
 切り替えてもカーソル位置、選択範囲、取り消し履歴を維持します。[ショートカット](docs/keyboard-shortcuts.md)。
 
+ビジュアル編集では、見出し、リスト、引用、文字装飾の記号は、選択時やコピー時も非表示のままです。カーソル位置の記号を確認するには、環境設定で**編集中に記法を表示**をオンにします。[ブロックメニュー](docs/verification/visual-writing/images/grip.png)のアイコンにポインターを合わせると、操作名が表示されます。
+
 <p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Markionの実機ブロックメニュー：見出し、リスト、ブロック操作、インライン書式"></p>
 <p align="center"><sub>ビジュアル編集のブロックメニュー · Windows実機画面、v0.6.0</sub></p>
 
