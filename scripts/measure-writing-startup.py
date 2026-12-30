@@ -7,6 +7,7 @@ document acknowledges the edit. This timing ends before GPU presentation.
 import argparse
 import ctypes
 from ctypes import wintypes
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -31,7 +32,22 @@ def make_session(folder, sibling_bytes):
     return active, siblings
 
 
-def measure(binary, scenario, active, siblings, roaming, local):
+def first_edit_paint(local, launch_time):
+    """Optional app-side paint timestamp. Never return log text or paths."""
+    deadline = time.perf_counter() + 0.5
+    while time.perf_counter() < deadline:
+        for path in (local / "Markion/Logs").glob("markion.*.log"):
+            for line in reversed(path.read_text(encoding="utf-8", errors="replace").splitlines()):
+                if "visual input callback to caret paint" in line:
+                    painted = datetime.fromisoformat(line.split()[0]).timestamp()
+                    if painted >= launch_time:
+                        return round((painted - launch_time) * 1000, 2)
+                    break
+        time.sleep(0.005)
+    return None
+
+
+def measure(binary, scenario, active, siblings, roaming, local, *, observe_paint=False):
     settings = roaming / "Markion"
     settings.mkdir(parents=True)
     (settings / "config.toml").write_text(
@@ -59,6 +75,8 @@ def measure(binary, scenario, active, siblings, roaming, local):
     if scenario == "file":
         command.append(str(active))
     env = {**os.environ, "APPDATA": str(roaming), "LOCALAPPDATA": str(local)}
+    if observe_paint:
+        env.update(MARKION_PROFILE_VISUAL_INPUT="1", RUST_LOG="markion::performance=info")
     user = ctypes.WinDLL("user32", use_last_error=True)
     callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     user.EnumWindows.argtypes = (callback_type, wintypes.LPARAM)
@@ -70,6 +88,7 @@ def measure(binary, scenario, active, siblings, roaming, local):
     acknowledged = None
     post_failed = False
     observed_titles = set()
+    launch_time = time.time()
     start = time.perf_counter()
     with subprocess.Popen(command, env=env, startupinfo=startup) as process:
         @callback_type
@@ -101,10 +120,15 @@ def measure(binary, scenario, active, siblings, roaming, local):
                 expired = (scenario == "blank-immediate" and sent is not None
                            and time.perf_counter() - sent >= 0.5)
                 if acknowledged is not None or expired:
-                    return dict(title_ms=round((title_at - start) * 1000, 2),
-                                input_ms=round((sent - start) * 1000, 2),
-                                edit_ms=(round((acknowledged - start) * 1000, 2)
-                                         if acknowledged is not None else None))
+                    result = dict(
+                        title_ms=round((title_at - start) * 1000, 2),
+                        input_ms=round((sent - start) * 1000, 2),
+                        edit_ms=(round((acknowledged - start) * 1000, 2)
+                                 if acknowledged is not None else None),
+                    )
+                    if observe_paint:
+                        result["paint_ms"] = first_edit_paint(local, launch_time)
+                    return result
                 time.sleep(0.002)
             raise RuntimeError(f"Target did not acknowledge input in {scenario}: {binary}, "
                                f"exit={process.poll()}, sent={sent is not None}, titles={observed_titles!r}")

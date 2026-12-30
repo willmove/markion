@@ -31,15 +31,24 @@ def prepare(src):
     picker.write_text(q, encoding="utf-8")
 
 
-def run(src):
+def run(src, reuse=None):
+    if src.parent != OUT:
+        raise ValueError("Expected a label under target/review")
     directory = OUT / (src.name + "-data")
     directory.mkdir(exist_ok=False)
-    prepare(src)
-    env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / "target"))
-    subprocess.run(["cargo", "build", "--offline", "--locked", "--release", "--bin", "markion"],
-                   check=True, cwd=src, env=env)
+    target = OUT / "build"
+    env = dict(os.environ, CARGO_TARGET_DIR=str(target))
+    if reuse:
+        source = (OUT / (reuse + "-data") / "markion.exe").resolve(strict=True)
+        if source.parent.parent != OUT:
+            raise ValueError("Expected a previously measured build under target/review")
+    else:
+        prepare(src)
+        subprocess.run(["cargo", "build", "--offline", "--locked", "--release", "--bin", "markion"],
+                       check=True, cwd=src, env=env)
+        source = target / "release/markion.exe"
     binary = directory / "markion.exe"
-    shutil.copyfile(ROOT / "target/release/markion.exe", binary)
+    shutil.copyfile(source, binary)
     settings = directory / "roaming/Markion"
     settings.mkdir(parents=True)
     (directory / "local").mkdir()
@@ -64,24 +73,36 @@ def startup(before, after, output):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     samples = []
-    for i in range(20):
-        for binary in ([before, after] if i % 2 == 0 else [after, before]):
-            for scenario in ["blank", "file", "restore-small"]:
-                with tempfile.TemporaryDirectory(dir=OUT) as scratch:
-                    p = Path(scratch)
-                    active, siblings = module.make_session(p / "files", 100 * 1024)
-                    result = module.measure(binary, scenario, active, siblings, p / "roaming", p / "local")
-                    samples.append(dict(binary=binary.name, scenario=scenario, pair=i, **result))
-                    output.write_text(json.dumps(samples), encoding="utf-8")
+    # A profile-cold launch followed by a warm repeat. Do not flush system
+    # page caches or touch the user's real session. Background files are shared
+    # and immutable; the dirty input is never saved by the probe.
+    with tempfile.TemporaryDirectory(dir=OUT) as scratch:
+        root = Path(scratch)
+        files = module.make_session(root / "files", 100 * 1024)
+        large = module.make_session(root / "large", 100 * 1024)
+        for n in range(2000):
+            (root / "large" / f"note{n:04}.md").write_text("# Title", encoding="utf-8")
+        for i in range(10):
+            for binary in ([before, after] if i % 2 == 0 else [after, before]):
+                for scenario in ["blank", "file", "restore-small", "restore-large"]:
+                    p = root / str(i) / binary.stem / scenario
+                    active, siblings = large if scenario == "restore-large" else files
+                    for phase in ["fresh", "repeat"]:
+                        result = module.measure(binary, scenario, active, siblings, p / phase,
+                                                p / "local", observe_paint=True)
+                        samples.append(dict(binary=binary.name, scenario=scenario, pair=i, phase=phase, **result))
+                        output.write_text(json.dumps(samples), encoding="utf-8")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("label")
-    parser.add_argument("--startup", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--startup", action="store_true")
+    mode.add_argument("--reuse", metavar="PREVIOUS_LABEL", help="Replay a previously measured build")
     args = parser.parse_args()
     src = (OUT / args.label).resolve()
     if args.startup:
         startup(OUT / "base.exe", src.with_suffix(".exe"), OUT / "startup.json")
     else:
-        run(src)
+        run(src, args.reuse)

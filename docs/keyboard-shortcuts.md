@@ -84,6 +84,17 @@ Ordinary code blocks stay expanded by default. With **Allow code folding in Visu
 
 ## View
 
+The mode control selects Visual, Source, Split or Read directly. The adjacent Read
+action remembers the current editing mode. Return to editing restores the text
+selection unless you deliberately jumped elsewhere. The View menu retains one
+Source / Split command. Mode changes do not add undo entries.
+
+In an open application menu, move with ↑ and ↓. Use → to open a submenu,
+← to go back, Enter to choose and Escape to dismiss. In Visual Edit,
+Shift+F10 opens the context menu. The first group applies to selected text.
+The named block submenu applies to the block under the pointer. The ordinary
+block handle includes H6. The context menu and slash insertions stop at H5.
+
 | Action | Shortcut |
 |---|---|
 | Cycle view mode (Edit → Visual Edit → Split → Read) | Ctrl+Shift+V |
@@ -132,6 +143,10 @@ Use **View → Immersive Writing** or the four-corner button to hide the surroun
 | Toggle outline | F6 |
 
 ## Find & replace
+
+Find, Replace, Find Next and Find Previous are under **Edit** in the desktop and native menus.
+Quick Open uses the same action identities. Existing overrides continue to apply. The
+read-only preview can search rendered content without offering replacement there.
 
 | Action | Shortcut |
 |---|---|
