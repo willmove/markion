@@ -26,6 +26,8 @@ use gpui::{
     WindowBounds, WindowOptions, WrappedLine, actions, anchored, canvas, div, fill, font, img,
     list, point, px, rgb, rgba, size,
 };
+#[cfg(test)]
+use markion::build_visual_projection;
 use markion::i18n::{
     BlockGripMsg, ContextMenuMsg, DesktopMsg, GitMsg, ImageMsg, ImageRecoveryMsg, ImageStatusMsg,
     TableMsg, block_grip_t, context_menu_t, desktop_t, git_t, git_tf, image_recovery_t,
@@ -56,26 +58,25 @@ use markion::{
     VisualNavigationTarget, VisualProjection, VisualQuoteGroupEdge, VisualSourceIslandKind,
     WorkspaceSnapshot, adjacent_reorder_target, authored_table_column_percents, auto_pair_action,
     backend_status_msg, block_can_reorder_at, block_can_transform_at, build_image_application_plan,
-    build_publishing_snapshot, build_visual_projection, build_visual_projection_with_marked_range,
-    builtin_diagram_registry, builtin_theme_definitions, bundled_resource_path, check_path_state,
-    clamp_image_width_percent, data_uri_payload_ranges, default_git_sync_policy_path,
-    default_preferences_path, default_recovery_dir, default_session_path, default_themes_dir,
-    delete_block, delete_recovery_file, diagram_backend_id, document_kind_for_path,
-    duplicate_block, elided_payload_token, emoji_confirm_replacement, emoji_query_at,
-    emoji_shortcodes_matching, equal_column_percents, highlight_code, highlight_source_document,
-    html_preview_parts, html_preview_plain_text, html_table_column_weights,
-    html_table_grid_line_end, html_table_row_has_visible_header, image_extension_supported,
-    inline_image_at, inline_link_at, inspect_recovery_files, is_auto_pair_restricted_field,
-    is_openable_text_path, layout_rect_is_visible, list_theme_definitions, load_app_preferences,
-    load_recovery_file, load_session_state, markdown_reference, next_word_boundary,
-    normalize_auto_save_delay_secs, normalize_code_font_size, normalize_editor_font_size,
-    normalize_heading_menu_max_level, normalize_paragraph_spacing, normalize_rendered_font_size,
-    normalize_system_theme_name, organize_candidates, p0_t, p0_tf, p1_t, p1_tf, pandoc_available,
-    percents_from_flex_weights, previous_word_boundary, read_document_source,
-    redistribute_adjacent_column_percents, reorder_block, resolve_font_family,
-    resolve_html_img_display_size, save_app_preferences, save_session_state, save_text_snapshot,
-    save_theme_definition, serialize_html_anchor, serialize_inline_image,
-    serialize_inline_image_with_authored_label, serialize_inline_link,
+    build_publishing_snapshot, build_visual_projection_with_marked_range, builtin_diagram_registry,
+    builtin_theme_definitions, bundled_resource_path, check_path_state, clamp_image_width_percent,
+    data_uri_payload_ranges, default_git_sync_policy_path, default_preferences_path,
+    default_recovery_dir, default_session_path, default_themes_dir, delete_block,
+    delete_recovery_file, diagram_backend_id, document_kind_for_path, duplicate_block,
+    elided_payload_token, emoji_confirm_replacement, emoji_query_at, emoji_shortcodes_matching,
+    equal_column_percents, highlight_code, highlight_source_document, html_preview_parts,
+    html_preview_plain_text, html_table_column_weights, html_table_grid_line_end,
+    html_table_row_has_visible_header, image_extension_supported, inline_image_at, inline_link_at,
+    inspect_recovery_files, is_auto_pair_restricted_field, is_openable_text_path,
+    layout_rect_is_visible, list_theme_definitions, load_app_preferences, load_recovery_file,
+    load_session_state, markdown_reference, next_word_boundary, normalize_auto_save_delay_secs,
+    normalize_code_font_size, normalize_editor_font_size, normalize_heading_menu_max_level,
+    normalize_paragraph_spacing, normalize_rendered_font_size, normalize_system_theme_name,
+    organize_candidates, p0_t, p0_tf, p1_t, p1_tf, pandoc_available, percents_from_flex_weights,
+    previous_word_boundary, read_document_source, redistribute_adjacent_column_percents,
+    reorder_block, resolve_font_family, resolve_html_img_display_size, save_app_preferences,
+    save_session_state, save_text_snapshot, save_theme_definition, serialize_html_anchor,
+    serialize_inline_image, serialize_inline_image_with_authored_label, serialize_inline_link,
     serialize_inline_link_with_authored_label, shortcut_catalog, sidebar_tab_label,
     simple_html_anchor_at, slash_command_edit, slash_query_at, snap_image_width_percent, t,
     table_column_flex_weights, table_column_flex_weights_with_authored,
@@ -1754,6 +1755,8 @@ enum SelectionFormatAction {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BlockMenuGroup {
+    GripInsert,
+    GripActions,
     Below,
     Clipboard,
     BlockClipboard,
@@ -2115,6 +2118,24 @@ impl BlockMenuState {
     }
 
     fn item_group(&self, item: BlockMenuItem) -> BlockMenuGroup {
+        // One row model drives both paint and keyboard scrolling. Keep indices
+        // and special object menus unchanged when compacting a prose grip.
+        if self.from_grip && !self.is_image && !self.is_table && !self.special() {
+            match item {
+                BlockMenuItem::Insert(
+                    SlashPaletteCommand::Link
+                    | SlashPaletteCommand::Formula
+                    | SlashPaletteCommand::Image,
+                ) => return BlockMenuGroup::GripInsert,
+                BlockMenuItem::CopyBlock
+                | BlockMenuItem::CutBlock
+                | BlockMenuItem::Paste
+                | BlockMenuItem::Duplicate
+                | BlockMenuItem::MoveUp
+                | BlockMenuItem::MoveDown => return BlockMenuGroup::GripActions,
+                _ => {}
+            }
+        }
         match item {
             BlockMenuItem::CopyBlock | BlockMenuItem::CutBlock
                 if self.is_image || (self.is_table && self.editing_context.is_some()) =>
@@ -2227,6 +2248,8 @@ impl BlockMenuGroup {
         matches!(
             self,
             BlockMenuGroup::Below
+                | BlockMenuGroup::GripInsert
+                | BlockMenuGroup::GripActions
                 | BlockMenuGroup::Selection
                 | BlockMenuGroup::Transforms
                 | BlockMenuGroup::InsertBlocks
@@ -3679,8 +3702,8 @@ struct MarkionApp {
     /// When enabled, the file-tree panel also lists P1 source-code files
     /// (`FileTreeFileKind::Code`). Persisted; disabled by default.
     show_code_files: bool,
-    /// When enabled, Visual Edit keeps non-empty inline syntax out of the
-    /// text flow. Persisted; disabled by default.
+    /// Keep rendered inline and block syntax stable during Visual Edit.
+    /// Inverse of the user-facing `show_syntax_markers` preference.
     stable_visual_inline: bool,
     block_handle_menu: bool,
     slash_commands_enabled: bool,
