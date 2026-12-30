@@ -3819,8 +3819,13 @@ pub(super) struct SearchTooltip {
 
 impl Render for SearchTooltip {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .py_1()
+        let tip = div();
+        #[cfg(test)]
+        let tip = {
+            let label = self.label.clone();
+            tip.debug_selector(move || format!("tooltip-{label}"))
+        };
+        tip.py_1()
             .px_2()
             .rounded_md()
             .border_1()

@@ -9579,6 +9579,29 @@ fn table_header_formula_honors_center_alignment_in_read_and_split(cx: &mut TestA
 }
 
 #[gpui::test]
+fn rendered_table_prose_keeps_formatting_at_the_caret(cx: &mut TestAppContext) {
+    let source = "| Title | Value |\n| --- | --- |\n| **方法** [site](url) | 2 |\n";
+    let (app, cx) = visual_table_handle_app(source, cx);
+    let before = visual_table_document_state(&app, cx);
+    for cursor in [source.find("方法").unwrap(), source.find("site").unwrap()] {
+        app.update(cx, |app, cx| app.move_to(cursor, cx));
+        cx.run_until_parked();
+        app.update(cx, |app, _| {
+            let (text, _) = app.active_tab().visual_last_projection.as_ref().unwrap();
+            assert_eq!(text, "方法 site");
+        });
+    }
+    cx.dispatch_action(Copy);
+    assert_eq!(visual_table_document_state(&app, cx), before);
+    app.update(cx, |app, cx| app.toggle_stable_visual_inline(cx));
+    cx.run_until_parked();
+    app.update(cx, |app, _| {
+        let (text, _) = app.active_tab().visual_last_projection.as_ref().unwrap();
+        assert_eq!(text, "**方法** [site](url)");
+    });
+}
+
+#[gpui::test]
 fn table_cell_math_renders_in_visual_edit(cx: &mut TestAppContext) {
     let diameter = TABLE_MATH_SAMPLE.find("$\\lfloor").unwrap();
     let jumps = TABLE_MATH_SAMPLE.find("$2N").unwrap();
