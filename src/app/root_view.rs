@@ -394,7 +394,7 @@ impl Render for MarkionApp {
         }
         let block_menu_max_height = px((f32::from(viewport.height) - 32.0).max(120.0).min(520.0));
         let selection_toolbar = self.selection_toolbar_target();
-        self.begin_menu_frame();
+        self.begin_menu_frame(viewport);
         let compact_menu_viewport = self.compact_interface.then_some(viewport);
         // Anchor both Git flyouts below the actual import and save groups.
         let save_rows = if active_is_image {
@@ -1072,6 +1072,7 @@ impl Render for MarkionApp {
                     })
                     .children(git_panel::workspace_entry(self, cx))
                     .when(self.ai_preferences.enabled || self.ai_ui.open || self.ai_ui.running(), |row| row.child(ai_panel::entry_view(self, cx)))
+                    .when(!self.compact_interface && self.immersion.is_none() && viewport.width<px(720.),|row|row.child(self.writing_controls(window,cx)))
                     .when(!self.compact_interface && self.immersion.is_none(), |row| row.child(self.quick_open_button(window, cx)).child(self.outline_toggle_button(window, cx)))
                     .child(
                         div()
@@ -5771,6 +5772,12 @@ fn application_menu_panel(
             category_width
         };
         (left, px(COMPACT_BAR_HEIGHT), width.min(available))
+    } else if let Some(keys) = nav {
+        let viewport = keys.viewport;
+        let width = width.min((viewport.width - px(8.)).max(px(20.)));
+        let left = left.min((viewport.width - width - px(4.)).max(px(0.)));
+        let top = top.min((viewport.height - px(120.)).max(px(0.)));
+        (left, top, width)
     } else {
         (left, top, width)
     };
@@ -5783,7 +5790,11 @@ fn application_menu_panel(
         .w(width)
         .role(gpui::Role::Menu)
         .tab_group()
-        .when_some(nav, |v, n| v.track_scroll(&n.scroll))
+        .when_some(nav, |v, n| {
+            v.track_scroll(&n.scroll)
+                .max_h((n.viewport.height - top - px(8.)).max(px(0.)))
+                .overflow_y_scroll()
+        })
         // Capture mouse hits ahead of the workspace's click-away handler.
         .occlude()
         .py_1()
