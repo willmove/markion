@@ -900,10 +900,155 @@ pub(super) fn preview_index_for_position(layout: &TextLayout, position: Point<Pi
     }
 }
 
+/// GPUI paints a separate horizontal offset for each aligned, wrapped row.
+/// Its TextLayout coordinate queries still use the left edge of the element.
+/// Keep the adjustment with the measured layout, including in navigation snapshots.
+#[derive(Clone)]
+pub(super) struct VisualTextLayout {
+    pub(super) raw: TextLayout,
+    cell_alignment: Option<TableAlignment>,
+}
+
+impl VisualTextLayout {
+    pub(super) fn bounds(&self) -> Bounds<Pixels> {
+        self.raw.bounds()
+    }
+
+    pub(super) fn line_height(&self) -> Pixels {
+        self.raw.line_height()
+    }
+
+    // Mirror GPUI's aligned_origin_x using the advances at the actual wrap
+    // boundaries. The last row can be much narrower than the wrapping width.
+    fn row_span(&self, y: Pixels) -> Range<Pixels> {
+        let bounds = self.raw.bounds();
+        let mut row = ((y - bounds.top()) / self.line_height()) as usize;
+        for line in self.raw.line_layouts() {
+            let wraps = line.wrap_boundaries();
+            if row > wraps.len() {
+                row -= wraps.len() + 1;
+                continue;
+            }
+            let x = |i: usize| {
+                wraps
+                    .get(i)
+                    .map_or(line.unwrapped_layout.width, |boundary| {
+                        line.runs()[boundary.run_ix].glyphs[boundary.glyph_ix]
+                            .position
+                            .x
+                    })
+            };
+            let width = x(row) - if row == 0 { Pixels::ZERO } else { x(row - 1) };
+            let left = match self.cell_alignment {
+                Some(TableAlignment::Right) => bounds.right() - width,
+                Some(TableAlignment::Center) => bounds.center().x - width * 0.5,
+                _ => bounds.left(),
+            };
+            return left..left + width;
+        }
+        bounds.left()..bounds.right()
+    }
+
+    fn row_offset(&self, y: Pixels) -> Pixels {
+        match self.cell_alignment {
+            Some(TableAlignment::Center | TableAlignment::Right) => {
+                self.row_span(y).start - self.raw.bounds().left()
+            }
+            _ => Pixels::ZERO,
+        }
+    }
+
+    pub(super) fn position_for_index(&self, index: usize) -> Option<Point<Pixels>> {
+        let mut position = self.raw.position_for_index(index)?;
+        position.x += self.row_offset(position.y + self.line_height() * 0.5);
+        Some(position)
+    }
+
+    pub(super) fn index_for_position(&self, mut position: Point<Pixels>) -> Result<usize, usize> {
+        position.x -= self.row_offset(position.y);
+        self.raw.index_for_position(position)
+    }
+
+    /// A glyph hit is appropriate for selecting a word. A caret belongs to
+    /// the closer edge, including clicks a fraction of a pixel before it.
+    pub(super) fn closest_index(
+        &self,
+        position: Point<Pixels>,
+        text: &str,
+        range: Range<usize>,
+    ) -> usize {
+        let index = self
+            .index_for_position(position)
+            .unwrap_or_else(|i| i)
+            .clamp(range.start, range.end);
+        text.get(index..range.end)
+            .and_then(|tail| tail.graphemes(true).next())
+            .map(|glyph| index + glyph.len())
+            .filter(|&next| {
+                let Some(left) = self.position_for_index(index) else {
+                    return false;
+                };
+                let Some(right) = self.position_for_index(next) else {
+                    return false;
+                };
+                let left_x = if left.y == right.y {
+                    left.x
+                } else if self.cell_alignment.is_some()
+                    && position.y >= right.y
+                    && position.y < right.y + self.line_height()
+                {
+                    // GPUI places a soft-wrap boundary on the previous row.
+                    // Compare the first glyph on the row under the pointer.
+                    self.row_span(position.y).start
+                } else {
+                    return false;
+                };
+                (position.x - right.x).abs() < (position.x - left_x).abs()
+            })
+            .unwrap_or(index)
+    }
+
+    fn pointer_index(&self, position: Point<Pixels>, text: &str, single: bool) -> usize {
+        if self.cell_alignment.is_some() && single {
+            self.closest_index(position, text, 0..text.len())
+        } else {
+            self.index_for_position(position).unwrap_or_else(|i| i)
+        }
+    }
+
+    fn selection_quads(&self, range: Range<usize>) -> Vec<PaintQuad> {
+        if self.cell_alignment.is_none() {
+            return preview_selection_paint_quads(&self.raw, range);
+        }
+        let (Some(start), Some(end)) = (
+            self.position_for_index(range.start),
+            self.position_for_index(range.end),
+        ) else {
+            return Vec::new();
+        };
+        let height = self.line_height();
+        let count = ((end.y - start.y) / height).round() as usize;
+        let mut quads = Vec::new();
+        for i in 0..=count {
+            let y = start.y + height * i as f32;
+            let span = self.row_span(y + height * 0.5);
+            let left = if i == 0 { start.x } else { span.start };
+            let right = if i == count { end.x } else { span.end };
+            if right > left {
+                quads.push(fill(
+                    Bounds::new(point(left, y), size(right - left, height)),
+                    rgba(PREVIEW_SELECTION_COLOR),
+                ));
+            }
+        }
+        quads
+    }
+}
+
 /// Resolves which edge of an atomic token's display range a pointer x is
 /// closer to, so clicks and drags inside the token land on a boundary.
 fn nearest_token_edge_affinity(
-    layout: &TextLayout,
+    layout: &VisualTextLayout,
     token: &Range<usize>,
     x: Pixels,
 ) -> VisualCaretAffinity {
@@ -1122,7 +1267,7 @@ struct VisualEditableText {
     /// active-field gate.
     navigation_active: bool,
     /// The focused table field needs to follow the visible part of its row group.
-    table_row: Option<usize>,
+    table_cell: Option<(usize, TableAlignment)>,
     /// Script glyphs move vertically inside their body line; navigation
     /// groups them with that line instead of inventing an extra arrow stop.
     navigation_y_offset: Pixels,
@@ -1150,6 +1295,13 @@ struct WhitespaceCaretLayout {
 }
 
 impl VisualEditableText {
+    fn visual_layout(&self) -> VisualTextLayout {
+        VisualTextLayout {
+            raw: self.text.layout().clone(),
+            cell_alignment: self.table_cell.map(|(_, alignment)| alignment),
+        }
+    }
+
     fn selection_display_ranges(&self) -> impl Iterator<Item = Range<usize>> + '_ {
         self.projection.segments.iter().filter_map(|segment| {
             let start = self.source_selection.start.max(segment.source_range.start);
@@ -1175,7 +1327,7 @@ impl VisualEditableText {
                 size(px(2.), px(whitespace.caret_height)),
             ));
         }
-        let layout = self.text.layout();
+        let layout = self.visual_layout();
         let index = self.projection.display_for_source(self.source_cursor)?;
         let position = layout.position_for_index(index)?;
         Some(Bounds::new(position, size(px(2.), layout.line_height())))
@@ -1223,15 +1375,23 @@ impl Element for VisualEditableText {
             self.text
                 .prepaint(None, inspector_id, bounds, state, window, cx);
         }
+        // Include horizontal cell padding so a click just beyond the final
+        // glyph resolves to that line's end rather than the outer fallback.
+        let mut hit_bounds = bounds;
+        if self.table_cell.is_some() {
+            let padding = window.rem_size() * TABLE_CELL_PADDING_REM;
+            hit_bounds.origin.x -= padding;
+            hit_bounds.size.width += padding * 2.;
+        }
         let app = self.entity.read(cx);
         if self.whitespace_caret.is_none()
             && !self.source_selection.is_empty()
             && let Some(mut geometry) = app.selection_toolbar_geometry.get()
         {
-            let layout = self.text.layout();
+            let layout = self.visual_layout();
             let viewport = window.content_mask().bounds;
             for range in self.selection_display_ranges() {
-                for quad in preview_selection_paint_quads(layout, range) {
+                for quad in layout.selection_quads(range) {
                     geometry.include(quad.bounds.intersect(&viewport));
                 }
             }
@@ -1240,7 +1400,7 @@ impl Element for VisualEditableText {
         let tab = app.active_tab();
         if self.caret_active
             && tab.visual_caret_follow_frames > 0
-            && let Some(row) = self.table_row
+            && let Some((row, _)) = self.table_cell
             && let Some(viewport) = tab.visual_typewriter_viewport
             && let Some(caret) = self.caret_bounds(bounds)
         {
@@ -1257,7 +1417,7 @@ impl Element for VisualEditableText {
                     tab.visual_caret_follow_frames = 0;
                     tab.clear_typewriter_recenter();
                 });
-                return window.insert_hitbox(bounds, HitboxBehavior::Normal);
+                return window.insert_hitbox(hit_bounds, HitboxBehavior::Normal);
             }
             if row > 0 && caret.top() < visible.top() && visible.top() > viewport.top() {
                 // Include the area occupied by the header in the list's reveal
@@ -1287,7 +1447,7 @@ impl Element for VisualEditableText {
                 ));
             }
         }
-        window.insert_hitbox(bounds, HitboxBehavior::Normal)
+        window.insert_hitbox(hit_bounds, HitboxBehavior::Normal)
     }
 
     fn paint(
@@ -1302,9 +1462,9 @@ impl Element for VisualEditableText {
     ) {
         let whitespace_caret = self.whitespace_caret.clone();
         let is_whitespace_row = whitespace_caret.is_some();
-        let layout = (!is_whitespace_row).then(|| self.text.layout().clone());
+        let layout = (!is_whitespace_row).then(|| self.visual_layout());
         if let Some(layout) = &layout
-            && self.table_row.is_none()
+            && self.table_cell.is_none()
             && !self.source_island
         {
             desktop::track_prose_anchor(
@@ -1313,7 +1473,7 @@ impl Element for VisualEditableText {
                 0,
                 false,
                 bounds,
-                layout,
+                &layout.raw,
                 window,
                 cx,
             );
@@ -1336,7 +1496,7 @@ impl Element for VisualEditableText {
             }
         } else if let Some(layout) = layout.as_ref() {
             for range in self.selection_display_ranges() {
-                for quad in preview_selection_paint_quads(layout, range) {
+                for quad in layout.selection_quads(range) {
                     window.paint_quad(quad);
                 }
             }
@@ -1389,7 +1549,7 @@ impl Element for VisualEditableText {
                     + (start - segment.source_range.start).min(segment.display_range.len());
                 let display_end = segment.display_range.start
                     + (end - segment.source_range.start).min(segment.display_range.len());
-                for quad in preview_selection_paint_quads(layout, display_start..display_end) {
+                for quad in layout.selection_quads(display_start..display_end) {
                     marked_bounds = Some(
                         marked_bounds.map_or(quad.bounds, |bounds| bounds.union(&quad.bounds)),
                     );
@@ -1587,7 +1747,11 @@ impl Element for VisualEditableText {
                     None,
                 )
             } else if let Some(text_layout) = text_layout.as_ref() {
-                let visible = preview_index_for_position(text_layout, event.position);
+                let visible = text_layout.pointer_index(
+                    event.position,
+                    &projection.text,
+                    event.click_count == 1,
+                );
                 if event.click_count >= 3 && !event.modifiers.shift {
                     let source = projection.boundary_candidates(visible).downstream_source;
                     block_click_selection = entity
@@ -1703,7 +1867,7 @@ impl Element for VisualEditableText {
                     whitespace.paragraph_spacing,
                 )
             } else if let Some(text_layout) = text_layout.as_ref() {
-                let visible = preview_index_for_position(text_layout, event.position);
+                let visible = text_layout.pointer_index(event.position, &projection.text, true);
                 let candidates = projection.boundary_candidates(visible);
                 if let Some(token) = projection.atomic_display_range_containing(visible) {
                     candidates.resolve(nearest_token_edge_affinity(
@@ -1757,7 +1921,7 @@ fn visual_navigation_snapshot(
     marked_range: Option<Range<usize>>,
     source_island: bool,
     projection: &VisualProjection,
-    layout: &TextLayout,
+    layout: &VisualTextLayout,
 ) -> VisualNavigationSnapshot {
     // Line-driven build: one constant-work index query per wrapped line.
     // Never walk per character — `position_for_index` is linear in wrapped
@@ -1775,7 +1939,7 @@ fn visual_navigation_snapshot(
             bounds.left(),
             bounds.top() + line_height * (line as f32 + 0.5),
         );
-        starts.push(preview_index_for_position(layout, sample));
+        starts.push(preview_index_for_position(&layout.raw, sample));
     }
     // Guard against rounding quirks producing a non-monotonic sequence.
     let mut monotone_starts = Vec::with_capacity(starts.len());
@@ -1791,7 +1955,7 @@ fn visual_navigation_snapshot(
         let end_display = starts
             .get(index + 1)
             .copied()
-            .unwrap_or_else(|| layout.len())
+            .unwrap_or_else(|| layout.raw.len())
             .max(start_display);
         lines.push(VisualNavigationLine {
             y: bounds.top() + line_height * index as f32,
@@ -3332,7 +3496,7 @@ pub(super) fn visual_text_element(
         marked_range,
         caret_active: visual_block_owns_caret(app, block_index),
         navigation_active: true,
-        table_row: None,
+        table_cell: None,
         navigation_y_offset: Pixels::ZERO,
         entity: cx.entity(),
         whitespace_caret: None,
@@ -3738,7 +3902,7 @@ fn visual_projection_fragment(
         marked_range: app.active_tab().marked_range.clone(),
         caret_active,
         navigation_active,
-        table_row: None,
+        table_cell: None,
         navigation_y_offset,
         entity: cx.entity(),
         whitespace_caret: None,
@@ -4245,7 +4409,7 @@ pub(super) fn visual_source_island_view(
             marked_range: app.active_tab().marked_range.clone(),
             caret_active: visual_block_owns_caret(app, block_index),
             navigation_active: true,
-            table_row: None,
+            table_cell: None,
             navigation_y_offset: Pixels::ZERO,
             entity: cx.entity(),
             whitespace_caret: None,
@@ -4302,7 +4466,7 @@ pub(super) fn visual_whitespace_caret_element(
         marked_range: app.active_tab().marked_range.clone(),
         caret_active: visual_block_owns_caret(app, block_index),
         navigation_active: false,
-        table_row: None,
+        table_cell: None,
         navigation_y_offset: Pixels::ZERO,
         entity: cx.entity(),
         whitespace_caret: Some(WhitespaceCaretLayout {
@@ -6847,7 +7011,7 @@ pub(super) fn visual_reference_definition_view(
             marked_range: app.active_tab().marked_range.clone(),
             caret_active: visual_block_owns_caret(app, block_index),
             navigation_active: true,
-            table_row: None,
+            table_cell: None,
             navigation_y_offset: Pixels::ZERO,
             entity: cx.entity(),
             whitespace_caret: None,
@@ -6890,6 +7054,8 @@ fn visual_field_owns_caret(
     true
 }
 
+const TABLE_CELL_PADDING_REM: f32 = 0.5;
+
 fn apply_table_cell_alignment<E: Styled>(el: E, alignment: TableAlignment) -> E {
     match alignment {
         TableAlignment::Center => el.text_center(),
@@ -6920,7 +7086,7 @@ fn visual_table_cell_element(
             field,
             element_id,
             None,
-            Some((cell, rich)),
+            Some((cell, rich, alignment)),
             cx,
         );
     }
@@ -6957,7 +7123,7 @@ fn visual_table_cell_element(
             field,
             element_id,
             None,
-            Some((cell, rich)),
+            Some((cell, rich, alignment)),
             cx,
         );
     }
@@ -7063,7 +7229,7 @@ fn visual_editor_field_element(
     field: &VisualEditorField,
     element_id: ElementId,
     styled_code: Option<(StyledText, VisualProjection)>,
-    table_cell: Option<(&markion::VisualTableCell, &RichText)>,
+    table_cell: Option<(&markion::VisualTableCell, &RichText, TableAlignment)>,
     cx: &mut Context<MarkionApp>,
 ) -> gpui::AnyElement {
     let source = app.active_tab().document.text();
@@ -7091,7 +7257,7 @@ fn visual_editor_field_element(
         if let Some(proj) = code_projection {
             let txt = proj.text.clone();
             (proj, txt, Vec::new(), Vec::new())
-        } else if let Some((cell, rich)) = table_cell {
+        } else if let Some((cell, rich, _)) = table_cell {
             let cell_source = !app.stable_visual_inline
                 || rich.spans.iter().any(|span| {
                     span.math.is_some() || span.image.is_some() || span.footnote.is_some()
@@ -7172,7 +7338,7 @@ fn visual_editor_field_element(
         navigation_active: matches!(field.kind, VisualEditorFieldKind::TableCell { .. })
             || caret_active
             || !block_owns_caret,
-        table_row: table_cell.map(|(cell, _)| cell.row),
+        table_cell: table_cell.map(|(cell, _, alignment)| (cell.row, alignment)),
         navigation_y_offset: Pixels::ZERO,
         entity: cx.entity(),
         whitespace_caret: None,
@@ -8628,7 +8794,7 @@ pub(super) fn visual_table_view(
                             format!("visual-table-cell-{block_index}-{row_index}-{cell_index}")
                         })
                         .relative()
-                        .p_2()
+                        .p(gpui::rems(TABLE_CELL_PADDING_REM))
                         .when(row_index == 0, |style| {
                             style.font_weight(FontWeight::SEMIBOLD)
                         })

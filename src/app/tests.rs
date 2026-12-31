@@ -9342,6 +9342,124 @@ fn issue_36_table_cell_image_renders_in_visual_edit_and_read(cx: &mut TestAppCon
 }
 
 #[gpui::test]
+fn visual_table_aligned_text_clicks_match_the_painted_caret(cx: &mut TestAppContext) {
+    let source = "| A | B | C |\n| :--- | :---: | ---: |\n| 最后一行 | 居中对齐 | 最后一格 |";
+    let (app, cx) = visual_table_handle_app(source, cx);
+    let before = visual_table_document_state(&app, cx);
+    for (column, align) in [(2, 1.), (1, 0.5), (0, 0.)] {
+        let (cell, position, padding) = app.read_with(cx, |app, _| {
+            let tab = app.active_tab();
+            let cell = visual_table_cell_range(&tab.document, 0, 1, column);
+            let snapshot = tab.visual_navigation_snapshots[&0].for_source_range(&cell);
+            let layout = &snapshot.lines[0].windows[0].layout;
+            let bounds = layout.bounds();
+            // Compute the painted edge independently of the hit-test and caret helpers.
+            let line = layout.raw.line_layout_for_index(0).unwrap();
+            let glyphs = &line.unwrapped_layout;
+            let origin = bounds.left() + (bounds.size.width - glyphs.width) * align;
+            let x = origin + glyphs.x_for_index("最后".len());
+            (
+                cell,
+                point(x, bounds.center().y),
+                point(bounds.right() + px(1.), bounds.center().y),
+            )
+        });
+        // A click just inside the preceding glyph is closer to its trailing edge.
+        cx.simulate_click(position - point(px(0.5), px(0.)), Modifiers::none());
+        cx.run_until_parked();
+        app.read_with(cx, |app, _| {
+            assert_eq!(
+                app.cursor_offset(),
+                cell.start + "最后".len(),
+                "column {column}"
+            );
+            let caret = app.active_tab().visual_caret_bounds.unwrap();
+            assert!(
+                (caret.left() - position.x).abs() < px(0.5),
+                "{caret:?} vs {position:?}"
+            );
+        });
+        if column == 2 {
+            cx.simulate_click(padding, Modifiers::none());
+            cx.run_until_parked();
+            app.read_with(cx, |app, _| assert_eq!(app.cursor_offset(), cell.end));
+        }
+    }
+    assert_eq!(visual_table_document_state(&app, cx), before);
+}
+
+#[gpui::test]
+fn visual_table_centered_wrapped_and_hard_break_hits(cx: &mut TestAppContext) {
+    let long = format!("{}Ending", "wrap here ".repeat(8));
+    let source =
+        format!("| A | B | C |\n| --- | :---: | --- |\n| left | {long}<br>中文测试 | right |");
+    let (app, cx) = visual_table_handle_app(&source, cx);
+    cx.simulate_resize(size(px(760.), px(600.)));
+    cx.run_until_parked();
+    let (first, last) = app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        let cell = visual_table_cell_range(&tab.document, 0, 1, 1);
+        let snapshot = tab.visual_navigation_snapshots[&0].for_source_range(&cell);
+        let layout = &snapshot.lines[0].windows[0].layout;
+        let lines = layout.raw.line_layouts();
+        assert_eq!(lines.len(), 2);
+        assert!(!lines[0].wrap_boundaries().is_empty());
+        // Compute both edges of the last soft-wrapped row from shaped glyphs.
+        let wrapped = &lines[0];
+        let wrap = wrapped.wrap_boundaries().last().unwrap();
+        let first_glyph = &wrapped.runs()[wrap.run_ix].glyphs[wrap.glyph_ix];
+        let start = first_glyph.position.x;
+        let width = wrapped.unwrapped_layout.width - start;
+        let middle = layout.bounds().center().x;
+        let y = layout.bounds().top() + wrapped.size(layout.line_height()).height;
+        let next_index = first_glyph.index + 1; // ASCII before the hard break.
+        let next_x =
+            middle - width * 0.5 + (wrapped.unwrapped_layout.x_for_index(next_index) - start);
+        let hit = point(next_x - px(0.5), y - layout.line_height() * 0.5);
+        assert_eq!(layout.closest_index(hit, &long, 0..long.len()), next_index);
+        (
+            point(
+                middle + width * 0.5 - px(0.5),
+                y - layout.line_height() * 0.5,
+            ),
+            point(middle, y + layout.line_height() * 0.5),
+        )
+    });
+    let start = source.find("<br>").unwrap();
+    let end = source.find("测试").unwrap();
+    // Let GPUI establish the table's hover state before starting the drag.
+    cx.simulate_mouse_move(first, None, Modifiers::none());
+    cx.run_until_parked();
+    cx.simulate_mouse_down(first, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        let viewport = tab.visual_list.viewport_bounds();
+        assert!(
+            viewport.contains(&first) && viewport.contains(&last),
+            "{first:?}..{last:?} outside {viewport:?}"
+        );
+        assert_eq!(app.cursor_offset(), start);
+        assert!(tab.is_selecting());
+    });
+    cx.simulate_mouse_move(last, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        assert_eq!(
+            app.active_tab().selected_range,
+            start..end,
+            "dragging {first:?}..{last:?}"
+        );
+    });
+    cx.simulate_mouse_up(last, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.active_tab().selected_range, start..end);
+        assert_eq!(app.active_tab().document.text(), source);
+    });
+}
+
+#[gpui::test]
 fn visual_table_padding_fallback_preserves_precise_text_clicks(cx: &mut TestAppContext) {
     let source = "| A | B |\n| --- | --- |\n| left | 你好🙂 text |";
     let (app, cx) = visual_table_handle_app(source, cx);
@@ -12675,7 +12793,7 @@ fn long_inline_code_has_no_gap_at_unused_breaks(cx: &mut TestAppContext) {
                     .map(|w| {
                         (
                             w.projection.segments[0].source_range.start,
-                            w.layout.clone(),
+                            w.layout.raw.clone(),
                         )
                     })
                     .collect()

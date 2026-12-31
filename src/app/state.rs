@@ -274,7 +274,7 @@ pub(super) struct MeasuredHeightKey {
 pub(super) struct VisualNavigationWindow {
     pub(super) y_offset: Pixels,
     pub(super) projection: std::sync::Arc<VisualProjection>,
-    pub(super) layout: gpui::TextLayout,
+    pub(super) layout: VisualTextLayout,
     pub(super) start_display: usize,
     pub(super) end_display: usize,
 }
@@ -427,30 +427,11 @@ impl VisualNavigationSnapshot {
         let mut best: Option<(Pixels, usize)> = None;
         for window in &line.windows {
             let sample = gpui::point(preferred_x, window.sample_y(line.y));
-            let display = match window.layout.index_for_position(sample) {
-                Ok(index) | Err(index) => index,
-            }
-            .clamp(window.start_display, window.end_display);
-            // Hit testing gives the containing glyph's leading edge. A
-            // fractional pixel round trip can therefore move left by a
-            // whole character. Compare the other edge on this line too.
-            let display = window
-                .projection
-                .text
-                .get(display..window.end_display)
-                .and_then(|tail| tail.graphemes(true).next())
-                .map(|glyph| display + glyph.len())
-                .filter(|&next| {
-                    let Some(left) = window.layout.position_for_index(display) else {
-                        return false;
-                    };
-                    let Some(right) = window.layout.position_for_index(next) else {
-                        return false;
-                    };
-                    left.y == right.y
-                        && (preferred_x - right.x).abs() < (preferred_x - left.x).abs()
-                })
-                .unwrap_or(display);
+            let display = window.layout.closest_index(
+                sample,
+                &window.projection.text,
+                window.start_display..window.end_display,
+            );
             let candidates = window.projection.boundary_candidates(display);
             for source in [candidates.upstream_source, candidates.downstream_source] {
                 let Some(display) = window.projection.display_for_source(source) else {
