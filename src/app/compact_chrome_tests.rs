@@ -532,7 +532,43 @@ fn standard_menu_titles_switch_an_open_dropdown_on_hover(cx: &mut TestAppContext
     }
 }
 
+/// Each native test owns a separate GPUI application. Dropping a GPUI window
+/// schedules DestroyWindow on the foreground executor. Keep the loop alive
+/// until that work finishes so AccessKit sees focus loss before TLS teardown.
+#[cfg(windows)]
+async fn close_native_test_windows(cx: &mut gpui::AsyncApp) -> anyhow::Result<()> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use std::time::{Duration, Instant};
+    use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::IsWindow};
+
+    for handle in cx.update(|cx| cx.windows()) {
+        let raw = handle.update(cx, |_, window, _| {
+            let raw = HasWindowHandle::window_handle(window).map(|h| h.as_raw());
+            window.remove_window();
+            raw
+        })?;
+        let Ok(RawWindowHandle::Win32(raw)) = raw else {
+            anyhow::bail!("could not identify native test window: {raw:?}");
+        };
+        let hwnd = HWND(raw.hwnd.get() as _);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        // SAFETY: IsWindow only queries the handle. GPUI owns destruction.
+        while unsafe { IsWindow(Some(hwnd)) }.as_bool() {
+            anyhow::ensure!(
+                Instant::now() < deadline,
+                "native test window {hwnd:?} still live after 5s"
+            );
+            cx.background_executor()
+                .timer(Duration::from_millis(10))
+                .await;
+        }
+    }
+    Ok(())
+}
+
 /// Run once normally and once with GPUI_DISABLE_DIRECT_COMPOSITION=1.
+/// Set MARKION_TEST_REQUIRE_A11Y=1 with a UI Automation client to exercise
+/// AccessKit focus changes during shutdown, even on a fast renderer.
 /// The native render target catches an opaque clear underneath translucent quads.
 #[cfg(windows)]
 #[test]
@@ -540,6 +576,7 @@ fn standard_menu_titles_switch_an_open_dropdown_on_hover(cx: &mut TestAppContext
 fn windows_compact_backdrop_native_alpha() {
     let (tx, rx) = std::sync::mpsc::channel();
     gpui_platform::application()
+        .with_quit_mode(gpui::QuitMode::Explicit)
         .with_assets(crate::ui::icon::IconAssets)
         .run(move |cx| {
             let opening = cx.open_window(
@@ -563,6 +600,20 @@ fn windows_compact_backdrop_native_alpha() {
             cx.spawn(async move |cx| {
                 let result = async {
                     let handle = opening.await?;
+                    if env::var("MARKION_TEST_REQUIRE_A11Y").as_deref() == Ok("1") {
+                        use std::time::{Duration, Instant};
+                        let deadline = Instant::now() + Duration::from_secs(10);
+                        while !handle.update(cx, |_, window, _| window.is_a11y_active())? {
+                            anyhow::ensure!(
+                                Instant::now() < deadline,
+                                "no accessibility client activated the alpha test window"
+                            );
+                            cx.background_executor()
+                                .timer(Duration::from_millis(25))
+                                .await;
+                        }
+                        eprintln!("AccessKit active before alpha sampling");
+                    }
                     let mut samples = Vec::new();
                     for (compact, enabled) in
                         [(true, true), (true, false), (true, true), (false, true)]
@@ -596,7 +647,8 @@ fn windows_compact_backdrop_native_alpha() {
                     Ok::<_, anyhow::Error>(samples)
                 }
                 .await;
-                let _ = tx.send(result);
+                let closed = close_native_test_windows(cx).await;
+                let _ = tx.send(result.and_then(|samples| closed.map(|()| samples)));
                 cx.update(|cx| cx.quit());
             })
             .detach();
@@ -719,6 +771,7 @@ fn windows_desktop_review_gallery() {
     std::fs::create_dir_all(&out).unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
     gpui_platform::application()
+        .with_quit_mode(gpui::QuitMode::Explicit)
         .with_assets(crate::ui::icon::IconAssets)
         .run(move |cx| {
             let opening = cx.open_window(
@@ -878,7 +931,8 @@ fn windows_desktop_review_gallery() {
                     Ok::<(), anyhow::Error>(())
                 }
                 .await;
-                let _ = tx.send(result);
+                let closed = close_native_test_windows(cx).await;
+                let _ = tx.send(result.and(closed));
                 cx.update(|cx| cx.quit());
             })
             .detach()
