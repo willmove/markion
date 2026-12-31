@@ -12,17 +12,17 @@
 
 <p align="center"><a href="#install"><strong>立即下载</strong></a> · <a href="#highlights">核心亮点</a> · <a href="#performance">实测性能</a> · <a href="#recent-updates">近期更新</a> · <a href="docs/user-guide.md#simplified-chinese">使用指南</a></p>
 
-![Windows 实机截图：文件树、可视化 Markdown、任务列表与表格，以及独立的右侧大纲](docs/images/markion-workspace-windows.png)
+![Windows 上的 Markion 正在编辑海岸观察笔记，文件树和大纲之间显示对齐表格与任务清单](docs/images/v0.9.0/zh-CN/edit.png)
 
-<p align="center"><sub>Windows 实机拍摄，v0.6.0 开发构建 · <a href="docs/images/README.md">截图说明与演示文档</a></sub></p>
+<p align="center"><sub>Markion v0.9.0 Windows 便携版实机截图 · <a href="docs/images/README.md">截图来源与示例文档</a></sub></p>
 
 <a id="highlights"></a>
 
 ## 为什么选择 Markion
 
-| ⚡ Rust + GPUI 原生快感 | ✍️ 真正的可视化编辑，四种模式无缝切换 | 📁 本地优先，文件始终属于你 |
+| ⚡ Rust + GPUI 原生桌面应用 | ✍️ 真正的可视化编辑，四种模式无缝切换 | 📁 本地优先，文件始终属于你 |
 | --- | --- | --- |
-| GPU 加速原生桌面应用，告别 Electron 与内嵌 WebView 负担。区域局部增量更新让 100 KiB 文档编辑中位数低至 **0.64 ms**，**1 MiB** 长文依然跟手。 | 在渲染后的界面中直接编辑正文、表格、代码块、LaTeX 公式、Mermaid 图表与任务列表，搭配 `/` 斜杠命令与块菜单；随时切换源码、分栏预览或阅读模式，保留光标、选区与撤销历史。 | 普通本地 `.md` 文件，无需账户，绝不锁定。左侧文件树与可独立缩放的右侧大纲并排协作，同时支持纯文本、配置文件、JSON/YAML/TOML、源代码与内置示例模板画廊。 |
+| 利用 GPU 绘制界面，编辑时只更新受影响的区域。[查看 Windows 性能实测](#performance)。 | 直接编辑排版后的正文、表格、代码、公式和图表，在可视化编辑、源码、分栏预览和阅读之间切换。选中文字可操作选区，点段首手柄可移动整段。 | 文稿以普通 `.md` 文件保存在本地，无需账户。左侧文件树与右侧大纲可同时打开，也能浏览文本、代码文件，或从**示例与模板**开始写作。 |
 
 | 📄 学术级 Word 导入、HTML/ODT/EPUB 导入与免依赖多格式导出 | 🎨 为专注与美感打磨 | 🔒 隐私优先的可选扩展 |
 | --- | --- | --- |
@@ -32,20 +32,22 @@
 
 ## 下载，即刻开始
 
-| 平台 | v0.8.3 下载 |
+> **已安装首批 v0.9.0？** 请重新下载对应安装包并安装，以修复拖选带格式文字时误选隐藏标记的问题。两批版本号相同，应用内更新可能不会提示。
+
+| 平台 | v0.9.0 下载 |
 | --- | --- |
-| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.8.3/markion-0.8.3-1-x86_64.pkg.tar.zst) |
-| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.rpm) |
+| **Windows x64** | [安装程序](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x64-setup.exe) · [便携 ZIP](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.9.0/Markion_0.9.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.9.0/Markion_0.9.0_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.9.0/markion-0.9.0-1-x86_64.pkg.tar.zst) |
+| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_aarch64.rpm) |
 
 运行 `uname -m` 查看架构。若结果为 `aarch64`，请选择 Linux ARM64 安装包。
 
-[全部版本与资源校验信息](https://github.com/willmove/markion/releases)
+[GitHub 发布页](https://github.com/willmove/markion/releases/tag/v0.9.0) · [SHA-256 校验和](docs/verification/release-v0.9.0/sha256sums.txt) · [最终核验报告](docs/verification/release-v0.9.0/verification.md)
 
-- **Windows：**运行安装程序或解压 ZIP。暂未提供 Authenticode 签名，SmartScreen 可能需要选择**更多信息 → 仍要运行**。
+- **Windows**　运行安装程序或解压 ZIP。Windows 版暂无 Authenticode 签名，打开前请核对 SHA-256 校验和。
 - **macOS：**下载与芯片对应的 Apple Silicon 或 Intel DMG，打开后将 Markion 拖入「应用程序」，双击即可启动。两个安装包均已通过 Developer ID 签名和 Apple 公证。[首次启动说明](docs/user-guide.md#安装)。
-- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.8.3-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
+- **Linux：**为 AppImage 添加执行权限（`chmod +x markion*.AppImage`）后运行，或安装 DEB/RPM/pacman。Arch Linux 与 Omarchy 运行 `sudo pacman -U markion-0.9.0-1-x86_64.pkg.tar.zst`。无 FUSE 时可用 `--appimage-extract-and-run`。
 
 打开任意 Markdown 文件或文件夹即可写作，也可以在应用内通过**帮助 → 示例与模板**直接浏览并试用示例。若直接从磁盘打开内置样例目录，请**先复制整个 examples 文件夹及其中的图片再编辑**。[上手与模板](assets/examples/README.md)。
 
@@ -53,27 +55,28 @@
 
 | 模式 | 适合的场景 |
 | --- | --- |
-| **可视化编辑** · 默认 | 在渲染后的 Markdown 中直接编辑正文、表格、代码块、公式与图表。 |
+| **可视化编辑** · 默认 | 直接编辑排版后的正文、表格、代码块、公式与图表，输入 `/` 打开命令菜单。 |
 | **源码** | 精确掌控全部 Markdown 语法。 |
 | **分栏预览** | 源码与预览并排，可开启同步滚动。 |
 | **阅读** | 干净、无干扰、不可编辑的阅读视图。 |
 
-在工具栏选择模式。点**阅读**可以临时浏览文稿，点**返回编辑**回到之前的编辑模式和选区。阅读中点击大纲或定位搜索结果时，以新位置为准。在能精确定位的正文上右击，选择**从这里编辑**即可从该处续写。
+在工具栏选择**阅读**即可浏览文稿。点**返回编辑**回到之前的编辑模式和选区。阅读中点击大纲或定位搜索结果时，以新位置为准。在能精确定位到源码的正文上右击，选择**从这里编辑**即可从该处续写。
 
 - 在可视化编辑中，点击标题开头、选择或复制正文时，标题、列表、引用和行内格式的标记默认保持隐藏。需要就地查看标记，可打开首选项中的**编辑时显示语法标记**。点块首打开[快捷菜单](docs/verification/visual-writing/images/grip.png)，悬停图标可查看操作名称。
 - 在可视化或阅读模式展开模式菜单，可预览 800 px、44 em、全宽和已有的自定义行宽。点**应用**保存，Esc 放弃本次预览。详细排版中的行距也会影响源码。
 - 右击正文，先操作已选文字。要改动鼠标下的整段，展开**此段落**或点段首手柄。手柄支持正文、H1–H6、列表、移动和创建副本。右键的**插入**保留 H1–H5 和下方插表。
 - 通过**编辑 → 查找**或 Ctrl+F 查找。快捷键已自定义时以菜单显示为准。[快捷键说明](docs/keyboard-shortcuts.md)
 
-<p align="center"><img src="docs/verification/desktop-ui/images/object.png" width="860" alt="Windows 上的 Markion，选区操作与此段落子菜单"></p>
-<p align="center"><sub>Windows 原生窗口 · <a href="docs/verification/desktop-ui/images/layout.png">页宽预览</a> · <a href="docs/verification/desktop-ui/images/dark.png">深色阅读</a></sub></p>
+<p align="center"><img src="docs/images/v0.9.0/zh-CN/read.png" width="860" alt="阅读模式中的 Mermaid 流程图和末段右键菜单里的“从这里编辑”"></p>
+<p align="center"><sub>阅读时右击正文，从该处继续写作 · Windows v0.9.0</sub></p>
 
 | 从构思到交付 | 已有能力 |
 | --- | --- |
 | **技术与学术写作** | GFM 表格（支持均分列宽与矩阵粘贴）、代码高亮（可选折叠与格式化）、LaTeX 公式、Mermaid 图表、脚注、提示块与可跳转大纲。 |
 | **迁入既有内容** | 本地 DOCX 导入（保留结构、格式与公式），HTML/ODT/EPUB 可导入为 Markdown 草稿；粘贴 Word、Google Docs 或网页中的富文本。[Word 导入](docs/word-import.md) |
 | **导出与发布** | Markdown、带样式/纯 HTML、LaTeX、DOCX、PDF、PNG/JPEG，以及本地 MarkNice 公众号排版工作区。[发布指南](docs/marknice-workspace.md) |
-| **在 Word 中编辑 Mermaid** | 使用内置 DOCX 导出并启用图片嵌入。在桌面版 Word 中单击流程图、时序图、类图、状态图或 ER 图，再选中画布内的节点、文字或连线即可编辑。时序图的消息线可独立移动，ER 图用 `0..*` 等文字表示关系数量。其他阅读器或无法转成原生图形的图表可显示 SVG 或 PNG。Word 中的修改仅保存在 DOCX 中。 |
+| **在 Word 中编辑 Mermaid** | 使用内置 DOCX 导出并启用图片嵌入，即可在 Word 里编辑受支持的流程图、时序图、类图、状态图和 ER 图的节点、文字与连线。宽图可以单独横排，后文恢复纵排。其他阅读器可显示备用图片。Word 中的修改仅保存在 DOCX 中。 |
+| **在 PDF 中查看 Mermaid** | 内置 PDF 导出将支持的图表按比例缩放到单页，放大后仍保持矢量清晰度。若无法渲染，则保留可读源码。 |
 | **图片与资源** | 粘贴、拖入、本地整理/复制/下载，或通过 PicGo、自定义命令上传。[图片指南](docs/image-handling.md) |
 | **调整到顺手** | 在**首选项 → 外观**中配置主题、各编辑平面字体、行距/段距及代码块选项；支持专注/打字机模式与自定义快捷键。 |
 | **按需连接工具** | Git 驱动的备份与同步及文件历史；支持自备密钥或本地模型的 AI Agent（**默认关闭**）。[同步](docs/git-sync.md) · [AI](docs/ai-agent-guide.md) |
@@ -104,15 +107,16 @@
 
 ## 近期更新
 
-最新正式版本 **v0.8.3** 的主要更新
+[Markion v0.9.0](https://github.com/willmove/markion/releases/tag/v0.9.0) · 2026-12-31
 
 | 亮点 | 带来的改变 |
 | --- | --- |
-| **代码语言菜单** | 可视编辑里可搜索并选择代码块语言（含纯文本、Mermaid），也可直接输入自定义语言标识，只替换语言部分。 |
-| **Mermaid 源码** | 用 `mmd` 或 `mermaid-source` 标签可显示高亮源码而不绘制图表；外层用四个反引号可展示并复制含内层围栏的完整示例。 |
-| **行内代码折行** | 含连字符的行内代码折行后每段背景连续、字距自然，连字符处不再有内边距或断裂缝隙。 |
+| **读写切换** | 读完回到原来的编辑选区，也可在另一段右击，选择**从这里编辑**。 |
+| **带格式文字的拖选** | 正向或反向拖选后复制、剪切或替换文字，都能保留隐藏的 Markdown 格式标记。 |
+| **表格光标定位** | 左对齐、居中、右对齐单元格中的鼠标定位、方向键移动和选区高亮都跟随显示文字，折行后也能准确定位。 |
+| **Mermaid 导出** | 支持的图表可在 Word 中逐个编辑图形，也可在 PDF 中以矢量形式完整放入一页。 |
 
-[v0.8.3 完整发布说明](docs/release-notes/release-notes-v0.8.3.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
+[v0.9.0 完整发布说明](docs/release-notes/release-notes-v0.9.0.md) · [全部历史版本](https://github.com/willmove/markion/releases) · [项目进展与验证记录](docs/project-status.md)
 
 ## 构建与贡献
 

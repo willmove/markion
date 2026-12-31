@@ -14,17 +14,17 @@
 
 <p align="center"><a href="#install"><strong>Download</strong></a> · <a href="#highlights">Highlights</a> · <a href="#performance">Performance</a> · <a href="#recent-updates">Recent updates</a> · <a href="docs/user-guide.md">User guide</a></p>
 
-![Markion on Windows: rendered Markdown, tasks and a table between the file tree and independent right outline](docs/images/markion-workspace-windows.png)
+![Markion on Windows with coastal field notes, an aligned table and tasks between Files and Outline](docs/images/v0.9.0/en/edit.png)
 
-<p align="center"><sub>Actual Windows capture, v0.6.0 development build · <a href="docs/images/README.md">Screenshots and sample workspace</a></sub></p>
+<p align="center"><sub>Visual Edit in Markion v0.9.0 for Windows · <a href="docs/images/README.md">Screenshots and sample notes</a></sub></p>
 
 <a id="highlights"></a>
 
 ## Why Markion
 
-| ⚡ Native Rust + GPUI speed | ✍️ True Visual Edit, 4 seamless modes | 📁 Local-first, plain Markdown always |
+| ⚡ Native Rust + GPUI app | ✍️ Four modes, one document | 📁 Local-first, plain Markdown always |
 | --- | --- | --- |
-| GPU-accelerated desktop app with zero Electron or WebView overhead. Region-local incremental updates keep edits at **0.64 ms P50** on 100 KiB and responsive even on **1 MiB** documents. | Edit directly in rendered Markdown — tables, code blocks, LaTeX math, Mermaid diagrams, task lists, `/` commands and block menus — or switch instantly to Source, Split Preview or Read without losing your place or undo history. | Ordinary local `.md` files on disk, no account and no lock-in. Independent resizable right **Outline** alongside your **File Tree**, plus plain text, config files, JSON/YAML/TOML, source code and an in-app **Examples & Templates** gallery. |
+| GPU-accelerated rendering and incremental updates keep work local to the parts of a document that change. [See the Windows measurements](#performance). | Write directly in formatted text, tables, code blocks, math and diagrams. Switch between Visual Edit, Source, Split Preview and Read. Select text for inline commands or use the block handle to move an entire paragraph. | Keep ordinary local `.md` files with no account required. Browse Files and Outline side by side, open text and code files, or start with **Examples and Templates**. |
 
 | 📄 Word, HTML, ODT & EPUB import; built-in multi-format export | 🎨 Crafted for focus & comfort | 🔒 Privacy-first optional extensions |
 | --- | --- | --- |
@@ -34,20 +34,22 @@
 
 ## Download and start writing
 
-| Platform | v0.8.3 downloads |
+> **Already installed the first v0.9.0 build?** Download the matching package again and reinstall it to get the drag-selection fix. The version number is unchanged, so the updater may not prompt you.
+
+| Platform | v0.9.0 downloads |
 | --- | --- |
-| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.8.3/markion-0.8.3-1-x86_64.pkg.tar.zst) |
-| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.rpm) |
+| **Windows x64** | [Installer](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x64-setup.exe) · [Portable ZIP](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.9.0/Markion_0.9.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.9.0/Markion_0.9.0_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x86_64.rpm) · [pacman (Arch/Omarchy)](https://github.com/willmove/markion/releases/download/v0.9.0/markion-0.9.0-1-x86_64.pkg.tar.zst) |
+| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_aarch64.rpm) |
 
 If `uname -m` prints `aarch64`, download a Linux ARM64 package.
 
-[All releases and verification](https://github.com/willmove/markion/releases)
+[GitHub Release](https://github.com/willmove/markion/releases/tag/v0.9.0) · [SHA-256 checksums](docs/verification/release-v0.9.0/sha256sums.txt) · [Verification report](docs/verification/release-v0.9.0/verification.md)
 
-- **Windows:** run the installer or extract the ZIP. No Authenticode signature yet; SmartScreen may require **More info → Run anyway**.
+- **Windows** — Run the installer or extract the ZIP. The Windows build has no Authenticode signature. Check the SHA-256 checksum before opening it.
 - **macOS:** choose the Apple Silicon or Intel DMG for your Mac, drag Markion to Applications, then double-click to open. Both DMGs are Developer ID signed and Apple notarized. [First-launch details](docs/user-guide.md#install).
-- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.8.3-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
+- **Linux:** make the AppImage executable (`chmod +x markion*.AppImage`) and run it, or install DEB/RPM/pacman. On Arch Linux and Omarchy, run `sudo pacman -U markion-0.9.0-1-x86_64.pkg.tar.zst`. Without FUSE, use `--appimage-extract-and-run`.
 
 Open any Markdown file or folder to begin, or explore **Help → Examples and Templates** right inside the app. When opening the bundled folder directly on disk, **copy the entire examples folder, including images, before editing**. [Getting started](assets/examples/README.md).
 
@@ -57,20 +59,20 @@ Open any Markdown file or folder to begin, or explore **Help → Examples and Te
 
 | Mode | Best for |
 | --- | --- |
-| **Visual Edit** · default | Write in rendered Markdown; directly edit prose, tables, code blocks, math and diagrams. |
+| **Visual Edit** · default | Edit prose, tables, code blocks, math and diagrams in place. Type `/` for commands. |
 | **Source** | Full, exact control of Markdown syntax. |
 | **Split Preview** | Source and rendered preview side by side, with optional synchronized scrolling. |
 | **Read** | A clean, distraction-free, non-editing reading view. |
 
-Pick a mode from the top bar. **Read** opens a temporary reading view. **Return to editing** restores your previous editing mode and selection, unless you navigated to a new location. Right-click a passage with an exact source mapping to **Edit from here**.
+Choose **Read** to review a draft. **Resume editing** restores your editing mode and selection, unless you jumped to a new location. To continue at a different passage, right-click text that maps to the source and choose **Edit here**.
 
 - Visual Edit keeps heading, list, quote and inline markers hidden while you move the caret, select or copy text. Turn on **Show syntax markers while editing** in Preferences to inspect markers at the caret. Click a block handle for [quick actions](docs/verification/visual-writing/images/grip.png) and hover over any icon for its name.
 - In Visual or Read, open the mode menu to preview an 800 px column, 44 em, full width or your existing custom measure. Apply saves the choice. Escape discards the preview. Detailed typography includes line spacing shared with Source.
 - Right-click text for selection actions. The named block submenu acts on the paragraph under the pointer. The block handle offers text, H1–H6, lists, movement and duplication. **Insert** retains H1–H5 and inserts tables below the target.
 - Find is under **Edit → Find**. The menu shows the effective binding if you changed the [default shortcuts](docs/keyboard-shortcuts.md).
 
-<p align="center"><img src="docs/verification/desktop-ui/images/standard.png" width="860" alt="Markion on Windows with the standard menu and reading controls"></p>
-<p align="center"><sub>Windows desktop · <a href="docs/verification/desktop-ui/images/object.png">Context menu</a> · <a href="docs/verification/desktop-ui/images/dark.png">Dark reading view</a></sub></p>
+<p align="center"><img src="docs/images/v0.9.0/en/read.png" width="860" alt="Read mode showing a Mermaid flowchart and the Edit here command on the final paragraph"></p>
+<p align="center"><sub>Right-click a passage to start editing there · Windows v0.9.0</sub></p>
 
 <a id="documents-and-workspace"></a><a id="文档与工作区"></a>
 <a id="markdown-editing-and-preview"></a><a id="markdown-编辑与预览"></a>
@@ -83,7 +85,8 @@ Pick a mode from the top bar. **Read** opens a temporary reading view. **Return 
 | **Technical & academic writing** | GFM tables with column equalization and matrix paste, syntax-highlighted code with optional folding and formatting, LaTeX math, Mermaid diagrams, footnotes, callouts and a linked outline. |
 | **Bring existing work** | Local DOCX import (preserving structure, styling and formulas), HTML/ODT/EPUB import to Markdown drafts, plus rich-text paste from Word, Google Docs or the web. [Word import](docs/word-import.md) |
 | **Export and publish** | Markdown, styled/plain HTML, LaTeX, DOCX, PDF, PNG/JPEG and a local MarkNice workspace for WeChat publishing. [Publishing](docs/marknice-workspace.md) |
-| **Mermaid in Word** | Choose the built-in DOCX exporter with image embedding enabled. In desktop Word, click inside a flowchart, sequence, class, state or ER diagram to edit its shapes, text and connectors. Sequence messages move independently of participant headers. ER multiplicities appear as text such as `0..*`. Other readers and diagrams outside the editable mapping can display an SVG or PNG picture. Word edits stay in the DOCX. |
+| **Mermaid in Word** | Enable image embedding in the built-in DOCX exporter to edit shapes, labels and connectors in supported flowcharts, sequence, class, state and ER diagrams. Wide diagrams can have their own landscape page. Other viewers can use the fallback image. Changes in Word stay in the DOCX. |
+| **Mermaid in PDF** | The built-in exporter scales supported diagrams to fit one page as vector graphics. If a diagram cannot be rendered, its source stays readable. |
 | **Images and assets** | Paste, drop, organize/copy/download locally or upload through PicGo and custom commands. [Image guide](docs/image-handling.md) |
 | **Make it yours** | Themes, per-surface fonts, line/paragraph spacing and code-block options in **Preferences → Appearance**; focus/typewriter modes and custom shortcuts. |
 | **Optional connected tools** | Git-backed Backup and Sync with file history; AI Agent with your own key or local models (**off by default**). [Sync](docs/git-sync.md) · [AI](docs/ai-agent-guide.md) |
@@ -116,15 +119,16 @@ In a separate **1080-system-key-event** run on a 1 MiB document, application cal
 
 ## Recent updates
 
-Highlights from the latest published release (**v0.8.3**)
+[Markion v0.9.0](https://github.com/willmove/markion/releases/tag/v0.9.0) · 2026-12-31
 
 | Highlight | What it means for your writing |
 | --- | --- |
-| **Fence language menu** | Search and pick a fence language in Visual Edit (including Plain text and Mermaid), or type a custom tag. |
-| **Mermaid source** | Label fences `mmd` or `mermaid-source` to show highlighted Mermaid source instead of a diagram. Four outer backticks can include the inner fences in a copyable example. |
-| **Inline code wrapping** | Hyphenated inline code keeps continuous background and natural spacing on each wrapped line, without inner padding or seams at hyphens. |
+| **Writing and reading** | Return to your previous selection after reading, or use **Edit here** to pick up at another passage. |
+| **Formatted text** | Drag in either direction to copy, cut or replace text without catching hidden Markdown markers. |
+| **Table editing** | Clicks, arrow keys and selection highlights follow the visible text in left-aligned, centered and right-aligned cells, including wrapped lines. |
+| **Mermaid export** | Turn supported diagrams into editable shapes in Word or scale them to a single page as vectors in PDF. |
 
-[v0.8.3 release notes](docs/release-notes/release-notes-v0.8.3.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
+[v0.9.0 release notes](docs/release-notes/release-notes-v0.9.0.md) · [All releases](https://github.com/willmove/markion/releases) · [Project status and verification](docs/project-status.md)
 
 <a id="development"></a><a id="开发"></a>
 

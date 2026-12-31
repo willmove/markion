@@ -1,6 +1,6 @@
 # Project status / 项目进展
 
-Updated 2026-12-29 · 本页按开发分支记录实现与验证。发行状态单列。
+Updated 2027-01-01 · 本页按开发分支记录实现与验证。发行状态单列。
 
 [轻量化与写作体验路线图](lightweight-workspace-roadmap.md) · [第一阶段验证记录](verification/lightweight-workspace-phase1.md) · [第二阶段 macOS 验证记录](verification/comfortable-writing-phase2.md) · [第三阶段导航与恢复验证](verification/efficient-navigation-phase3.md)
 
@@ -17,6 +17,9 @@ The phase-six development branch improves the default writing column, active fil
 The phase-seven branch adds local Quick Open scope shortcuts and avoids full-document parsing while drawing standalone Markdown images. It also updates caret tracking, navigation and durable saves. 本轮已在 Apple Silicon Mac 复核，其他平台和完整读屏流程仍待验证。
 
 ## Release state / 发布状态
+
+- [Markion v0.9.0](release-notes/release-notes-v0.9.0.md) improves reading and editing transitions, table caret placement and Mermaid export to Word and PDF. If you installed the initial build, download v0.9.0 again to get the selection fix in `0b37199b`. [Final checks and manual exceptions](verification/release-v0.9.0/verification.md) · [Package digests](verification/release-v0.9.0/sha256sums.txt).
+  2026-12-31 发布的修订版修复了隐藏标记时的拖选边界。首批 v0.9.0 用户请重新下载安装。13 个发布任务、两端 13 个包和 10 份更新签名核验通过。尚未完成的实机、输入法、外部应用及旧版升级验证仅在本版获授权豁免。
 
 - [Markion v0.8.3](release-notes/release-notes-v0.8.3.md) adds a searchable Visual Edit fence language menu, highlighted `mmd`/`mermaid-source` example blocks and continuous inline-code backgrounds across line wraps. [Verification and manual exceptions](verification/release-v0.8.3-preflight.md) · [Package digests](verification/release-v0.8.3/public-verification.json). 本版新增代码块语言搜索菜单、Mermaid 源码示例围栏与行内代码折行连续底色。发布、原生构建、签名、公证、安装冒烟、更新签名、GitHub 与 OSS 哈希及双清单核验均已通过；未执行的人工验收、旧版升级与首轮观察范围按 V083-EX-01 记录披露。
 

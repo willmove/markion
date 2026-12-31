@@ -1,5 +1,7 @@
 # Markion v0.9.0 发布前检查
 
+> **后续结果**　2026-12-31 已完成修订版发布，详见[最终核验、包摘要与本版例外](release-v0.9.0/verification.md)。下文保留首次预检时的状态。
+
 **2026-12-31，UTC+8，发布暂停。** 首轮发现的 V090-R01-01 已修复，Windows 便携版的定位、输入与撤销通过[专项复测](release-v0.9.0/table-retest.md)。Windows 透明度测试退出异常也已修复，详见[窗口生命周期与复测](release-v0.9.0/windows-alpha-retest.md)。以下构建身份、测试统计与失败证据均保留首轮结果。其他平台及外部应用验收尚未齐备。本次未授权例外，未创建标签或 GitHub Release。跨主机测试使用包含版本更新和两项修复的 main 分支候选提交，按下方交接说明核对 SHA 和工作流。
 
 [跨主机任务](release-v0.9.0/handoff.md) · [本机结果](release-v0.9.0/windows.csv) · [哈希与全文比对](release-v0.9.0/evidence.json) · [双语说明草稿](release-v0.9.0/release-notes-draft.md)

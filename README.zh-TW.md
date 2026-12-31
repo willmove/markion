@@ -12,17 +12,17 @@
 
 <p align="center"><a href="#install"><strong>立即下載</strong></a> · <a href="#highlights">核心亮點</a> · <a href="#performance">實測效能</a> · <a href="#recent-updates">近期更新</a> · <a href="docs/user-guide.md#simplified-chinese">使用指南</a></p>
 
-![Windows 實機截圖：檔案樹、視覺化 Markdown、任務列表與表格，以及獨立的右側大綱](docs/images/markion-workspace-windows.png)
+![Windows 上的 Markion 正在編輯海岸觀察筆記，檔案樹與大綱之間顯示對齊的表格和工作清單](docs/images/v0.9.0/zh-TW/edit.png)
 
-<p align="center"><sub>Windows 實機拍攝，v0.6.0 開發建置 · <a href="docs/images/README.md">截圖說明與示範文件</a></sub></p>
+<p align="center"><sub>Markion v0.9.0 Windows 可攜版實機截圖 · <a href="docs/images/README.md">截圖來源與範例文件</a></sub></p>
 
 <a id="highlights"></a>
 
 ## 為什麼選擇 Markion
 
-| ⚡ Rust + GPUI 原生快感 | ✍️ 真正的視覺化編輯，四種模式無縫切換 | 📁 本地優先，檔案始終屬於你 |
+| ⚡ Rust + GPUI 原生桌面應用程式 | ✍️ 真正的視覺化編輯，四種模式無縫切換 | 📁 本地優先，檔案始終屬於你 |
 | --- | --- | --- |
-| GPU 加速原生桌面應用，告別 Electron 與內嵌 WebView 負擔。區域局部增量更新讓 100 KiB 文件編輯中位數低至 **0.64 ms**，**1 MiB** 長文依然跟手。 | 在渲染後的介面中直接編輯正文、表格、程式碼區塊、LaTeX 公式、Mermaid 圖表與任務清單，搭配 `/` 斜線命令與區塊選單；隨時切換原始碼、分欄預覽或閱讀模式，保留游標、選區與復原歷史。 | 普通本地 `.md` 檔案，無需帳號，絕不鎖定。左側檔案樹與可獨立縮放的右側大綱並排協作，同時支援純文字、設定檔、JSON/YAML/TOML、原始碼與內建範例範本畫廊。 |
+| 以 GPU 繪製介面，編輯時只更新受影響的區域。[查看 Windows 效能實測](#performance)。 | 直接編輯排版後的內文、表格、程式碼、公式和圖表，隨時切換視覺化編輯、原始碼、分欄預覽和閱讀模式。選取文字即可操作選取範圍，按段首控點可移動整段。 | 文件以一般 `.md` 檔儲存在本機，無須帳號。可同時開啟左側檔案樹與右側大綱、瀏覽文字與程式碼檔案，或從**範例與範本**開始寫作。 |
 
 | 📄 學術級 Word 匯入、HTML/ODT/EPUB 匯入與免依賴多格式匯出 | 🎨 為專注與舒適打磨 | 🔒 隱私優先的可選擴充 |
 | --- | --- | --- |
@@ -32,20 +32,22 @@
 
 ## 下載，即刻開始
 
-| 平臺 | v0.8.3 下載 |
+> **已安裝首批 v0.9.0？** 請重新下載並安裝對應的套件，以修正拖曳選取文字時誤選隱藏標記的問題。兩批版本號相同，應用程式可能不會提示更新。
+
+| 平臺 | v0.9.0 下載 |
 | --- | --- |
-| **Windows x64** | [安裝程式](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-setup.exe) · [便攜 ZIP](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x64-portable.zip) |
-| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.8.3/Markion_0.8.3_x64.dmg) |
-| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.8.3/markion-0.8.3-1-x86_64.pkg.tar.zst) |
-| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.8.3/markion_0.8.3_aarch64.rpm) |
+| **Windows x64** | [安裝程式](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x64-setup.exe) · [便攜 ZIP](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x64-portable.zip) |
+| **macOS 11+** | [Apple Silicon](https://github.com/willmove/markion/releases/download/v0.9.0/Markion_0.9.0_aarch64.dmg) · [Intel](https://github.com/willmove/markion/releases/download/v0.9.0/Markion_0.9.0_x64.dmg) |
+| **Linux x86_64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x86_64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_amd64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_x86_64.rpm) · [pacman（Arch/Omarchy）](https://github.com/willmove/markion/releases/download/v0.9.0/markion-0.9.0-1-x86_64.pkg.tar.zst) |
+| **Linux ARM64** | [AppImage](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_aarch64.AppImage) · [DEB](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_arm64.deb) · [RPM](https://github.com/willmove/markion/releases/download/v0.9.0/markion_0.9.0_aarch64.rpm) |
 
 執行 `uname -m` 確認架構。若結果為 `aarch64`，請選擇 Linux ARM64 套件。
 
-[全部版本與資源校驗資訊](https://github.com/willmove/markion/releases)
+[GitHub 發布頁](https://github.com/willmove/markion/releases/tag/v0.9.0) · [SHA-256 檢查碼](docs/verification/release-v0.9.0/sha256sums.txt) · [最終驗證報告](docs/verification/release-v0.9.0/verification.md)
 
-- **Windows：**執行安裝程式或解壓 ZIP。暫未提供 Authenticode 簽名，SmartScreen 可能需要選擇**更多資訊 → 仍要執行**。
+- **Windows**　執行安裝程式或解壓縮 ZIP。Windows 版暫無 Authenticode 簽章，開啟前請核對 SHA-256 檢查碼。
 - **macOS：**下載與晶片對應的 Apple Silicon 或 Intel DMG，開啟後將 Markion 拖到「應用程式」，按兩下即可啟動。兩個安裝檔皆已通過 Developer ID 簽署與 Apple 公證。[首次啟動說明](docs/user-guide.md#安装)。
-- **Linux：**為 AppImage 新增執行權限（`chmod +x markion*.AppImage`）後執行，或安裝 DEB/RPM/pacman。Arch Linux 與 Omarchy 執行 `sudo pacman -U markion-0.8.3-1-x86_64.pkg.tar.zst`。無 FUSE 時可用 `--appimage-extract-and-run`。
+- **Linux：**為 AppImage 新增執行權限（`chmod +x markion*.AppImage`）後執行，或安裝 DEB/RPM/pacman。Arch Linux 與 Omarchy 執行 `sudo pacman -U markion-0.9.0-1-x86_64.pkg.tar.zst`。無 FUSE 時可用 `--appimage-extract-and-run`。
 
 開啟任意 Markdown 檔案或資料夾即可寫作，也可以在應用內透過**說明 → 範例與範本**直接瀏覽並試用範例。若直接從磁碟開啟內建樣例目錄，請**先複製整個 examples 資料夾及其中的圖片再編輯**。[上手與模板](assets/examples/README.md)。
 
@@ -53,23 +55,25 @@
 
 | 模式 | 適合的場景 |
 | --- | --- |
-| **視覺化編輯** · 預設 | 在渲染後的 Markdown 中直接編輯正文、表格、程式碼區塊、公式與圖表。 |
+| **視覺化編輯** · 預設 | 直接編輯排版後的內文、表格、程式碼區塊、公式和圖表，輸入 `/` 開啟指令選單。 |
 | **原始碼** | 精確掌控全部 Markdown 語法。 |
 | **分欄預覽** | 原始碼與預覽並排，可開啟同步滾動。 |
 | **閱讀** | 乾淨、無干擾、不可編輯的閱讀檢視。 |
 
-隨時切換模式，游標位置、選區與復原歷史完整保留。[快捷鍵](docs/keyboard-shortcuts.md)。
+在工具列選擇**閱讀**即可瀏覽文件，按**返回編輯**回到先前的編輯模式與選取範圍。若在閱讀時點選大綱或跳至搜尋結果，則以新位置為準。在能精確對應原始碼的內文上按右鍵，選擇**從這裡編輯**即可接著寫。[快捷鍵](docs/keyboard-shortcuts.md)。
 
 視覺化編輯預設隱藏標題、清單、引言和行內格式的語法標記。選取或複製文字時，標記仍會保持隱藏。需要在游標處查看語法時，請在偏好設定中開啟**編輯時顯示語法標記**。將滑鼠移到[區塊快捷選單](docs/verification/visual-writing/images/grip.png)的圖示上即可查看操作名稱。
 
-<p align="center"><img src="docs/images/markion-block-menu-windows.png" width="760" alt="Markion 實機區塊選單：標題層級、列表、區塊操作與行內格式"></p>
-<p align="center"><sub>視覺化編輯區塊選單 · Windows 實機拍攝，v0.6.0</sub></p>
+<p align="center"><img src="docs/images/v0.9.0/zh-TW/read.png" width="860" alt="閱讀模式中的 Mermaid 流程圖與最後一段的「從這裡編輯」選單"></p>
+<p align="center"><sub>閱讀時在內文按右鍵，從該處繼續寫作 · Windows v0.9.0</sub></p>
 
 | 從構思到交付 | 已有能力 |
 | --- | --- |
 | **技術與學術寫作** | GFM 表格（支援均分欄寬與矩陣貼上）、程式碼高亮（可選摺疊與格式化）、LaTeX 公式、Mermaid 圖表、腳註、提示塊與可跳轉大綱。 |
 | **遷入既有內容** | 本地 DOCX 匯入（保留結構、格式與公式），HTML/ODT/EPUB 可匯入為 Markdown 草稿；貼上 Word、Google Docs 或網頁中的富文字。[Word 匯入](docs/word-import.md) |
 | **匯出與發布** | Markdown、帶樣式/純 HTML、LaTeX、DOCX、PDF、PNG/JPEG，以及本地 MarkNice 公眾號排版工作區。[發布指南](docs/marknice-workspace.md) |
+| **在 Word 中編輯 Mermaid** | 使用內建 DOCX 匯出並啟用圖片嵌入，即可在 Word 編輯支援的流程圖、時序圖、類別圖、狀態圖及 ER 圖中的節點、文字和連線。寬圖可單獨橫向排版，後文恢復直向。其他閱讀器可顯示備用圖片。Word 中的修改只會儲存在 DOCX。 |
+| **在 PDF 中檢視 Mermaid** | 內建 PDF 匯出會將支援的圖表依比例縮放到單頁，以向量圖形呈現。若無法繪製，則保留可讀的原始碼。 |
 | **圖片與資源** | 貼上、拖入、本地整理/複製/下載，或透過 PicGo、自訂命令上傳。[圖片指南](docs/image-handling.md) |
 | **調整到順手** | 在**偏好設定 → 外觀**中配置主題、各編輯平面字型、行距/段距及程式碼區塊選項；支援專注/打字機模式與自訂快捷鍵。 |
 | **按需連線工具** | Git 驅動的備份與同步及檔案歷史；支援自備金鑰或本地模型的 AI Agent（**預設關閉**）。[同步](docs/git-sync.md) · [AI](docs/ai-agent-guide.md) |
@@ -100,15 +104,16 @@
 
 ## 近期更新
 
-最新正式版本 **v0.8.3** 的主要更新
+[Markion v0.9.0](https://github.com/willmove/markion/releases/tag/v0.9.0) · 2026-12-31
 
 | 亮點 | 帶來的改變 |
 | --- | --- |
-| **程式碼語言選單** | 可視編輯裡可搜尋並選擇程式碼區塊語言（含純文字、Mermaid），也可直接輸入自訂語言標記，只替換語言部分。 |
-| **Mermaid 原始碼** | 用 `mmd` 或 `mermaid-source` 標籤可顯示語法高亮原始碼而不繪製圖表；外層用四個反引號可展示並複製含內層圍欄的完整範例。 |
-| **行內程式碼折行** | 含連字號的行內程式碼折行後每段背景連續、字距自然，連字號處不再有內邊距或斷裂縫隙。 |
+| **讀寫切換** | 閱讀後可回到原先的選取範圍，也可在其他段落按右鍵，選擇**從這裡編輯**。 |
+| **拖曳選取文字** | 由左至右或反向選取後複製、剪下或取代文字，都能保留隱藏的 Markdown 格式標記。 |
+| **表格游標定位** | 靠左、置中、靠右的儲存格內，滑鼠定位、方向鍵移動和反白範圍都能對準畫面上的文字，換行後也能準確定位。 |
+| **Mermaid 匯出** | 支援的圖表可在 Word 中逐一編輯圖形，也可在 PDF 中以向量圖形完整放入一頁。 |
 
-[v0.8.3 完整發布說明](docs/release-notes/release-notes-v0.8.3.md) · [全部歷史版本](https://github.com/willmove/markion/releases) · [專案進展與驗證記錄](docs/project-status.md)
+[v0.9.0 完整發布說明](docs/release-notes/release-notes-v0.9.0.md) · [全部歷史版本](https://github.com/willmove/markion/releases) · [專案進展與驗證記錄](docs/project-status.md)
 
 ## 建置與貢獻
 
