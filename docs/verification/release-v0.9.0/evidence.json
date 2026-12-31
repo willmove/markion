@@ -1,0 +1,176 @@
+{
+  "base": "335002a982e2ca9910f323368319ad6067351b7b",
+  "versions_patch_sha256": "98938efb6d4369e03430e6557b64189ae3f6d932a860297044fcbcbe6f7196d0",
+  "local_zip": {
+    "name": "markion_0.9.0_x64-portable.zip",
+    "bytes": 32889530,
+    "sha256": "57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce",
+    "exe_sha256": "05f4b7d0e16b4d431bbd08e79622bfbb875a77223679d8f8c98064669e610816"
+  },
+  "pids": [
+    12564,
+    35788
+  ],
+  "fixture_manifest_sha256": "f2ea48d67f62b383cdc92dce5772fa379cbb495f0dd93dc050ccae3b303723aa",
+  "local_log_sha256": {
+    "check.log": "1f6971e89eaa3762fccc2cfcdbb3ff88a4fc4308f7f8ec4dae4c5fe08f0a5a86",
+    "quality.log": "58e8a57618ee31bd49b66e118eefafa19b13043371a83d52cf541c424cba6510",
+    "gpui.log": "d0a4ea5ac1d326ab6a197082f900f778a891380f1268357b570c1b29bd4cfa94",
+    "zip.log": "6ee61264dfcc10fa8bf41d95b312acb286a0528d908051d179a2fd1831c0c510",
+    "smoke.log": "3bcfb9632255f36d43fa2a856318ab02228940de8e843dd3c34712ed4808a78f",
+    "ci/windows-zip.log": "d4ce9aca8735d74131c1fa00e58351d1a96b044c68f5cda383a16f742eb9de83"
+  },
+  "callback_replay_sha256": "3cb810615e15dc93357f2fce672eadad41fdd387a948df107b1845826f26ae2d",
+  "comparisons": {
+    "run-001": {
+      "table-edge": {
+        "equal": false,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "fd9b5242638a3f3dc6d0fb9359b19bd3af710c007a0ec8c0e3a5c0a562af8a83",
+        "actual_sha256": "c9dae7f4d2c542b856ef1bc5261f6e3d8ff041c3345ecdee323bff136e4b401c",
+        "first_difference": 272
+      },
+      "table-middle": {
+        "equal": false,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "actual_sha256": "078dafebeb07b18f22a121d4cf7014d69209cfbc02ededb2b02532ea8af01b56",
+        "first_difference": 278
+      },
+      "table-left": {
+        "equal": false,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "2cc4f9f61f412173afe136bb570b4ddff3e06da958fb910ae6c2f97c9718f77b",
+        "actual_sha256": "2e76e5cb540db0071a867a82ee947e977eec9f9407db7cafcbb9272573de29d7",
+        "first_difference": 247
+      },
+      "before-save": {
+        "equal": true,
+        "expected_bytes": 310,
+        "actual_bytes": 310,
+        "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+        "actual_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+        "first_difference": null
+      },
+      "body-edit": {
+        "equal": true,
+        "expected_bytes": 311,
+        "actual_bytes": 311,
+        "expected_sha256": "353bbc7dd87b58c845acf92856ca2c778231b644995720125479e01ebf96ef0b",
+        "actual_sha256": "353bbc7dd87b58c845acf92856ca2c778231b644995720125479e01ebf96ef0b",
+        "first_difference": null
+      },
+      "body-undo": {
+        "equal": true,
+        "expected_bytes": 310,
+        "actual_bytes": 310,
+        "expected_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+        "actual_sha256": "5f1483ef7a6086966365f90dd8a54bd04ea1d8a1ced45890f01ca97fd2217a06",
+        "first_difference": null
+      },
+      "table-edge-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-middle-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-left-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      }
+    },
+    "run-002": {
+      "table-middle": {
+        "equal": false,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "actual_sha256": "078dafebeb07b18f22a121d4cf7014d69209cfbc02ededb2b02532ea8af01b56",
+        "first_difference": 278
+      },
+      "table-keyboard": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "actual_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "first_difference": null
+      },
+      "table-middle-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-keyboard-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      }
+    }
+  },
+  "export_probe": {
+    "mermaid-qa.docx": {
+      "sha256": "f0998250cab14fb0f212f0d3219503c21c88bc3851a29afaed6c3c4b059fb80a",
+      "drawing_canvases": 6,
+      "section_orientations": [
+        "portrait",
+        "portrait",
+        "portrait",
+        "landscape",
+        "portrait"
+      ]
+    },
+    "mermaid-qa.md": {
+      "sha256": "8c92ebd869acaf54d3faf3abde8c3951dcaf58e971678367a1acc97887054464"
+    },
+    "mermaid-qa.pdf": {
+      "sha256": "c895d888fbb14b8e93e8ed2961a58b3bfddd2b1d3feea2a13ad7bbffadf4d651",
+      "pages": [
+        {
+          "paths": 50,
+          "images": 0
+        },
+        {
+          "paths": 29,
+          "images": 0
+        },
+        {
+          "paths": 15,
+          "images": 0
+        }
+      ]
+    },
+    "mermaid-qa.portrait.docx": {
+      "sha256": "c218a212f1f1c4090eedfe0f3aafdaae12025b2d2d26726fde45791f0ff95332",
+      "drawing_canvases": 6,
+      "section_orientations": [
+        "portrait",
+        "portrait",
+        "portrait"
+      ]
+    }
+  }
+}

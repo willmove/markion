@@ -1,0 +1,22 @@
+case_id,title,priority,variant,environment_id,artifact_sha256,attempt,method,result,expected,actual,evidence,defect,exception,reason
+P01,逐包安装、启动与用户数据保留,P0,ZIP/isolated/launch,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,合成文件在可见窗口打开,两次独立解包均可见，日志和 session 均写入隔离 profile,table-middle-caret.jpg,,,未覆盖安装卸载或升级
+P02,离线样例库与安装资源,P1,ZIP/packaged-resources,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,CLI_CHECK,PASS,核对示例和工作区文件,146 个示例文件匹配，29 个清单文件通过,zip.log,,,
+E01,四模式往返与只读边界,P0,Visual/short/insert-save,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,hello w5orld,全文 311 字节与预期一致,evidence.json run-001/body-edit,,,
+E01,四模式往返与只读边界,P0,Visual/short/undo-save,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,恢复全文,310 字节一致,evidence.json run-001/body-undo,,,
+D05,脏文档离开保护,P0,Alt+F4/one-dirty/Cancel,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,磁盘未变并保留待保存编辑,弹窗计数为 1，取消后 310 字节未变，随后成功保存编辑,run-001/evidence/dirty-quit.jpg + evidence.json before-save,,,
+E01,四模式往返与只读边界,P0,Visual/Read/6/Resume,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,输入不改源且返回原光标,回到 Visual 的 w 与 o 之间，退出后全部工作副本一致,run-001/evidence/read-only.jpg + resume.jpg,,,
+R01,表格光标、空格与列导航,P1,right/edge,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,FAIL,最后一格7,7最后一格,evidence.json run-001/table-edge,V090-R01-01,,
+R01,表格光标、空格与列导航,P1,right/edge/Undo,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,恢复表格基线,613 字节完全相同,evidence.json run-001/table-edge-undo,,,
+R01,表格光标、空格与列导航,P1,right/middle,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,FAIL,最后8一格,最后一格8,evidence.json run-001/table-middle,V090-R01-01,,
+R01,表格光标、空格与列导航,P1,right/middle/Undo,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,恢复表格基线,613 字节完全相同,evidence.json run-001/table-middle-undo,,,
+R01,表格光标、空格与列导航,P1,left/middle,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,FAIL,最后8一行,最8后一行,evidence.json run-001/table-left,V090-R01-01,,
+R01,表格光标、空格与列导航,P1,left/middle/Undo,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,恢复表格基线,613 字节完全相同,evidence.json run-001/table-left-undo,,,
+R01,表格光标、空格与列导航,P1,right/middle,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,2,OS_INPUT,FAIL,最后8一格,最后一格8,evidence.json run-002/table-middle,V090-R01-01,,
+R01,表格光标、空格与列导航,P1,right/middle/Undo,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,2,OS_INPUT,PASS,恢复表格基线,613 字节完全相同,evidence.json run-002/table-middle-undo,,,
+R01,表格光标、空格与列导航,P1,right/Left-twice/bytes,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,最后8一格,最后8一格,evidence.json run-002/table-keyboard,,,
+R01,表格光标、空格与列导航,P1,right/Left-twice/bytes/Undo,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,PASS,恢复表格基线,613 字节完全相同,evidence.json run-002/table-keyboard-undo,,,
+R01,表格光标、空格与列导航,P1,right/Left-twice/caret,Win11-x64-local,57c700e4e73e05f9a68090c02e6058e5674fb04c2459f3359882b3735515fcce,1,OS_INPUT,FAIL,光标贴合字形,光标位于右对齐文字左侧的空白区域,keyboard-caret.jpg,V090-R01-01,,
+X01,内置导出逐格式检查,P1,builtin/probe/pdf,Win11-x64-local,c895d888fbb14b8e93e8ed2961a58b3bfddd2b1d3feea2a13ad7bbffadf4d651,1,CLI_CHECK,PASS,图表及分页结构,3 页矢量内容及源码回退,evidence.json export_probe/mermaid-qa.pdf,,,本地库探针，非桌面 Word 编辑验收
+X01,内置导出逐格式检查,P1,builtin/probe/docx,Win11-x64-local,f0998250cab14fb0f212f0d3219503c21c88bc3851a29afaed6c3c4b059fb80a,1,CLI_CHECK,PASS,图表及分页结构,6 个原生画布，横向节数 1,evidence.json export_probe/mermaid-qa.docx,,,本地库探针，非桌面 Word 编辑验收
+X01,内置导出逐格式检查,P1,builtin/probe/portrait.docx,Win11-x64-local,c218a212f1f1c4090eedfe0f3aafdaae12025b2d2d26726fde45791f0ff95332,1,CLI_CHECK,PASS,图表及分页结构,6 个原生画布，横向节数 0,evidence.json export_probe/mermaid-qa.portrait.docx,,,本地库探针，非桌面 Word 编辑验收
+P05,真实连续输入与内存观察,P1,callback/100-1024KiB,Win11-x64-local,05f4b7d0e16b4d431bbd08e79622bfbb875a77223679d8f8c98064669e610816,1,CALLBACK_REPLAY,PASS,独立窗口回放完成,4 档原生窗口回调通过,smoke.log,,,不等同真实 1000 键输入

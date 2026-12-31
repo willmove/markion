@@ -1,0 +1,178 @@
+{
+  "local": {
+    "package_sha256": "8e6aff9d2188d1d8d82f7e87853c37371f000cf83d885f674d062b2201a74eaf",
+    "bytes": 32898977,
+    "exe_sha256": "6dc4129c8623cb454d186ebf0614666fd8d5790190db0f93f807f757ebd909a0",
+    "fixture_manifest_sha256": "f2ea48d67f62b383cdc92dce5772fa379cbb495f0dd93dc050ccae3b303723aa",
+    "comparisons": {
+      "table-middle": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "actual_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "first_difference": null
+      },
+      "table-middle-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-edge": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "fd9b5242638a3f3dc6d0fb9359b19bd3af710c007a0ec8c0e3a5c0a562af8a83",
+        "actual_sha256": "fd9b5242638a3f3dc6d0fb9359b19bd3af710c007a0ec8c0e3a5c0a562af8a83",
+        "first_difference": null
+      },
+      "table-edge-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-keyboard": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "actual_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "first_difference": null
+      },
+      "table-keyboard-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-left": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "2cc4f9f61f412173afe136bb570b4ddff3e06da958fb910ae6c2f97c9718f77b",
+        "actual_sha256": "2cc4f9f61f412173afe136bb570b4ddff3e06da958fb910ae6c2f97c9718f77b",
+        "first_difference": null
+      },
+      "table-left-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-center": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "e5925bc079d7fb9df2235d34791ede0995a5bd006cd4fb043479e0aebc90f417",
+        "actual_sha256": "e5925bc079d7fb9df2235d34791ede0995a5bd006cd4fb043479e0aebc90f417",
+        "first_difference": null
+      },
+      "table-center-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      }
+    }
+  },
+  "final": {
+    "package_sha256": "a61c3cd2b4f701c9843211551a7042f98f6e4c6138bc24ace91b48aac990cc23",
+    "bytes": 32898448,
+    "exe_sha256": "0ef2855624b54cde1863c2d5fceaadcc52b30b036f632b753be6adafd13e4d28",
+    "fixture_manifest_sha256": "f2ea48d67f62b383cdc92dce5772fa379cbb495f0dd93dc050ccae3b303723aa",
+    "comparisons": {
+      "table-middle": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "actual_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "first_difference": null
+      },
+      "table-middle-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-edge": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "fd9b5242638a3f3dc6d0fb9359b19bd3af710c007a0ec8c0e3a5c0a562af8a83",
+        "actual_sha256": "fd9b5242638a3f3dc6d0fb9359b19bd3af710c007a0ec8c0e3a5c0a562af8a83",
+        "first_difference": null
+      },
+      "table-edge-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-keyboard": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "actual_sha256": "ac48bde5b67189b19e43368ba4e46cfaaebddc18d4eb5b9389c86af191418930",
+        "first_difference": null
+      },
+      "table-keyboard-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-left": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "2cc4f9f61f412173afe136bb570b4ddff3e06da958fb910ae6c2f97c9718f77b",
+        "actual_sha256": "2cc4f9f61f412173afe136bb570b4ddff3e06da958fb910ae6c2f97c9718f77b",
+        "first_difference": null
+      },
+      "table-left-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      },
+      "table-center": {
+        "equal": true,
+        "expected_bytes": 614,
+        "actual_bytes": 614,
+        "expected_sha256": "e5925bc079d7fb9df2235d34791ede0995a5bd006cd4fb043479e0aebc90f417",
+        "actual_sha256": "e5925bc079d7fb9df2235d34791ede0995a5bd006cd4fb043479e0aebc90f417",
+        "first_difference": null
+      },
+      "table-center-undo": {
+        "equal": true,
+        "expected_bytes": 613,
+        "actual_bytes": 613,
+        "expected_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "actual_sha256": "9093c9ae772b228546d880de37fef1ed9353ba01f03665b9fa9a4458f4c3ad2a",
+        "first_difference": null
+      }
+    }
+  }
+}

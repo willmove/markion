@@ -1,0 +1,322 @@
+{
+  "cargo_test_workspace": {
+    "passed": 2755,
+    "failed": 0,
+    "ignored": 7
+  },
+  "native": [
+    {
+      "attempt": "before/1",
+      "cargo_exit": 0,
+      "log_sha256": "f137c3f7f2ce0ca0a412a5a13fe7e288a75cb242ca850fa2c51d59f84eef70c1",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "before/2",
+      "cargo_exit": 0,
+      "log_sha256": "7b7588d2c1f8a06de4f53733c4d788be8b692cca230062ce79e233534e38cd66",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "before/3",
+      "cargo_exit": 0,
+      "log_sha256": "deea6bf064b8a9f07d5ebab2115ec0f98301f05fec748347e7c0264b153c8c94",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "lifetime-before/1",
+      "cargo_exit": 101,
+      "log_sha256": "2df73867cfa3953db1abb1e8f2b0847f450475e53f12d6859ad7e9454d625c9f",
+      "failure": "Window still live after GPUI stopped"
+    },
+    {
+      "attempt": "lifetime-before/2",
+      "cargo_exit": 101,
+      "log_sha256": "6c2e32f434e487b8a13ca3b981182c9f8d88f44fe8d3b12963aa05acb93e9797",
+      "failure": "Window still live after GPUI stopped"
+    },
+    {
+      "attempt": "standard/1",
+      "cargo_exit": 0,
+      "log_sha256": "0c841acecef9abca34dd21c4b198f0265fb0e185ebe8c155b20f6a0284319256",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/2",
+      "cargo_exit": 0,
+      "log_sha256": "e2abaa8619849fefe4472199e1ed25efefa4eb5b23216febdc43fd62881c6e66",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/3",
+      "cargo_exit": 0,
+      "log_sha256": "cc5da03178f003168a69e07b326fd354d12c910e2bc4ec4fadd82aa82f54d7e8",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/4",
+      "cargo_exit": 0,
+      "log_sha256": "4d6c1b415dfbf5e8d7cebec68c4c196cf29738540ce4fbb12bf2690bc31f90b5",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/5",
+      "cargo_exit": 0,
+      "log_sha256": "4f35cb13431d331a52ed4eb71f0e433f6db8cc449621875b655e50afc9faa02c",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/6",
+      "cargo_exit": 0,
+      "log_sha256": "f1ea999564443214483698e6830f2c507c4b07f826b2d1e3a321d3c27caabde1",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/7",
+      "cargo_exit": 0,
+      "log_sha256": "d58c7e573b20e4431901eba96e51ecc19961ab58010bc36954b756855ead2794",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/8",
+      "cargo_exit": 0,
+      "log_sha256": "82f4f429e9c12d7f25b708f84839bb5250953857f2351429b4ca3c8d6a8273d9",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/9",
+      "cargo_exit": 0,
+      "log_sha256": "aeda20c9103ab951e331cf2db19130729817cfc848c07726a6a9e86c081d9d6a",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "standard/10",
+      "cargo_exit": 0,
+      "log_sha256": "d58c7e573b20e4431901eba96e51ecc19961ab58010bc36954b756855ead2794",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "fallback/1",
+      "cargo_exit": 0,
+      "log_sha256": "6c0f309cdfe4497da0fb87b49b35ee1bf106d119482df312b9ca52dc767c6c8a",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/2",
+      "cargo_exit": 0,
+      "log_sha256": "cd4f6ca6cdc4ce147dbac6aa55b51d2b8bfc1562509af9a4ab5e74b70b726f13",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/3",
+      "cargo_exit": 0,
+      "log_sha256": "ab87ce338886110deb67778e029a08cb2b89f95cbbd399984631434870064390",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/4",
+      "cargo_exit": 0,
+      "log_sha256": "9c1933850ce125cc405c0046215da27f412dc3dc65c0cb974f041c934deca594",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/5",
+      "cargo_exit": 0,
+      "log_sha256": "6c5aedc86e1605ca2d10f114da784fb2bc6cf7241cce27f3912b013ce7493379",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/6",
+      "cargo_exit": 0,
+      "log_sha256": "bfe741e78309a280e81663af28541a00d45681203c61b9e55b5e814e92f982fb",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/7",
+      "cargo_exit": 0,
+      "log_sha256": "98db3f01e8a057ee15f3c7b35dbb00e620b1f0b4174dbaade245f4c22157f0d8",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/8",
+      "cargo_exit": 0,
+      "log_sha256": "6c0f309cdfe4497da0fb87b49b35ee1bf106d119482df312b9ca52dc767c6c8a",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/9",
+      "cargo_exit": 0,
+      "log_sha256": "c53fed7fd3b729a9a74118a325e2a8ceb5d72500e726f67d8768fda5cabe1a5b",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "fallback/10",
+      "cargo_exit": 0,
+      "log_sha256": "c53fed7fd3b729a9a74118a325e2a8ceb5d72500e726f67d8768fda5cabe1a5b",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "observed/1",
+      "cargo_exit": 0,
+      "log_sha256": "672bd12e5c67c09861521fe1ff4365ccb0484298ac436edeca11c12b25bb494b",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "observed/2",
+      "cargo_exit": 0,
+      "log_sha256": "2de0bf7f26f317668fd7db5dbf4713f41d7cfeeb4dd40cea0321c0cde5854340",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "observed/3",
+      "cargo_exit": 0,
+      "log_sha256": "86c20646640b367f3ca37e24860ad3158e98bfeaf9b830ac6689d7e3877f7bc8",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "observed/4",
+      "cargo_exit": 0,
+      "log_sha256": "5bd38bdce02f89313d8307830aa2ade2d542444c32c18eee6b894c7a87863efe",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "observed/5",
+      "cargo_exit": 0,
+      "log_sha256": "e2abaa8619849fefe4472199e1ed25efefa4eb5b23216febdc43fd62881c6e66",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "observed/6",
+      "cargo_exit": 0,
+      "log_sha256": "9cc96bc3ee89e9bc2d43b5269a14830b5241c32613b90ed8d7ae209d5eaf2453",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "observed/7",
+      "cargo_exit": 0,
+      "log_sha256": "8ef8da843150a523c9151168913bc215f196a175850f715689fdb58b8fbea808",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "observed/8",
+      "cargo_exit": 0,
+      "log_sha256": "4d1082b3ef3217f57da5c63b6b5462192a83a4c4075aed351fa0ff36b3eea0dc",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "gallery/1",
+      "cargo_exit": 0,
+      "log_sha256": "99619581c37cd3edeaa4d6c19313d90c9aa541e2465d9b3966ebf8f540309dbf"
+    },
+    {
+      "attempt": "gallery/2",
+      "cargo_exit": 0,
+      "log_sha256": "99619581c37cd3edeaa4d6c19313d90c9aa541e2465d9b3966ebf8f540309dbf"
+    },
+    {
+      "attempt": "final-standard/1",
+      "cargo_exit": 0,
+      "log_sha256": "ae7b70503e7d9229baebb3086ea7ecd5a71fd489d4040c2dc09979085e0c4952",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "final-standard/2",
+      "cargo_exit": 0,
+      "log_sha256": "d8506cfb0a41c90e65ab33faa6685e21463349bbc8d29da4dcf96c7293d1caae",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "final-standard/3",
+      "cargo_exit": 0,
+      "log_sha256": "b5ac0a8b7ec51e38d170820d0027a8dfe7fec1a1f89d2dc5385cc851f0d2eda1",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "final-standard/4",
+      "cargo_exit": 0,
+      "log_sha256": "2b46ff44324adac27e2bb39c8ef589e63730c7d7d26fe90496e7e946bd8472d1",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "final-standard/5",
+      "cargo_exit": 0,
+      "log_sha256": "5d5ba7e1f4f9e06f8b6aad626a0f88bccaa183c5734ad3bc23b019be544137e7",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "final-standard/6",
+      "cargo_exit": 0,
+      "log_sha256": "8cb280a20034eaaa12ce9437e9581f988a4192af992567b9409756478f1d1c33",
+      "toolbar_alpha_first_sample": 209
+    },
+    {
+      "attempt": "final-fallback/1",
+      "cargo_exit": 0,
+      "log_sha256": "7962aa6adc9c4b597366fb16ba438b0cf848bf4c33c9dfe0c288c4796a021cc9",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "final-fallback/2",
+      "cargo_exit": 0,
+      "log_sha256": "ef9afea58ae9c0781ae9d67f990aa0cc587f864e026370e059e64fe5ef6934a1",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "final-fallback/3",
+      "cargo_exit": 0,
+      "log_sha256": "96e4dd5316977dac335d61e0ad485edbaba6f0733fec4b661d7ad2f3b4f03f1b",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "final-fallback/4",
+      "cargo_exit": 0,
+      "log_sha256": "0ed980d930dadac1d20d446683eff4db07ecde03fe0e861b7068f76384b26687",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "final-fallback/5",
+      "cargo_exit": 0,
+      "log_sha256": "156699885e870d96c2b33c003102e4e34ab03df273098fa2e188e371d542c623",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "final-fallback/6",
+      "cargo_exit": 0,
+      "log_sha256": "2860efedf4718fdee4f07265e6456aa4df285a06dda7535e880d3ec70482cce0",
+      "toolbar_alpha_first_sample": 255
+    },
+    {
+      "attempt": "final-gallery/1",
+      "cargo_exit": 0,
+      "log_sha256": "ec76ce1adc01157eac2bc809cc8ab38ccfff512605bd7480a51762104a68bffd"
+    },
+    {
+      "attempt": "a11y-on/1",
+      "cargo_exit": 0,
+      "log_sha256": "b09058407eb239c763ab7bb9a919037cce2bc2169c8b0bbf66976a15e137b866",
+      "toolbar_alpha_first_sample": 209,
+      "accesskit_confirmed": true
+    },
+    {
+      "attempt": "a11y-on/2",
+      "cargo_exit": 0,
+      "log_sha256": "a1de5dec5e390e79a847acb223bc7333a777b36686dffdff3b147bd31f1e0afe",
+      "toolbar_alpha_first_sample": 209,
+      "accesskit_confirmed": true
+    },
+    {
+      "attempt": "a11y-off/1",
+      "cargo_exit": 0,
+      "log_sha256": "3f55935fe697835b32a0f9bdb0fd0536f376d1e61ffc72554c398667c9604a71",
+      "toolbar_alpha_first_sample": 255,
+      "accesskit_confirmed": true
+    },
+    {
+      "attempt": "a11y-off/2",
+      "cargo_exit": 0,
+      "log_sha256": "26d87d5b8b630b5645f149a3e3dd6cd0456fa3b83e591dd6f9e35241b0d6e306",
+      "toolbar_alpha_first_sample": 255,
+      "accesskit_confirmed": true
+    }
+  ]
+}
