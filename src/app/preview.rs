@@ -1847,6 +1847,8 @@ impl Element for VisualEditableText {
         let projection = self.projection.clone();
         let text_layout = layout.clone();
         let whitespace_drag = whitespace_caret;
+        let rendered_inline =
+            !self.source_island && (self.table_cell.is_none() || !projection.spans.is_empty());
         let row_top = bounds.top();
         let hitbox_for_move = hitbox.clone();
         window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
@@ -1885,6 +1887,16 @@ impl Element for VisualEditableText {
                 if app.active_tab_mut().should_extend_selection(event) {
                     let source = app.active_tab().pointer_boundary(source);
                     app.select_to(source, cx);
+                    if rendered_inline && app.stable_visual_inline {
+                        let tab = app.active_tab_mut();
+                        if let Some(block) = tab.visual_list_blocks.get(block_index) {
+                            tab.selected_range = visual_drag_range(
+                                block,
+                                tab.selected_range.clone(),
+                                tab.selection_reversed,
+                            );
+                        }
+                    }
                     app.active_tab_mut().set_visual_caret_affinity(None);
                 }
             });
@@ -1912,6 +1924,68 @@ impl Element for VisualEditableText {
             });
         }
     }
+}
+
+/// A caret can sit on either side of hidden syntax. A drag has two edges:
+/// take the first and last visible bytes, regardless of which edge moved.
+pub(super) fn visual_drag_range(
+    block: &VisualBlock,
+    range: Range<usize>,
+    reversed: bool,
+) -> Range<usize> {
+    if range.is_empty()
+        || block.editable_runs.len() < 2
+        || range.start < block.source_range.start
+        || range.end > block.source_range.end
+        || !matches!(
+            block.kind,
+            VisualBlockKind::Paragraph
+                | VisualBlockKind::Heading { .. }
+                | VisualBlockKind::ListItem { .. }
+                | VisualBlockKind::BlockQuote
+                | VisualBlockKind::Table { .. }
+        )
+    {
+        return range;
+    }
+
+    // Code and script spans split a paragraph into independently painted
+    // fragments. Only the block knows the runs on both sides of a gap.
+    let runs = &block.editable_runs;
+    let first = runs.partition_point(|run| run.content_range.end <= range.start);
+    let last = runs.partition_point(|run| run.content_range.start < range.end);
+    if first >= last {
+        // Returning to the anchor must not select an invisible delimiter.
+        let anchor = if reversed { range.end } else { range.start };
+        return anchor..anchor;
+    }
+    let start = range.start.max(runs[first].content_range.start);
+    let end = range.end.min(runs[last - 1].content_range.end);
+    // A single displayed run has exact edges even if another construct
+    // in the block prevented the parser from proving wrapper pairs.
+    if first + 1 == last {
+        return start..end;
+    }
+    if block.reveal_groups.is_empty() {
+        return range;
+    }
+
+    let mut selected = start..end;
+    // If the drag also covers adjacent prose, keep BOTH markers of a
+    // fully covered wrapper. This also preserves complete nested spans.
+    for group in &block.reveal_groups {
+        let (Some(left), Some(right)) = (group.content_ranges.first(), group.content_ranges.last())
+        else {
+            continue;
+        };
+        if start == left.start && end > right.end {
+            selected.start = selected.start.min(group.source_range.start);
+        }
+        if end == right.end && start < left.start {
+            selected.end = selected.end.max(group.source_range.end);
+        }
+    }
+    selected
 }
 
 fn visual_navigation_snapshot(

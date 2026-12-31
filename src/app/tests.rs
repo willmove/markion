@@ -5529,6 +5529,174 @@ fn stable_visual_inline_edits_links_math_and_tokens_off_the_line(cx: &mut TestAp
 }
 
 #[gpui::test]
+fn visual_drag_hidden_inline_edges_copy_replace_and_undo(cx: &mut TestAppContext) {
+    for source in [
+        "格式 **bold 中文**、后文",
+        "格式 **bold 中文**、*italic*、~~strike~~、`inline code`、[label](https://example.com/path \"title\")。",
+    ] {
+        let content = "bold 中文";
+        let start = source.find(content).unwrap();
+        let end = start + content.len();
+        let (app, cx) = cx.add_window_view(|_, cx| {
+            let mut app = MarkionApp::new(cx);
+            app.tabs = vec![EditorTab::new(MarkdownDocument::from_text(source))];
+            app.view_mode = ViewMode::VisualEdit;
+            app.stable_visual_inline = true;
+            app
+        });
+        cx.update(|window, cx| {
+            window.focus(&app.read(cx).focus_handle.clone(), cx);
+            window.activate_window();
+        });
+        cx.run_until_parked();
+
+        for reverse in [false, true] {
+            let caret = |cx: &mut gpui::VisualTestContext, offset| {
+                app.update(cx, |app, cx| app.move_to(offset, cx));
+                cx.run_until_parked();
+                app.update(cx, |app, _| {
+                    app.active_tab().visual_caret_bounds.unwrap().center()
+                })
+            };
+            let left = caret(cx, start);
+            let right = caret(cx, end);
+            let (anchor, head) = if reverse {
+                (right, left)
+            } else {
+                (left, right)
+            };
+            let blocks = app.update(cx, |app, _| {
+                app.active_tab().document.visual_blocks_shared()
+            });
+            cx.simulate_mouse_down(anchor, MouseButton::Left, Modifiers::none());
+            cx.simulate_mouse_move(head, Some(MouseButton::Left), Modifiers::none());
+            cx.simulate_mouse_up(head, MouseButton::Left, Modifiers::none());
+            cx.run_until_parked();
+            app.update(cx, |app, _| {
+                let tab = app.active_tab();
+                assert_eq!(tab.selected_range, start..end, "reverse={reverse}");
+                assert_eq!(tab.selection_reversed, reverse);
+                assert!(Arc::ptr_eq(&blocks, &tab.document.visual_blocks_shared()));
+            });
+            cx.dispatch_action(Copy);
+            let copied = cx.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()));
+            assert_eq!(copied.as_deref(), Some(content));
+            cx.simulate_input("8");
+            app.update(cx, |app, _| {
+                assert_eq!(
+                    app.active_tab().document.text(),
+                    source.replace(content, "8")
+                )
+            });
+            cx.dispatch_action(Undo);
+            cx.run_until_parked();
+            app.update(cx, |app, _| {
+                assert_eq!(app.active_tab().document.text(), source)
+            });
+        }
+    }
+}
+
+#[test]
+fn visual_drag_hidden_inline_content_and_mixed_runs() {
+    for (markup, visible) in [
+        ("**bold 中文**", "bold 中文"),
+        ("*italic*", "italic"),
+        ("~~strike~~", "strike"),
+        ("`code`", "code"),
+        ("[link](https://example.com \"title\")", "link"),
+        ("***nested***", "nested"),
+        ("==highlight==", "highlight"),
+        ("^super^", "super"),
+        ("~sub~", "sub"),
+    ] {
+        let (before, after) = if visible == "sub" {
+            ("H", "O")
+        } else {
+            ("a ", " tail")
+        };
+        let source = format!("{before}{markup}{after}");
+        let doc = MarkdownDocument::from_text(&source);
+        let blocks = doc.visual_blocks_shared();
+        let block = &blocks[0];
+        let projection =
+            build_visual_projection_with_marked_range(&source, block, 0..0, 0, None, false);
+        assert_eq!(projection.text, format!("{before}{visible}{after}"));
+        let from = projection.text.find(visible).unwrap();
+        let to = from + visible.len();
+        let drag = |start, end| {
+            let raw = projection.boundary_candidates(start).downstream_source
+                ..projection.boundary_candidates(end).downstream_source;
+            let range = super::preview::visual_drag_range(block, raw, false);
+            &source[range]
+        };
+        assert_eq!(drag(from, to), visible, "{markup}");
+        assert_eq!(drag(from + 1, to), &visible[1..], "{markup}");
+        assert_eq!(drag(0, from), before, "{markup}");
+        assert_eq!(drag(0, to), format!("{before}{markup}"), "{markup}");
+        assert_eq!(
+            drag(from, projection.text.len()),
+            format!("{markup}{after}")
+        );
+        assert_eq!(drag(to, projection.text.len()), after);
+    }
+}
+
+#[test]
+fn visual_drag_hidden_inline_returns_to_anchor_without_selecting_syntax() {
+    let source = "a **bold** and ~sub~ tail";
+    let doc = MarkdownDocument::from_text(source);
+    let blocks = doc.visual_blocks_shared();
+    let block = &blocks[0];
+    let drag = |range, reversed| super::preview::visual_drag_range(block, range, reversed);
+    assert_eq!(drag(4..10, false), 4..8);
+    assert_eq!(drag(2..10, true), 4..8);
+    let sub = source.find("sub").unwrap();
+    assert_eq!(drag(sub..sub + 4, false), sub..sub + 3);
+    assert_eq!(drag(8..10, false), 8..8);
+    assert_eq!(drag(8..10, true), 10..10);
+}
+
+#[gpui::test]
+fn visual_drag_hidden_inline_in_aligned_cell(cx: &mut TestAppContext) {
+    let source = "| A | B |\n| --- | ---: |\n| unchanged | pre **bold** tail |";
+    let (app, cx) = visual_table_handle_app(source, cx);
+    let (left, right) = app.read_with(cx, |app, _| {
+        let tab = app.active_tab();
+        let cell = visual_table_cell_range(&tab.document, 0, 1, 1);
+        let snapshot = tab.visual_navigation_snapshots[&0].for_source_range(&cell);
+        let window = &snapshot.lines[0].windows[0];
+        assert_eq!(window.projection.text, "pre bold tail");
+        let at = |index| {
+            let p = window.layout.position_for_index(index).unwrap();
+            point(p.x + px(0.25), p.y + window.layout.line_height() * 0.5)
+        };
+        (at(4), at(8))
+    });
+    cx.simulate_mouse_move(left, None, Modifiers::none());
+    cx.run_until_parked();
+    cx.simulate_mouse_down(left, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    cx.simulate_mouse_move(right, MouseButton::Left, Modifiers::none());
+    cx.simulate_mouse_up(right, MouseButton::Left, Modifiers::none());
+    cx.run_until_parked();
+    app.read_with(cx, |app, _| {
+        assert_eq!(&source[app.active_tab().selected_range.clone()], "bold");
+    });
+    cx.simulate_input("8");
+    app.read_with(cx, |app, _| {
+        assert_eq!(
+            app.active_tab().document.text(),
+            source.replace("bold", "8")
+        );
+    });
+    cx.dispatch_action(Undo);
+    app.read_with(cx, |app, _| {
+        assert_eq!(app.active_tab().document.text(), source)
+    });
+}
+
+#[gpui::test]
 fn rendered_heading_click_navigation_drag_copy_and_undo(cx: &mut TestAppContext) {
     let source = "### 方法一 **重点**";
     let first = "### ".len();
