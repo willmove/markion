@@ -4,7 +4,7 @@ AI 默认关闭。在**偏好设置 → AI Agent**中配置，或按 **Ctrl+Shif
 
 ## 配置服务
 
-可选择 OpenAI、Anthropic、DeepSeek、Gemini、xAI、Mistral、Moonshot、Qwen、Zhipu、OpenRouter、本地/Ollama 或自定义兼容服务。云端预设会填入可修改的起始模型 ID。按需要填写密钥。**显示 API 密钥**只显示正在输入的内容；已保存的密钥留在系统安全存储中，不会读回输入框。**获取模型**不要求先填写模型 ID，列表支持筛选，也可以直接手填模型。**测试连接**验证完整草稿，仅发送合成文字和无副作用的工具探测，不附带文档。**保存并启用**先保存当前草稿，再启用 AI；保存失败会保留草稿且不会误启用。端点、协议或模型改变后需要重新验证工具能力。
+可选择 OpenAI、Anthropic、DeepSeek、Gemini、xAI、Mistral、Moonshot、Qwen、Zhipu、OpenRouter、AI API (aiapi.network)、本地/Ollama 或自定义兼容服务。云端预设会填入可修改的起始模型 ID。按需要填写密钥。**显示 API 密钥**只显示正在输入的内容；已保存的密钥留在系统安全存储中，不会读回输入框。**获取模型**不要求先填写模型 ID，列表支持筛选，也可以直接手填模型。**测试连接**验证完整草稿，仅发送合成文字和无副作用的工具探测，不附带文档。**保存并启用**先保存当前草稿，再启用 AI；保存失败会保留草稿且不会误启用。端点、协议或模型改变后需要重新验证工具能力。
 
 自定义和本地/Ollama 在基础设置显示基础 URL 和协议（`responses`、`chat`、`anthropic`），云端配置将其放在高级设置。高级设置包含有限请求限制，字节限制同时显示 KiB 换算。写作偏好、记录与隐私各自独立展开；写作偏好可单独保存，切换预设或配置不会重置。保存区固定在设置底部。基础 URL 示例为 `https://api.example.com/v1`，不要附加 `/chat/completions`、`/responses` 或 `/messages`。仅回环地址允许 HTTP；拒绝重定向及 URL 中的用户名、密码。
 
