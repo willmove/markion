@@ -104,7 +104,7 @@ impl Default for Profile {
     }
 }
 impl Profile {
-    pub const PRESETS: [&'static str; 12] = [
+    pub const PRESETS: [&'static str; 13] = [
         "openai",
         "anthropic",
         "deepseek",
@@ -115,6 +115,7 @@ impl Profile {
         "qwen",
         "zhipu",
         "openrouter",
+        "aiapi_network",
         "local",
         "custom",
     ];
@@ -174,6 +175,12 @@ impl Profile {
                 "chat",
                 "https://openrouter.ai/api/v1",
                 "openrouter/auto",
+            ),
+            "aiapi_network" => (
+                "AI API (aiapi.network)",
+                "chat",
+                "https://api.aiapi.network/v1",
+                "glm-5.3-flash",
             ),
             "local" => ("Local / Ollama", "chat", "http://localhost:11434/v1", ""),
             _ => ("Custom", "chat", "", ""),
@@ -257,6 +264,7 @@ impl Profile {
                 | "qwen"
                 | "zhipu"
                 | "openrouter"
+                | "aiapi_network"
         )
     }
     pub fn credential_reference(&self) -> Result<String, AiError> {
@@ -509,6 +517,12 @@ mod tests {
                 "openrouter",
                 "https://openrouter.ai/api/v1",
                 "openrouter/auto",
+                "chat",
+            ),
+            (
+                "aiapi_network",
+                "https://api.aiapi.network/v1",
+                "glm-5.3-flash",
                 "chat",
             ),
         ];

@@ -3540,6 +3540,7 @@ pub(super) fn settings_view(app: &MarkionApp, cx: &mut Context<MarkionApp>) -> i
                             "qwen" => "Qwen",
                             "zhipu" => "Zhipu",
                             "openrouter" => "OpenRouter",
+                            "aiapi_network" => "AI API (aiapi.network)",
                             "local" => ai_t(l, AiMsg::Local),
                             _ => ai_t(l, AiMsg::Custom),
                         };
